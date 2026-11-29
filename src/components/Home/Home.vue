@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 首页：热门资讯 + 最近使用 + 我的收藏 + 全部分类工具网格
 // 侧边栏点击分类 → 锚点滚动到首页对应分区（?value=cate_X），滚动时同步高亮侧边栏
-import { onMounted, onUnmounted, ref, watch, nextTick } from 'vue'
+import { onMounted, onUnmounted, ref, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import IconClock from '~icons/ep/clock'
 import IconStarFilled from '~icons/ep/star-filled'
@@ -30,6 +30,10 @@ import { ElMessage } from 'element-plus'
 const toolsStore = useToolsStore()
 const userStore = useUserStore()
 const componentStore = useComponentStore()
+
+// 站点介绍（Google OAuth 应用验证要求首页清晰说明应用用途）：应用名与工具总数
+const appTitle = import.meta.env.VITE_APP_TITLE || '一方工具箱'
+const totalTools = computed(() => toolsStore.cates.reduce((n, c) => n + (c.list?.length || 0), 0))
 // 分类工具「按使用热度排序」（数据由接口在服务端排好序，前端只重排展示）
 const { hotLoading, isHot, toggleHot, applyHotSort } = useHotSort()
 const route = useRoute()
@@ -618,6 +622,37 @@ watch(() => toolsStore.cates.length, (newLen, oldLen) => {
 
 <template>
   <div class="md:mr-6 c-xs:mr-0">
+    <!-- 站点介绍：Google OAuth 应用验证要求首页无需登录即可看清「应用是什么、做什么、
+         Google 登录用来干什么」，并给出隐私政策/服务条款入口（footer 亦有全站链接） -->
+    <section class="mt-4" :aria-label="`关于${appTitle}`">
+      <div class="rounded-2xl bg-white dark:bg-surface-0 p-5 md:p-6 shadow-sm shadow-ink-950/5">
+        <h1 class="text-h3 font-bold text-ink-900">
+          {{ appTitle }} — 免费开源的在线工具箱
+        </h1>
+        <p class="mt-2.5 text-body-sm leading-relaxed text-ink-500">
+          {{ appTitle }}（tool.fologde.com）是一个完全免费、无需安装的在线工具站，<template v-if="totalTools > 0">共收录
+          <span class="font-semibold text-accent-600">{{ totalTools }}</span>
+          个实用工具，</template>覆盖开发运维、文本处理、图片处理、数据图表、生活查询、学习教育与
+          AI 等分类。所有工具在浏览器中开箱即用，绝大部分无需注册即可直接使用；登录后可使用收藏夹、最近使用、笔记等跨设备同步功能。
+        </p>
+        <p class="mt-2 text-body-sm leading-relaxed text-ink-500">
+          本站的「使用 Google 登录」仅用于创建或匹配您的本站账号（只获取您的邮箱、昵称与头像），以实现收藏夹与最近使用等数据同步。我们不会读取您的 Gmail
+          邮件、云端硬盘等其他 Google 服务数据，不会将您的信息用于广告投放，也不会出售或提供给第三方。详细说明见
+          <router-link to="/privacy" class="text-accent-600 hover:text-accent-700 font-medium">隐私政策</router-link>、<router-link
+            to="/terms"
+            class="text-accent-600 hover:text-accent-700 font-medium"
+          >服务条款</router-link>与<router-link
+            to="/about"
+            class="text-accent-600 hover:text-accent-700 font-medium"
+          >关于本站</router-link>。
+        </p>
+        <p class="mt-2 text-body-sm leading-relaxed text-ink-500">
+          本站的 AI 类工具（AI 绘画、AI 穿搭建议、证件照制作等）仅面向正常创作与生活场景，严禁用于生成或处理任何未经当事人同意的私密、裸露图像（AI
+          NCII），违规账号将被封禁处理。
+        </p>
+      </div>
+    </section>
+
     <!-- 全球与全国热门信息 -->
     <HotList />
 

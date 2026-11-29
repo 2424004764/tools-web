@@ -17,7 +17,7 @@ import { VitePWA } from 'vite-plugin-pwa'
  *
  *   1. 工具数量：解析 src/components/Tools/tools.ts，统计独立 url 路径数，
  *      把 "80+" 占位（description / og / twitter / JSON-LD / title 等多处）替换为 "N+"。
- *   2. 站点名：把 "开发者工具箱" 占位（title / og:site_name / og:title /
+ *   2. 站点名：把 "一方工具箱" 占位（title / og:site_name / og:title /
  *      twitter:title / JSON-LD 等多处）替换为 .env 中 VITE_APP_TITLE 的值。
  *
  * 必要性：SEO 爬虫读的是静态 HTML，不会执行 JS。
@@ -26,8 +26,8 @@ import { VitePWA } from 'vite-plugin-pwa'
  *
  * 工作机制：
  *   - tools.ts：正则 `url: '/xxx'` → Set 去重 → 跳过 https:// 外部链接 → count
- *   - VITE_APP_TITLE：通过 loadEnv(mode, cwd) 读取，默认回退 "开发者工具箱"
- *   - 占位写法：源代码中保留 "开发者工具箱" 与 "80+" 两个固定 token；
+ *   - VITE_APP_TITLE：通过 loadEnv(mode, cwd) 读取，默认回退 "一方工具箱"
+ *   - 占位写法：源代码中保留 "一方工具箱" 与 "80+" 两个固定 token；
  *     若 VITE_APP_TITLE 与 token 相同则跳过站点名替换（无变更日志噪声）
  */
 function injectSiteMeta(): Plugin {
@@ -60,7 +60,7 @@ function injectSiteMeta(): Plugin {
           (process.env.NODE_ENV as 'development' | 'production') || 'production',
           process.cwd(),
         )
-        const siteToken = '开发者工具箱'
+        const siteToken = '一方工具箱'
         const siteName = env.VITE_APP_TITLE || siteToken
         let siteReplaced = 0
         if (siteName !== siteToken) {
