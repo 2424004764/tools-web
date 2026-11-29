@@ -801,8 +801,8 @@ export const constantRoute = [
     name: 'privacy',
     meta: {
       title: "隐私政策",
-      keywords: '隐私政策,数据收集,数据安全',
-      description: '一方工具箱隐私政策：说明我们收集的信息类别、用途、第三方服务与数据安全措施，以及您对个人数据的权利。',
+      keywords: '隐私政策,数据收集,数据安全,Google用户数据',
+      description: '一方工具箱隐私政策：说明我们收集的信息类别（含 Google 登录数据）、使用目的、第三方共享、保留期限、安全措施、禁止用途，以及您查询更正删除数据的权利。',
     }
   },
   // 服务条款
