@@ -12,6 +12,7 @@ const gameState = reactive({
   isPlaying: false,
   gameOver: false,
   won: false,
+  isNewRecord: false,
   time: 0,
   highScore: 0,
   minesLeft: 0,
@@ -92,7 +93,7 @@ const countNeighborMines = (x: number, y: number) => {
 
 // 揭示格子
 const revealCell = (x: number, y: number) => {
-  if (board.value[y][x].isRevealed || board.value[y][x].isFlagged) {
+  if (gameState.gameOver || gameState.won || board.value[y][x].isRevealed || board.value[y][x].isFlagged) {
     return
   }
   
@@ -136,15 +137,12 @@ const revealCell = (x: number, y: number) => {
 
 // 标记/取消标记格子
 const toggleFlag = (x: number, y: number) => {
-  if (board.value[y][x].isRevealed) {
+  if (gameState.gameOver || gameState.won || board.value[y][x].isRevealed) {
     return
   }
   
-  // 只有在未标记时才添加标记，避免重复切换
-  if (!board.value[y][x].isFlagged) {
-    board.value[y][x].isFlagged = true
-    gameState.minesLeft--
-  }
+  board.value[y][x].isFlagged = !board.value[y][x].isFlagged
+  gameState.minesLeft += board.value[y][x].isFlagged ? -1 : 1
 }
 
 // 开始计时
@@ -197,6 +195,7 @@ const win = () => {
   
   // 更新最高分
   if (gameState.time < gameState.highScore || gameState.highScore === 0) {
+    gameState.isNewRecord = true
     gameState.highScore = gameState.time
     localStorage.setItem('minesweeperHighScore', gameState.highScore.toString())
   }
@@ -207,6 +206,7 @@ const startGame = () => {
   gameState.isPlaying = false
   gameState.gameOver = false
   gameState.won = false
+  gameState.isNewRecord = false
   gameState.time = 0
   gameState.revealedCount = 0
   gameState.minesLeft = config.mines
@@ -348,6 +348,11 @@ onMounted(() => {
 onUnmounted(() => {
   if (gameTimer) {
     clearInterval(gameTimer)
+    gameTimer = null
+  }
+  if (touchTimer) {
+    clearTimeout(touchTimer)
+    touchTimer = null
   }
 })
 </script>
@@ -433,7 +438,7 @@ onUnmounted(() => {
           <div class="bg-green-50 border-2 border-green-300 rounded-lg p-4 shadow-md">
             <h3 class="text-lg font-medium text-green-900 mb-2">恭喜获胜！</h3>
             <p class="text-green-600">用时: {{ formatTime(gameState.time) }}</p>
-            <p v-if="gameState.time < gameState.highScore || gameState.highScore === 0" class="text-yellow-600 font-medium mt-2">
+            <p v-if="gameState.isNewRecord" class="text-yellow-600 font-medium mt-2">
               新纪录！恭喜你创造了新的最快时间！
             </p>
           </div>

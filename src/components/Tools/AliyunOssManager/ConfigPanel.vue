@@ -155,6 +155,12 @@ const handleTestConnection = async () => {
     testResult.value = { ok: false, msg: err }
     return
   }
+  const err2 = validateAdvanced()
+  if (err2) {
+    ElMessage.warning(err2)
+    testResult.value = { ok: false, msg: err2 }
+    return
+  }
   testing.value = true
   testResult.value = null
   try {
@@ -207,8 +213,7 @@ const handleTestConnection = async () => {
         ok: true,
         msg: `连接成功！${modeText}`
       }
-      // 创建成功后通知父组件刷新列表
-      if (!isEdit.value) emit('saved')
+      ElMessage.success('连接测试成功，配置已保存')
     } else {
       testResult.value = { ok: false, msg: stsRes.data?.error || '签发失败' }
     }

@@ -103,16 +103,27 @@ const queryFortune = () => {
     return
   }
 
-  const date = new Date(birthDate.value)
-  if (Number.isNaN(date.getTime())) {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(birthDate.value.trim())
+  if (!match) {
     errorMessage.value = '出生日期格式不正确，请重新选择。'
     fortuneResult.value = null
     return
   }
 
-  const year = date.getFullYear()
-  const month = date.getMonth() + 1
-  const day = date.getDate()
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(year, month - 1, day)
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getFullYear() !== year ||
+    date.getMonth() + 1 !== month ||
+    date.getDate() !== day
+  ) {
+    errorMessage.value = '出生日期格式不正确，请重新选择。'
+    fortuneResult.value = null
+    return
+  }
   const zodiac = getChineseZodiac(year)
   const bagua = getBagua(year, month, day)
 

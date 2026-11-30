@@ -375,6 +375,7 @@ const joinRoom = async () => {
     saveNickname(nickname.value);
 
     const normalizedRoomId = roomId.value.toUpperCase();
+    roomId.value = normalizedRoomId;
 
     // 先尝试加载房间配置，判断是否为新房间
     let isNewRoom = false;
@@ -446,6 +447,20 @@ const joinRoom = async () => {
     } catch (error: any) {
       hasMoreMessages.value = false;
       console.error("加载历史消息失败:", error);
+    }
+
+    // 清理旧的订阅通道与心跳定时器（重连或重复加入时防止泄漏）
+    if (heartbeatInterval) {
+      clearInterval(heartbeatInterval);
+      heartbeatInterval = null;
+    }
+    if (messageChannel) {
+      messageChannel.unsubscribe();
+      messageChannel = null;
+    }
+    if (presenceChannel) {
+      presenceChannel.unsubscribe();
+      presenceChannel = null;
     }
 
     // 订阅新消息
@@ -1348,7 +1363,7 @@ const loadMoreMessages = async () => {
       }));
 
       // 插入到开头
-      messages.value.unshift(...formatted.reverse());
+      messages.value.unshift(...formatted);
       currentOffset.value += moreMessages.length;
 
       // 检查是否还有更多消息
@@ -1634,7 +1649,13 @@ const handleKeydown = (e: Event | KeyboardEvent) => {
 };
 
 // 网络重连
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
 const handleDisconnect = () => {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
   if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
     isReconnecting.value = true;
     reconnectAttempts++;
@@ -1643,7 +1664,8 @@ const handleDisconnect = () => {
 
     ElMessage.info(`连接断开，${delay / 1000}秒后重连... (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
 
-    setTimeout(() => {
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
       joinRoom().then(() => {
         reconnectAttempts = 0;
         isReconnecting.value = false;
@@ -1910,10 +1932,6 @@ onMounted(() => {
   });
 
   // 初始化音频上下文（用户交互后）
-  const initAudio = () => {
-    initAudioContext();
-    document.removeEventListener('click', initAudio);
-  };
   document.addEventListener('click', initAudio);
 
   // 添加全局事件监听
@@ -1934,9 +1952,19 @@ onMounted(() => {
   }
 });
 
+const initAudio = () => {
+  initAudioContext();
+  document.removeEventListener('click', initAudio);
+};
+
 // 组件卸载
 onUnmounted(() => {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
   leaveRoom();
+  document.removeEventListener('click', initAudio);
   window.removeEventListener('keydown', handleGlobalKeydown);
   window.removeEventListener('click', handleClickOutside);
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import Spreadsheet from 'x-data-spreadsheet'
 import 'x-data-spreadsheet/dist/locale/zh-cn';
 import { UploadProps,UploadRawFile,genFileId } from 'element-plus'
@@ -171,6 +171,9 @@ const option = {
 
 //重新加载画布
 const reloadCanvas = () => {
+  if (myChart.value) {
+    myChart.value.dispose()
+  }
   myChart.value = echarts.init(chartDom.value)
   myChart.value.clear();
   myChart.value.resize({
@@ -181,6 +184,10 @@ const reloadCanvas = () => {
   //加载数据
   canvasHandle('data')
 }
+
+onUnmounted(() => {
+  myChart.value?.dispose()
+})
 
 //下载echarts图表图片
 const downEchartsImg = () => {
@@ -204,47 +211,48 @@ const downEchartsImg = () => {
 const drawer = ref(false)
 const rowsData = ref({})
 
-const editData = () => {
+let sheetInstance: Spreadsheet | null = null
+const editData = async () => {
   if (drawer.value == true) {
     drawer.value = false
   } else {
     drawer.value = true
+    await nextTick()
     /** 在线excel */
-    Spreadsheet.locale('zh-cn', (window.x_spreadsheet as any).$messages['zh-cn']);
-    //const sheet = new Spreadsheet("#x-spreadsheet", {
-    new Spreadsheet("#x-spreadsheet", {
-      showToolbar: false, //隐藏顶部工具栏
-      showBottomBar: false,//隐藏底部工具栏,
-      view: {
-        height: () => document.documentElement.clientHeight / 2,
-        width: () => document.documentElement.clientWidth,
-      }
-    })
-      .loadData({
-        //样式
-        styles: [
-          { 
-            bgcolor: '#f4f5f8', 
-            textwrap: true, 
-            color: '#900b09', 
-            border: { 
-              top: ['thin', '#0366d6'], 
-              bottom: ['thin', '#0366d6'], 
-              right: ['thin', '#0366d6'], 
-              left: ['thin', '#0366d6'], 
-            }, 
-          }, 
-        ], 
-        //数据
-        rows: rowsData.value
-      }) // load data
-      .change(data => {
+    if (!sheetInstance || !document.querySelector('#x-spreadsheet .x-spreadsheet')) {
+      Spreadsheet.locale('zh-cn', (window.x_spreadsheet as any).$messages['zh-cn']);
+      sheetInstance = new Spreadsheet("#x-spreadsheet", {
+        showToolbar: false, //隐藏顶部工具栏
+        showBottomBar: false,//隐藏底部工具栏,
+        view: {
+          height: () => document.documentElement.clientHeight / 2,
+          width: () => document.documentElement.clientWidth,
+        }
+      }).change(data => {
         //表格数据改变后触发
         //规则: 获取第一列和第二列的数据
         seriesData.value = toEchartsPieData(data)
         canvasHandle('data')
       });
-      // sheet.validate()
+    }
+    sheetInstance.loadData({
+      //样式
+      styles: [
+        { 
+          bgcolor: '#f4f5f8', 
+          textwrap: true, 
+          color: '#900b09', 
+          border: { 
+            top: ['thin', '#0366d6'], 
+            bottom: ['thin', '#0366d6'], 
+            right: ['thin', '#0366d6'], 
+            left: ['thin', '#0366d6'], 
+          }, 
+        }, 
+      ], 
+      //数据
+      rows: rowsData.value
+    })
   }
 }
 
@@ -260,7 +268,7 @@ const updateDataFile = async (params) => {
       }
       const data = ev.target.result;
       const workbook = XLSX.read(data, {
-        type: 'binary'
+        type: 'array'
       });
       let useCount = 0;
       let tmpColumnData:any[] = [];

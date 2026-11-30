@@ -160,7 +160,7 @@ const categories = reactive([
       { name: '二项分布方差', formula: 'D(X) = np(1-p)', unit: '', desc: '二项分布的方差' },
       { name: '正态分布', formula: 'f(x) = (1/√(2πσ²))·e⁻⁽ˣ⁻ᵘ⁾²/²σ²', unit: '', desc: 'X~N(μ,σ²)的概率密度函数' },
       { name: '正态分布标准化', formula: 'Z = (X-μ)/σ ~ N(0,1)', unit: '', desc: '标准正态分布' },
-      { name: '泊松分布', formula: 'P(X=k) = (λᵏ·e⁻ᵘ)/k!', unit: '', desc: 'X~P(λ)的概率质量函数' },
+      { name: '泊松分布', formula: 'P(X=k) = (λᵏ·e⁻λ)/k!', unit: '', desc: 'X~P(λ)的概率质量函数' },
       { name: '大数定律', formula: 'lim(n→∞) P(|X̄ₙ - μ| < ε) = 1', unit: '', desc: '样本均值依概率收敛到期望' },
       { name: '中心极限定理', formula: '√n(X̄ₙ-μ)/σ ~ N(0,1)', unit: '', desc: '大量独立同分布随机变量的和近似正态' },
     ]
@@ -205,16 +205,15 @@ const categories = reactive([
 
 // 过滤公式
 const filteredCategories = computed(() => {
-  // 有分类筛选
-  if (activeCategory.value) {
-    const cat = categories.find(c => c.id === activeCategory.value)
-    return cat ? [cat] : []
-  }
+  // 先按分类筛选
+  let list = activeCategory.value
+    ? categories.filter(c => c.id === activeCategory.value)
+    : categories
 
-  // 无分类筛选，有搜索词
+  // 再按搜索词过滤
   if (searchQuery.value.trim()) {
     const query = searchQuery.value.toLowerCase()
-    return categories
+    return list
       .map(cat => ({
         ...cat,
         formulas: cat.formulas.filter(f =>
@@ -226,8 +225,7 @@ const filteredCategories = computed(() => {
       .filter(cat => cat.formulas.length > 0)
   }
 
-  // 全部显示
-  return categories
+  return list
 })
 
 const activeCategory = ref('')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
@@ -60,6 +60,9 @@ const loadFile = async (file: File) => {
   if (!file.type.startsWith('image/')) {
     ElMessage.warning('请选择图片文件')
     return
+  }
+  if (imageUrl.value) {
+    URL.revokeObjectURL(imageUrl.value)
   }
   imageName.value = file.name
   imageUrl.value = URL.createObjectURL(file)
@@ -146,6 +149,12 @@ const cleanAndDownload = () => {
   }
   img.src = imageUrl.value
 }
+
+onUnmounted(() => {
+  if (imageUrl.value) {
+    URL.revokeObjectURL(imageUrl.value)
+  }
+})
 </script>
 
 <template>

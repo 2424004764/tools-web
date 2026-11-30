@@ -1,5 +1,5 @@
 <script setup> 
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import 'tui-image-editor/dist/tui-image-editor.css'
 // import 'tui-color-picker/dist/tui-color-picker.css'
 import { base64ToBlod } from '@/utils/file'
@@ -185,6 +185,11 @@ onMounted(() => {
   nextTick(() => {
     init() // 页面创建完成后调用
   })
+})
+
+onBeforeUnmount(() => {
+  instance.value?.destroy?.()
+  instance.value = null
 })
 
 

@@ -730,6 +730,18 @@ onUnmounted(() => {
     clearTimeout(viewSaveTimer)
     viewSaveTimer = null
   }
+  if (autoSaveTimer) {
+    clearTimeout(autoSaveTimer)
+    autoSaveTimer = null
+  }
+  if (geocodeTimer) {
+    clearTimeout(geocodeTimer)
+    geocodeTimer = null
+  }
+  if (osrmAbort) {
+    osrmAbort.abort()
+    osrmAbort = null
+  }
 })
 
 // ---------- 地图交互 ----------
@@ -1006,6 +1018,11 @@ function startDrawRoute() {
     ElMessage.warning(`单张地图最多 ${LIMITS.routes} 条路线`)
     return
   }
+  ;(window as any).__travelMapRouteDuration = 0
+  osrmAnchorPoints.value = []
+  osrmSegmentDistances.value = []
+  osrmSegmentLengths.value = []
+  osrmSegmentDurations.value = []
   mode.value = 'route'
   draftPath.value = []
   ElMessage.info('在地图上依次点击添加直线节点，完成后点「结束绘制」')
@@ -1013,21 +1030,23 @@ function startDrawRoute() {
 
 function undoDraftNode() {
   if (mode.value === 'route-osrm') {
-    // OSRM 模式：撤销一段（从 anchorPoints 弹出最后一个，draftPath 截到上一个锚点）。
+    // OSRM 模式：撤销一段（从 anchorPoints 弹出最后一个，draftPath 截回上一段长度）。
     if (osrmAnchorPoints.value.length <= 1) {
       draftPath.value = []
       osrmAnchorPoints.value = []
       osrmSegmentDistances.value = []
+      osrmSegmentLengths.value = []
+      osrmSegmentDurations.value = []
+      ;(window as any).__travelMapRouteDuration = 0
       return
     }
     osrmAnchorPoints.value = osrmAnchorPoints.value.slice(0, -1)
     osrmSegmentDistances.value = osrmSegmentDistances.value.slice(0, -1)
-    // 截 draftPath 到倒数第二个锚点的位置（包含）
-    const lastAnchor = osrmAnchorPoints.value[osrmAnchorPoints.value.length - 1]
-    const idx = draftPath.value.findIndex(
-      ([lng, lat]) => Math.abs(lng - lastAnchor[0]) < 1e-7 && Math.abs(lat - lastAnchor[1]) < 1e-7
-    )
-    draftPath.value = idx >= 0 ? draftPath.value.slice(0, idx + 1) : []
+    osrmSegmentDurations.value = osrmSegmentDurations.value.slice(0, -1)
+    ;(window as any).__travelMapRouteDuration = osrmSegmentDurations.value.reduce((a, b) => a + b, 0)
+    const prevLen = osrmSegmentLengths.value[osrmSegmentLengths.value.length - 1]
+    osrmSegmentLengths.value = osrmSegmentLengths.value.slice(0, -1)
+    draftPath.value = prevLen != null ? draftPath.value.slice(0, prevLen) : []
   } else {
     draftPath.value = draftPath.value.slice(0, -1)
   }
@@ -1061,12 +1080,15 @@ function finishDrawRoute() {
       dayId: activeDay.value?.id || '',
       alternativeGroup: '',
       profile: mode.value === 'route-osrm' ? osrmProfile.value : undefined,
-      durationSeconds: Number((window as any).__travelMapRouteDuration || 0),
+      durationSeconds: mode.value === 'route-osrm' ? Number((window as any).__travelMapRouteDuration || 0) : 0,
     },
   ]
+  ;(window as any).__travelMapRouteDuration = 0
   draftPath.value = []
   osrmAnchorPoints.value = []
   osrmSegmentDistances.value = []
+  osrmSegmentLengths.value = []
+  osrmSegmentDurations.value = []
   selectedPointId.value = null
   mode.value = 'browse'
   ElMessage.success('路线已添加')
@@ -1079,9 +1101,12 @@ function cancelDrawRoute() {
     osrmAbort = null
   }
   osrmLoading.value = false
+  ;(window as any).__travelMapRouteDuration = 0
   draftPath.value = []
   osrmAnchorPoints.value = []
   osrmSegmentDistances.value = []
+  osrmSegmentLengths.value = []
+  osrmSegmentDurations.value = []
   selectedPointId.value = null
   mode.value = 'browse'
 }
@@ -1123,6 +1148,10 @@ function setMode(next: 'browse' | 'point') {
 const osrmAnchorPoints = ref<[number, number][]>([])
 // 每段沿道路距离（米），长度 = anchorPoints.length - 1
 const osrmSegmentDistances = ref<number[]>([])
+// 每段追加前 draftPath 的长度，用于精确撤销与失败回滚
+const osrmSegmentLengths = ref<number[]>([])
+// 每段沿道路耗时（秒），长度 = anchorPoints.length - 1
+const osrmSegmentDurations = ref<number[]>([])
 
 function startDrawOsrmRoute() {
   if (routes.value.length >= LIMITS.routes) {
@@ -1138,6 +1167,8 @@ function startDrawOsrmRoute() {
   draftPath.value = []
   osrmAnchorPoints.value = []
   osrmSegmentDistances.value = []
+  osrmSegmentLengths.value = []
+  osrmSegmentDurations.value = []
   const profileLabel = OSRM_PROFILES.find((p) => p.value === osrmProfile.value)?.label || ''
   ElMessage.info(`沿道路画路线（${profileLabel}）：依次点中点位，每次点中会调 OSRM 实时算路，完成后点「结束绘制」`)
 }
@@ -1158,11 +1189,16 @@ async function handleOsrmRouteFromPoint(payload: { id: string; lng: number; lat:
     return
   }
   // 记录用户点中的点位（用户视角的锚点）
+  const prevDraftLen = draftPath.value.length
   osrmAnchorPoints.value = [...osrmAnchorPoints.value, [lng, lat]]
   // draftPath 现在 = OSRM 返回的完整路径（沿真实道路），不是直线连接。
   // 这样画线过程中能预览真实路线形状。性能优化靠：drawDraft 不画 Circle 节点
   // + 段距离标签按累计步长。
-  draftPath.value = [...osrmAnchorPoints.value] // 第一个点先占位，等 OSRM 回来再覆盖
+  if (beforeAnchors === 0) {
+    draftPath.value = [[lng, lat]] // 第一个点先占位，等 OSRM 回来再追加
+  } else {
+    draftPath.value = [...draftPath.value, [lng, lat]] // 仅追加当前占位点，保留前序沿路轨迹
+  }
   // 视觉反馈：让最近被点中的点位边框变橙。OSRM 失败时回滚到 previousSelected；
   // 被用户快速连点导致 abort 时，selectedPointId 已经被更新的调用接管，不回滚。
   const previousSelected = selectedPointId.value
@@ -1201,9 +1237,11 @@ async function handleOsrmRouteFromPoint(payload: { id: string; lng: number; lat:
     const tail: [number, number][] = rawTail.length > 1
       ? simplifyPath(rawTail, 30)
       : rawTail
-    draftPath.value = [...draftPath.value.slice(0, -1), ...tail]
+    draftPath.value = [...draftPath.value.slice(0, prevDraftLen), ...tail]
+    osrmSegmentLengths.value = [...osrmSegmentLengths.value, prevDraftLen]
     osrmSegmentDistances.value = [...osrmSegmentDistances.value, result.distance]
-    ;(window as any).__travelMapRouteDuration = ((window as any).__travelMapRouteDuration || 0) + result.duration
+    osrmSegmentDurations.value = [...osrmSegmentDurations.value, result.duration]
+    ;(window as any).__travelMapRouteDuration = osrmSegmentDurations.value.reduce((a, b) => a + b, 0)
     ElMessage.success(`已算路 ${formatDistance(result.distance)}`)
   } catch (error: any) {
     // 先判断是不是"被更新点击打断了"——这种情况属于用户主动连点，
@@ -1224,16 +1262,7 @@ async function handleOsrmRouteFromPoint(payload: { id: string; lng: number; lat:
       selectedPointId.value = previousSelected
       // 用户要求：失败时"完全不画" —— 回退掉刚才加的锚点 + draftPath 也回退
       osrmAnchorPoints.value = osrmAnchorPoints.value.slice(0, -1)
-      // draftPath 回退方式：截掉最后一段（从最后一个锚点开始往前所有节点）
-      if (osrmAnchorPoints.value.length === 0) {
-        draftPath.value = []
-      } else {
-        const lastAnchor = osrmAnchorPoints.value[osrmAnchorPoints.value.length - 1]
-        const idx = draftPath.value.findIndex(
-          ([lng, lat]) => Math.abs(lng - lastAnchor[0]) < 1e-7 && Math.abs(lat - lastAnchor[1]) < 1e-7
-        )
-        draftPath.value = idx >= 0 ? draftPath.value.slice(0, idx + 1) : []
-      }
+      draftPath.value = draftPath.value.slice(0, prevDraftLen)
     }
   } finally {
     if (osrmAbort === thisAbort) osrmAbort = null

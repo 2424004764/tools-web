@@ -108,25 +108,34 @@ const changeTheme = () => {
   currentTheme.value = themes[nextIndex]
 }
 
+let alignTimer: ReturnType<typeof setTimeout> | null = null
+
+const handleFullscreenChange = () => {
+  isFullscreen.value = !!document.fullscreenElement
+}
+
 onMounted(() => {
   now.value = new Date()
   const ms = 1000 - now.value.getMilliseconds()
-  setTimeout(() => {
+  alignTimer = setTimeout(() => {
+    alignTimer = null
     now.value = new Date()
     timer = setInterval(() => { now.value = new Date() }, 1000)
   }, ms)
 
-  const handleFullscreenChange = () => {
-    isFullscreen.value = !!document.fullscreenElement
-  }
   document.addEventListener('fullscreenchange', handleFullscreenChange)
-  onUnmounted(() => {
-    document.removeEventListener('fullscreenchange', handleFullscreenChange)
-  })
 })
 
 onUnmounted(() => {
-  if (timer) clearInterval(timer)
+  if (alignTimer) {
+    clearTimeout(alignTimer)
+    alignTimer = null
+  }
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+  document.removeEventListener('fullscreenchange', handleFullscreenChange)
 })
 </script>
 

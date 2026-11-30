@@ -3,7 +3,7 @@
 // 极简单用户工具：录入 → 列表 → 删行 → 历史(最近 7/14/30 天)
 // 不做 member / chart,聚焦「今天吃了什么」
 
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
@@ -103,6 +103,10 @@ onMounted(() => {
   window.addEventListener('resize', updateIsMobile)
   load()
   loadHistory()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', updateIsMobile)
 })
 
 // 增删改后今日列表与历史记录一起刷新

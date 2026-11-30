@@ -501,11 +501,13 @@ const makeMove = (row: number, col: number) => {
   // 切换到 AI
   gameState.currentPlayer = AI.me
   aiThinking.value = true
+  const gen = gameGeneration
 
   ;(async () => {
     // 先让"思考中"状态渲染出来（两轮事件循环确保 Vue 完成渲染 flush）
     await yieldFrame()
     await yieldFrame()
+    if (gen !== gameGeneration) return
 
     // 战术前置：我方有成五点直接取胜，对方有成五点必须堵
     const probe = new Int8Array(CELLS)
@@ -519,6 +521,7 @@ const makeMove = (row: number, col: number) => {
 
     // 主搜索
     const best = await searchBestMove(gameState.board, AI.me, AI.maxDepth, AI.timeLimitPerMove)
+    if (gen !== gameGeneration) return
     if (best >= 0) {
       applyAIMove((best / SIZE) | 0, best % SIZE)
       return
@@ -558,7 +561,10 @@ const checkWin = (row: number, col: number, player: number): boolean => {
 
 const checkDraw = (): boolean => gameState.board.every(row => row.every(cell => cell !== 0))
 
+let gameGeneration = 0
+
 const resetGame = () => {
+  gameGeneration++
   gameState.board = Array(boardSize).fill(null).map(() => Array(boardSize).fill(0))
   gameState.currentPlayer = 1
   gameState.gameOver = false

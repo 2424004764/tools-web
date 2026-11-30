@@ -3,6 +3,7 @@ import { reactive, ref, onMounted, watch } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import {jwtDecode} from 'jwt-decode'
+import CryptoJS from 'crypto-js'
 import { ElMessage } from 'element-plus'
 import randomize from 'randomatic'
 
@@ -64,6 +65,16 @@ const parser = () => {
   }
 }
 
+// Base64URL 编码工具
+const toBase64Url = (base64: string) =>
+  base64.replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
+
+const base64UrlEncode = (str: string) =>
+  toBase64Url(CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(str)))
+
+const signHS256 = (data: string, secret: string) =>
+  toBase64Url(CryptoJS.enc.Base64.stringify(CryptoJS.HmacSHA256(data, secret)))
+
 // 添加JWT签名校验功能
 const verifySignature = () => {
   if (!info.token || !verifySecret.value) {
@@ -72,19 +83,17 @@ const verifySignature = () => {
   }
   
   try {
-    const parts = info.token.split('.')
+    const parts = info.token.trim().split('.')
     if (parts.length !== 3) {
       ElMessage.error('Token格式不正确')
       return
     }
     
-    // 获取header和payload
-    const signature = parts[2]
+    const [headerPart, payloadPart, signature] = parts
     
-    // 使用提供的secret重新计算签名
-    const expectedSignature = btoa(unescape(encodeURIComponent(verifySecret.value)))
+    // 使用 HS256 (HMAC-SHA256) 重新计算签名
+    const expectedSignature = signHS256(`${headerPart}.${payloadPart}`, verifySecret.value)
     
-    // 简单的签名比较（实际项目中应该使用真实的加密库）
     if (signature === expectedSignature) {
       signatureValid.value = true
       signatureInvalid.value = false
@@ -114,12 +123,9 @@ const clear = () => {
 // 生成JWT
 const generateJWT = () => {
   try {
-    // 简单的JWT生成实现（实际项目中建议使用专业的JWT库）
-    const header = btoa(unescape(encodeURIComponent(generateData.header)))
-    const payload = btoa(unescape(encodeURIComponent(generateData.payload)))
-    
-    // 这里使用简单的签名算法，实际项目中应该使用真实的加密库
-    const signature = btoa(unescape(encodeURIComponent(generateData.secret)))
+    const header = base64UrlEncode(generateData.header)
+    const payload = base64UrlEncode(generateData.payload)
+    const signature = signHS256(`${header}.${payload}`, generateData.secret)
     
     generateData.generatedToken = `${header}.${payload}.${signature}`
   } catch (e) {

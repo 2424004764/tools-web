@@ -69,8 +69,8 @@ const info = reactive({
       start: 1,
       end: 7,
       step: 1,
-      specific: [] as number[],
-      selectedValues: [] as number[],
+      specific: [] as (string | number)[],
+      selectedValues: [] as (string | number)[],
       range: { start: 1, end: 7 }
     }
   },
@@ -195,7 +195,11 @@ const generateCron = () => {
 
 // 生成描述
 const generateDescription = () => {
-  const parts = info.cronExpression.split(' ')
+  const parts = info.cronExpression.trim().split(/\s+/)
+  if (parts.length < 6) {
+    info.cronDescription = ''
+    return
+  }
   let desc = '表达式含义：'
   
   // 秒
@@ -330,7 +334,7 @@ const handleMultiSelectChange = (field: string, values: any[]) => {
   const config = info.cronConfig[field as keyof typeof info.cronConfig]
   if (config) {
     config.selectedValues = values
-    config.value = values.join(',')
+    config.value = values.length > 0 ? values.join(',') : '*'
     generateCron()
   }
 }
@@ -525,6 +529,15 @@ const parseCronToConfig = (cronExpression: string) => {
   }
   
   // 解析周
+  const weekNameToNum: Record<string, number> = {
+    SUN: 1, MON: 2, TUE: 3, WED: 4, THU: 5, FRI: 6, SAT: 7
+  }
+  const parseWeekNum = (v: string, fallback: number) => {
+    const upper = v.trim().toUpperCase()
+    if (upper in weekNameToNum) return weekNameToNum[upper]
+    const n = parseInt(upper, 10)
+    return Number.isNaN(n) ? fallback : n
+  }
   if (weekday === '?') {
     info.cronConfig.week.type = 'every'
     info.cronConfig.week.value = '?'
@@ -537,19 +550,21 @@ const parseCronToConfig = (cronExpression: string) => {
     info.cronConfig.week.range = { start: 1, end: 7 }
   } else if (weekday.includes(',')) {
     info.cronConfig.week.type = 'specific'
-    const values = weekday.split(',').map(v => parseInt(v))
+    const values = weekday.split(',').map(v => v.trim().toUpperCase())
     info.cronConfig.week.selectedValues = values
     info.cronConfig.week.value = weekday
     info.cronConfig.week.range = { start: 1, end: 7 }
   } else if (weekday.includes('-')) {
     info.cronConfig.week.type = 'range'
-    const [start, end] = weekday.split('-').map(v => parseInt(v))
+    const [rawStart, rawEnd] = weekday.split('-')
+    const start = parseWeekNum(rawStart, 1)
+    const end = parseWeekNum(rawEnd, 7)
     info.cronConfig.week.range = { start, end }
     info.cronConfig.week.value = weekday
     info.cronConfig.week.selectedValues = []
   } else {
     info.cronConfig.week.type = 'specific'
-    info.cronConfig.week.selectedValues = [parseInt(weekday)]
+    info.cronConfig.week.selectedValues = [weekday.trim().toUpperCase()]
     info.cronConfig.week.value = weekday
     info.cronConfig.week.range = { start: 1, end: 7 }
   }
@@ -952,7 +967,7 @@ generateCron()
           <div class="flex justify-between items-center mb-3">
             <el-button 
               :disabled="currentTabIndex === 0"
-              @click="currentTabIndex--"
+              @click="currentTabIndex--; info.selectedType = tabList[currentTabIndex].name"
               size="small"
             >
               上一页
@@ -960,14 +975,18 @@ generateCron()
             <el-text class="text-body-sm">{{ currentTabIndex + 1 }} / {{ tabList.length }}</el-text>
             <el-button 
               :disabled="currentTabIndex === tabList.length - 1"
-              @click="currentTabIndex++"
+              @click="currentTabIndex++; info.selectedType = tabList[currentTabIndex].name"
               size="small"
             >
               下一页
             </el-button>
           </div>
           
-          <el-tabs v-model="info.selectedType" type="card">
+          <el-tabs
+            v-model="info.selectedType"
+            type="card"
+            @tab-change="(name) => { const idx = tabList.findIndex(t => t.name === name); if (idx !== -1) currentTabIndex = idx }"
+          >
             <el-tab-pane 
               v-for="tab in tabList"
               :key="tab.name"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import Download from '~icons/ep/download'
 import UploadFilled from '~icons/ep/upload-filled'
@@ -183,6 +183,9 @@ const convert = (svgElIn?: SVGSVGElement) => {
     if (!svgEl.getAttribute('xmlns')) {
       svgEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
     }
+    if (!svgEl.getAttribute('viewBox') && sourceWidth.value > 0 && sourceHeight.value > 0) {
+      svgEl.setAttribute('viewBox', `0 0 ${sourceWidth.value} ${sourceHeight.value}`)
+    }
     svgEl.setAttribute('width', String(outW))
     svgEl.setAttribute('height', String(outH))
 
@@ -205,7 +208,6 @@ const convert = (svgElIn?: SVGSVGElement) => {
         }
 
         ctx.drawImage(img, 0, 0, outW, outH)
-        URL.revokeObjectURL(url)
 
         const mimeType = targetFormat.value === 'png' ? 'image/png' : 'image/jpeg'
         canvas.toBlob(
@@ -226,6 +228,8 @@ const convert = (svgElIn?: SVGSVGElement) => {
       } catch (e) {
         converting.value = false
         ElMessage.error('转换失败：该 SVG 可能包含外链资源或 foreignObject，浏览器出于安全限制无法导出')
+      } finally {
+        URL.revokeObjectURL(url)
       }
     }
     img.onerror = () => {
@@ -256,6 +260,9 @@ const download = () => {
 }
 
 const reset = () => {
+  if (resultSrc.value) {
+    URL.revokeObjectURL(resultSrc.value)
+  }
   svgText.value = ''
   svgCodeInput.value = ''
   fileName.value = ''
@@ -269,6 +276,12 @@ const reset = () => {
   customWidth.value = null
   scale.value = 1
 }
+
+onUnmounted(() => {
+  if (resultSrc.value) {
+    URL.revokeObjectURL(resultSrc.value)
+  }
+})
 </script>
 
 <template>

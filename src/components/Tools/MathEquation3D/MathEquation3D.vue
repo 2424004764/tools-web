@@ -818,19 +818,23 @@ const addAxisLabels = () => {
   scene.add(originLabel)
 }
 
+let cleanupControls: (() => void) | null = null
+
 // 添加控制器 
 const addControls = () => {
+  const canvas = canvasRef.value
+  if (!canvas) return
   // 简单的鼠标控制
   let isMouseDown = false
   let mouseX = 0, mouseY = 0
 
-  canvasRef.value?.addEventListener('mousedown', (e) => {
+  const handleMouseDown = (e: MouseEvent) => {
     isMouseDown = true
     mouseX = e.clientX
     mouseY = e.clientY
-  })
+  }
 
-  canvasRef.value?.addEventListener('mousemove', (e) => {
+  const handleMouseMove = (e: MouseEvent) => {
     if (!isMouseDown) return
     
     const deltaX = e.clientX - mouseX
@@ -848,11 +852,11 @@ const addControls = () => {
     
     mouseX = e.clientX
     mouseY = e.clientY
-  })
+  }
 
-  canvasRef.value?.addEventListener('mouseup', () => {
+  const handleMouseUp = () => {
     isMouseDown = false
-  })
+  }
 
   // 缩放 - 增强版滚轮事件处理
   const handleWheel = (e: WheelEvent) => {
@@ -868,18 +872,200 @@ const addControls = () => {
     
     return false
   }
-  
-  canvasRef.value?.addEventListener('wheel', handleWheel, { passive: false })
-  
-  // 鼠标进入画布时禁用页面滚动
-  canvasRef.value?.addEventListener('mouseenter', () => {
+
+  const handleMouseEnter = () => {
     document.body.style.overflow = 'hidden'
-  })
-  
-  // 鼠标离开画布时恢复页面滚动
-  canvasRef.value?.addEventListener('mouseleave', () => {
-    document.body.style.overflow = 'auto'
-  })
+  }
+
+  const handleMouseLeave = () => {
+    document.body.style.overflow = ''
+  }
+
+  canvas.addEventListener('mousedown', handleMouseDown)
+  canvas.addEventListener('mousemove', handleMouseMove)
+  canvas.addEventListener('mouseup', handleMouseUp)
+  canvas.addEventListener('wheel', handleWheel, { passive: false })
+  canvas.addEventListener('mouseenter', handleMouseEnter)
+  canvas.addEventListener('mouseleave', handleMouseLeave)
+
+  cleanupControls = () => {
+    canvas.removeEventListener('mousedown', handleMouseDown)
+    canvas.removeEventListener('mousemove', handleMouseMove)
+    canvas.removeEventListener('mouseup', handleMouseUp)
+    canvas.removeEventListener('wheel', handleWheel)
+    canvas.removeEventListener('mouseenter', handleMouseEnter)
+    canvas.removeEventListener('mouseleave', handleMouseLeave)
+    document.body.style.overflow = ''
+  }
+}
+
+// 安全数学表达式求值器（递归下降解析，无 eval / new Function）
+const MATH_FUNCS: Record<string, (...args: number[]) => number> = {
+  sin: Math.sin,
+  cos: Math.cos,
+  tan: Math.tan,
+  asin: Math.asin,
+  acos: Math.acos,
+  atan: Math.atan,
+  atan2: Math.atan2,
+  sqrt: Math.sqrt,
+  abs: Math.abs,
+  exp: Math.exp,
+  log: Math.log,
+  ln: Math.log,
+  pow: Math.pow,
+  min: Math.min,
+  max: Math.max,
+  floor: Math.floor,
+  ceil: Math.ceil,
+  round: Math.round,
+}
+
+const safeEvalMath = (expression: string, vars: Record<string, number>): number => {
+  let pos = 0
+  const len = expression.length
+
+  const skipSpaces = () => {
+    while (pos < len && /\s/.test(expression[pos])) pos++
+  }
+
+  const parseExpression = (): number => {
+    let val = parseTerm()
+    while (true) {
+      skipSpaces()
+      if (pos < len && expression[pos] === '+') {
+        pos++
+        val += parseTerm()
+      } else if (pos < len && expression[pos] === '-') {
+        pos++
+        val -= parseTerm()
+      } else {
+        break
+      }
+    }
+    return val
+  }
+
+  const parseTerm = (): number => {
+    let val = parsePower()
+    while (true) {
+      skipSpaces()
+      if (pos < len && expression[pos] === '*') {
+        pos++
+        val *= parsePower()
+      } else if (pos < len && expression[pos] === '/') {
+        pos++
+        val /= parsePower()
+      } else if (pos < len && expression[pos] === '%') {
+        pos++
+        val %= parsePower()
+      } else {
+        break
+      }
+    }
+    return val
+  }
+
+  const parsePower = (): number => {
+    const base = parseUnary()
+    skipSpaces()
+    if (pos < len && expression[pos] === '^') {
+      pos++
+      const exponent = parsePower()
+      return Math.pow(base, exponent)
+    }
+    return base
+  }
+
+  const parseUnary = (): number => {
+    skipSpaces()
+    if (pos < len && expression[pos] === '+') {
+      pos++
+      return parseUnary()
+    }
+    if (pos < len && expression[pos] === '-') {
+      pos++
+      return -parseUnary()
+    }
+    return parsePrimary()
+  }
+
+  const parsePrimary = (): number => {
+    skipSpaces()
+    if (pos >= len) throw new Error('Unexpected end of expression')
+
+    if (expression[pos] === '(') {
+      pos++
+      const val = parseExpression()
+      skipSpaces()
+      if (expression[pos] !== ')') throw new Error('Missing closing parenthesis')
+      pos++
+      return val
+    }
+
+    // 数字（含科学计数法）
+    if (/[0-9.]/.test(expression[pos])) {
+      const start = pos
+      while (pos < len && /[0-9.]/.test(expression[pos])) pos++
+      if (pos < len && (expression[pos] === 'e' || expression[pos] === 'E')) {
+        const expPos = pos
+        pos++
+        if (pos < len && (expression[pos] === '+' || expression[pos] === '-')) pos++
+        if (pos < len && /[0-9]/.test(expression[pos])) {
+          while (pos < len && /[0-9]/.test(expression[pos])) pos++
+        } else {
+          pos = expPos
+        }
+      }
+      const num = Number(expression.slice(start, pos))
+      if (isNaN(num)) throw new Error('Invalid number')
+      return num
+    }
+
+    // 标识符：常数、变量或函数
+    if (/[a-zA-Z_]/.test(expression[pos])) {
+      const start = pos
+      while (pos < len && /[a-zA-Z0-9_]/.test(expression[pos])) pos++
+      const name = expression.slice(start, pos)
+      skipSpaces()
+
+      if (pos < len && expression[pos] === '(') {
+        const fn = MATH_FUNCS[name]
+        if (!fn) throw new Error(`Unsupported function: ${name}`)
+        pos++ // skip '('
+        const args: number[] = []
+        skipSpaces()
+        if (pos < len && expression[pos] !== ')') {
+          args.push(parseExpression())
+          while (true) {
+            skipSpaces()
+            if (pos < len && expression[pos] === ',') {
+              pos++
+              args.push(parseExpression())
+            } else {
+              break
+            }
+          }
+        }
+        skipSpaces()
+        if (expression[pos] !== ')') throw new Error('Missing closing parenthesis')
+        pos++
+        return fn(...args)
+      }
+
+      if (name === 'pi' || name === 'PI') return Math.PI
+      if (name === 'e' || name === 'E') return Math.E
+      if (Object.prototype.hasOwnProperty.call(vars, name)) return vars[name]
+      throw new Error(`Unknown identifier: ${name}`)
+    }
+
+    throw new Error(`Unexpected character: ${expression[pos]}`)
+  }
+
+  const res = parseExpression()
+  skipSpaces()
+  if (pos < len) throw new Error(`Unexpected token at position ${pos}`)
+  return res
 }
 
 // 解析并计算方程式
@@ -887,48 +1073,21 @@ const evaluateEquation = (equations: string, u?: number, v?: number, x?: number,
   try {
     const parts = equations.split(';')
     const result: any = {}
+    const vars: Record<string, number> = {}
+    if (u !== undefined) vars.u = u
+    if (v !== undefined) vars.v = v
+    if (x !== undefined) vars.x = x
+    if (y !== undefined) vars.y = y
     
     parts.forEach(part => {
-      const [variable, expression] = part.split('=')
-      if (variable && expression) {
-        // 创建安全的表达式替换
-        let expr = expression.trim()
-        
-        // 先替换数学常数和函数
-        expr = expr
-          .replace(/\bpi\b/g, 'Math.PI')
-          .replace(/\be\b(?!\w)/g, 'Math.E')  // 确保不匹配exp中的e
-          .replace(/\bexp\b/g, 'Math.exp')
-          .replace(/\blog\b/g, 'Math.log')
-          .replace(/\bpow\b/g, 'Math.pow')
-          .replace(/\bsqrt\b/g, 'Math.sqrt')
-          .replace(/\babs\b/g, 'Math.abs')
-          .replace(/\bcos\b/g, 'Math.cos')
-          .replace(/\bsin\b/g, 'Math.sin') 
-          .replace(/\btan\b/g, 'Math.tan')
-          .replace(/\batan2\b/g, 'Math.atan2')
-        
-        // 安全地替换变量 - 使用括号包围数值以避免语法错误
-        if (u !== undefined) {
-          expr = expr.replace(/\bu\b/g, `(${u})`)
+      const eqIdx = part.indexOf('=')
+      if (eqIdx > 0) {
+        const variable = part.slice(0, eqIdx).trim()
+        const expression = part.slice(eqIdx + 1).trim()
+        if (variable && expression) {
+          const evalResult = safeEvalMath(expression, vars)
+          result[variable] = isNaN(evalResult) || !isFinite(evalResult) ? 0 : evalResult
         }
-        if (v !== undefined) {
-          expr = expr.replace(/\bv\b/g, `(${v})`)
-        }
-        if (x !== undefined) {
-          expr = expr.replace(/\bx\b/g, `(${x})`)
-        }
-        if (y !== undefined) {
-          expr = expr.replace(/\by\b/g, `(${y})`)
-        }
-        
-        // 处理指数运算符 ^ 转换为 Math.pow
-        expr = expr.replace(/([^*\/+-]+)\^([^*\/+-]+)/g, 'Math.pow($1,$2)')
-        
-        // console.log('计算表达式:', expr) // 调试用
-        
-        const evalResult = eval(expr)
-        result[variable.trim()] = isNaN(evalResult) || !isFinite(evalResult) ? 0 : evalResult
       }
     })
     
@@ -941,9 +1100,15 @@ const evaluateEquation = (equations: string, u?: number, v?: number, x?: number,
 
 // 绘制方程式
 const drawEquation = () => {
-  // 清除现有的方程式图形
-  const existingMesh = scene.getObjectByName('equation')
+  // 清除现有的方程式图形并释放 GPU 资源
+  const existingMesh = scene.getObjectByName('equation') as THREE.Mesh | undefined
   if (existingMesh) {
+    existingMesh.geometry?.dispose()
+    if (Array.isArray(existingMesh.material)) {
+      existingMesh.material.forEach(m => m.dispose())
+    } else {
+      existingMesh.material?.dispose()
+    }
     scene.remove(existingMesh)
   }
 
@@ -1110,6 +1275,22 @@ onUnmounted(() => {
     cancelAnimationFrame(animationId)
   }
   window.removeEventListener('resize', handleResize)
+  cleanupControls?.()
+  cleanupControls = null
+  document.body.style.overflow = ''
+  if (scene) {
+    scene.traverse((obj: any) => {
+      if (obj.geometry) obj.geometry.dispose()
+      if (obj.material) {
+        if (Array.isArray(obj.material)) {
+          obj.material.forEach((m: any) => m.dispose())
+        } else {
+          obj.material.dispose()
+        }
+      }
+    })
+  }
+  renderer?.dispose()
 })
 </script>
 

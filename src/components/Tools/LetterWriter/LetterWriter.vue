@@ -81,8 +81,9 @@ const fetchServerLetters = async () => {
     const res = await fetch('/api/letters', { headers: authHeaders() })
     if (!res.ok) return
     const body = await res.json()
-    if (body?.data?.data) {
-      state.recentLetters = body.data.data.map((item: any) => ({
+    const list = Array.isArray(body?.data) ? body.data : Array.isArray(body?.data?.data) ? body.data.data : null
+    if (list) {
+      state.recentLetters = list.map((item: any) => ({
         id: item.id,
         slug: item.slug,
         title: item.title,

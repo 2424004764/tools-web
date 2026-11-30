@@ -61,30 +61,42 @@ function parseTableText(text: string): string[][] {
     return lines.map((l) => l.split('\t').map((c) => c.trim()))
   }
 
-  // 简单 RFC 4180 CSV 解析
-  return lines.map((line) => {
-    const cells: string[] = []
-    let cur = ''
-    let inQuotes = false
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i]
-      if (ch === '"') {
-        if (inQuotes && line[i + 1] === '"') {
-          cur += '"'
-          i++
-        } else {
-          inQuotes = !inQuotes
-        }
-      } else if (ch === ',' && !inQuotes) {
-        cells.push(cur.trim())
-        cur = ''
+  // RFC 4180 CSV 解析：直接扫描原文以保留引号内的换行符
+  const result: string[][] = []
+  let row: string[] = []
+  let cur = ''
+  let inQuotes = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (ch === '"') {
+      if (inQuotes && text[i + 1] === '"') {
+        cur += '"'
+        i++
       } else {
-        cur += ch
+        inQuotes = !inQuotes
       }
+    } else if (ch === ',' && !inQuotes) {
+      row.push(cur.trim())
+      cur = ''
+    } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+      if (ch === '\r' && text[i + 1] === '\n') i++
+      row.push(cur.trim())
+      if (row.some((c) => c.length > 0)) {
+        result.push(row)
+      }
+      row = []
+      cur = ''
+    } else {
+      cur += ch
     }
-    cells.push(cur.trim())
-    return cells
-  })
+  }
+  if (cur.length > 0 || row.length > 0) {
+    row.push(cur.trim())
+    if (row.some((c) => c.length > 0)) {
+      result.push(row)
+    }
+  }
+  return result
 }
 
 const rows = computed(() => {

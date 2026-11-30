@@ -24,8 +24,9 @@ const gameState = reactive({
   cards: [] as number[],
   // 表达式构建相关
   expression: '' as string, // 显示用的表达式字符串
-  tokens: [] as Array<{ type: 'num' | 'op' | 'lparen' | 'rparen'; value: string; auto?: boolean }>, // 表达式 token 列表（auto 表示自动补的 ×）
+  tokens: [] as Array<{ type: 'num' | 'op' | 'lparen' | 'rparen'; value: string; auto?: boolean; cardIdx?: number }>, // 表达式 token 列表（auto 表示自动补的 ×）
   remaining: [] as number[], // 剩余未使用的数字牌
+  usedIndices: [] as number[], // 已使用牌的索引
   // 计时与积分
   startTime: 0,
   elapsed: 0,
@@ -81,6 +82,7 @@ const startGame = () => {
   gameState.tokens = []
   gameState.expression = ''
   gameState.remaining = [...gameState.cards]
+  gameState.usedIndices = []
   gameState.isStarted = true
   gameState.hintVisible = false
   gameState.hintExpression = ''
@@ -98,6 +100,7 @@ const resetGame = () => {
   gameState.tokens = []
   gameState.expression = ''
   gameState.remaining = []
+  gameState.usedIndices = []
   gameState.hintVisible = false
   gameState.hintExpression = ''
   gameState.feedback = ''
@@ -142,17 +145,19 @@ onUnmounted(() => stopTimer())
 
 // =================== 表达式构建 ===================
 
-// 点击一张牌加入表达式（首次出现会消耗）
-const addNumber = (val: number, idx: number) => {
+// 点击一张牌加入表达式（按索引消耗）
+const addNumber = (val: number, cardIdx: number) => {
   if (!gameState.isStarted) return
-  const pos = gameState.remaining.indexOf(val, idx)
+  if (gameState.usedIndices.includes(cardIdx)) return
+  const pos = gameState.remaining.indexOf(val)
   if (pos === -1) return
   // 如果上一个 token 是数字或右括号，自动补 ×
   const last = gameState.tokens[gameState.tokens.length - 1]
   if (last && (last.type === 'num' || last.type === 'rparen')) {
     pushToken({ type: 'op', value: '×', auto: true })
   }
-  pushToken({ type: 'num', value: String(val) })
+  pushToken({ type: 'num', value: String(val), cardIdx })
+  gameState.usedIndices.push(cardIdx)
   gameState.remaining.splice(pos, 1)
 }
 
@@ -191,7 +196,7 @@ const addParen = (paren: '(' | ')') => {
   }
 }
 
-const pushToken = (tk: { type: 'num' | 'op' | 'lparen' | 'rparen'; value: string; auto?: boolean }) => {
+const pushToken = (tk: { type: 'num' | 'op' | 'lparen' | 'rparen'; value: string; auto?: boolean; cardIdx?: number }) => {
   gameState.tokens.push(tk)
   rebuildExpression()
 }
@@ -207,6 +212,10 @@ const undo = () => {
   if (last.type === 'num') {
     // 数字回到手牌
     gameState.remaining.push(Number(last.value))
+    if (last.cardIdx !== undefined) {
+      const uIdx = gameState.usedIndices.indexOf(last.cardIdx)
+      if (uIdx !== -1) gameState.usedIndices.splice(uIdx, 1)
+    }
   }
   // 若上一个 token 是自动补的 ×，把它也撤掉
   while (gameState.tokens.length) {
@@ -225,6 +234,7 @@ const undo = () => {
 const clearExpression = () => {
   gameState.tokens = []
   gameState.remaining = [...gameState.cards]
+  gameState.usedIndices = []
   gameState.expression = ''
   gameState.feedback = ''
   gameState.feedbackType = ''
@@ -519,9 +529,9 @@ watch(selectedDifficulty, () => {
             :class="[
               'bg-gradient-to-br',
               cardColor(n),
-              gameState.remaining.includes(n) ? 'cursor-pointer hover:scale-105' : 'opacity-30 grayscale',
+              !gameState.usedIndices.includes(idx) ? 'cursor-pointer hover:scale-105' : 'opacity-30 grayscale',
             ]"
-            @click="addNumber(n, gameState.remaining.indexOf(n))"
+            @click="addNumber(n, idx)"
           >
             {{ n }}
           </div>

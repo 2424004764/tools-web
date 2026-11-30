@@ -11,7 +11,7 @@ const info = reactive({
 
 const tran = () => {
   //数字转中文
-  info.tranRes = numberToChinese(parseInt(info.content))
+  info.tranRes = numberToChinese(info.content)
 }
 
 const clear = () => {

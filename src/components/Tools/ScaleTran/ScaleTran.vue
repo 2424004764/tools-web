@@ -64,10 +64,40 @@ const info = reactive({
   ]
 })
 
+const BASE32_CHARS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+const BASE58_CHARS = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+const BASE62_CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+const BASE64_CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ+/'
+
+const scale32ToBase = (content: string): number => {
+  let result = 0
+  for (let i = 0; i < content.length; i++) {
+    result = result * 32 + BASE32_CHARS.indexOf(content[i])
+  }
+  return result
+}
+
+const baseToScale32 = (num: number): string => {
+  if (num === 0) return '0'
+  let result = ''
+  let n = num
+  while (n > 0) {
+    result = BASE32_CHARS[n % 32] + result
+    n = Math.floor(n / 32)
+  }
+  return result
+}
+
+const isInCharset = (value: string, charset: string) =>
+  value.length > 0 && Array.from(value).every(ch => charset.includes(ch))
+
 //高进制转换10进制 - int
 const tailScaleToBase = (content: string, scale: number): number => {
   let res = 0
   switch(scale) {
+    case 32:
+      res = scale32ToBase(content)
+      break;
     case 58:
       res = scale58ToBase(content)
       break;
@@ -91,6 +121,9 @@ const tailScaleToBase = (content: string, scale: number): number => {
 const baseToTailScale = (num: number, scale: number): string => {
   let res = ''
   switch(scale) {
+    case 32:
+      res = baseToScale32(num)
+      break;
     case 58:
       res = baseToScale58(num)
       break;
@@ -137,6 +170,26 @@ const tranCheck = (silent = false) => {
     return false
   }
 
+  if (info.chooseTranOptions == '32' && !isInCharset(info.content, BASE32_CHARS)) {
+    if (!silent) ElMessage({ message: "不是32进制值（数字 + 大写字母，不含 ILOU）", type: "warning", duration: 1500 })
+    return false
+  }
+
+  if (info.chooseTranOptions == '58' && !isInCharset(info.content, BASE58_CHARS)) {
+    if (!silent) ElMessage({ message: "不是58进制值", type: "warning", duration: 1500 })
+    return false
+  }
+
+  if (info.chooseTranOptions == '62' && !isInCharset(info.content, BASE62_CHARS)) {
+    if (!silent) ElMessage({ message: "不是62进制值", type: "warning", duration: 1500 })
+    return false
+  }
+
+  if (info.chooseTranOptions == '64' && !isInCharset(info.content, BASE64_CHARS)) {
+    if (!silent) ElMessage({ message: "不是64进制值", type: "warning", duration: 1500 })
+    return false
+  }
+
   return true
 }
 
@@ -151,7 +204,7 @@ const tran = (silent = false) => {
   //当前输入的内容转换成10进制
   let tranContent
   let chooseTranInt = parseInt(info.chooseTranOptions, 10)
-  if (chooseTranInt <= 36) {
+  if (chooseTranInt < 32) {
     tranContent = parseInt(info.content, chooseTranInt)
   } else {
     tranContent = tailScaleToBase(info.content, chooseTranInt)
@@ -160,7 +213,7 @@ const tran = (silent = false) => {
   //用上面转换的10进制内容转换对应进制
   for (let index in info.tranOptions) {
     let valueInt = parseInt(info.tranOptions[index].value, 10)
-    if (valueInt <= 36) {
+    if (valueInt < 32) {
       info.tranOptions[index].tranValue = tranContent.toString(valueInt)
     } else {
       info.tranOptions[index].tranValue = baseToTailScale(tranContent, valueInt)

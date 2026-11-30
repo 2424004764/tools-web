@@ -108,11 +108,11 @@ async function send() {
 
   const start = performance.now()
   try {
+    const body = buildBody()
     const init: RequestInit = {
       method: method.value,
       headers: collectHeaders(),
     }
-    const body = buildBody()
     if (body !== undefined) (init as any).body = body
     const target = builtUrl.value || url.value
     const res = await fetch(target, init)

@@ -16,6 +16,7 @@ const gameState = reactive({
   level: 1,
   lines: 0,
   gameOver: false,
+  isNewRecord: false,
 })
 
 // 游戏配置
@@ -261,6 +262,7 @@ const startGame = () => {
   gameState.isPlaying = true
   gameState.isPaused = false
   gameState.gameOver = false
+  gameState.isNewRecord = false
   gameState.score = 0
   gameState.level = 1
   gameState.lines = 0
@@ -286,6 +288,7 @@ const gameOver = () => {
   
   // 更新最高分
   if (gameState.score > gameState.highScore) {
+    gameState.isNewRecord = true
     gameState.highScore = gameState.score
     localStorage.setItem('tetrisHighScore', gameState.highScore.toString())
   }
@@ -585,7 +588,7 @@ onUnmounted(() => {
             <p class="text-red-600">最终得分: {{ gameState.score }}</p>
             <p class="text-red-600">消除行数: {{ gameState.lines }}</p>
             <p class="text-red-600">达到等级: {{ gameState.level }}</p>
-            <p v-if="gameState.score > gameState.highScore" class="text-yellow-600 font-medium mt-2">
+            <p v-if="gameState.isNewRecord" class="text-yellow-600 font-medium mt-2">
               新纪录！恭喜你创造了新的最高分！
             </p>
           </div>

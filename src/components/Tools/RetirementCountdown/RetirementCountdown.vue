@@ -169,12 +169,8 @@ const weekdayOfRetirement = computed(() => {
   return names[retirementDate.value.getDay()]
 })
 
-const totalWeekdays = computed(() => {
-  return Math.max(0, Math.floor(parts.value.days * 2 / 7))
-})
-
 const totalWeekends = computed(() => {
-  return Math.max(0, parts.value.days - workDaysRemaining.value - totalWeekdays.value)
+  return Math.max(0, parts.value.days - workDaysRemaining.value)
 })
 
 // 工龄（精确到月）

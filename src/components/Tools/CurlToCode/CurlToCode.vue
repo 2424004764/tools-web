@@ -276,6 +276,25 @@ function genAxios(p: ParsedCurl): string {
   return lines.join('\n')
 }
 
+function toPythonLiteral(val: unknown, indent = 0): string {
+  if (val === null) return 'None'
+  if (typeof val === 'boolean') return val ? 'True' : 'False'
+  if (typeof val === 'number') return String(val)
+  if (typeof val === 'string') return JSON.stringify(val)
+  const pad = ' '.repeat(indent)
+  const innerPad = ' '.repeat(indent + 4)
+  if (Array.isArray(val)) {
+    if (val.length === 0) return '[]'
+    return `[\n${val.map((item) => `${innerPad}${toPythonLiteral(item, indent + 4)}`).join(',\n')}\n${pad}]`
+  }
+  if (typeof val === 'object') {
+    const entries = Object.entries(val as Record<string, unknown>)
+    if (entries.length === 0) return '{}'
+    return `{\n${entries.map(([k, v]) => `${innerPad}${JSON.stringify(k)}: ${toPythonLiteral(v, indent + 4)}`).join(',\n')}\n${pad}}`
+  }
+  return JSON.stringify(val)
+}
+
 function genPython(p: ParsedCurl): string {
   const lines: string[] = ['import requests', '']
   lines.push(`url = ${JSON.stringify(p.url)}`)
@@ -290,10 +309,7 @@ function genPython(p: ParsedCurl): string {
   } else if (p.data !== null) {
     if (p.isJson) {
       try {
-        const pyJson = JSON.stringify(JSON.parse(p.data), null, 4)
-          .replace(/\btrue\b/g, 'True')
-          .replace(/\bfalse\b/g, 'False')
-          .replace(/\bnull\b/g, 'None')
+        const pyJson = toPythonLiteral(JSON.parse(p.data))
         lines.push(`payload = ${pyJson}`)
       } catch {
         lines.push(`payload = ${JSON.stringify(p.data)}`)
@@ -322,26 +338,40 @@ function genPython(p: ParsedCurl): string {
 }
 
 function genGo(p: ParsedCurl): string {
-  const hasBody = p.data !== null
+  const hasForm = p.formFields.length > 0
+  const hasBody = !hasForm && p.data !== null
   const lines: string[] = [
     'package main',
     '',
     'import (',
+    ...(hasForm ? ['\t"bytes"'] : []),
     '\t"fmt"',
     '\t"io"',
+    ...(hasForm ? ['\t"mime/multipart"'] : []),
     '\t"net/http"',
     ...(hasBody ? ['\t"strings"'] : []),
     ')',
     '',
     'func main() {',
   ]
-  if (hasBody) {
+  if (hasForm) {
+    lines.push('\tvar buf bytes.Buffer')
+    lines.push('\twriter := multipart.NewWriter(&buf)')
+    for (const f of p.formFields) {
+      lines.push(`\t_ = writer.WriteField(${JSON.stringify(f.key)}, ${JSON.stringify(f.value)})`)
+    }
+    lines.push('\twriter.Close()')
+    lines.push(`\treq, err := http.NewRequest(${JSON.stringify(p.method)}, ${JSON.stringify(p.url)}, &buf)`)
+  } else if (hasBody) {
     lines.push(`\tbody := strings.NewReader(${JSON.stringify(p.data)})`)
     lines.push(`\treq, err := http.NewRequest(${JSON.stringify(p.method)}, ${JSON.stringify(p.url)}, body)`)
   } else {
     lines.push(`\treq, err := http.NewRequest(${JSON.stringify(p.method)}, ${JSON.stringify(p.url)}, nil)`)
   }
   lines.push('\tif err != nil {\n\t\tpanic(err)\n\t}')
+  if (hasForm) {
+    lines.push('\treq.Header.Set("Content-Type", writer.FormDataContentType())')
+  }
 
   for (const [k, v] of Object.entries(p.headers)) {
     lines.push(`\treq.Header.Set(${JSON.stringify(k)}, ${JSON.stringify(v)})`)

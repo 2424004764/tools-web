@@ -282,7 +282,7 @@ const openEntryDialog = (itemId: string, entry: PriceEntry | null = null) => {
     editingEntry.value = entry
     entryForm.value = {
       platform: entry.platform || '',
-      unitPrice: String(entry.unitPrice || ''),
+      unitPrice: entry.unitPrice !== null && entry.unitPrice !== undefined ? String(entry.unitPrice) : '',
       shippingFee: String(entry.shippingFee || 0),
       discount: String(entry.discount || 0),
       quantity: String(entry.quantity || 1),
@@ -836,7 +836,7 @@ onMounted(async () => {
           <el-input v-model="entryForm.note" type="textarea" :rows="2" placeholder="可选：活动信息、赠品、售后等" maxlength="1000" />
         </el-form-item>
         <el-form-item label="最终选定">
-          <el-switch v-model="entryForm.isChosen" active-text="标记为最终购买平台" inactive-text="否" />
+          <el-switch v-model="entryForm.isChosen" :active-value="1" :inactive-value="0" active-text="标记为最终购买平台" inactive-text="否" />
         </el-form-item>
       </el-form>
       <template #footer>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
@@ -66,7 +66,7 @@ const showEditMemberDialog = ref(false)
 const editingRecord = ref<SalaryRecord | null>(null)
 const editingMember = ref<SalaryMember | null>(null)
 
-const dateFilter = ref<[Date, Date] | null>(null)
+const dateFilter = ref<[string, string] | null>(null)
 
 const recordForm = ref({
   monthlyIncome: '',
@@ -156,9 +156,7 @@ const formattedRecords = computed(() => {
   if (!Array.isArray(records.value)) return []
   let list = [...records.value].sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))
   if (dateFilter.value && dateFilter.value.length === 2) {
-    const [start, end] = dateFilter.value
-    const startStr = start.toISOString().split('T')[0]
-    const endStr = end.toISOString().split('T')[0]
+    const [startStr, endStr] = dateFilter.value
     list = list.filter(r => r.effectiveDate >= startStr && r.effectiveDate <= endStr)
   }
   // 与下一条更早记录比较
@@ -229,9 +227,9 @@ const fetchRecords = async () => {
     const params: any = {}
     if (currentMemberId.value) params.memberId = currentMemberId.value
     if (dateFilter.value && dateFilter.value.length === 2) {
-      const [start, end] = dateFilter.value
-      params.startDate = start.toISOString().split('T')[0]
-      params.endDate = end.toISOString().split('T')[0]
+      const [startStr, endStr] = dateFilter.value
+      params.startDate = startStr
+      params.endDate = endStr
     }
     const data = await salaryApi.getRecords(params)
     records.value = Array.isArray(data) ? data : []
@@ -622,6 +620,12 @@ onMounted(async () => {
   await fetchChartData()
   nextTick(() => { initChart() })
   window.addEventListener('resize', handleResize)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
+  chartInstance?.dispose()
+  chartInstance = null
 })
 </script>
 

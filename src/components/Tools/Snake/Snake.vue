@@ -21,6 +21,7 @@ const gameState = reactive({
   gameOver: false,
   gameTime: 0, // 游戏时间（秒）
   hasStarted: false, // 是否已开始过本局
+  isNewRecord: false, // 本局是否打破最高分纪录
 });
 
 // 游戏配置 - 根据屏幕尺寸调整
@@ -197,6 +198,7 @@ const moveSnake = () => {
     // 实时检查并更新最高分
     if (gameState.score > gameState.highScore) {
       gameState.highScore = gameState.score;
+      gameState.isNewRecord = true;
       // 立即保存到本地存储
       saveHighScore();
     }
@@ -215,6 +217,7 @@ const gameOver = () => {
   // 游戏结束时再次检查最高分（以防万一）
   if (gameState.score > gameState.highScore) {
     gameState.highScore = gameState.score;
+    gameState.isNewRecord = true;
     // 立即保存到本地存储
     saveHighScore();
   }
@@ -249,6 +252,7 @@ const startGame = () => {
   if (!resuming) {
     gameState.score = 0;
     gameState.gameTime = 0;
+    gameState.isNewRecord = false;
     snake.value = [...initialSnakePosition];
     food.value = { ...initialFoodPosition };
     direction.value = { ...initialDirection };
@@ -396,6 +400,8 @@ const handleKeydown = (event: KeyboardEvent) => {
     case " ":
       if (gameState.gameOver) {
         restartGame();
+      } else if (!gameState.hasStarted) {
+        startGame();
       } else {
         pauseGame();
       }
@@ -804,7 +810,7 @@ const getCurrentColorScheme = () => {
               游戏时间: {{ formatTime(gameState.gameTime) }}
             </p>
             <p
-              v-if="gameState.score > gameState.highScore"
+              v-if="gameState.isNewRecord"
               class="text-green-600 font-medium"
             >
               新纪录！恭喜你创造了新的最高分！

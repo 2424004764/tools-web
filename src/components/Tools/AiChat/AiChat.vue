@@ -24,14 +24,12 @@ const processUrlParams = async () => {
   const autoSend = route.query.autoSend as string;
   
   if (prompt) {
-    const decodedPrompt = decodeURIComponent(prompt);
-    
     if (autoSend === 'true' || autoSend === undefined) {
       // 等待聊天组件准备好
       await new Promise(resolve => setTimeout(resolve, 500));
       
       if (chatCoreRef.value) {
-        chatCoreRef.value.autoSendPrompt(decodedPrompt);
+        chatCoreRef.value.autoSendPrompt(prompt);
       }
     }
     

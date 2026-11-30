@@ -8,6 +8,7 @@ import "@/utils/codemirror-compat";
 import "codemirror/mode/javascript/javascript.js";
 import * as prettier from "prettier/standalone";
 import * as parserBabel from 'prettier/parser-babel';
+import * as parserEstree from 'prettier/plugins/estree';
 import { ElMessage } from 'element-plus'
 import { minify } from "terser"
 
@@ -67,7 +68,7 @@ const formatCode = async () => {
       })
       return;
     }
-    info.code = await prettier.format(info.code, { parser: "babel", plugins: [parserBabel]})
+    info.code = await prettier.format(info.code, { parser: "babel", plugins: [parserBabel, parserEstree as any]})
   } catch (error) {
     console.log('格式化错误:', error);
     info.isParseErr = true;

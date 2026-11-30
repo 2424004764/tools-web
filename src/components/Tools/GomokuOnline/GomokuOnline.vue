@@ -82,10 +82,17 @@ const moveHistory = ref<Array<{ row: number; col: number; player: 'black' | 'whi
 const opponentOnline = ref(true)
 
 // 落子音效
+let audioContext: AudioContext | null = null
 const playMoveSound = () => {
   if (!soundEnabled.value) return
   try {
-    const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
+    if (!audioContext || audioContext.state === 'closed') {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
+      audioContext = new AudioCtx()
+    }
+    if (audioContext.state === 'suspended') {
+      audioContext.resume().catch(() => {})
+    }
     const oscillator = audioContext.createOscillator()
     const gainNode = audioContext.createGain()
 
@@ -483,7 +490,7 @@ const joinRoom = async () => {
       opponentOnline.value = isOnline
     }
 
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       presenceChannel
         .on('presence', { event: 'sync' }, () => {
           checkOpponentOnline(presenceChannel.presenceState())
@@ -502,6 +509,8 @@ const joinRoom = async () => {
           if (status === 'SUBSCRIBED') {
             gomokuDb.trackUser(presenceChannel, currentUserId.value, nickname.value, myRole.value, myColor.value)
             resolve()
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            reject(new Error(`频道订阅失败: ${status}`))
           }
         })
     })
@@ -862,6 +871,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   leaveRoom()
+  if (audioContext) {
+    audioContext.close().catch(() => {})
+    audioContext = null
+  }
 })
 </script>
 

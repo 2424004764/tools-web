@@ -54,17 +54,24 @@ const numToBinary = (value: number) =>
     .map(shift => ((value >>> shift) & 255).toString(2).padStart(8, '0'))
     .join('.')
 
+let syncingFromMask = false
+
 // 手输掩码 → 同步前缀；纯数字输入视为输入中，不回写成点分形式，避免打断输入
 watch(maskText, (value) => {
   const p = maskFromText(value)
   if (p === null || p === prefix.value) return
   const digitsOnly = /^\d{1,2}$/.test(value.trim().replace(/^\//, ''))
+  syncingFromMask = digitsOnly
   prefix.value = p
   if (!digitsOnly) maskText.value = numToIp(maskFromPrefix(p))
 })
 
 // 滑杆/预设改前缀 → 掩码框同步为点分形式
 watch(prefix, (p) => {
+  if (syncingFromMask) {
+    syncingFromMask = false
+    return
+  }
   maskText.value = numToIp(maskFromPrefix(p))
 })
 

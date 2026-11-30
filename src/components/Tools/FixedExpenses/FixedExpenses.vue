@@ -59,7 +59,7 @@ const itemForm = ref({
   name: '',
   amount: '',
   category: 'housing',
-  billingDay: '',
+  billingDay: null as number | null,
   startDate: '',
   endDate: '',
   note: '',
@@ -124,7 +124,11 @@ const chartRef = ref<HTMLElement>()
 let chartInstance: ECharts | null = null
 
 const renderChart = () => {
-  if (!chartInstance) return
+  if (!chartRef.value) return
+  if (!chartInstance || chartInstance.getDom() !== chartRef.value) {
+    chartInstance?.dispose()
+    chartInstance = echarts.init(chartRef.value)
+  }
   const list = statistics.value.byCategory || []
   if (list.length === 0) {
     chartInstance.clear()
@@ -197,7 +201,7 @@ const openAddDialog = () => {
     name: '',
     amount: '',
     category: 'housing',
-    billingDay: '',
+    billingDay: null,
     startDate: new Date().toISOString().split('T')[0],
     endDate: '',
     note: '',
@@ -217,8 +221,10 @@ const handleAdd = async () => {
     ElMessage.warning('请输入有效金额（0-10000000 元）')
     return
   }
-  const billingDay = itemForm.value.billingDay ? parseInt(itemForm.value.billingDay) : null
-  if (billingDay !== null && (billingDay < 1 || billingDay > 31)) {
+  const billingDay = itemForm.value.billingDay !== null && itemForm.value.billingDay !== undefined
+    ? Number(itemForm.value.billingDay)
+    : null
+  if (billingDay !== null && (isNaN(billingDay) || billingDay < 1 || billingDay > 31)) {
     ElMessage.warning('扣款日必须是 1-31 之间的数字')
     return
   }
@@ -251,7 +257,7 @@ const openEditDialog = (item: FixedExpense) => {
     name: item.name,
     amount: String(item.amount),
     category: item.category || 'housing',
-    billingDay: item.billingDay ? String(item.billingDay) : '',
+    billingDay: item.billingDay ?? null,
     startDate: item.startDate,
     endDate: item.endDate || '',
     note: item.note || '',
@@ -272,8 +278,10 @@ const handleUpdate = async () => {
     ElMessage.warning('请输入有效金额')
     return
   }
-  const billingDay = itemForm.value.billingDay ? parseInt(itemForm.value.billingDay) : null
-  if (billingDay !== null && (billingDay < 1 || billingDay > 31)) {
+  const billingDay = itemForm.value.billingDay !== null && itemForm.value.billingDay !== undefined
+    ? Number(itemForm.value.billingDay)
+    : null
+  if (billingDay !== null && (isNaN(billingDay) || billingDay < 1 || billingDay > 31)) {
     ElMessage.warning('扣款日必须是 1-31 之间的数字')
     return
   }

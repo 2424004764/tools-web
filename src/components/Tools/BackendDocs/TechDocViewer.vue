@@ -164,6 +164,10 @@ onMounted(async () => {
 onUnmounted(() => {
   window.removeEventListener('resize', checkMobile)
   window.removeEventListener('scroll', updateActiveChapter)
+  if (backToTopRafId !== null) {
+    window.cancelAnimationFrame(backToTopRafId)
+    backToTopRafId = null
+  }
 })
 
 // 监听路由 hash 变化
@@ -200,12 +204,21 @@ const renderContent = (item: any) => {
 }
 
 // 返回顶部
+let backToTopRafId: number | null = null
 const backToTop = () => {
+  if (backToTopRafId !== null) {
+    window.cancelAnimationFrame(backToTopRafId)
+    backToTopRafId = null
+  }
   const scrollToTop = () => {
     const currentScroll = window.pageYOffset
-    if (currentScroll > 0) {
-      window.requestAnimationFrame(scrollToTop)
-      window.scrollTo(0, currentScroll - currentScroll / 30) // 约30帧完成，更平滑的过渡
+    if (currentScroll > 1) {
+      const step = Math.max(1, Math.ceil(currentScroll / 30))
+      window.scrollTo(0, Math.max(0, currentScroll - step)) // 约30帧完成，更平滑的过渡
+      backToTopRafId = window.requestAnimationFrame(scrollToTop)
+    } else {
+      window.scrollTo(0, 0)
+      backToTopRafId = null
     }
   }
   scrollToTop()
@@ -222,8 +235,8 @@ const backToTop = () => {
       <!-- 左侧目录 -->
       <div
         :class="[
-          'fixed left-[260px] bg-gray-50 border-r border-gray-200 transition-all duration-300 z-20 flex-shrink-0',
-          isMobile ? (leftDrawerVisible ? 'w-80' : 'w-0') : 'w-80'
+          'fixed bg-gray-50 border-r border-gray-200 transition-all duration-300 z-20 flex-shrink-0',
+          isMobile ? (leftDrawerVisible ? 'left-0 w-80' : 'left-0 w-0') : 'left-[260px] w-80'
         ]"
         :style="{
           top: sidebarTopOffset + 'px',

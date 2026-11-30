@@ -65,22 +65,31 @@ const onDetailVideoReady = (e: Event) => {
   })
 }
 
+let detailRequestId = 0
+
 const openDetail = async (row: AiMediaWork) => {
+  const reqId = ++detailRequestId
   selected.value = row // 先用列表数据即时显示
   detailVisible.value = true
   detailLoading.value = true
   try {
     const full = await fetchAiMediaWork(row.id)
-    selected.value = full
+    if (reqId === detailRequestId && detailVisible.value) {
+      selected.value = full
+    }
   } catch (e) {
     // 失败保持列表数据
   } finally {
-    detailLoading.value = false
+    if (reqId === detailRequestId) {
+      detailLoading.value = false
+    }
   }
 }
 
 const closeDetail = () => {
+  detailRequestId++
   detailVisible.value = false
+  detailLoading.value = false
   selected.value = null
 }
 

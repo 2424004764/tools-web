@@ -143,12 +143,9 @@ const convertBase64ToImage = () => {
       // 已包含 data URI，直接使用
       imagePreview.value = base64Str
 
-      // 提取图片格式
-      const match = base64Str.match(/data:image\/(\w+);/)
-      if (match) {
-        imageFormat.value = match[1]
-      }
-      isImageValid.value = true
+      // 提取图片格式（兼容 svg+xml 等含 + 的子类型）
+      const match = base64Str.match(/data:image\/([a-zA-Z0-9+.-]+);/)
+      imageFormat.value = match ? match[1] : 'png'
     } else {
       // 纯 Base64 字符串，需要添加前缀
       // 尝试自动检测格式
@@ -170,17 +167,22 @@ const convertBase64ToImage = () => {
 
       imageFormat.value = format
       imagePreview.value = `data:image/${format};base64,${base64Str}`
+    }
 
-      // 验证是否是有效的图片
-      const img = new Image()
-      img.onload = () => {
+    // 统一通过 Image 加载验证图片有效性
+    const currentPreview = imagePreview.value
+    const img = new Image()
+    img.onload = () => {
+      if (imagePreview.value === currentPreview) {
         isImageValid.value = true
       }
-      img.onerror = () => {
+    }
+    img.onerror = () => {
+      if (imagePreview.value === currentPreview) {
         isImageValid.value = false
       }
-      img.src = imagePreview.value
     }
+    img.src = currentPreview
   } catch (e) {
     isImageValid.value = false
     imagePreview.value = ''
@@ -191,9 +193,15 @@ const convertBase64ToImage = () => {
 const downloadImage = () => {
   if (!imagePreview.value) return
 
+  const ext =
+    imageFormat.value === 'jpeg'
+      ? 'jpg'
+      : imageFormat.value === 'svg+xml'
+        ? 'svg'
+        : imageFormat.value
   const link = document.createElement('a')
   link.href = imagePreview.value
-  link.download = `image.${imageFormat.value === 'jpeg' ? 'jpg' : imageFormat.value}`
+  link.download = `image.${ext}`
   link.click()
   ElMessage.success('图片下载成功')
 }

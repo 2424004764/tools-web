@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, onMounted,ref } from 'vue'
+import { reactive, onMounted, onBeforeUnmount, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 // import { copy } from '@/utils/string'
@@ -32,24 +32,35 @@ const init = () => {
   changeCheckBox(info.checked)
 }
 
+let chooseInterval: ReturnType<typeof setInterval> | null = null
+
+const stopChooseInterval = () => {
+  if (chooseInterval !== null) {
+    clearInterval(chooseInterval)
+    chooseInterval = null
+  }
+  chooseStatus.value = false
+}
+
 //选择
 const choose = () => {
+  stopChooseInterval()
   chooseStatus.value = true
   let count = 0
   let scopeList = info.scope.split(',')
-  const chooseInterval = setInterval(() => {
+  chooseInterval = setInterval(() => {
       const randomNum = Math.floor(Math.random() * scopeList.length); 
       info.randomVal = scopeList[randomNum]
       count++
       if (count > 10) {
-        clearTimeout(chooseInterval)
-        chooseStatus.value = false
+        stopChooseInterval()
       }
   }, 50)
 }
 
 //clear
 const clear = () => {
+  stopChooseInterval()
   info.scope = ''
   info.checked = ''
   info.randomVal = ''
@@ -57,6 +68,10 @@ const clear = () => {
 
 onMounted(() => {
   init()
+})
+
+onBeforeUnmount(() => {
+  stopChooseInterval()
 })
 </script>
 

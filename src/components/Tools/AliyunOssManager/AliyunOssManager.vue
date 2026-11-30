@@ -234,9 +234,9 @@ const onOpenInEditor = async (key: string) => {
             <el-button :icon="CircleClose" size="small" type="danger" plain @click.stop="onConfigDeleted(c.id)">删除</el-button>
           </div>
         </div>
-        <div v-if="configs.length === 0 && !loadingConfigs" class="empty-config">
-          <el-empty description="还没有 OSS 配置，点击右上角“新建配置”开始" />
-        </div>
+      </div>
+      <div v-if="configs.length === 0 && !loadingConfigs" class="empty-config">
+        <el-empty description="还没有 OSS 配置，点击右上角“新建配置”开始" />
       </div>
 
       <!-- Tab 切换 -->

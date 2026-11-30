@@ -590,7 +590,7 @@ onMounted(() => {
   // URL 带 prompt 参数时优先用它（从 AI 提示词工具跳转过来）
   const urlPrompt = route.query.prompt
   if (typeof urlPrompt === 'string' && urlPrompt.trim()) {
-    prompt.value = decodeURIComponent(urlPrompt)
+    prompt.value = urlPrompt
     return
   }
   // 恢复上次提交的提示词

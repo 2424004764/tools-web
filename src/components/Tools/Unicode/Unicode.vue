@@ -108,7 +108,7 @@ const encodeToUnicode = () => {
     if (ignoreAscii.value && code < 128) {
       parts.push(ch)
     } else if (code > 0xffff && !CODEPOINT_MODES.includes(mode.value)) {
-      for (const unit of ch) parts.push(formatCode(unit.charCodeAt(0)))
+      for (let i = 0; i < ch.length; i++) parts.push(formatCode(ch.charCodeAt(i)))
     } else {
       parts.push(formatCode(code))
     }
@@ -170,8 +170,13 @@ const encode = () => {
 }
 
 const decode = () => {
-  output.value = decodeToChinese()
-  error.value = ''
+  try {
+    output.value = decodeToChinese()
+    error.value = ''
+  } catch (cause) {
+    output.value = ''
+    error.value = cause instanceof Error ? cause.message : '解码失败'
+  }
 }
 
 const swap = () => {

@@ -420,6 +420,7 @@ const generatePoster = async () => {
   if (!poster.value || isGenerating.value) return
 
   isGenerating.value = true
+  let cloneNode: HTMLElement | null = null
 
   try {
     // 1. 等待字体加载完成 —— html2canvas 捕获时若字体未就绪，
@@ -434,7 +435,7 @@ const generatePoster = async () => {
     )
 
     // 3. 克隆海报元素并显式重置所有可能影响 layout 的属性
-    const cloneNode = poster.value.cloneNode(true) as HTMLElement
+    cloneNode = poster.value.cloneNode(true) as HTMLElement
     cloneNode.dataset.clonedPoster = 'true'
     cloneNode.style.position = 'absolute'
     cloneNode.style.left = '0'
@@ -476,9 +477,6 @@ const generatePoster = async () => {
       },
     })
 
-    // 移除克隆节点
-    document.body.removeChild(cloneNode)
-
     const baseImg = canvas.toDataURL("image/png")
 
     // 创建下载链接
@@ -496,6 +494,9 @@ const generatePoster = async () => {
     console.log(error)
     alert('生成图片失败，请重试')
   } finally {
+    if (cloneNode && cloneNode.parentNode) {
+      cloneNode.parentNode.removeChild(cloneNode)
+    }
     isGenerating.value = false
   }
 }

@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
               :step="0.04"
               :show-tooltip="false"
               class="flex-1"
-              @update:model-value="(v: number) => seekTo(v)"
+              @update:model-value="(v: number | number[]) => seekTo(Array.isArray(v) ? v[0] : v)"
             />
             <span class="text-xs font-mono text-gray-500 w-16 text-right">{{ formatSec(duration) }}</span>
           </div>

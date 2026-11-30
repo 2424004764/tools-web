@@ -3,6 +3,7 @@ import { ref, reactive, onMounted } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { ElMessage } from 'element-plus'
+import { Document, Download } from '@element-plus/icons-vue'
 import { GlobalWorkerOptions } from "pdfjs-dist"
 import worker from "pdfjs-dist/build/pdf.worker?url"
 
@@ -130,6 +131,11 @@ const convertPdfToImages = async (file: File) => {
       const context = canvas.getContext('2d')!
       canvas.height = viewport.height
       canvas.width = viewport.width
+
+      if (settings.format === 'jpeg') {
+        context.fillStyle = '#ffffff'
+        context.fillRect(0, 0, canvas.width, canvas.height)
+      }
       
       console.log(`开始渲染第${pageNum}页到canvas`)
       await page.render({

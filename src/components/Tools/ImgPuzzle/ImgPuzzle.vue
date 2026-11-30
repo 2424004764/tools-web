@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import DownloadIcon from '~icons/ep/download'
 import DeleteIcon from '~icons/ep/delete'
@@ -608,6 +608,7 @@ const resetPosition = (slotId: string) => {
 
 const resetAll = () => {
   slotImages.value = {}
+  slotPositions.value = {}
   freeItems.value = []
   selectedFreeId.value = null
 }
@@ -902,6 +903,20 @@ if (typeof window !== 'undefined') {
   window.addEventListener('resize', refitAllFreeItems)
 }
 
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('mousemove', onImageDragMove)
+    window.removeEventListener('mouseup', onImageDragEnd)
+    window.removeEventListener('touchmove', onImageDragMove)
+    window.removeEventListener('touchend', onImageDragEnd)
+    window.removeEventListener('mousemove', onFreeDragMove)
+    window.removeEventListener('mouseup', onFreeDragEnd)
+    window.removeEventListener('touchmove', onFreeDragMove)
+    window.removeEventListener('touchend', onFreeDragEnd)
+    window.removeEventListener('resize', refitAllFreeItems)
+  }
+})
+
 // === 层级调整：重排顺序后按 1..n 重编号 ===
 const freeLayerOp = (id: string, op: 'top' | 'up' | 'down' | 'bottom') => {
   const list = sortedFreeItems.value
@@ -1043,6 +1058,7 @@ const renderGrid = async (ctx: CanvasRenderingContext2D, tpl: Template, L: numbe
           }
           resolve()
         }
+        img.onerror = () => resolve()
         img.src = dataUrl
       })
     )
@@ -1099,6 +1115,7 @@ const renderCollage = async (ctx: CanvasRenderingContext2D, elements: CardElemen
         ctx.restore()
         resolve()
       }
+      img.onerror = () => resolve()
       img.src = dataUrl
     })
   }
@@ -1631,14 +1648,14 @@ const groupedTemplates = computed(() => {
                     <span class="text-xs">点击上传</span>
                     <span class="text-[10px] mt-0.5 text-gray-400">槽位 {{ slot.id.replace('s', '') }}</span>
                   </button>
-                  <input
-                    type="file"
-                    :ref="(el) => (fileInputs[slot.id] = el as HTMLInputElement)"
-                    accept="image/*"
-                    class="hidden"
-                    @change="(e) => handleSlotUpload(slot.id, e)"
-                  />
                 </template>
+                <input
+                  type="file"
+                  :ref="(el) => (fileInputs[slot.id] = el as HTMLInputElement)"
+                  accept="image/*"
+                  class="hidden"
+                  @change="(e) => handleSlotUpload(slot.id, e)"
+                />
               </div>
             </div>
             <!-- 拼贴模板：按 elements 自由排版（允许旋转/溢出） -->
@@ -1722,14 +1739,14 @@ const groupedTemplates = computed(() => {
                     <span class="text-xs">点击上传</span>
                     <span class="text-[10px] mt-0.5 text-gray-400">槽位 {{ el.slotId.replace('s', '') }}</span>
                   </button>
-                  <input
-                    type="file"
-                    :ref="(elRef) => (fileInputs[el.slotId] = elRef as HTMLInputElement)"
-                    accept="image/*"
-                    class="hidden"
-                    @change="(e) => handleSlotUpload(el.slotId, e)"
-                  />
                 </template>
+                <input
+                  type="file"
+                  :ref="(elRef) => (fileInputs[el.slotId] = elRef as HTMLInputElement)"
+                  accept="image/*"
+                  class="hidden"
+                  @change="(e) => handleSlotUpload(el.slotId, e)"
+                />
               </div>
             </div>
           </div>

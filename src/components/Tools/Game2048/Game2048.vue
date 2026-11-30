@@ -15,6 +15,7 @@ const gameState = reactive({
   gameOver: false,
   won: false,
   bestTile: 0,
+  isNewRecord: false,
 })
 
 // 游戏配置
@@ -106,6 +107,7 @@ const updateStats = () => {
   
   if (gameState.score > gameState.highScore) {
     gameState.highScore = gameState.score
+    gameState.isNewRecord = true
     localStorage.setItem('game2048HighScore', gameState.highScore.toString())
   }
 }
@@ -260,6 +262,7 @@ const startGame = () => {
   gameState.gameOver = false
   gameState.won = false
   gameState.score = 0
+  gameState.isNewRecord = false
   
   initBoard()
   addRandomTile()
@@ -603,7 +606,7 @@ onUnmounted(() => {
             <h3 class="text-lg font-medium text-red-900 mb-2">游戏结束！</h3>
             <p class="text-red-600">最终得分: {{ gameState.score }}</p>
             <p class="text-red-600">最佳方块: {{ gameState.bestTile }}</p>
-            <p v-if="gameState.score > gameState.highScore" class="text-yellow-600 font-medium mt-2">
+            <p v-if="gameState.isNewRecord" class="text-yellow-600 font-medium mt-2">
               新纪录！恭喜你创造了新的最高分！
             </p>
           </div>

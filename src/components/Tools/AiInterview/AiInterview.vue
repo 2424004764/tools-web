@@ -133,19 +133,25 @@ const startInterview = () => {
   });
 };
 
+let interviewSessionId = 0
+
 // 重新选择
 const selectAgain = () => {
+  interviewSessionId++;
   selectedPrompt.value = null;
   promptInputs.value = {};
   showChat.value = false;
   messages.value = [];
   inputMessage.value = '';
+  isLoading.value = false;
 };
 
 // 发送消息
 const sendMessage = async (userInput?: string) => {
   const message = userInput || inputMessage.value.trim();
   if (!message || isLoading.value) return;
+
+  const currentSession = interviewSessionId;
 
   // 添加用户消息
   messages.value.push({ type: 'user', content: message });
@@ -165,14 +171,18 @@ const sendMessage = async (userInput?: string) => {
 
     // Agnes 免费对话（走 /api/ai-proxy 通用代理）
     const assistantMessage = await chat('agnes/agnes-2.5-flash', apiMessages) || '抱歉，我暂时无法回复。';
+    if (currentSession !== interviewSessionId) return;
     messages.value.push({ type: 'assistant', content: assistantMessage });
 
   } catch (e) {
     console.error('请求失败:', e);
+    if (currentSession !== interviewSessionId) return;
     messages.value.push({ type: 'assistant', content: '抱歉，请求出现错误，请稍后重试。' });
   } finally {
-    isLoading.value = false;
-    nextTick(() => scrollToBottom());
+    if (currentSession === interviewSessionId) {
+      isLoading.value = false;
+      nextTick(() => scrollToBottom());
+    }
   }
 };
 

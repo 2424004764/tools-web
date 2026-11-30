@@ -75,12 +75,14 @@ export async function sendChatMessageWithImageStream(
   model: string = 'agnes-2.5-flash',
   onChunk: (content: string) => void
 ): Promise<string> {
+  const modelKey = toModelKey(model)
   const response = await fetch('/api/ai-proxy', {
     method: 'POST',
     headers: aiProxyHeaders(),
     body: JSON.stringify({
       capability: 'chat_stream',
-      model_key: toModelKey(model),
+      model_key: modelKey,
+      user_api_key: getUserApiKey(modelKey),
       params: {
         messages: [
           {

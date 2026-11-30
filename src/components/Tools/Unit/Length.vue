@@ -20,7 +20,7 @@ const lengthInfo: {
   tradition_mill: 3000000,
   tradition_hao: 30000000,
   eng_nmi: 0.539956803,
-  eng_fm: 539.9568035,
+  eng_fm: 546.8066492,
   eng_mi: 0.621371192,
   eng_fur: 4.970969538,
   eng_yd: 1093.613298,
@@ -53,14 +53,14 @@ const onInput = (key: string) => {
     case 'um': mVal = val * 0.000001; break
     case 'nm': mVal = val * 0.000000001; break
     case 'tradition_li': mVal = val * 500; chiVal = val * 1500; break
-    case 'tradition_zhang': mVal = val * 3.3333333; chiVal = val * 10; break
-    case 'tradition_chi': mVal = val * 0.3; chiVal = val; break
-    case 'tradition_cun': mVal = val * 0.03; chiVal = val * 0.1; break
-    case 'tradition_fen': mVal = val * 0.003; chiVal = val * 0.01; break
-    case 'tradition_mill': mVal = val * 0.0003; chiVal = val * 0.001; break
-    case 'tradition_hao': mVal = val * 0.00003; chiVal = val * 0.0001; break
+    case 'tradition_zhang': mVal = val * 10 / 3; chiVal = val * 10; break
+    case 'tradition_chi': mVal = val / 3; chiVal = val; break
+    case 'tradition_cun': mVal = val / 30; chiVal = val * 0.1; break
+    case 'tradition_fen': mVal = val / 300; chiVal = val * 0.01; break
+    case 'tradition_mill': mVal = val / 3000; chiVal = val * 0.001; break
+    case 'tradition_hao': mVal = val / 30000; chiVal = val * 0.0001; break
     case 'eng_nmi': mVal = val * 1852; break
-    case 'eng_fm': mVal = val * 1.852; engFtVal = val * 6; break
+    case 'eng_fm': mVal = val * 1.8288; engFtVal = val * 6; break
     case 'eng_mi': mVal = val * 1609.344; engFtVal = val * 5280; break
     case 'eng_fur': mVal = val * 201.168; engFtVal = val * 660; break
     case 'eng_yd': mVal = val * 0.9144; engFtVal = val * 3; break

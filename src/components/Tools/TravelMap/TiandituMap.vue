@@ -478,7 +478,7 @@ function drawDraft() {
       const [lng2, lat2] = path[i]
       const segDist = haversine(lng1, lat1, lng2, lat2)
       if (accum + segDist >= halfDist) {
-        const t2 = (halfDist - accum) / segDist
+        const t2 = segDist > 0 ? (halfDist - accum) / segDist : 0
         labelPos = [
           lng1 + (lng2 - lng1) * t2,
           lat1 + (lat2 - lat1) * t2,

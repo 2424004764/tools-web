@@ -325,7 +325,9 @@ export const confessionDb = {
   /**
    * 订阅反应数变化（点赞/抱抱）
    */
-  subscribeReactions(callback: (msgId: string, type: 'like' | 'hug', delta: number) => void) {
+  subscribeReactions(
+    callback: (msgId: string, counts: { likes_count?: number; hugs_count?: number }) => void
+  ) {
     return supabase
       .channel('confession-reactions')
       .on(
@@ -336,14 +338,16 @@ export const confessionDb = {
           table: 'confession_messages',
         },
         (payload) => {
-          const oldRow = payload.old as any
           const newRow = payload.new as any
-          if (oldRow.likes_count !== newRow.likes_count) {
-            callback(newRow.id, 'like', newRow.likes_count - oldRow.likes_count)
+          if (!newRow?.id) return
+          const counts: { likes_count?: number; hugs_count?: number } = {}
+          if (typeof newRow.likes_count === 'number') {
+            counts.likes_count = newRow.likes_count
           }
-          if (oldRow.hugs_count !== newRow.hugs_count) {
-            callback(newRow.id, 'hug', newRow.hugs_count - oldRow.hugs_count)
+          if (typeof newRow.hugs_count === 'number') {
+            counts.hugs_count = newRow.hugs_count
           }
+          callback(newRow.id, counts)
         }
       )
       .subscribe()

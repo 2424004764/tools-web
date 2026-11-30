@@ -111,11 +111,6 @@ const renderMarkdown = (content: string) => {
 }
 
 const handleSubmit = async () => {
-  if (!props.apiKey.trim()) {
-    ElMessage.warning('请先配置API Key')
-    return
-  }
-
   if (!userInput.value.trim()) {
     ElMessage.warning('请输入内容')
     return

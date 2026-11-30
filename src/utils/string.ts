@@ -67,50 +67,107 @@ export function genRandomStrByChars(chars: string, length: number): string {
 }
 
 /**
- * 数字转中文
+ * 数字转中文大写金额
  * @param num 
  * @returns 
  */
-export function numberToChinese(num: number): string {
-  // const units = ['', '拾', '佰', '仟', '万', '亿'];  
-  const units = ['', '拾', '佰', '仟', '万', '拾', '佰', '仟', '亿', '拾', '佰', '仟', '万'];  
-  const chars = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];  
-  let numStr = num.toString()
-  let len = numStr.length
-  if (len > 13) {
+export function numberToChinese(num: number | string): string {
+  const raw = String(num).trim()
+  if (!raw || !/^-?\d+(\.\d+)?$/.test(raw)) {
     ElMessage({
-      message: "金额太大无法转换",
-      type: "error",
+      message: '请输入有效的数字金额',
+      type: 'warning',
       duration: 1500
     })
     return ''
   }
-  let isZero = false;  
-  let zeroCount = 0;  
-  let chinese = ''
 
-  for (let i = 0; i < len; i++) {  
-    let n = parseInt(numStr[i]);  
-    if (n === 0) {  
-      isZero = true;  
-      zeroCount++;  
-    } else {  
-      if (isZero) {  
-        chinese += chars[0];  
-      }  
-      chinese += chars[n] + units[len - i - 1];  
-      isZero = false;  
-      zeroCount = 0;  
-    }  
-    // debugger
+  const isNegative = raw.startsWith('-')
+  const unsigned = isNegative ? raw.slice(1) : raw
+  const [intPartRaw, decPartRaw = ''] = unsigned.split('.')
+  const intPart = intPartRaw.replace(/^0+/, '') || '0'
+
+  if (intPart.length > 13) {
+    ElMessage({
+      message: '金额太大无法转换',
+      type: 'error',
+      duration: 1500
+    })
+    return ''
   }
 
+  const digits = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖']
+  const smallUnits = ['', '拾', '佰', '仟']
+  const sectionUnits = ['', '万', '亿', '万亿']
 
-  if (chinese.endsWith(chars[0])) {  
-    chinese = chinese.substring(0, chinese.length - 1);  
-  }  
-  
-  return chinese;  
+  const convertSection = (sec: string): string => {
+    let res = ''
+    let zeroFlag = false
+    const len = sec.length
+    for (let i = 0; i < len; i++) {
+      const n = Number(sec[i])
+      if (n === 0) {
+        zeroFlag = true
+      } else {
+        if (zeroFlag && res !== '') {
+          res += digits[0]
+        }
+        res += digits[n] + smallUnits[len - 1 - i]
+        zeroFlag = false
+      }
+    }
+    return res
+  }
+
+  let intChinese = ''
+  if (intPart !== '0') {
+    const sections: string[] = []
+    for (let end = intPart.length; end > 0; end -= 4) {
+      sections.unshift(intPart.slice(Math.max(0, end - 4), end))
+    }
+    let needZero = false
+    for (let i = 0; i < sections.length; i++) {
+      const sec = sections[i]
+      const secStr = convertSection(sec)
+      const unit = sectionUnits[sections.length - 1 - i]
+      if (secStr === '') {
+        needZero = intChinese !== ''
+      } else {
+        if (intChinese !== '' && (needZero || sec.startsWith('0'))) {
+          intChinese += digits[0]
+        }
+        intChinese += secStr + unit
+        needZero = false
+      }
+    }
+  }
+
+  const decPart = decPartRaw.slice(0, 2)
+  const jiao = decPart.length >= 1 ? Number(decPart[0]) : 0
+  const fen = decPart.length >= 2 ? Number(decPart[1]) : 0
+
+  let result = ''
+  if (intPart === '0' && jiao === 0 && fen === 0) {
+    result = '零元整'
+  } else {
+    if (intChinese) {
+      result += intChinese + '元'
+    }
+    if (jiao === 0 && fen === 0) {
+      result += '整'
+    } else {
+      if (jiao > 0) {
+        result += digits[jiao] + '角'
+      } else if (intChinese) {
+        result += '零'
+      }
+      if (fen > 0) {
+        result += digits[fen] + '分'
+      }
+    }
+  }
+
+  return (isNegative && result !== '零元整' ? '负' : '') + result
 }
 
 //rtrim: 删除右侧指定字符， 默认删除空格

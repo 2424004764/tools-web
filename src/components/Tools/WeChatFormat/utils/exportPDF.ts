@@ -7,12 +7,13 @@ export async function exportToPDF(
   htmlContent: string,
   title: string = '文档'
 ): Promise<void> {
+  let container: HTMLDivElement | null = null
   try {
     // 动态加载 html2pdf.js
     const html2pdf = await loadHtml2Pdf()
 
     // 创建临时容器
-    const container = document.createElement('div')
+    container = document.createElement('div')
     container.innerHTML = htmlContent
     container.style.padding = '20px'
     container.style.width = '210mm' // A4 宽度
@@ -39,13 +40,15 @@ export async function exportToPDF(
     // 生成并下载 PDF
     await html2pdf().set(opt).from(container).save()
 
-    // 清理临时容器
-    document.body.removeChild(container)
-
     ElMessage.success('PDF 导出成功')
   } catch (error) {
     console.error('PDF 导出失败:', error)
     ElMessage.error('PDF 导出失败，请重试')
+  } finally {
+    // 清理临时容器
+    if (container && container.parentNode) {
+      container.parentNode.removeChild(container)
+    }
   }
 }
 

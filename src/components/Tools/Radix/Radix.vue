@@ -25,9 +25,13 @@ const parseInBase = (raw: string, base: number) => {
   if (!text) return null
   const negative = text.startsWith('-')
   const body = negative ? text.slice(1) : text
-  const [intPart, fracPart] = body.split('.')
-  const valid = new RegExp(`^[0-${digitChars[base - 1]}]*$`)
-  if (!intPart || (fracPart !== undefined && !valid.test(intPart + fracPart)) || !valid.test(intPart)) {
+  const parts = body.split('.')
+  if (parts.length > 2) {
+    throw new Error(`输入包含不是 ${base} 进制的字符`)
+  }
+  const [intPart, fracPart] = parts
+  const valid = new RegExp(`^[${digitChars.slice(0, base)}]*$`)
+  if (!intPart || !valid.test(intPart) || (fracPart !== undefined && !valid.test(fracPart))) {
     throw new Error(`输入包含不是 ${base} 进制的字符`)
   }
   let int_value = BigInt(0)

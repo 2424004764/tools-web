@@ -20,7 +20,7 @@ const info = reactive({
   charNum: '0123456789',
   charUpper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
   charLower: 'abcdefghijklmnopqrstuvwxyz',
-  cahrSign: '~!@#$%^&*()_+',
+  cahrSign: '~!@#$%^&*()-+_=,.',
 })
 
 // 将生成的密码分割成数组
@@ -103,7 +103,7 @@ const changeCheckBox = (val: any, type: number) => {
       break;
     case 3:
       //设置特殊符号字符
-      setChar(val, /[~!@#$%^&*()_+]/g, info.cahrSign)
+      setChar(val, /[~!@#$%^&*()\-+_=,.]/g, info.cahrSign)
       break;
     default:
       info.char = ''

@@ -39,7 +39,8 @@ const glass = reactive({
   tintColor: '#ffffff',
 })
 
-function hexToRgb(hex: string): [number, number, number] {
+function hexToRgb(hex: string | null | undefined): [number, number, number] {
+  if (!hex) return [15, 23, 42]
   const clean = hex.replace('#', '')
   const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean
   const n = parseInt(full, 16)

@@ -12,12 +12,13 @@ const timer = ref<ReturnType<typeof setInterval> | null>(null)
 
 const selectedSeconds = computed(() => Math.max(0, minutes.value * 60 + seconds.value))
 const displaySeconds = computed(() => remainingSeconds.value)
-const displayTime = computed(() => {
-  const total = displaySeconds.value
+const formatTime = (total: number) => {
   const mm = Math.floor(total / 60)
   const ss = total % 60
   return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
-})
+}
+const displayTime = computed(() => formatTime(displaySeconds.value))
+const selectedTime = computed(() => formatTime(selectedSeconds.value))
 
 const progress = computed(() => {
   const total = selectedSeconds.value || 1
@@ -121,7 +122,7 @@ onBeforeUnmount(() => {
           <div class="grid gap-3 sm:grid-cols-3">
             <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
               <div class="text-caption text-slate-500">当前时长</div>
-              <div class="text-h3 font-semibold text-slate-800">{{ selectedSeconds > 0 ? displayTime : '00:00' }}</div>
+              <div class="text-h3 font-semibold text-slate-800">{{ selectedTime }}</div>
             </div>
             <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
               <div class="text-caption text-slate-500">剩余时间</div>

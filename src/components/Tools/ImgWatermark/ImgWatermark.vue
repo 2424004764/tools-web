@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { UploadProps, UploadRawFile, genFileId } from 'element-plus'
 import Download from '~icons/ep/download'
 import Plus from '~icons/ep/plus'
@@ -38,6 +38,16 @@ const dataFileRef = ref()
 const baseImageSrc = ref('')
 const previewContainerRef = ref<HTMLElement>()
 const imageNaturalSize = ref({ width: 0, height: 0 })
+const previewImgSize = ref({ width: 0, height: 0 })
+
+const updatePreviewImgSize = () => {
+  const img = previewContainerRef.value?.querySelector('img')
+  if (!img) return
+  const rect = img.getBoundingClientRect()
+  if (rect.width > 0 && rect.height > 0) {
+    previewImgSize.value = { width: rect.width, height: rect.height }
+  }
+}
 
 // 水印列表
 const watermarkList = ref<WatermarkItem[]>([])
@@ -176,6 +186,19 @@ const removeWatermark = (id: string) => {
 // 拖动相关
 const draggingId = ref<string | null>(null)
 const resizingId = ref<string | null>(null)
+let activeResizeMove: ((e: MouseEvent) => void) | null = null
+let activeResizeEnd: (() => void) | null = null
+
+const cleanupResizeListeners = () => {
+  if (activeResizeMove) {
+    document.removeEventListener('mousemove', activeResizeMove)
+    activeResizeMove = null
+  }
+  if (activeResizeEnd) {
+    document.removeEventListener('mouseup', activeResizeEnd)
+    activeResizeEnd = null
+  }
+}
 
 const handleMouseDown = (e: MouseEvent, item: WatermarkItem) => {
   e.preventDefault()
@@ -219,10 +242,12 @@ const handleResizeStart = (e: MouseEvent, item: WatermarkItem) => {
 
   const handleResizeEnd = () => {
     resizingId.value = null
-    document.removeEventListener('mousemove', handleResizeMove)
-    document.removeEventListener('mouseup', handleResizeEnd)
+    cleanupResizeListeners()
   }
 
+  cleanupResizeListeners()
+  activeResizeMove = handleResizeMove
+  activeResizeEnd = handleResizeEnd
   document.addEventListener('mousemove', handleResizeMove)
   document.addEventListener('mouseup', handleResizeEnd)
 }
@@ -265,17 +290,21 @@ const handleMouseUp = () => {
 
 // 计算水印在预览区域的样式
 const getWatermarkStyle = (item: WatermarkItem) => {
-  if (!baseImageSrc.value) return {}
+  if (!baseImageSrc.value || !imageNaturalSize.value.width || !imageNaturalSize.value.height) return {}
 
-  const container = previewContainerRef.value
-  if (!container) return {}
+  let displayWidth = previewImgSize.value.width
+  let displayHeight = previewImgSize.value.height
+  if (displayWidth <= 0 || displayHeight <= 0) {
+    const img = previewContainerRef.value?.querySelector('img')
+    if (!img) return {}
+    const imgRect = img.getBoundingClientRect()
+    displayWidth = imgRect.width
+    displayHeight = imgRect.height
+  }
+  if (displayWidth <= 0 || displayHeight <= 0) return {}
 
-  const img = container.querySelector('img')
-  if (!img) return {}
-
-  const imgRect = img.getBoundingClientRect()
-  const scaleX = imgRect.width / imageNaturalSize.value.width
-  const scaleY = imgRect.height / imageNaturalSize.value.height
+  const scaleX = displayWidth / imageNaturalSize.value.width
+  const scaleY = displayHeight / imageNaturalSize.value.height
 
   let itemWidth = 0, itemHeight = 0
   if (item.type === 'text') {
@@ -424,6 +453,14 @@ watch(watermarkList, () => {
 }, { deep: true })
 
 onMounted(() => {
+  window.addEventListener('resize', updatePreviewImgSize)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', updatePreviewImgSize)
+  document.removeEventListener('mousemove', handleMouseMove)
+  document.removeEventListener('mouseup', handleMouseUp)
+  cleanupResizeListeners()
 })
 </script>
 
@@ -548,6 +585,7 @@ onMounted(() => {
                 alt="底图"
                 class="max-w-full max-h-[600px] h-auto block select-none"
                 draggable="false"
+                @load="updatePreviewImgSize"
               />
 
               <!-- 水印覆盖层 -->
@@ -566,7 +604,6 @@ onMounted(() => {
                         color: item.color,
                         fontSize: 'inherit',
                         fontWeight: item.bold ? 'bold' : 'normal',
-                        opacity: item.opacity,
                         whiteSpace: 'nowrap'
                       }"
                     >{{ item.content }}</span>
@@ -575,8 +612,7 @@ onMounted(() => {
                     <img
                       v-if="item.imageSrc"
                       :src="item.imageSrc"
-                      :style="{ opacity: item.opacity }"
-                      class="block object-contain"
+                      class="w-full h-full block object-contain"
                       draggable="false"
                     />
                   </template>

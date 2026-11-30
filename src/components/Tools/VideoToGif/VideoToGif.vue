@@ -245,6 +245,11 @@ const generateGif = async () => {
     return
   }
 
+  if (!video.videoWidth || !video.videoHeight) {
+    ElMessage.warning('无法获取视频画面尺寸，请确认文件包含有效视频轨道')
+    return
+  }
+
   isGenerating.value = true
   progress.value = 0
 
@@ -289,22 +294,39 @@ const generateGif = async () => {
     // 后面我们继续改 ctx 不会污染已加入的帧。
     for (let i = 0; i < numFrames; i++) {
       const time = videoSettings.startTime + (i / videoSettings.fps)
-      video.currentTime = time
 
-      await new Promise<void>((resolve) => {
-        const onSeeked = () => {
-          video.removeEventListener('seeked', onSeeked)
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
-          gif.addFrame(canvas, {
-            copy: true,
-            delay: Math.round(1000 / videoSettings.fps),
-          })
-          // 抽帧进度：占 5%~10%
-          progress.value = 5 + Math.floor((i + 1) / numFrames * 5)
-          resolve()
-        }
-        video.addEventListener('seeked', onSeeked)
+      if (Math.abs(video.currentTime - time) >= 0.001) {
+        await new Promise<void>((resolve, reject) => {
+          const cleanup = () => {
+            video.removeEventListener('seeked', onSeeked)
+            video.removeEventListener('error', onError)
+            clearTimeout(timeoutId)
+          }
+          const onSeeked = () => {
+            cleanup()
+            resolve()
+          }
+          const onError = () => {
+            cleanup()
+            reject(new Error('视频跳帧失败'))
+          }
+          const timeoutId = window.setTimeout(() => {
+            cleanup()
+            resolve()
+          }, 3000)
+          video.addEventListener('seeked', onSeeked)
+          video.addEventListener('error', onError)
+          video.currentTime = time
+        })
+      }
+
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+      gif.addFrame(canvas, {
+        copy: true,
+        delay: Math.round(1000 / videoSettings.fps),
       })
+      // 抽帧进度：占 5%~10%
+      progress.value = 5 + Math.floor((i + 1) / numFrames * 5)
     }
 
     // 编码 + 渲染：worker 跑完后 finished 回调直接拿到 Blob
@@ -313,6 +335,9 @@ const generateGif = async () => {
       gif.on('finished', (blob: Blob) => {
         progress.value = 100
         generatedGifBlob.value = blob
+        if (generatedGifUrl.value) {
+          URL.revokeObjectURL(generatedGifUrl.value)
+        }
         generatedGifUrl.value = URL.createObjectURL(blob)
         ElMessage.success('GIF生成成功！')
         resolve()
@@ -428,7 +453,7 @@ const downloadGif = () => {
                 <el-slider
                   v-model="videoSettings.startTime"
                   :min="0"
-                  :max="Math.max(videoSettings.endTime - 0.5, videoDuration - 0.5)"
+                  :max="Math.max(0, videoSettings.endTime - 0.5, videoDuration - 0.5)"
                   :step="0.1"
                   @input="seekTo(videoSettings.startTime)"
                 ></el-slider>
@@ -441,7 +466,7 @@ const downloadGif = () => {
                 </div>
                 <el-slider
                   v-model="videoSettings.endTime"
-                  :min="videoSettings.startTime + 0.5"
+                  :min="Math.min(videoSettings.startTime + 0.5, videoDuration)"
                   :max="videoDuration"
                   :step="0.1"
                 ></el-slider>

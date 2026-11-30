@@ -50,6 +50,7 @@ const tableDataStandard = reactive([
   {dec:"36",oct:"044",hex:"24",code:"$",desc:""},
   {dec:"37",oct:"045",hex:"25",code:"%",desc:""},
   {dec:"38",oct:"046",hex:"26",code:"&",desc:""},
+  {dec:"39",oct:"047",hex:"27",code:"'",desc:""},
   {dec:"40",oct:"050",hex:"28",code:"(",desc:""},
   {dec:"41",oct:"051",hex:"29",code:")",desc:""},
   {dec:"42",oct:"052",hex:"2A",code:"*",desc:""},
@@ -135,7 +136,7 @@ const tableDataStandard = reactive([
   {dec:"122",oct:"172",hex:"7A",code:"z",desc:""},
   {dec:"123",oct:"173",hex:"7B",code:"{",desc:""},
   {dec:"124",oct:"174",hex:"7C",code:"|",desc:""},
-  {dec:"125",oct:"175",hex:"7D",code:"},",desc:""},
+  {dec:"125",oct:"175",hex:"7D",code:"}",desc:""},
   {dec:"126",oct:"176",hex:"7E",code:"~",desc:""},
   {dec:"127",oct:"177",hex:"7F",code:"DEL",desc:"删除"},
 ])

@@ -73,7 +73,7 @@ function tokenize(xml: string): Token[] {
         const selfClosing = inner.endsWith('/')
         tokens.push({
           type: selfClosing ? 'tag-self' : 'tag-open',
-          value: selfClosing ? `<${inner.slice(0, -1).trim()}>` : xml.slice(i, end + 1),
+          value: selfClosing ? `<${inner.slice(0, -1).trim()}/>` : xml.slice(i, end + 1),
         })
         i = end + 1
       }

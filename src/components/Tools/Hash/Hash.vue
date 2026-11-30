@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
@@ -47,10 +47,14 @@ const digestText = async () => {
   try {
     state.loadingText = true
     if (state.algo === 'HMAC-SHA256') {
+      if (!state.hmacKey) {
+        state.textResult = ''
+        return
+      }
       ensureCrypto()
       const key = await crypto.subtle.importKey(
         'raw',
-        enc(state.hmacKey || ''),
+        enc(state.hmacKey),
         { name: 'HMAC', hash: 'SHA-256' },
         false,
         ['sign']
@@ -62,7 +66,7 @@ const digestText = async () => {
       state.textResult = res
     }
   } catch (e) {
-    // ignore, message already shown in ensureCrypto
+    state.textResult = ''
   } finally {
     state.loadingText = false
   }
@@ -72,10 +76,14 @@ const digestFile = async (file: File) => {
   try {
     state.loadingFile = true
     if (state.algo === 'HMAC-SHA256') {
+      if (!state.hmacKey) {
+        state.fileResult = ''
+        return
+      }
       ensureCrypto()
       const key = await crypto.subtle.importKey(
         'raw',
-        enc(state.hmacKey || ''),
+        enc(state.hmacKey),
         { name: 'HMAC', hash: 'SHA-256' },
         false,
         ['sign']
@@ -89,7 +97,7 @@ const digestFile = async (file: File) => {
       state.fileResult = res
     }
   } catch (e) {
-    // ignore
+    state.fileResult = ''
   } finally {
     state.loadingFile = false
   }
@@ -110,13 +118,15 @@ const clearText = () => {
   state.textResult = ''
 }
 
-const clearFile = (inputRef?: HTMLInputElement | null) => {
+const fileInputRef = ref<HTMLInputElement | null>(null)
+
+const clearFile = () => {
   state.fileName = ''
   state.fileSize = 0
   state.fileResult = ''
   state.file = null
   state.loadingFile = false
-  if (inputRef) inputRef.value = ''
+  if (fileInputRef.value) fileInputRef.value.value = ''
 }
 
 const copyTextRes = () => copy(state.textResult)
@@ -180,13 +190,13 @@ watch(
       <!-- 文件摘要/HMAC -->
       <div class="mt-6">
         <div class="mb-2 text-body-sm text-gray-600">文件摘要/HMAC</div>
-        <input type="file" @change="onFileChange" />
+        <input ref="fileInputRef" type="file" @change="onFileChange" />
         <div v-if="state.fileName" class="mt-2 text-caption text-gray-500">
           文件：{{ state.fileName }}（{{ state.fileSize }} 字节 ≈ {{ (state.fileSize/1024).toFixed(2) }} KB / {{ (state.fileSize/1024/1024).toFixed(2) }} MB / {{ (state.fileSize/1024/1024/1024).toFixed(2) }} GB）
         </div>
         <div class="mt-2 flex flex-wrap gap-2 button-container">
           <el-button @click="copyFileRes">复制结果</el-button>
-          <el-button type="danger" @click="clearFile($event?.target as HTMLInputElement)">清空</el-button>
+          <el-button type="danger" @click="clearFile">清空</el-button>
           <el-button v-if="state.loadingFile" :loading="true" disabled>计算中</el-button>
         </div>
         <div class="mt-3">

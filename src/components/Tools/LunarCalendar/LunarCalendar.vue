@@ -111,6 +111,24 @@ const lunarLeap = ref(false)
 const leapMonthOfYear = computed(() => solarLunar.leapMonth(lunarYear.value))
 const lunarMonthDays = computed(() => solarLunar.monthDays(lunarYear.value, lunarMonth.value))
 
+const onLunarYearChange = () => {
+  if (leapMonthOfYear.value === 0 || leapMonthOfYear.value !== lunarMonth.value) {
+    lunarLeap.value = false
+  }
+  if (lunarDay.value > lunarMonthDays.value) {
+    lunarDay.value = lunarMonthDays.value
+  }
+  convertLunarToSolar()
+}
+
+const onLunarMonthChange = () => {
+  if (leapMonthOfYear.value === 0 || leapMonthOfYear.value !== lunarMonth.value) {
+    lunarLeap.value = false
+  }
+  lunarDay.value = 1
+  convertLunarToSolar()
+}
+
 const lunarToSolarResult = ref('')
 const convertLunarToSolar = () => {
   const r = solarLunar.lunar2solar(lunarYear.value, lunarMonth.value, lunarDay.value, lunarLeap.value)
@@ -213,8 +231,8 @@ const weekHeaders = ['日', '一', '二', '三', '四', '五', '六']
 
           <div class="lunar-convert">
             <div class="lunar-convert-row">
-              <el-input-number v-model="lunarYear" :min="1900" :max="2100" :controls="false" class="!w-20" />
-              <el-select v-model="lunarMonth" class="flex-1" @change="lunarDay = 1; convertLunarToSolar()">
+              <el-input-number v-model="lunarYear" :min="1900" :max="2100" :controls="false" class="!w-20" @change="onLunarYearChange" />
+              <el-select v-model="lunarMonth" class="flex-1" @change="onLunarMonthChange">
                 <el-option v-for="m in monthOptions" :key="m.value" :label="m.label" :value="m.value" />
               </el-select>
               <el-select v-model="lunarDay" class="flex-1" @change="convertLunarToSolar()">

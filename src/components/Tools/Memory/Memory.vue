@@ -12,17 +12,17 @@ const gameState = reactive({
   isPlaying: false,
   score: 0,
   highScore: 0,
+  isNewRecord: false,
   gameOver: false,
   moves: 0,
   time: 0,
 })
 
-// 格子数选项
+// 格子数选项（仅偶数阶网格可两两配对）
 const gridSizeOptions = [
+  { label: '4×4', value: 4 },
   { label: '6×6', value: 6 },
-  { label: '7×7', value: 7 },
   { label: '8×8', value: 8 },
-  { label: '9×9', value: 9 },
 ]
 
 // 游戏配置
@@ -67,9 +67,23 @@ const cards = ref<Array<{
 // 当前翻开的卡片
 const flippedCards = ref<number[]>([])
 let gameTimer: ReturnType<typeof setInterval> | null = null
+let flipTimer: ReturnType<typeof setTimeout> | null = null
 
-// 卡片符号
-const cardSymbols = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🦆', '🦅', '🦉', '🦇', '🦉', '🦊', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋', '🐜']
+const clearFlipTimer = () => {
+  if (flipTimer) {
+    clearTimeout(flipTimer)
+    flipTimer = null
+  }
+}
+
+// 卡片符号（至少 32 个不重复符号以支持 8×8）
+const cardSymbols = [
+  '🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼',
+  '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔',
+  '🐧', '🦆', '🦅', '🦉', '🦇', '🐺', '🐗', '🐴',
+  '🦄', '🐝', '🐛', '🦋', '🐜', '🐢', '🐙', '🐬',
+  '🐳', '🦒', '🦓', '🦩',
+]
 
 // 初始化游戏
 const initGame = () => {
@@ -97,8 +111,14 @@ const initGame = () => {
 
 // 开始游戏
 const startGame = () => {
+  clearFlipTimer()
+  if (gameTimer) {
+    clearInterval(gameTimer)
+    gameTimer = null
+  }
   gameState.isPlaying = true
   gameState.gameOver = false
+  gameState.isNewRecord = false
   gameState.score = 0
   gameState.moves = 0
   gameState.time = 0
@@ -154,10 +174,12 @@ const flipCard = (index: number) => {
       }
     } else {
       // 匹配失败，延迟后翻回
-      setTimeout(() => {
+      clearFlipTimer()
+      flipTimer = setTimeout(() => {
         card1.isFlipped = false
         card2.isFlipped = false
         flippedCards.value = []
+        flipTimer = null
       }, config.matchDelay)
     }
   }
@@ -179,25 +201,33 @@ const gameOver = () => {
   gameState.score += timeBonus + moveBonus
   
   if (gameState.score > gameState.highScore) {
+    gameState.isNewRecord = true
     gameState.highScore = gameState.score
+  } else {
+    gameState.isNewRecord = false
   }
 }
 
 // 重新开始
 const restartGame = () => {
+  clearFlipTimer()
   if (gameTimer) {
     clearInterval(gameTimer)
+    gameTimer = null
   }
   startGame()
 }
 
 // 重置游戏（不保存当前进度）
 const resetGame = () => {
+  clearFlipTimer()
   if (gameTimer) {
     clearInterval(gameTimer)
+    gameTimer = null
   }
   gameState.isPlaying = false
   gameState.gameOver = false
+  gameState.isNewRecord = false
   gameState.score = 0
   gameState.moves = 0
   gameState.time = 0
@@ -228,8 +258,10 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  clearFlipTimer()
   if (gameTimer) {
     clearInterval(gameTimer)
+    gameTimer = null
   }
   // 移除事件监听器
   window.removeEventListener('resize', detectDevice)
@@ -376,7 +408,7 @@ onUnmounted(() => {
             <p class="text-green-600">最终得分: {{ gameState.score }}</p>
             <p class="text-green-600">用时: {{ formatTime(gameState.time) }}</p>
             <p class="text-green-600">步数: {{ gameState.moves }}</p>
-            <p v-if="gameState.score > gameState.highScore" class="text-yellow-600 font-medium mt-2">
+            <p v-if="gameState.isNewRecord" class="text-yellow-600 font-medium mt-2">
               新纪录！恭喜你创造了新的最高分！
             </p>
           </div>

@@ -155,11 +155,16 @@ const addPersonFiles = (files: File[]) => {
       ElMessage.error(`已跳过非图片文件：${file.name || '未知'}`)
       continue
     }
+    const id = genUuid()
     personFiles.value.push(file)
     personFileNames.value.push(file.name || 'person.png')
-    personIds.value.push(genUuid())
+    personIds.value.push(id)
+    personPreviews.value.push('')
     const reader = new FileReader()
-    reader.onload = (e) => { personPreviews.value.push(e.target?.result as string) }
+    reader.onload = (e) => {
+      const idx = personIds.value.indexOf(id)
+      if (idx !== -1) personPreviews.value[idx] = e.target?.result as string
+    }
     reader.readAsDataURL(file)
     added++
   }
@@ -201,11 +206,16 @@ const addClothingFiles = (files: File[]) => {
       ElMessage.error(`已跳过非图片文件：${file.name || '未知'}`)
       continue
     }
+    const id = genUuid()
     clothingFiles.value.push(file)
     clothingFileNames.value.push(file.name || 'clothing.png')
-    clothingIds.value.push(genUuid())
+    clothingIds.value.push(id)
+    clothingPreviews.value.push('')
     const reader = new FileReader()
-    reader.onload = (e) => { clothingPreviews.value.push(e.target?.result as string) }
+    reader.onload = (e) => {
+      const idx = clothingIds.value.indexOf(id)
+      if (idx !== -1) clothingPreviews.value[idx] = e.target?.result as string
+    }
     reader.readAsDataURL(file)
     added++
   }

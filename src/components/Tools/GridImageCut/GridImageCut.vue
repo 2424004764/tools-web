@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import JSZip from 'jszip'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
@@ -26,6 +26,10 @@ const onFileChange = (e: Event) => {
   input.value = ''
 }
 
+const revokePieces = () => {
+  pieces.value.forEach((p) => URL.revokeObjectURL(p.url))
+}
+
 const loadImage = (file: File) => {
   if (!file.type.startsWith('image/')) {
     ElMessage.warning('请选择图片文件')
@@ -35,6 +39,7 @@ const loadImage = (file: File) => {
   reader.onload = () => {
     imageUrl.value = String(reader.result)
     imageName.value = file.name.replace(/\.[^.]+$/, '')
+    revokePieces()
     pieces.value = []
   }
   reader.readAsDataURL(file)
@@ -132,6 +137,10 @@ const downloadAll = async () => {
 const pieceStyle = (piece: { url: string }) => ({
   backgroundImage: `url(${piece.url})`,
   backgroundSize: 'cover',
+})
+
+onUnmounted(() => {
+  revokePieces()
 })
 </script>
 

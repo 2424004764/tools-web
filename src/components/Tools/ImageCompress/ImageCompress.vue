@@ -93,6 +93,9 @@ const compressImages = async () => {
   }
   
   isCompressing.value = true
+  compressedImages.value.forEach(image => {
+    URL.revokeObjectURL(image.url)
+  })
   compressedImages.value = []
   addDebugInfo('开始压缩图片...')
   
@@ -117,7 +120,9 @@ const compressSingleImage = (file: File): Promise<void> => {
     
     // 获取图片原始尺寸
     const img = new Image()
+    const previewUrl = URL.createObjectURL(file)
     img.onload = () => {
+      URL.revokeObjectURL(previewUrl)
       addDebugInfo(`原图尺寸: ${img.width}×${img.height}`)
       
       // 智能压缩参数调整
@@ -171,11 +176,12 @@ const compressSingleImage = (file: File): Promise<void> => {
     }
     
     img.onerror = () => {
+      URL.revokeObjectURL(previewUrl)
       addDebugInfo(`无法读取图片: ${file.name}`)
       reject(new Error('无法读取图片'))
     }
     
-    img.src = URL.createObjectURL(file)
+    img.src = previewUrl
   })
 }
 
@@ -201,7 +207,12 @@ const info = reactive({
 const downloadImage = (image: CompressedImage) => {
   const link = document.createElement('a')
   link.href = image.url
-  link.download = `compressed_${image.originalFile.name}`
+  const origName = image.originalFile.name
+  const downloadName =
+    image.compressedFile.type === 'image/webp'
+      ? `compressed_${origName.replace(/\.[^.]+$/, '')}.webp`
+      : `compressed_${origName}`
+  link.download = downloadName
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

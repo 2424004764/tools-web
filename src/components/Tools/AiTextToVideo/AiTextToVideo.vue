@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // @ts-nocheck
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
@@ -467,6 +467,12 @@ const switchImageMode = (mode: 'single' | 'double') => {
   }
 }
 
+watch(imageMode, (mode) => {
+  if (mode === 'single' && uploadedImages.value.length > 1) {
+    uploadedImages.value = [uploadedImages.value[0]]
+  }
+})
+
 // 应用Tab处理函数
 const selectApp = (app: string, appData?: any) => {
   currentApp.value = app
@@ -519,11 +525,9 @@ const analyzeDream = async () => {
       }))
 
       result = await agnesApi.chatStream(
-        {
-          apiKey: '',
-          model: 'agnes-2.5-flash',
-          messages
-        },
+        'agnes/agnes-2.5-flash',
+        messages,
+        undefined,
         (content) => {
           dreamStreamingContent.value = content
         }
@@ -632,11 +636,9 @@ const generateCityGuide = async () => {
       }))
 
       result = await agnesApi.chatStream(
-        {
-          apiKey: '',
-          model: 'agnes-2.5-flash',
-          messages
-        },
+        'agnes/agnes-2.5-flash',
+        messages,
+        undefined,
         (content) => {
           cityStreamingContent.value = content
         }
@@ -812,11 +814,9 @@ const generateBlessings = async () => {
       }))
 
       result = await agnesApi.chatStream(
-        {
-          apiKey: '',
-          model: 'agnes-2.5-flash',
-          messages
-        },
+        'agnes/agnes-2.5-flash',
+        messages,
+        undefined,
         (content) => {
           blessingsStreamingContent.value = content
         }
@@ -939,11 +939,9 @@ const generateCopywriting = async () => {
       }))
 
       result = await agnesApi.chatStream(
-        {
-          apiKey: '',
-          model: 'agnes-2.5-flash',
-          messages
-        },
+        'agnes/agnes-2.5-flash',
+        messages,
+        undefined,
         (content) => {
           copyStreamingContent.value = content
         }
@@ -1115,11 +1113,9 @@ const queryAdditiveHazard = async () => {
       }))
 
       result = await agnesApi.chatStream(
-        {
-          apiKey: '',
-          model: 'agnes-2.5-flash',
-          messages
-        },
+        'agnes/agnes-2.5-flash',
+        messages,
+        undefined,
         (content) => {
           additiveStreamingContent.value = content
         }
@@ -1269,11 +1265,9 @@ const queryMedicineGuide = async () => {
       }))
 
       result = await agnesApi.chatStream(
-        {
-          apiKey: '',
-          model: 'agnes-2.5-flash',
-          messages
-        },
+        'agnes/agnes-2.5-flash',
+        messages,
+        undefined,
         (content) => {
           medicineStreamingContent.value = content
         }
@@ -1514,11 +1508,9 @@ const analyzeContractRisk = async () => {
       }))
 
       result = await agnesApi.chatStream(
-        {
-          apiKey: '',
-          model: 'agnes-2.5-flash',
-          messages
-        },
+        'agnes/agnes-2.5-flash',
+        messages,
+        undefined,
         (content) => {
           contractStreamingContent.value = content
         }
@@ -1757,11 +1749,9 @@ const queryFoodCalorie = async () => {
       }))
 
       result = await agnesApi.chatStream(
-        {
-          apiKey: '',
-          model: 'agnes-2.5-flash',
-          messages
-        },
+        'agnes/agnes-2.5-flash',
+        messages,
+        undefined,
         (content) => {
           foodStreamingContent.value = content
         }
@@ -2376,6 +2366,10 @@ const stopElapsedTimer = () => {
     elapsedTimer.value = null
   }
 }
+
+onUnmounted(() => {
+  stopElapsedTimer()
+})
 
 const generateVideo = async () => {
   if (!topic.value.trim()) {

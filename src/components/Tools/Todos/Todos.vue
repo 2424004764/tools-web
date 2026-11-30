@@ -288,6 +288,7 @@ const createTodo = async () => {
       ElMessage.success(`成功创建 ${success} 条待办`)
       showForm.value = false
       resetForm()
+      return
     } catch (error) {
       console.error('批量创建待办失败:', error)
       ElMessage.error('创建失败')
@@ -470,6 +471,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (searchTimer) {
+    clearTimeout(searchTimer)
+    searchTimer = null
+  }
   destroySortables()
 })
 </script>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, computed, watch } from 'vue'
+import { reactive, computed, watch, onBeforeUnmount } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 
@@ -275,6 +275,10 @@ const stop = () => {
 
 // 清理
 watch(() => info.pattern, () => {
+  stop()
+})
+
+onBeforeUnmount(() => {
   stop()
 })
 

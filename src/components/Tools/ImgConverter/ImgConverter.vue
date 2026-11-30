@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { UploadProps, UploadRawFile, genFileId } from 'element-plus'
+import { ElMessage, UploadProps, UploadRawFile, genFileId } from 'element-plus'
 import Download from '~icons/ep/download'
 import Switch from '~icons/ep/switch'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
@@ -63,6 +63,12 @@ const doConvert = () => {
     convertedSize.value = Math.round((base64.length * 3) / 4)
 
     converting.value = false
+  }
+  img.onerror = () => {
+    converting.value = false
+    convertedSrc.value = ''
+    convertedSize.value = 0
+    ElMessage.error('图片加载或解码失败，请检查文件格式')
   }
   img.src = originalSrc.value
 }

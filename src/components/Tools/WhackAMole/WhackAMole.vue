@@ -19,6 +19,7 @@ const gameState = reactive({
   countdown: 0, // 倒计时
   isCountdown: false, // 是否在倒计时
   moleCount: 0, // 地鼠出现次数
+  isNewRecord: false, // 本局是否破纪录
 })
 
 // 游戏配置
@@ -36,6 +37,27 @@ const config = reactive({
 const holes = ref<Array<{ id: number, hasMole: boolean, isHit: boolean }>>([])
 let gameTimer: ReturnType<typeof setInterval> | null = null
 let moleTimer: ReturnType<typeof setTimeout> | null = null
+let countdownTimer: ReturnType<typeof setInterval> | null = null
+let moleHideTimer: ReturnType<typeof setTimeout> | null = null
+
+const clearAllTimers = () => {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
+  if (gameTimer) {
+    clearInterval(gameTimer)
+    gameTimer = null
+  }
+  if (moleTimer) {
+    clearTimeout(moleTimer)
+    moleTimer = null
+  }
+  if (moleHideTimer) {
+    clearTimeout(moleHideTimer)
+    moleHideTimer = null
+  }
+}
 
 // 初始化地鼠洞
 const initHoles = () => {
@@ -76,8 +98,12 @@ const showRandomMole = () => {
   const dynamicShowTime = baseShowTime - (baseShowTime - minShowTime) * progress
   
   // 设置地鼠消失时间
-  setTimeout(() => {
-    if (holes.value[randomIndex].hasMole && !holes.value[randomIndex].isHit) {
+  if (moleHideTimer) {
+    clearTimeout(moleHideTimer)
+  }
+  moleHideTimer = setTimeout(() => {
+    moleHideTimer = null
+    if (gameState.isPlaying && holes.value[randomIndex]?.hasMole && !holes.value[randomIndex]?.isHit) {
       // 地鼠消失，算作miss
       gameState.misses++
     }
@@ -105,8 +131,10 @@ const whackMole = (holeId: number) => {
 
 // 开始游戏
 const startGame = () => {
+  clearAllTimers()
   gameState.isPlaying = false
   gameState.gameOver = false
+  gameState.isNewRecord = false
   gameState.score = 0
   gameState.time = 30
   gameState.hits = 0
@@ -118,11 +146,14 @@ const startGame = () => {
   initHoles()
   
   // 开始倒计时
-  const countdownTimer = setInterval(() => {
+  countdownTimer = setInterval(() => {
     gameState.countdown--
     
     if (gameState.countdown <= 0) {
-      clearInterval(countdownTimer)
+      if (countdownTimer) {
+        clearInterval(countdownTimer)
+        countdownTimer = null
+      }
       gameState.isCountdown = false
       gameState.isPlaying = true
       
@@ -177,19 +208,11 @@ const startMoleLoop = () => {
 const gameOver = () => {
   gameState.isPlaying = false
   gameState.gameOver = true
+  clearAllTimers()
   
-  if (gameTimer) {
-    clearInterval(gameTimer)
-    gameTimer = null
-  }
-  
-  if (moleTimer) {
-    clearTimeout(moleTimer)
-    moleTimer = null
-  }
-  
-  // 更新最高分
-  if (gameState.score > gameState.highScore) {
+  // 更新最高分（先记录是否破纪录，避免覆盖后模板判断永远为假）
+  gameState.isNewRecord = gameState.score > gameState.highScore
+  if (gameState.isNewRecord) {
     gameState.highScore = gameState.score
     localStorage.setItem('whackAMoleHighScore', gameState.highScore.toString())
   }
@@ -197,12 +220,7 @@ const gameOver = () => {
 
 // 重新开始
 const restartGame = () => {
-  if (gameTimer) {
-    clearInterval(gameTimer)
-  }
-  if (moleTimer) {
-    clearTimeout(moleTimer)
-  }
+  clearAllTimers()
   startGame()
 }
 
@@ -227,12 +245,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  if (gameTimer) {
-    clearInterval(gameTimer)
-  }
-  if (moleTimer) {
-    clearTimeout(moleTimer)
-  }
+  clearAllTimers()
 })
 </script>
 
@@ -375,7 +388,7 @@ onUnmounted(() => {
             <p class="text-green-600">最终得分: {{ gameState.score }}</p>
             <p class="text-green-600">命中次数: {{ gameState.hits }}</p>
             <p class="text-green-600">命中率: {{ accuracy }}%</p>
-            <p v-if="gameState.score > gameState.highScore" class="text-yellow-600 font-medium mt-2">
+            <p v-if="gameState.isNewRecord" class="text-yellow-600 font-medium mt-2">
               新纪录！恭喜你创造了新的最高分！
             </p>
           </div>

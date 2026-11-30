@@ -17,7 +17,7 @@ const categories = reactive([
       { name: '位移公式', formula: 'x = v₀t + ½at²', unit: 'm', desc: '位移与时间的关系' },
       { name: '速度-位移公式', formula: 'v² - v₀² = 2ax', unit: 'm²/s²', desc: '速度与位移的关系' },
       { name: '重力', formula: 'G = mg', unit: 'N', desc: '物体受到的重力，G为重力，m为质量，g≈9.8m/s²' },
-      { name: '胡克定律', formula: 'F = -kx', unit: 'N/m', desc: '弹簧的弹力与形变量的关系，k为劲度系数' },
+      { name: '胡克定律', formula: 'F = -kx', unit: 'N', desc: '弹簧的弹力与形变量的关系，k为劲度系数' },
       { name: '滑动摩擦力', formula: 'f = μN', unit: 'N', desc: '摩擦力等于摩擦系数乘以正压力' },
       { name: '万有引力', formula: 'F = G·m₁m₂/r²', unit: 'N', desc: '任意两物体间的引力，G=6.67×10⁻¹¹N·m²/kg²' },
       { name: '第一宇宙速度', formula: 'v = √(gR)', unit: 'm/s', desc: '近地卫星环绕速度，R为地球半径' },
@@ -103,13 +103,13 @@ const categories = reactive([
     title: '光学',
     icon: '💡',
     formulas: [
-      { name: '光的波长', formula: 'c = λf', unit: 'm', desc: '光速等于波长乘以频率，c=3×10⁸m/s' },
+      { name: '光的波长', formula: 'c = λf', unit: 'm/s', desc: '光速等于波长乘以频率，c=3×10⁸m/s' },
       { name: '折射率', formula: 'n = c/v = sinθ₁/sinθ₂', unit: '', desc: '光在介质中的速度比' },
       { name: '绝对折射率', formula: 'n = c/v', unit: '', desc: '光从真空进入介质的折射率' },
       { name: '相对折射率', formula: 'n₂₁ = n₂/n₁ = v₁/v₂', unit: '', desc: '光从介质1进入介质2的折射率' },
-      { name: '全反射条件', formula: 'θ ≥ θc 且 n₂ > n₁', unit: '', desc: '光从光密介质到光疏介质' },
+      { name: '全反射条件', formula: 'θ ≥ θc 且 n₁ > n₂', unit: '', desc: '光从光密介质到光疏介质' },
       { name: '透镜成像', formula: '1/f = 1/u + 1/v', unit: 'm⁻¹', desc: '高斯公式' },
-      { name: '像方焦距', formula: 'f = nr/(n-1)·(1/R₁ - 1/R₂)', unit: 'm', desc: '薄透镜焦距公式' },
+      { name: '像方焦距', formula: '1/f = (n-1)(1/R₁ - 1/R₂)', unit: 'm⁻¹', desc: '薄透镜焦距公式' },
       { name: '显微镜放大率', formula: 'M = 25cm/f目 × L/f物', unit: '', desc: 'L为镜筒长，f为焦距' },
       { name: '望远镜角放大率', formula: 'M = f物/f目', unit: '', desc: '物镜焦距与目镜焦距之比' },
       { name: '光程', formula: 'L = n·s', unit: 'm', desc: '光在介质中走过的路程' },
@@ -187,16 +187,13 @@ const categories = reactive([
 
 // 过滤公式
 const filteredCategories = computed(() => {
-  // 有分类筛选
-  if (activeCategory.value) {
-    const cat = categories.find(c => c.id === activeCategory.value)
-    return cat ? [cat] : []
-  }
+  const base = activeCategory.value
+    ? categories.filter(c => c.id === activeCategory.value)
+    : categories
 
-  // 无分类筛选，有搜索词
   if (searchQuery.value.trim()) {
-    const query = searchQuery.value.toLowerCase()
-    return categories
+    const query = searchQuery.value.trim().toLowerCase()
+    return base
       .map(cat => ({
         ...cat,
         formulas: cat.formulas.filter(f =>
@@ -208,8 +205,7 @@ const filteredCategories = computed(() => {
       .filter(cat => cat.formulas.length > 0)
   }
 
-  // 全部显示
-  return categories
+  return base
 })
 
 const activeCategory = ref('')

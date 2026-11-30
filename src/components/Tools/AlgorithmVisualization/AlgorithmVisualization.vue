@@ -1264,9 +1264,12 @@ const executeStep = (step: any) => {
   }
 }
 
+let runToken = 0
+
 // 开始可视化 - 确保统计重置
 const startVisualization = async () => {
   if (state.isRunning) return
+  const token = ++runToken
   
   // 如果已完成，重新生成数组
   if (state.isCompleted) {
@@ -1297,15 +1300,17 @@ const startVisualization = async () => {
   console.log('算法步骤:', animationSteps.value.map(step => ({ type: step.type, description: step.description })))
   
   for (let i = 0; i < animationSteps.value.length; i++) {
-    if (!state.isRunning) break
+    if (!state.isRunning || token !== runToken) return
     
-    while (state.isPaused) {
+    while (state.isPaused && state.isRunning && token === runToken) {
       // 记录暂停开始时间
       if (state.pauseStartTime === 0) {
         state.pauseStartTime = Date.now()
       }
       await new Promise(resolve => setTimeout(resolve, 100))
     }
+
+    if (!state.isRunning || token !== runToken) return
     
     // 如果从暂停状态恢复，累计暂停时间
     if (state.pauseStartTime > 0) {
@@ -1320,8 +1325,10 @@ const startVisualization = async () => {
     console.log(`步骤 ${i + 1}: 比较=${state.comparisons}, 交换=${state.swaps}`)
     
     await new Promise(resolve => setTimeout(resolve, stepDelay.value))
+    if (!state.isRunning || token !== runToken) return
   }
   
+  if (!state.isRunning || token !== runToken) return
   // 停止时间更新并记录最终时间
   stopTimeUpdate()
   state.elapsedTime = Date.now() - state.startTime - state.pausedTime
@@ -1350,6 +1357,7 @@ const togglePause = () => {
 
 // 停止
 const stopVisualization = () => {
+  runToken++
   stopTimeUpdate()
   state.isRunning = false
   state.isPaused = false
@@ -1428,8 +1436,11 @@ onMounted(() => {
   })
 })
 
-// 组件卸载时清理定时器
+// 组件卸载时清理定时器与运行状态
 onUnmounted(() => {
+  runToken++
+  state.isRunning = false
+  state.isPaused = false
   stopTimeUpdate()
 })
 </script>

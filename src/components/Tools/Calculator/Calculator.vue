@@ -97,17 +97,23 @@ const backspace = () => {
   expression.value = expression.value.slice(0, -1)
 }
 
-// +/- 取反：仅在表达式末尾是数字字面量时，把它加上负号
+// +/- 取反：仅在表达式末尾是数字字面量时，切换其正负号
 const negateLast = () => {
   const expr = expression.value
-  // 找最后一个数字字面量的开始位置
-  const m = expr.match(/(.*?)(\d+(\.\d+)?)\s*$/)
+  // 找最后一个数字字面量及其前面可选的负号
+  const m = expr.match(/(.*?)(-?)(\d+(?:\.\d+)?)\s*$/)
   if (m) {
     const head = m[1]
-    const num = m[2]
-    if (num.startsWith('-')) {
-      // 已带负号：去掉
-      expression.value = head + num.slice(1)
+    const sign = m[2]
+    const num = m[3]
+    if (sign === '-') {
+      if (head === '' || /[+\-*/×÷%^(\s]$/.test(head)) {
+        // 一元负号：直接去掉
+        expression.value = head + num
+      } else {
+        // 二元减号（如 5-3）：切换为加号
+        expression.value = head + '+' + num
+      }
     } else {
       expression.value = head + '-' + num
     }
@@ -246,15 +252,18 @@ const BASES: { value: Base; label: string; placeholder: string; pattern: RegExp 
   { value: 16, label: 'HEX', placeholder: '0-9 A-F，如 FF',    pattern: /^[0-9a-fA-F]+$/ },
 ]
 
-// 把当前 srcBase 的输入解析为 10 进制整数（带 NaN 校验）
-const decimalValue = computed<number | null>(() => {
+// 把当前 srcBase 的输入解析为 10 进制 BigInt 无符号整数
+const decimalValue = computed<bigint | null>(() => {
   const s = srcInput.value.trim()
   if (s === '') return null
   const cfg = BASES.find(b => b.value === srcBase.value)!
   if (!cfg.pattern.test(s)) return null
-  const n = parseInt(s, srcBase.value)
-  if (!isFinite(n)) return null
-  return n
+  try {
+    const prefix = srcBase.value === 2 ? '0b' : srcBase.value === 8 ? '0o' : srcBase.value === 16 ? '0x' : ''
+    return BigInt(prefix + s)
+  } catch {
+    return null
+  }
 })
 
 const conversions = computed(() => {
@@ -262,12 +271,10 @@ const conversions = computed(() => {
   if (dec === null) {
     return BASES.map(b => ({ base: b.value, label: b.label, value: '', valid: srcInput.value.trim() === '' || BASES.find(x => x.value === b.value)!.pattern.test(srcInput.value) }))
   }
-  // 注意：这里只把源进制数字（视为无符号整数）转换；负数 / 小数不在支持范围内
-  const unsigned = dec >>> 0  // 转成 32 位无符号
   return BASES.map(b => ({
     base: b.value,
     label: b.label,
-    value: unsigned.toString(b.value).toUpperCase(),
+    value: dec.toString(b.value).toUpperCase(),
     valid: true,
   }))
 })

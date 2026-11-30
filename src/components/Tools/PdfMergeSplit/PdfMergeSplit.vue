@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onUnmounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { PDFDocument, degrees } from 'pdf-lib'
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist'
@@ -134,7 +134,7 @@ const exportMergedPdf = async () => {
     }
 
     const outBytes = await outDoc.save()
-    downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `merged-${Date.now()}.pdf`)
+    downloadBlob(new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' }), `merged-${Date.now()}.pdf`)
     ElMessage.success('合并 PDF 导出成功')
   } catch (err: any) {
     ElMessage.error(`导出失败：${err?.message || err}`)
@@ -208,7 +208,7 @@ const extractByRange = async () => {
     copied.forEach((p) => out.addPage(p))
     const bytes = await out.save()
     const base = splitFileName.value.replace(/\.pdf$/i, '')
-    downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `${base}-extract.pdf`)
+    downloadBlob(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }), `${base}-extract.pdf`)
     ElMessage.success(`已提取 ${indices.length} 页并导出`)
   } catch (err: any) {
     ElMessage.error(`提取失败：${err?.message || err}`)
@@ -336,7 +336,7 @@ const exportImagesToPdf = async () => {
       }
     }
     const outBytes = await out.save()
-    downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `images-${Date.now()}.pdf`)
+    downloadBlob(new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' }), `images-${Date.now()}.pdf`)
     ElMessage.success('图片合成 PDF 成功')
   } catch (err: any) {
     ElMessage.error(`合成失败：${err?.message || err}`)
@@ -344,6 +344,10 @@ const exportImagesToPdf = async () => {
     exportingImgPdf.value = false
   }
 }
+
+onUnmounted(() => {
+  imgList.value.forEach((i) => URL.revokeObjectURL(i.url))
+})
 </script>
 
 <template>

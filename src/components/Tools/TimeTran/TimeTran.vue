@@ -13,8 +13,8 @@ const info = reactive({
   nowTime: Jh_getTimeStamp(),
   nowUtcTime: Jh_getUtcISO8601(), // 新增UTC时间
   isPlay: true,
-  waitTimeStamp: Jh_getTimeStamp(),//待转换的时间戳
-  tranTimeStamp: 0, //转换后的时间戳
+  waitTimeStamp: Jh_getTimeStamp() as number | string,//待转换的时间戳
+  tranTimeStamp: '' as number | string, //转换后的时间戳
   waitDate: Jh_timeStampToTime(Jh_getTimeStamp(), '{y}-{m}-{d} {h}:{i}:{s}'),  //待转换时间
   tranDate: '', //转换后时间
   chooseTranStampOption: '0',
@@ -75,9 +75,15 @@ const timeTran = (type: string) => {
   if (type == 'toStamp') {
     info.tranTimeStamp = info.chooseTranStampOption == '0' ? Jh_convertTimeStamp(info.waitDate) : Jh_convertTimeStamp(info.waitDate) / 1000
   } else {
-    //转换number类型
-    if (typeof(info.waitTimeStamp) === 'string') info.waitTimeStamp = parseInt(info.waitTimeStamp as string)
-    info.tranDate = Jh_timeStampToTime(info.waitTimeStamp, '{y}-{m}-{d} {h}:{i}:{s}')
+    //转换number类型并校验有效性
+    const raw = String(info.waitTimeStamp ?? '').trim()
+    const ts = raw === '' ? NaN : Number(raw)
+    if (!Number.isFinite(ts)) {
+      info.tranDate = ''
+      return
+    }
+    info.waitTimeStamp = ts
+    info.tranDate = Jh_timeStampToTime(ts, '{y}-{m}-{d} {h}:{i}:{s}')
   }
 }
 
@@ -105,8 +111,8 @@ const copyUtcTime = async () => {
       <div class="flex flex-direction">
         <el-text class="mr-2 w-12">现在</el-text>
         <el-button class="mr-3" link @click="copyRes()">{{ info.nowTime }} <el-icon class="ml-1 mr-1"><CopyDocument /></el-icon></el-button>
-        <el-button v-if="info.isPlay" type="danger" link class="flex items-center" @click="isPlayChange()"><el-icon class="mr-1" size="16"><VideoPlay/></el-icon>停止</el-button>
-        <el-button v-else="info.isPlay" type="primary" link class="flex items-center" @click="isPlayChange()"><el-icon class="mr-1" size="16"><VideoPause /></el-icon>开始</el-button>
+        <el-button v-if="info.isPlay" type="danger" link class="flex items-center" @click="isPlayChange()"><el-icon class="mr-1" size="16"><VideoPause/></el-icon>停止</el-button>
+        <el-button v-else type="primary" link class="flex items-center" @click="isPlayChange()"><el-icon class="mr-1" size="16"><VideoPlay /></el-icon>开始</el-button>
       </div>
 
       <!-- 新增UTC时间显示 -->
@@ -131,7 +137,7 @@ const copyUtcTime = async () => {
         <el-text class="mr-2 w-12">时间</el-text>
         <el-input v-model="info.waitDate" class="h-8 mr-2 w-60 max-w-[30%]"></el-input> 
         <el-button class="mr-2 max-w-[25%]" @click="timeTran('toStamp')">转换</el-button>
-        <el-input v-model="info.tranTimeStamp" :value="info.tranTimeStamp == 0 ? '' : info.tranTimeStamp" class="h-8 w-72 mr-2 max-w-[30%]" placeholder="时间戳">
+        <el-input v-model="info.tranTimeStamp" class="h-8 w-72 mr-2 max-w-[30%]" placeholder="时间戳">
           <template #prepend>
             <el-select v-model="info.chooseTranStampOption" placeholder="Select"  class="trantimestamp-select">
               <el-option

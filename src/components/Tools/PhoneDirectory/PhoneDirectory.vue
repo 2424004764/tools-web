@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Search, CopyDocument, Phone } from '@element-plus/icons-vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
@@ -158,7 +159,7 @@ const callPhone = (phone: string) => {
           <div class="phone-grid">
             <div 
               v-for="item in category.items" 
-              :key="item.number"
+              :key="`${item.name}-${item.number}`"
               class="phone-card"
             >
               <div class="phone-info">

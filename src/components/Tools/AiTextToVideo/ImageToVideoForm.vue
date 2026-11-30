@@ -53,10 +53,10 @@
         @change="$emit('upload', $event)"
         :disabled="disabled || isUploading"
         class="hidden"
-        :id="`imageUpload_${Date.now()}`"
+        id="imageToVideoUploadInput"
       />
       <label
-        :for="`imageUpload_${Date.now()}`"
+        for="imageToVideoUploadInput"
         :class="['block w-full py-3 border-2 border-dashed rounded-lg text-center cursor-pointer hover:border-blue-500 transition-colors',
           (disabled || isUploading) && 'opacity-50 cursor-not-allowed']"
       >

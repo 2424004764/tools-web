@@ -112,12 +112,23 @@ const signRangeLabel = (sign: string) => {
 }
 
 const getSign = (dateString: string) => {
-  const date = new Date(dateString)
-  if (Number.isNaN(date.getTime())) {
-    return ''
+  let month: number
+  let day: number
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(dateString.trim())
+  if (match) {
+    month = Number(match[2])
+    day = Number(match[3])
+    if (month < 1 || month > 12 || day < 1 || day > 31) {
+      return ''
+    }
+  } else {
+    const date = new Date(dateString)
+    if (Number.isNaN(date.getTime())) {
+      return ''
+    }
+    month = date.getMonth() + 1
+    day = date.getDate()
   }
-  const month = date.getMonth() + 1
-  const day = date.getDate()
 
   for (const sign of zodiacList) {
     const [startMonth, startDay] = sign.start

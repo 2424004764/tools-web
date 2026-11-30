@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { onBeforeUnmount, reactive } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 // import { copy } from '@/utils/string'
@@ -11,18 +11,37 @@ const info = reactive({
   genStatus: false,
 })
 
+let genInterval: ReturnType<typeof setInterval> | null = null
+
 const random = () => {
+  if (genInterval) {
+    clearInterval(genInterval)
+    genInterval = null
+  }
+  if (info.startNum > info.endNum) {
+    ;[info.startNum, info.endNum] = [info.endNum, info.startNum]
+  }
   info.genStatus = true
   let count = 0
-  const genInterval = setInterval(() => {
-      info.resNum = Math.floor(Math.random() * (info.endNum - info.startNum + 1)) + info.startNum; 
-      count++
-      if (count > 10) {
-        clearTimeout(genInterval)
-        info.genStatus = false
+  genInterval = setInterval(() => {
+    info.resNum = Math.floor(Math.random() * (info.endNum - info.startNum + 1)) + info.startNum
+    count++
+    if (count > 10) {
+      if (genInterval) {
+        clearInterval(genInterval)
+        genInterval = null
       }
+      info.genStatus = false
+    }
   }, 50)
 }
+
+onBeforeUnmount(() => {
+  if (genInterval) {
+    clearInterval(genInterval)
+    genInterval = null
+  }
+})
 
 //copy
 // const copyRes = async (resStr: string) => {

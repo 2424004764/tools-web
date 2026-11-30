@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive } from "vue"
+import { ref, reactive, onBeforeUnmount } from "vue"
 import  SignImageCore  from './SignImageCore.vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
@@ -16,6 +16,9 @@ const info = reactive({
   getNewImg:(url: string) => {
     //下载
     autoDown(url, Jh_getTimeStamp() + '.png')
+    if (url.startsWith('blob:')) {
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
   },
   //用于刷新组件视图
   cKey: 1,  
@@ -26,13 +29,26 @@ const upload = ref<UploadInstance>()
 //使用 SignImageCore ref
 const refSignImageCore = ref<any>()
 
+let previewObjectUrl: string | null = null
+
 //上传文件发生变化
 const uploadChange: UploadProps['onChange'] = (file) => {
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl)
+  }
   //UploadFile转换url
-  info.previewsImgUrl = URL.createObjectURL(file.raw!)
+  previewObjectUrl = URL.createObjectURL(file.raw!)
+  info.previewsImgUrl = previewObjectUrl
   // 更新组件
   info.cKey++
 }
+
+onBeforeUnmount(() => {
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl)
+    previewObjectUrl = null
+  }
+})
 
 //钩子 - 文件上传超出限制
 const uploadExceed: UploadProps['onExceed'] = (files) => {

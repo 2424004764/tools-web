@@ -27,9 +27,9 @@ const changeContent = () => {
   //符号 - 全角
   info.punctuationFullNum = (info.content.match(/[\u3002|\uff1f|\uff01|\uff0c|\u3001|\uff1b|\uff1a|\u201c|\u201d|\u2018|\u2019|\uff08|\uff09|\u300a|\u300b|\u3008|\u3009|\u3010|\u3011|\u300e|\u300f|\u300c|\u300d|\ufe43|\ufe44|\u3014|\u3015|\u2026|\u2014|\uff5e|\ufe4f|\uffe5]/g) || []).length;
   //数字
-  info.numberNum = (info.content.match(/[\d+]/g) || []).length;
+  info.numberNum = (info.content.match(/\d/g) || []).length;
   //空白字符
-  info.emptyNum = (info.content.match(/[\s*]/g) || []).length;
+  info.emptyNum = (info.content.match(/\s/g) || []).length;
   //行数：按 \r?\n 拆分；空文本也至少 1 行（与多数编辑器一致）
   info.lineNum = info.content.split(/\r?\n/).length;
   //合计

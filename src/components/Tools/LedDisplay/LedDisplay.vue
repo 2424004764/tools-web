@@ -71,8 +71,8 @@ const params = ref(parseParams())
 const syncUrl = () => {
   const sp = new URLSearchParams()
   sp.set('text', params.value.text)
-  sp.set('color', params.value.color)
-  sp.set('bg', params.value.bg)
+  sp.set('color', HEX_RE.test(params.value.color) ? params.value.color : DEFAULT_PARAMS.color)
+  sp.set('bg', HEX_RE.test(params.value.bg) ? params.value.bg : DEFAULT_PARAMS.bg)
   sp.set('size', String(params.value.size))
   sp.set('speed', String(params.value.speed))
   if (params.value.bold) sp.set('bold', '1')
@@ -85,10 +85,11 @@ const syncUrl = () => {
 
 watch(params, syncUrl, { deep: true })
 
-watch(params, (val) => {
-  if (!/^#[0-9a-fA-F]{6}$/.test(val.color)) val.color = DEFAULT_PARAMS.color
-  if (!/^#[0-9a-fA-F]{6}$/.test(val.bg)) val.bg = DEFAULT_PARAMS.bg
-}, { deep: true })
+const normalizeColor = (field: 'color' | 'bg') => {
+  if (!HEX_RE.test(params.value[field] || '')) {
+    params.value[field] = DEFAULT_PARAMS[field]
+  }
+}
 
 const copyUrl = async () => {
   try {
@@ -107,8 +108,8 @@ const copyUrl = async () => {
 }
 
 const cssVars = computed(() => ({
-  '--color': params.value.color,
-  '--bg': params.value.bg,
+  '--color': HEX_RE.test(params.value.color) ? params.value.color : DEFAULT_PARAMS.color,
+  '--bg': HEX_RE.test(params.value.bg) ? params.value.bg : DEFAULT_PARAMS.bg,
   '--size': params.value.size + 'px',
   '--speed': params.value.speed + 's',
   '--font-weight': params.value.bold ? 'bold' : 'normal',
@@ -186,13 +187,13 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFsChang
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <el-form-item label="文字颜色">
-              <el-color-picker v-model="params.color" />
-              <el-input v-model="params.color" class="ml-2" style="width: 140px" />
+              <el-color-picker v-model="params.color" @change="normalizeColor('color')" />
+              <el-input v-model="params.color" class="ml-2" style="width: 140px" @blur="normalizeColor('color')" />
             </el-form-item>
 
             <el-form-item label="背景颜色">
-              <el-color-picker v-model="params.bg" />
-              <el-input v-model="params.bg" class="ml-2" style="width: 140px" />
+              <el-color-picker v-model="params.bg" @change="normalizeColor('bg')" />
+              <el-input v-model="params.bg" class="ml-2" style="width: 140px" @blur="normalizeColor('bg')" />
             </el-form-item>
 
             <el-form-item :label="`字号 (${params.size}px)`">

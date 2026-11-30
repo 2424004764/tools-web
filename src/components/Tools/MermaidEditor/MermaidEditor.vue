@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import mermaid from 'mermaid'
+import DOMPurify from 'dompurify'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
@@ -104,11 +105,14 @@ async function renderDiagram() {
     mermaid.initialize({
       startOnLoad: false,
       theme: theme.value,
-      securityLevel: 'loose',
+      securityLevel: 'strict',
     })
     const { svg } = await mermaid.render(`mermaid-svg-${currentSeq}`, src)
     if (currentSeq !== renderSeq) return
-    renderedSvg.value = svg
+    renderedSvg.value = DOMPurify.sanitize(svg, {
+      USE_PROFILES: { svg: true, svgFilters: true },
+      ADD_TAGS: ['foreignObject'],
+    })
     renderError.value = ''
   } catch (err: any) {
     if (currentSeq !== renderSeq) return
@@ -123,6 +127,13 @@ watch([code, theme], () => {
 
 onMounted(() => {
   renderDiagram()
+})
+
+onUnmounted(() => {
+  if (debounceTimer) {
+    clearTimeout(debounceTimer)
+    debounceTimer = null
+  }
 })
 
 const applyTemplate = (key: string) => {

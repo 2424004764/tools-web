@@ -5,8 +5,11 @@ import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 
 const title = '年龄计算器'
 
+const formatLocalDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 const birthDate = ref('1995-06-15')
-const targetDate = ref(new Date().toISOString().slice(0, 10))
+const targetDate = ref(formatLocalDate(new Date()))
 
 const parse = (s: string) => {
   const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
@@ -66,7 +69,7 @@ const result = computed(() => {
   const totalMonths = ageYears * 12 + ageMonths
 
   // 生肖按公历年近似（严格以立春为界的差异只影响春节前后出生者）
-  const animal = ZODIACS[(birth.getFullYear() - 1900) % 12]
+  const animal = ZODIACS[((birth.getFullYear() - 1900) % 12 + 12) % 12]
   const sign = getSign(birth.getMonth() + 1, birth.getDate())
 
   // 下一个生日

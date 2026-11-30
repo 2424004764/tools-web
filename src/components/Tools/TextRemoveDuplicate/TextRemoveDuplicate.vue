@@ -21,13 +21,12 @@ const removeDuplicate = computed(() => {
   let tmpArr = info.content.split('\n')
   let resultSet = new Set(tmpArr)
   let fromResArr = Array.from(resultSet)
-  info.tranRes = fromResArr.join("\n")
-  return info.tranRes 
+  return fromResArr.join("\n")
 })
 
 //copy
 const copyRes = async () => {
-  copy(info.tranRes)
+  copy(removeDuplicate.value)
 }
 </script>
 
@@ -46,7 +45,7 @@ const copyRes = async () => {
       </div>
 
       <div class="mt-3 min-h-md bg-gray-100 p-3 mb-3">
-        <el-input type="textarea" :rows="8" v-model="removeDuplicate"></el-input>
+        <el-input type="textarea" :rows="8" :model-value="removeDuplicate" readonly></el-input>
       </div>
     </div>
 

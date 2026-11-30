@@ -576,6 +576,17 @@ const handleActionAndClose = (prompt: string, type: string) => {
     generateTextAndClose(prompt)
   }
 }
+
+// 效果图预览弹窗
+const previewImageVisible = ref(false)
+const previewImageUrl = ref('')
+const previewImageTitle = ref('')
+
+const openImagePreview = (url: string, title: string) => {
+  previewImageUrl.value = url
+  previewImageTitle.value = title
+  previewImageVisible.value = true
+}
 </script>
 
 <template>
@@ -759,6 +770,7 @@ const handleActionAndClose = (prompt: string, type: string) => {
                 class="w-full h-40 object-cover rounded-md border border-gray-200 cursor-pointer hover:opacity-90 transition-opacity"
                 loading="lazy"
                 :title="'点击预览 ' + item.title + ' 效果图'"
+                @click="openImagePreview(item.sampleImage, item.title)"
               />
             </div>
 
@@ -847,6 +859,24 @@ const handleActionAndClose = (prompt: string, type: string) => {
           </el-button>
         </div>
       </template>
+    </el-dialog>
+
+    <!-- 效果图预览对话框 -->
+    <el-dialog
+      v-model="previewImageVisible"
+      :title="previewImageTitle ? previewImageTitle + ' 效果图' : '效果图预览'"
+      width="min(90vw, 720px)"
+      top="8vh"
+      :close-on-click-modal="true"
+    >
+      <div class="flex justify-center">
+        <img
+          v-if="previewImageUrl"
+          :src="previewImageUrl"
+          :alt="previewImageTitle + '效果图'"
+          class="max-h-[75vh] max-w-full object-contain rounded-md"
+        />
+      </div>
     </el-dialog>
 
     <!-- 描述 -->

@@ -452,13 +452,16 @@ const largeQRSize = computed(() => {
   return Math.min(400, windowWidth.value * 0.6);
 });
 
+// 窗口尺寸变化监听
+const handleResize = () => {
+  windowWidth.value = window.innerWidth;
+  updatePageInfo();
+};
+
 // 获取窗口宽度
 onMounted(() => {
   windowWidth.value = window.innerWidth;
-  window.addEventListener("resize", () => {
-    windowWidth.value = window.innerWidth;
-    updatePageInfo();
-  });
+  window.addEventListener("resize", handleResize);
   
   // 添加滚动监听
   window.addEventListener("scroll", handleScroll, { passive: true });
@@ -490,6 +493,7 @@ onMounted(() => {
 
 // 组件卸载时移除监听器
 onUnmounted(() => {
+  window.removeEventListener("resize", handleResize);
   window.removeEventListener("scroll", handleScroll);
 });
 
@@ -821,7 +825,7 @@ const downloadQR = () => {
                       type="danger"
                       size="small"
                       circle
-                      @click="handleRemove()"
+                      @click.stop="handleRemove()"
                     >
                       <el-icon><Delete /></el-icon>
                     </el-button>
@@ -1370,7 +1374,7 @@ const downloadQR = () => {
                       type="danger"
                       size="small"
                       circle
-                      @click="handleRemove()"
+                      @click.stop="handleRemove()"
                     >
                       <el-icon><Delete /></el-icon>
                     </el-button>

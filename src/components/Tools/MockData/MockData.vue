@@ -528,9 +528,13 @@ const handleLoadRecipe = async (r: Recipe) => {
 }
 
 const handleDeleteRecipe = async (r: Recipe) => {
-  await ElMessageBox.confirm(`确定删除配方「${r.name}」吗？`, '提示', {
-    confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning'
-  })
+  try {
+    await ElMessageBox.confirm(`确定删除配方「${r.name}」吗？`, '提示', {
+      confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning'
+    })
+  } catch {
+    return
+  }
   if (useRemote.value && r.uid) {
     try {
       await functionsRequest.delete(`/api/mock-schemas/${r.id}`)
@@ -687,7 +691,6 @@ onMounted(async () => {
             v-for="(f, idx) in fields"
             :key="f.id"
             :model-value="f"
-            :is-root="idx === 0 && f.type !== 'object'"
             @update:model-value="(v: Field) => updateField(idx, v)"
             @remove="removeField(idx)"
           />

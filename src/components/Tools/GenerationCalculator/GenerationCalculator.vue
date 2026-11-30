@@ -69,8 +69,15 @@ function reduceMoves(moves: Move[]): Move[] {
   const stack: Move[] = []
   for (const m of moves) {
     const top = stack[stack.length - 1]
-    if (m.dir === 'up' && top && top.dir === 'down') stack.pop()
-    else stack.push(m)
+    if (m.dir === 'up' && top && top.dir === 'down') {
+      stack.pop()
+      const parent = stack[stack.length - 1]
+      if (parent && parent.dir === 'up' && parent.gender === null && m.gender !== null) {
+        stack[stack.length - 1] = { ...parent, gender: m.gender }
+      }
+    } else {
+      stack.push(m)
+    }
   }
   return stack
 }

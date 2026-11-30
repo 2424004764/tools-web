@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Plus from '~icons/ep/plus'
 import Close from '~icons/ep/close'
@@ -173,39 +173,11 @@ const formatInline = (s: string): string => {
     .replace(/`(.+?)`/g, '<code style="background:#f1f5f9;padding:1px 4px;border-radius:4px;">$1</code>')
 }
 
-// 监听当前 active tab 的 content 变化，更新预览
+// 监听当前 active tab 的 content 变化，更新预览（iframe 通过 :srcdoc 响应式更新）
 watch(() => activeTab.value?.content, (val) => {
   if (val != null && activeTab.value) {
     activeTab.value.dirty = val !== activeTab.value.originalContent
     updatePreview(activeTab.value)
-  }
-})
-
-// Tab 切换时刷新预览 iframe
-watch(activeTabId, () => {
-  nextTick(() => {
-    if (iframeRef.value && activeTab.value?.previewHtml != null) {
-      const doc = iframeRef.value.contentDocument
-      if (doc) {
-        doc.open()
-        doc.write(activeTab.value.previewHtml)
-        doc.close()
-      }
-    }
-  })
-})
-
-// 预览打开/关闭同步刷新
-watch(showPreview, (v) => {
-  if (v && iframeRef.value && activeTab.value?.previewHtml != null) {
-    nextTick(() => {
-      const doc = iframeRef.value!.contentDocument
-      if (doc) {
-        doc.open()
-        doc.write(activeTab.value!.previewHtml!)
-        doc.close()
-      }
-    })
   }
 })
 
@@ -272,9 +244,9 @@ const reloadActive = async () => {
       return
     }
   }
-  activeTab.value.loading = true
+  const tab = activeTab.value
+  tab.loading = true
   try {
-    const tab = activeTab.value
     const text = await ossCall(c => c.getObjectText(tab.key))
     tab.content = text
     tab.originalContent = text
@@ -284,7 +256,7 @@ const reloadActive = async () => {
   } catch (e: any) {
     ElMessage.error(e.message || '加载失败')
   } finally {
-    activeTab.value.loading = false
+    tab.loading = false
   }
 }
 
@@ -466,7 +438,7 @@ watch(activeTabId, (id) => {
           <span>实时预览</span>
           <span class="preview-name">{{ activeTab.name }}</span>
         </div>
-        <iframe ref="iframeRef" class="preview-iframe" sandbox="allow-scripts" />
+        <iframe ref="iframeRef" class="preview-iframe" sandbox="allow-scripts" :srcdoc="activeTab.previewHtml || ''" />
       </div>
     </div>
 
@@ -501,7 +473,7 @@ watch(activeTabId, (id) => {
           <div
             v-if="openDialogPrefix"
             class="open-row"
-            @click="loadOpenDialog(openDialogPrefix.split('/').slice(0, -2).join('/') + '/')"
+            @click="loadOpenDialog(openDialogPrefix.split('/').slice(0, -2).join('/') ? openDialogPrefix.split('/').slice(0, -2).join('/') + '/' : '')"
           >
             <el-icon><Document /></el-icon>
             <span>..</span>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, reactive, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, reactive, nextTick } from 'vue'
 import { UploadProps, UploadRawFile, genFileId } from 'element-plus'
 import Download from '~icons/ep/download'
 import RefreshLeft from '~icons/ep/refreshLeft'
@@ -104,12 +104,16 @@ const handleExceed: UploadProps['onExceed'] = (files) => {
 }
 
 // 重置图片位置
+let isUnmounted = false
+let resetPositionTimer: ReturnType<typeof setTimeout> | null = null
+
 const resetImagePosition = () => {
-  if (!originalImage.value.src) return
+  if (isUnmounted || !originalImage.value.src) return
 
   const container = containerRef.value
   if (!container) {
-    setTimeout(() => resetImagePosition(), 50)
+    if (resetPositionTimer) clearTimeout(resetPositionTimer)
+    resetPositionTimer = setTimeout(() => resetImagePosition(), 50)
     return
   }
 
@@ -222,8 +226,6 @@ const imageStyle = computed(() => {
   return {
     width: scaledWidth + 'px',
     height: scaledHeight + 'px',
-    maxWidth: '100%',
-    maxHeight: '100%',
   }
 })
 
@@ -652,6 +654,18 @@ onMounted(() => {
   window.addEventListener('mouseup', handleMouseUp)
   window.addEventListener('touchmove', handleTouchMove, { passive: false })
   window.addEventListener('touchend', handleTouchEnd)
+})
+
+onUnmounted(() => {
+  isUnmounted = true
+  if (resetPositionTimer) {
+    clearTimeout(resetPositionTimer)
+    resetPositionTimer = null
+  }
+  window.removeEventListener('mousemove', handleMouseMove)
+  window.removeEventListener('mouseup', handleMouseUp)
+  window.removeEventListener('touchmove', handleTouchMove)
+  window.removeEventListener('touchend', handleTouchEnd)
 })
 </script>
 

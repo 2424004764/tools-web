@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
@@ -40,14 +41,24 @@ watch(() => info.tranRes, (val) => {
 
 //编码
 const toEncode = () => {
-  info.tranRes = ''
-  info.tranRes = encodeURIComponent(info.content)
+  syncing.value = true
+  try {
+    info.tranRes = encodeURIComponent(info.content || '')
+  } finally {
+    syncing.value = false
+  }
 }
 
 //解码
 const toDecode = () => {
-  info.tranRes = ''
-  info.tranRes = decodeURIComponent(info.content)
+  syncing.value = true
+  try {
+    info.tranRes = decodeURIComponent(info.content || '')
+  } catch (e) {
+    ElMessage.error('解码失败：输入包含非法的 URL 编码序列')
+  } finally {
+    syncing.value = false
+  }
 }
 
 //clear

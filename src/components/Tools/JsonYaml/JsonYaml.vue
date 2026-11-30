@@ -51,14 +51,13 @@ const convert = () => {
     if (info.format === 'json') {
       // JSON -> YAML
       const obj = JSON.parse(info.input)
-      const yamlLines: string[] = []
 
-      const toYaml = (obj: any, indent: number = 0): string[] => {
+      const toYaml = (val: any, indent: number = 0): string[] => {
         const spaces = '  '.repeat(indent)
+        const lines: string[] = []
 
-        if (Array.isArray(obj)) {
-          const lines: string[] = []
-          for (const item of obj) {
+        if (Array.isArray(val)) {
+          for (const item of val) {
             if (typeof item === 'object' && item !== null) {
               lines.push(`${spaces}-`)
               lines.push(...toYaml(item, indent + 1))
@@ -69,44 +68,59 @@ const convert = () => {
           return lines
         }
 
-        if (typeof obj === 'object' && obj !== null) {
-          for (const [key, value] of Object.entries(obj)) {
-            if (typeof value === 'object' && value !== null) {
-              yamlLines.push(`${spaces}${key}:`)
-              yamlLines.push(...toYaml(value, indent + 1))
-            } else if (Array.isArray(value)) {
-              yamlLines.push(`${spaces}${key}:`)
-              yamlLines.push(...toYaml(value, indent))
+        if (typeof val === 'object' && val !== null) {
+          for (const [key, value] of Object.entries(val)) {
+            if (Array.isArray(value)) {
+              if (value.length === 0) {
+                lines.push(`${spaces}${key}: []`)
+              } else {
+                lines.push(`${spaces}${key}:`)
+                lines.push(...toYaml(value, indent + 1))
+              }
+            } else if (typeof value === 'object' && value !== null) {
+              if (Object.keys(value).length === 0) {
+                lines.push(`${spaces}${key}: {}`)
+              } else {
+                lines.push(`${spaces}${key}:`)
+                lines.push(...toYaml(value, indent + 1))
+              }
             } else if (typeof value === 'string') {
-              yamlLines.push(`${spaces}${key}: "${value}"`)
+              lines.push(`${spaces}${key}: "${value}"`)
             } else {
-              yamlLines.push(`${spaces}${key}: ${JSON.stringify(value)}`)
+              lines.push(`${spaces}${key}: ${JSON.stringify(value)}`)
             }
           }
+          return lines
         }
 
-        return yamlLines
+        lines.push(`${spaces}${JSON.stringify(val)}`)
+        return lines
       }
 
-      toYaml(obj)
-      info.output = yamlLines.join('\n')
+      info.output = toYaml(obj).join('\n')
     } else {
       // YAML -> JSON (简化实现)
       const lines = info.input.split('\n')
-      const result: any = {}
+      let result: any = {}
       const stack: any[] = [result]
-      const indentStack: number[] = [0]
+      const indentStack: number[] = [-1]
+      const keyStack: (string | null)[] = [null]
 
       for (const line of lines) {
-        if (!line.trim()) continue
+        if (!line.trim() || line.trim().startsWith('#')) continue
 
         const indent = line.search(/\S/)
         const content = line.trim()
 
         // 缩进处理
         while (indentStack.length > 1 && indent <= indentStack[indentStack.length - 1]) {
+          // 如果当前行是同级数组项，且栈顶已经是数组，保留该数组
+          if (content.startsWith('- ') && indent === indentStack[indentStack.length - 1] && Array.isArray(stack[stack.length - 1])) {
+            break
+          }
           stack.pop()
           indentStack.pop()
+          keyStack.pop()
         }
 
         if (content.startsWith('- ')) {
@@ -115,19 +129,27 @@ const convert = () => {
           const parent = stack[stack.length - 1]
           if (!Array.isArray(parent)) {
             const arr: any[] = []
-            const key = `__array_${Date.now()}`
-            parent[key] = arr
-            stack.push(arr)
-            indentStack.push(indent)
+            const parentKey = keyStack[keyStack.length - 1]
+            if (parentKey !== null && stack.length >= 2) {
+              const grandParent = stack[stack.length - 2]
+              grandParent[parentKey] = arr
+              stack[stack.length - 1] = arr
+              indentStack[indentStack.length - 1] = indent
+            } else {
+              // 顶层数组
+              result = arr
+              stack[0] = arr
+              indentStack[0] = indent
+            }
           }
           const arr = stack[stack.length - 1]
-          if (value.startsWith('"') || value.startsWith("'")) {
+          if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
             arr.push(value.slice(1, -1))
           } else if (value === 'true' || value === 'false') {
             arr.push(value === 'true')
           } else if (value === 'null') {
             arr.push(null)
-          } else if (!isNaN(Number(value))) {
+          } else if (value !== '' && !isNaN(Number(value))) {
             arr.push(Number(value))
           } else {
             arr.push(value)
@@ -153,11 +175,12 @@ const convert = () => {
           parent[key] = value
 
           if (value === null || (typeof value === 'string' && value === '')) {
-            // 空值，可能是对象
+            // 空值，可能是对象或数组
             const newObj: any = {}
             parent[key] = newObj
             stack.push(newObj)
             indentStack.push(indent)
+            keyStack.push(key)
           }
         }
       }
@@ -178,7 +201,7 @@ convert()
 
 const loadSample = (type: 'json' | 'yaml') => {
   info.input = type === 'json' ? sampleJson : sampleYaml
-  info.format = type === 'json' ? 'yaml' : 'json'
+  info.format = type
   // loadSample 会触发 watch 自动转换
 }
 

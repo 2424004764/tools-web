@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
@@ -66,7 +65,8 @@ function getOffsetMinutes(date: Date, tz: string): number {
 const activeDate = computed(() => {
   if (liveMode.value) return new Date(currentTimestamp.value)
   // 根据 manualDate + sliderMinutes（视为 baseTz 的本地时间）反推 UTC Date
-  const [y, m, d] = manualDate.value.split('-').map(Number)
+  const dateStr = manualDate.value || new Date().toISOString().slice(0, 10)
+  const [y, m, d] = dateStr.split('-').map(Number)
   const hh = Math.floor(sliderMinutes.value / 60)
   const mm = sliderMinutes.value % 60
   const approxUtc = new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1, hh, mm, 0))
@@ -195,7 +195,7 @@ onBeforeUnmount(() => {
           <el-radio-group
             :model-value="liveMode ? 'live' : 'manual'"
             size="small"
-            @update:model-value="(v: string) => (v === 'live' ? (liveMode = true) : switchToManual())"
+            @update:model-value="(v: string | number | boolean | undefined) => (v === 'live' ? (liveMode = true) : switchToManual())"
           >
             <el-radio-button label="live">实时时钟</el-radio-button>
             <el-radio-button label="manual">指定时间换算</el-radio-button>

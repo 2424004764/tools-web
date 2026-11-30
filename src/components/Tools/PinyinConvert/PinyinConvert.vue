@@ -133,6 +133,7 @@ const copy = async () => {
 const clear = () => {
   source.value = ''
   result.value = ''
+  resultHtml.value = ''
 }
 </script>
 

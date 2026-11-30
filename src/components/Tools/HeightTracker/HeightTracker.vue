@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
@@ -207,8 +207,8 @@ const formattedRecords = computed(() => {
 
   if (dateFilter.value && dateFilter.value.length === 2) {
     const [start, end] = dateFilter.value
-    const startDateStr = start.toISOString().split('T')[0]
-    const endDateStr = end.toISOString().split('T')[0]
+    const startDateStr = typeof start === 'string' ? start : start.toISOString().split('T')[0]
+    const endDateStr = typeof end === 'string' ? end : end.toISOString().split('T')[0]
     filteredRecords = filteredRecords.filter(r => r.recordDate >= startDateStr && r.recordDate <= endDateStr)
   }
 
@@ -290,8 +290,8 @@ const fetchRecords = async () => {
     const params: any = { memberId: currentMemberId.value }
     if (dateFilter.value && dateFilter.value.length === 2) {
       const [start, end] = dateFilter.value
-      params.startDate = start.toISOString().split('T')[0]
-      params.endDate = end.toISOString().split('T')[0]
+      params.startDate = typeof start === 'string' ? start : start.toISOString().split('T')[0]
+      params.endDate = typeof end === 'string' ? end : end.toISOString().split('T')[0]
     }
     const data = await heightApi.getRecords(params)
     records.value = Array.isArray(data) ? data : []
@@ -488,6 +488,7 @@ const handleAddMember = async () => {
     await fetchMembers()
     currentMemberId.value = result.id
     isFirstTime.value = false
+    nextTick(() => { initChart() })
   } catch {
     ElMessage.error('操作失败')
   } finally {
@@ -565,12 +566,19 @@ const handleUpdateMember = async () => {
 // ===== 图表 =====
 const initChart = () => {
   if (!chartRef.value) return
-  chartInstance = echarts.init(chartRef.value)
+  if (!chartInstance || chartInstance.getDom() !== chartRef.value) {
+    chartInstance?.dispose()
+    chartInstance = echarts.init(chartRef.value)
+  }
   renderChart()
 }
 
 const renderChart = () => {
-  if (!chartInstance) return
+  if (!chartRef.value) return
+  if (!chartInstance || chartInstance.getDom() !== chartRef.value) {
+    chartInstance?.dispose()
+    chartInstance = echarts.init(chartRef.value)
+  }
   if (!chartData.value || !Array.isArray(chartData.value) || chartData.value.length === 0) {
     chartInstance.clear()
     chartInstance.setOption({ xAxis: { data: [] }, yAxis: {}, series: [] }, { notMerge: true })
@@ -672,6 +680,12 @@ onMounted(async () => {
   }
   nextTick(() => { initChart() })
   window.addEventListener('resize', handleResize)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
+  chartInstance?.dispose()
+  chartInstance = null
 })
 </script>
 

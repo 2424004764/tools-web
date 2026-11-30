@@ -171,6 +171,10 @@ const initLevel = () => {
 
 // 开始倒计时
 const startCountdown = (totalTime: number) => {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
   gameState.remainingTime = totalTime
   
   countdownTimer = setInterval(() => {
@@ -243,7 +247,8 @@ const clickCell = (row: number, col: number) => {
     // 检查是否完成当前关卡
     if (gameState.currentClickIndex >= numbers.value.length) {
       // 关卡完成
-      setTimeout(() => {
+      gameTimer = setTimeout(() => {
+        gameTimer = null
         nextLevel()
       }, 500)
     }

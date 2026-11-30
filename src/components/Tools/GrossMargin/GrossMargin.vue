@@ -9,23 +9,27 @@ const title = '毛利率计算器'
 const cost = ref(100)
 const price = ref(140)
 
-const profit = computed(() => price.value - cost.value)
+const profit = computed(() => (price.value ?? 0) - (cost.value ?? 0))
 const margin = computed(() => {
-  if (price.value <= 0) return null
-  return (profit.value / price.value) * 100
+  const p = price.value ?? 0
+  if (p <= 0) return null
+  return (profit.value / p) * 100
 })
 // 加价率 = (售价 − 成本) ÷ 成本，常被误当成毛利率
 const markup = computed(() => {
-  if (cost.value <= 0) return null
-  return (profit.value / cost.value) * 100
+  const c = cost.value ?? 0
+  if (c <= 0) return null
+  return (profit.value / c) * 100
 })
 
 // —— 2. 目标毛利率定价：售价 = 成本 ÷ (1 − 毛利率) ——
 const targetMargin = ref(40)
 const targetPrice = computed(() => {
-  if (targetMargin.value < 0 || targetMargin.value >= 100) return null
-  if (cost.value <= 0) return null
-  return cost.value / (1 - targetMargin.value / 100)
+  const tm = targetMargin.value
+  const c = cost.value ?? 0
+  if (tm === null || tm === undefined || tm < 0 || tm >= 100) return null
+  if (c <= 0) return null
+  return c / (1 - tm / 100)
 })
 
 // —— 3. 盈亏平衡营业额 = 固定费用总和 ÷ 毛利率 ——
@@ -35,18 +39,19 @@ const utilities = ref(5000)
 const misc = ref(5000)
 const breakevenMargin = ref(40)
 
-const fixedTotal = computed(() => rent.value + labor.value + utilities.value + misc.value)
+const fixedTotal = computed(() => (rent.value ?? 0) + (labor.value ?? 0) + (utilities.value ?? 0) + (misc.value ?? 0))
 const breakevenRevenue = computed(() => {
-  if (breakevenMargin.value <= 0) return null
-  return fixedTotal.value / (breakevenMargin.value / 100)
+  const bm = breakevenMargin.value ?? 0
+  if (bm <= 0) return null
+  return fixedTotal.value / (bm / 100)
 })
 const dailyRevenue = computed(() => {
   if (breakevenRevenue.value === null) return null
   return breakevenRevenue.value / 30
 })
 
-const fmtMoney = (n: number) => n.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
-const fmtPct = (n: number) => n.toFixed(2)
+const fmtMoney = (n: number | null | undefined) => (n ?? 0).toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+const fmtPct = (n: number | null | undefined) => (n ?? 0).toFixed(2)
 </script>
 
 <template>

@@ -55,11 +55,13 @@ const fullOctal = computed(() =>
 
 const symbolic = computed(() => {
   const render = (group: PermGroup, index: number) => {
-    let str = `${group.read ? 'r' : '-'}${group.write ? 'w' : '-'}${group.execute ? 'x' : '-'}`
-    if (index === 0 && special.setuid) str = str.replace('x', str[2] === 'x' ? 's' : 'S')
-    if (index === 1 && special.setgid) str = str.replace('x', str[2] === 'x' ? 's' : 'S')
-    if (index === 2 && special.sticky) str = str.replace('x', str[2] === 'x' ? 't' : 'T')
-    return str
+    const r = group.read ? 'r' : '-'
+    const w = group.write ? 'w' : '-'
+    let x = group.execute ? 'x' : '-'
+    if (index === 0 && special.setuid) x = group.execute ? 's' : 'S'
+    if (index === 1 && special.setgid) x = group.execute ? 's' : 'S'
+    if (index === 2 && special.sticky) x = group.execute ? 't' : 'T'
+    return `${r}${w}${x}`
   }
   return groups.map(render).join('')
 })
@@ -110,7 +112,7 @@ const syncFromOctal = () => {
 }
 
 watch(groups, () => {
-  if (!syncing.value) octalInput.value = octal.value
+  if (!syncing.value) octalInput.value = fullOctal.value
 }, { deep: true })
 
 watch(special, () => {

@@ -235,7 +235,9 @@ const updateRawFromCookies = () => {
     if (cookies.value.length === 0) {
       isUpdating = true;
       state.raw = "";
-      isUpdating = false;
+      nextTick(() => {
+        isUpdating = false;
+      });
     }
     return;
   }
@@ -262,7 +264,9 @@ const updateRawFromCookies = () => {
     });
     state.raw = lines.join("\n");
   }
-  isUpdating = false;
+  nextTick(() => {
+    isUpdating = false;
+  });
 };
 
 const addCookie = async () => {

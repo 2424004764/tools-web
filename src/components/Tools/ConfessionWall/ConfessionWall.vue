@@ -522,11 +522,15 @@ const setupRealtime = () => {
   setupNewMessageChannel()
   setupMessageDeleteChannel()
 
-  reactionChannel = confessionDb.subscribeReactions((msgId, type, delta) => {
+  reactionChannel = confessionDb.subscribeReactions((msgId, counts) => {
     const msg = messages.value.find((m) => m.id === msgId)
     if (!msg) return
-    const column = type === 'like' ? 'likes_count' : 'hugs_count'
-    msg[column] = Math.max(0, msg[column] + delta)
+    if (typeof counts.likes_count === 'number') {
+      msg.likes_count = Math.max(0, counts.likes_count)
+    }
+    if (typeof counts.hugs_count === 'number') {
+      msg.hugs_count = Math.max(0, counts.hugs_count)
+    }
   })
 
   // 分组变化：任何用户新建分组都实时反映

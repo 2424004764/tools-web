@@ -230,11 +230,15 @@ const updateQA = async () => {
 
 // 删除QA
 const deleteQA = async (qa: QAItem) => {
-  await ElMessageBox.confirm('确定要删除这个QA吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  })
+  try {
+    await ElMessageBox.confirm('确定要删除这个QA吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
 
   try {
     operationLoading.value = true
@@ -266,7 +270,7 @@ const editQA = (qa: QAItem) => {
   isEditing.value = true
   editingQAId.value = qa.id
   formData.title = qa.title
-  formData.qaItems = qa.qaItems && qa.qaItems.length > 0 ? [...qa.qaItems] : [{ question: '', answer: '' }]
+  formData.qaItems = qa.qaItems && qa.qaItems.length > 0 ? qa.qaItems.map(item => ({ ...item })) : [{ question: '', answer: '' }]
   formData.headerContent = qa.headerContent
   formData.footerContent = qa.footerContent
   formData.isPublic = qa.isPublic
@@ -324,12 +328,18 @@ const copyQALink = async (qa: QAItem) => {
 }
 
 // 添加计算属性
-const showQADetail = computed(() => 
-  currentQA.value !== null && 
-  !showForm.value && 
-  !isEditing.value &&
-  !showPreview.value
-)
+const showQADetail = computed({
+  get: () =>
+    currentQA.value !== null &&
+    !showForm.value &&
+    !isEditing.value &&
+    !showPreview.value,
+  set: (val: boolean) => {
+    if (!val && !showPreview.value && !showForm.value) {
+      currentQA.value = null
+    }
+  }
+})
 </script>
 
 <template>
@@ -636,7 +646,6 @@ const showQADetail = computed(() =>
         width="90%"
         max-width="800px"
         class="detail-dialog"
-        @close="currentQA = null"
         destroy-on-close
       >
         <div v-if="currentQA" class="detail-container">

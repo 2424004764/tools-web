@@ -152,11 +152,6 @@ const validateDDL = (ddl: string): { isValid: boolean, errors: string[], warning
     errors.push('双引号不匹配')
   }
   
-  // 检查明显的语法错误
-  if (ddl.includes('121') || ddl.includes('UP1212DATE')) {
-    errors.push('检测到明显的语法错误，如多余的数字或拼写错误')
-  }
-  
   // 检查ON UPDATE语法
   if (ddl.includes('ON UP') && !ddl.includes('ON UPDATE')) {
     errors.push('ON UPDATE语法错误，应该是"ON UPDATE CURRENT_TIMESTAMP"')
@@ -198,9 +193,11 @@ const parseMySQLDDL = (ddl: string) => {
     }
     
     // 解析字段定义
-    const fieldMatch = line.match(/`?(\w+)`?\s+(\w+)(?:\([^)]+\))?(?:\s+(\w+))*(?:\s+COMMENT\s+['"]([^'"]*)['"])?/i)
+    const fieldMatch = line.match(/^`?(\w+)`?\s+(\w+)/i)
     if (fieldMatch) {
-      const [, name, type, , comment] = fieldMatch
+      const [, name, type] = fieldMatch
+      const commentMatch = line.match(/\bCOMMENT\s+['"]([^'"]*)['"]/i)
+      const comment = commentMatch ? commentMatch[1] : ''
       const key = line.includes('PRIMARY KEY') ? 'PRI' : 
                  line.includes('UNIQUE KEY') ? 'UNI' : 
                  line.includes('KEY') ? 'MUL' : ''
@@ -208,7 +205,7 @@ const parseMySQLDDL = (ddl: string) => {
       fields.push({
         name: name.toLowerCase(),
         type: type.toLowerCase(),
-        comment: comment || '',
+        comment,
         key
       })
     }

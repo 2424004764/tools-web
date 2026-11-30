@@ -75,7 +75,7 @@ const actualTotal = computed(() => (activeList.value?.items || []).reduce((sum, 
 const progress = computed(() => activeList.value?.items.length ? Math.round(purchasedItems.value.length / activeList.value.items.length * 100) : 0)
 const categoryStats = computed(() => categories.map((category) => ({ category, count: (activeList.value?.items || []).filter((item) => item.category === category && !item.purchased).length })).filter((entry) => entry.count))
 const recentItems = computed(() => Array.from(new Map(history.value.slice().sort((a, b) => b.purchasedAt.localeCompare(a.purchasedAt)).map((entry) => [entry.item.name, entry.item])).values()).slice(0, 6))
-const frequentItems = computed(() => { const counts = new Map<string, ShoppingItem>(); history.value.forEach((entry) => { const item = counts.get(entry.item.name); if (item) item.quantity += 1; else counts.set(entry.item.name, { ...entry.item, quantity: 1 }) }); return Array.from(counts.values()).sort((a, b) => b.quantity - a.quantity).slice(0, 6) })
+const frequentItems = computed(() => { const counts = new Map<string, { item: ShoppingItem; count: number }>(); history.value.forEach((entry) => { const existing = counts.get(entry.item.name); if (existing) existing.count += 1; else counts.set(entry.item.name, { item: entry.item, count: 1 }) }); return Array.from(counts.values()).sort((a, b) => b.count - a.count).map((entry) => entry.item).slice(0, 6) })
 const filteredItems = computed(() => {
   const query = search.value.trim().toLowerCase()
   return (activeList.value?.items || []).filter((item) => {
@@ -164,7 +164,7 @@ async function loadData() {
     }
   } finally { loading.value = false }
 }
-function openNewItem(item?: ShoppingItem) { editingItem.value = item ? { ...item, purchased: false } : defaultItem(); isEditingItem.value = Boolean(item); itemDialogVisible.value = true }
+function openNewItem(item?: ShoppingItem) { editingItem.value = item ? { ...item } : defaultItem(); isEditingItem.value = Boolean(item); itemDialogVisible.value = true }
 function saveItem() { const item = { ...editingItem.value, name: editingItem.value.name.trim() }; if (!item.name) return ElMessage.warning('请填写商品名称'); if (isEditingItem.value) { const index = activeList.value.items.findIndex((entry) => entry.id === item.id); if (index >= 0) activeList.value.items[index] = item } else activeList.value.items.unshift({ ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}` }); itemDialogVisible.value = false; touch() }
 async function resizeImage(file: File): Promise<Blob> {
   const source = await createImageBitmap(file)
@@ -242,7 +242,7 @@ function toggleArchive(list: ShoppingList) { list.archived = !list.archived; if 
 function saveTemplate() { if (!activeList.value.items.length) return ElMessage.warning('请先添加条目'); const name = editingTemplateName.value.trim() || activeList.value.name; templates.value.unshift({ id: `${Date.now()}`, name, description: activeList.value.description, budget: activeList.value.budget, method: activeList.value.method, items: activeList.value.items.map((item) => ({ ...item })), updatedAt: new Date().toISOString() }); templateDialogVisible.value = false; touch(); ElMessage.success('模板已保存') }
 function applyTemplate(template: ShoppingTemplate) { activeList.value.items = template.items.map((item) => ({ ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, purchased: false, purchasedAt: undefined })); activeList.value.description = template.description; activeList.value.budget = template.budget; activeList.value.method = template.method; touch(); ElMessage.success(`已套用“${template.name}”`) }
 async function deleteTemplate(template: ShoppingTemplate) { try { await ElMessageBox.confirm(`删除模板“${template.name}”？`, '删除模板', { type: 'warning' }); templates.value = templates.value.filter((entry) => entry.id !== template.id); touch() } catch { /* cancelled */ } }
-function addQuickItem(item: ShoppingItem) { openNewItem(item) }
+function addQuickItem(item: ShoppingItem) { editingItem.value = { ...item, id: '', purchased: false, purchasedAt: undefined }; isEditingItem.value = false; itemDialogVisible.value = true }
 async function retrySync() { await syncRemote() }
 async function toggleFocus() { focusMode.value = !focusMode.value; if (focusMode.value && document.documentElement.requestFullscreen) { try { await document.documentElement.requestFullscreen() } catch { /* permission denied */ } } else if (!focusMode.value && document.fullscreenElement) await document.exitFullscreen() }
 async function exportImage() { if (!exportTarget.value) return; await nextTick(); try { const canvas = await html2canvas(exportTarget.value, { backgroundColor: '#fff', scale: 2, useCORS: true }); const link = document.createElement('a'); link.download = `${activeList.value.name}-购物清单.png`; link.href = canvas.toDataURL('image/png'); link.click(); ElMessage.success('清单图片已导出') } catch { ElMessage.error('图片导出失败，请稍后重试') } }

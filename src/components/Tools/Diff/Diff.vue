@@ -45,8 +45,8 @@ const markLine = (cm: any, lineNum: number, css: string, marks: any[]) => {
   marks.push(mark)
 }
 
-// 用 LCS 算法找到两边都有的行
-const findCommonLines = (left: string[], right: string[]): Set<string> => {
+// 用 LCS 算法找到两边匹配的行索引
+const findCommonLineIndices = (left: string[], right: string[]): { leftCommon: Set<number>; rightCommon: Set<number> } => {
   const m = left.length
   const n = right.length
   // dp[i][j] = left[0..i] 和 right[0..j] 的 LCS 长度
@@ -60,12 +60,14 @@ const findCommonLines = (left: string[], right: string[]): Set<string> => {
       }
     }
   }
-  // 回溯找出 LCS 中的行内容（保留重复行）
-  const common: string[] = []
+  // 回溯找出 LCS 中匹配的行索引
+  const leftCommon = new Set<number>()
+  const rightCommon = new Set<number>()
   let i = m, j = n
   while (i > 0 && j > 0) {
     if (left[i - 1] === right[j - 1]) {
-      common.unshift(left[i - 1])
+      leftCommon.add(i - 1)
+      rightCommon.add(j - 1)
       i--
       j--
     } else if (dp[i - 1][j] >= dp[i][j - 1]) {
@@ -74,7 +76,7 @@ const findCommonLines = (left: string[], right: string[]): Set<string> => {
       j--
     }
   }
-  return new Set(common)
+  return { leftCommon, rightCommon }
 }
 
 const doHighlight = () => {
@@ -86,18 +88,18 @@ const doHighlight = () => {
 
   const leftLines = info.leftTxt.split('\n')
   const rightLines = info.rightTxt.split('\n')
-  const commonLines = findCommonLines(leftLines, rightLines)
+  const { leftCommon, rightCommon } = findCommonLineIndices(leftLines, rightLines)
 
   // 左边中"独有"的行 -> 红色（删除）
-  leftLines.forEach((line, idx) => {
-    if (!commonLines.has(line)) {
+  leftLines.forEach((_, idx) => {
+    if (!leftCommon.has(idx)) {
       markLine(leftCm, idx, 'background:#fecaca;color:#991b1b;text-decoration:line-through;', leftMarks)
     }
   })
 
   // 右边中"独有"的行 -> 绿色（新增）
-  rightLines.forEach((line, idx) => {
-    if (!commonLines.has(line)) {
+  rightLines.forEach((_, idx) => {
+    if (!rightCommon.has(idx)) {
       markLine(rightCm, idx, 'background:#bbf7d0;color:#166534;', rightMarks)
     }
   })

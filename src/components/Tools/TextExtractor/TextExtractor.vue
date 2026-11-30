@@ -95,7 +95,7 @@ const downloadResult = () => {
           <el-checkbox v-model="deduplicate" size="small">自动去重</el-checkbox>
           <el-checkbox v-model="sortResult" size="small">排序</el-checkbox>
           <el-select v-model="joinSeparator" size="small" style="width: 115px">
-            <el-option label="换行分隔" value="\n" />
+            <el-option label="换行分隔" :value="'\n'" />
             <el-option label="逗号分隔" value=", " />
             <el-option label="分号分隔" value="; " />
           </el-select>

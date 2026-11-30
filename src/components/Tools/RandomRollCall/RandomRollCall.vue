@@ -107,12 +107,20 @@ const rollOnce = () => {
 }
 
 const startRoll = () => {
+  if (rolling.value) return
+  if (noRepeat.value && picked.value.length > 0 && names.value.length >= pickCount.value) {
+    const chosen = new Set(picked.value)
+    const restCount = names.value.filter((n) => !chosen.has(n)).length
+    if (restCount < pickCount.value) {
+      picked.value = []
+      ElMessage.info('本轮名单已抽完，已自动重置开启新一轮')
+    }
+  }
   const list = pool.value
   if (list.length < pickCount.value) {
     ElMessage.warning(`名单人数不足（剩余 ${list.length} 人，需要 ${pickCount.value} 人）`)
     return
   }
-  if (rolling.value) return
   rolling.value = true
   const secs = Math.min(120, Math.max(1, Math.round(autoStopSeconds.value || 5)))
   const endAt = autoStop.value ? Date.now() + secs * 1000 : 0

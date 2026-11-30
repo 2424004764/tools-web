@@ -104,16 +104,19 @@ export function useUpload() {
         ElMessage.error(`已跳过非图片文件：${file.name || '未知'}`)
         continue
       }
+      const id = genUuid()
       imageFiles.value.push(file)
       uploadedFileNames.value.push(file.name || 'image.png')
-      imageIds.value.push(genUuid())
+      imageIds.value.push(id)
+      imagePreviews.value.push('')
       const reader = new FileReader()
       reader.onload = (e) => {
-        // 同步追加到预览数组，保持索引一致
+        const idx = imageIds.value.indexOf(id)
+        if (idx === -1) return
         const url = e.target?.result as string
-        imagePreviews.value.push(url)
+        imagePreviews.value[idx] = url
         // 异步探测宽高比，9:16 等长图上传时 grid cell 能随之拉高，缩略图不会被裁
-        probeAspect(url, imagePreviews.value.length - 1)
+        probeAspect(url, idx)
       }
       reader.readAsDataURL(file)
       added++

@@ -100,7 +100,7 @@ defineExpose({
 
 <template>
 	<!-- 骰子组件 -->
-	<div class="dice-wrap" @tap="throwDice">
+	<div class="dice-wrap" @click="throwDice">
 		<!-- 筛子运动时候的展示的图片 -->
 		<el-image v-if="isDicing" :src="diceAnimationImages[aniIndex]" class="dice-icon" loading="lazy"></el-image>
 		<!-- 筛子静止时候的显示的对应点数的图片 -->

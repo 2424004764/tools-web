@@ -75,6 +75,11 @@ const loadPDF = async (file: File) => {
 
   isLoading.value = true
   pdfLoaded.value = false
+  pageSettings.value = {}
+  if (pdfDocument) {
+    pdfDocument.destroy()
+    pdfDocument = null
+  }
 
   try {
     const arrayBuffer = await file.arrayBuffer()
@@ -147,45 +152,47 @@ const renderPage = async (pageNum: number) => {
     console.log('页面渲染完成')
 
     // 应用页眉页脚
-    applyHeaderFooter(context, canvas.width, canvas.height, pageNum)
+    applyHeaderFooter(context, canvas.width, canvas.height, pageNum, zoom.value)
   } catch (error) {
     console.error('渲染页面失败:', error)
     ElMessage.error('渲染页面失败')
   }
 }
 
-const applyHeaderFooter = (ctx: CanvasRenderingContext2D, width: number, height: number, pageNum: number) => {
+const applyHeaderFooter = (ctx: CanvasRenderingContext2D, width: number, height: number, pageNum: number, scale = 1) => {
   const settings = pageSettings.value[pageNum]
   if (!settings) return
 
+  const margin = 20 * scale
+
   // 绘制页眉
   if (settings.header?.text) {
-    ctx.font = `${settings.header.size}px ${settings.header.font}`
+    ctx.font = `${settings.header.size * scale}px ${settings.header.font}`
     ctx.fillStyle = '#000000'
     ctx.textBaseline = 'top'
 
-    let x = 20
+    let x = margin
     if (settings.header.align === 'center') x = width / 2
-    if (settings.header.align === 'right') x = width - 20
+    if (settings.header.align === 'right') x = width - margin
 
     ctx.textAlign = settings.header.align
     const headerText = settings.header.text.replace('{page}', pageNum.toString())
-    ctx.fillText(headerText, x, 20)
+    ctx.fillText(headerText, x, margin)
   }
 
   // 绘制页脚
   if (settings.footer?.text) {
-    ctx.font = `${settings.footer.size}px ${settings.footer.font}`
+    ctx.font = `${settings.footer.size * scale}px ${settings.footer.font}`
     ctx.fillStyle = '#000000'
     ctx.textBaseline = 'bottom'
 
-    let x = 20
+    let x = margin
     if (settings.footer.align === 'center') x = width / 2
-    if (settings.footer.align === 'right') x = width - 20
+    if (settings.footer.align === 'right') x = width - margin
 
     ctx.textAlign = settings.footer.align
     const footerText = settings.footer.text.replace('{page}', pageNum.toString())
-    ctx.fillText(footerText, x, height - 20)
+    ctx.fillText(footerText, x, height - margin)
   }
 }
 
@@ -240,19 +247,24 @@ const exportPDF = async () => {
     // 动态导入 jsPDF
     const { jsPDF } = await import('jspdf')
 
-    const pdf = new jsPDF({
-      orientation: 'portrait',
-      unit: 'pt',
-      format: 'a4'
-    })
+    let pdf: InstanceType<typeof jsPDF> | null = null
 
     // 渲染所有页面
     for (let i = 1; i <= totalPages.value; i++) {
-      if (i > 1) {
-        pdf.addPage()
+      const page = await pdfDocument.getPage(i)
+      const baseViewport = page.getViewport({ scale: 1 })
+      const orientation = baseViewport.width > baseViewport.height ? 'landscape' : 'portrait'
+
+      if (!pdf) {
+        pdf = new jsPDF({
+          orientation,
+          unit: 'pt',
+          format: [baseViewport.width, baseViewport.height]
+        })
+      } else {
+        pdf.addPage([baseViewport.width, baseViewport.height], orientation)
       }
 
-      const page = await pdfDocument.getPage(i)
       const viewport = page.getViewport({ scale: 1.5 })
 
       // 创建临时 canvas
@@ -265,17 +277,15 @@ const exportPDF = async () => {
       await page.render({ canvasContext: context, viewport: viewport }).promise
 
       // 应用页眉页脚
-      applyHeaderFooter(context, tempCanvas.width, tempCanvas.height, i)
+      applyHeaderFooter(context, tempCanvas.width, tempCanvas.height, i, 1)
 
       // 添加到 PDF
       const imgData = tempCanvas.toDataURL('image/jpeg', 0.95)
-      const pdfWidth = pdf.internal.pageSize.getWidth()
-      const pdfHeight = pdf.internal.pageSize.getHeight()
-      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight)
+      pdf.addImage(imgData, 'JPEG', 0, 0, baseViewport.width, baseViewport.height)
     }
 
     // 下载 PDF
-    pdf.save('edited-document.pdf')
+    pdf?.save('edited-document.pdf')
     ElMessage.success('PDF导出成功')
   } catch (error) {
     console.error('导出失败:', error)

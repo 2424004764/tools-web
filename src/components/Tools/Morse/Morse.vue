@@ -91,15 +91,20 @@ const playMorse = async () => {
     return
   }
 
+  const chars = morseStr.split(' ')
+  const totalSymbols = chars.reduce((sum, c) => sum + (c ? c.replace(/[^.\-]/g, '').length : 0), 0)
+  if (totalSymbols === 0) {
+    ElMessage.warning('没有可播放的摩斯电码符号')
+    return
+  }
+
   isPlaying.value = true
   stopFlag = false
 
   const audioCtx = new AudioContext()
 
   try {
-    const chars = morseStr.split(' ')
     morseChars.value = chars
-    const totalSymbols = chars.reduce((sum, c) => sum + (c ? c.replace(/[^.\-]/g, '').length : 0), 0)
     let playedSymbols = 0
 
     for (let i = 0; i < chars.length; i++) {

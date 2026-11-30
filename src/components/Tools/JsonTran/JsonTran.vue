@@ -95,6 +95,8 @@ const unTransferred = () => {
 //清空输入框
 const clear = () => {
   info.code = ''
+  info.isParseErr = false
+  info.parseErr = ''
 }
 
 const copyRes = async () => {

@@ -65,10 +65,10 @@ const generateMotivations = async (isAutoRefresh: boolean = false) => {
   if (loading.value) return;
 
   loading.value = true;
-  let retryCount = 0;
+  retryCount.value = 0;
   const maxRetries = 3;
 
-  while (retryCount < maxRetries) {
+  while (retryCount.value < maxRetries) {
     try {
       const prompt = `请生成${generateCount.value}条${selectedStyle.value}风格的励志鸡汤文，要求：
 1. 每条鸡汤文要简洁有力，字数控制在30-50字之间
@@ -111,16 +111,17 @@ const generateMotivations = async (isAutoRefresh: boolean = false) => {
         setupAutoRefresh();
       }
 
-      // 成功生成，跳出重试循环
+      // 成功生成，重置重试次数并跳出重试循环
+      retryCount.value = 0;
       break;
     } catch (error) {
-      retryCount++;
-      console.error(`第${retryCount}次生成鸡汤文失败:`, error);
+      retryCount.value++;
+      console.error(`第${retryCount.value}次生成鸡汤文失败:`, error);
 
       // 如果还有重试机会，等待2秒后重试
-      if (retryCount < maxRetries) {
+      if (retryCount.value < maxRetries) {
         // 显示重试状态，但不清空现有内容
-        console.log(`生成失败，2秒后进行第${retryCount + 1}次重试...`);
+        console.log(`生成失败，2秒后进行第${retryCount.value + 1}次重试...`);
         await new Promise((resolve) => setTimeout(resolve, 2000)); // 等待2秒
         continue;
       }
@@ -281,10 +282,15 @@ const generateCover = async (motivation: string, motivationId: number) => {
 
 // 将文字叠加到图片上
 const addTextToImage = (imageUrl: string, text: string): Promise<string> => {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d')!;
     const img = new Image();
+    img.crossOrigin = 'anonymous';
+
+    img.onerror = () => {
+      reject(new Error('封面图片加载失败'));
+    };
     
     img.onload = () => {
       // 设置canvas尺寸
@@ -358,8 +364,12 @@ const addTextToImage = (imageUrl: string, text: string): Promise<string> => {
       });
       
       // 转换为base64
-      const finalImageUrl = canvas.toDataURL('image/png');
-      resolve(finalImageUrl);
+      try {
+        const finalImageUrl = canvas.toDataURL('image/png');
+        resolve(finalImageUrl);
+      } catch (err) {
+        reject(err);
+      }
     };
     
     img.src = imageUrl;

@@ -89,7 +89,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">亿瓦(GW)</el-text>
+            <el-text class="custom-box-text">吉瓦(GW)</el-text>
             <el-input
               v-model="info.gw"
               placeholder=""

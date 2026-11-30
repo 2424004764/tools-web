@@ -71,6 +71,7 @@ const doEncode = () => {
   ElMessage.success('已生成含不可见盲水印的文本')
 }
 
+const encodedZeroWidthCount = computed(() => (encodedOutput.value.match(ZW_REGEX) || []).length)
 const decodedSecret = computed(() => decodeZeroWidth(decodeInput.value))
 const hiddenCount = computed(() => (decodeInput.value.match(ZW_REGEX) || []).length)
 const cleanedText = computed(() => decodeInput.value.replace(ZW_REGEX, ''))
@@ -109,7 +110,7 @@ const copyCleaned = () => {
           </div>
           <div v-if="encodedOutput" class="space-y-1">
             <span class="text-xs text-emerald-600">
-              生成结果（肉眼与原文完全一致，实际包含 {{ encodedOutput.length - coverText.length }} 个零宽字符）：
+              生成结果（肉眼与原文完全一致，实际包含 {{ encodedZeroWidthCount }} 个零宽字符）：
             </span>
             <el-input :model-value="encodedOutput" type="textarea" :rows="3" readonly />
           </div>

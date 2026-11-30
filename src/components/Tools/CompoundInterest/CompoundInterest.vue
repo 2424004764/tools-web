@@ -163,7 +163,7 @@ const simpleFutureValue = (
   // 每期投入后剩余时间：期末 k 期时剩余 (nt-k)/n 年；期初再多 1/n 年
   let fvC = 0
   for (let k = 1; k <= nt; k++) {
-    const elapsedYears = timing === 'begin' ? k / n : (k - 1) / n
+    const elapsedYears = timing === 'begin' ? (k - 1) / n : k / n
     const remain = Math.max(0, t - elapsedYears)
     fvC += PMT * (1 + iYear * remain)
   }
@@ -377,12 +377,10 @@ const formatPct = (n: number, digits = 2) => {
 
 const formatYears = (n: number) => {
   if (!Number.isFinite(n) || n === Infinity) return '—'
-  if (n < 1) {
-    const months = Math.round(n * 12)
-    return `${months} 个月`
-  }
-  const y = Math.floor(n)
-  const m = Math.round((n - y) * 12)
+  const totalMonths = Math.round(n * 12)
+  const y = Math.floor(totalMonths / 12)
+  const m = totalMonths % 12
+  if (y === 0) return `${m} 个月`
   return m > 0 ? `${y} 年 ${m} 个月` : `${y} 年`
 }
 

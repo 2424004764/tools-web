@@ -146,7 +146,7 @@ const locationStats = computed(() => {
 
 // 添加筛选和排序后的公司列表
 const filteredAndSortedCompanies = computed(() => {
-  let result = filteredCompanies.value
+  let result = [...filteredCompanies.value]
 
   // 应用筛选
   if (filterOptions.salaryRange.min || filterOptions.salaryRange.max) {
@@ -332,11 +332,15 @@ const updateCompany = async () => {
 
 // 删除公司记录
 const deleteCompany = async (company: Company) => {
-  await ElMessageBox.confirm('确定要删除这条公司记录吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  })
+  try {
+    await ElMessageBox.confirm('确定要删除这条公司记录吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
 
   try {
     operationLoading.value = true
@@ -577,15 +581,19 @@ const batchDelete = async () => {
     return
   }
 
-  await ElMessageBox.confirm(
-    `确定要删除选中的 ${selectedCompanies.value.length} 家公司吗？`,
-    '批量删除',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    }
-  )
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除选中的 ${selectedCompanies.value.length} 家公司吗？`,
+      '批量删除',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      }
+    )
+  } catch {
+    return
+  }
 
   try {
     operationLoading.value = true
@@ -724,7 +732,7 @@ onMounted(() => {
           @click="viewCompany(company)"
         >
           <!-- 选择框 -->
-          <div class="company-checkbox" @click.stop="toggleSelectCompany(company)">
+          <div class="company-checkbox" @click.stop>
             <el-checkbox 
               :model-value="selectedCompanies.find(c => c.id === company.id) !== undefined"
               @change="toggleSelectCompany(company)"

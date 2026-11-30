@@ -18,6 +18,7 @@ const error = ref('')
 const skipAutoEncode = ref(false)
 
 const BASE64_RE = /[^A-Za-z0-9+/=]/g
+const NON_BASE64_TEST_RE = /[^A-Za-z0-9+/=]/
 
 const characterCount = computed(() => Array.from(input.value).length)
 
@@ -37,7 +38,7 @@ const decode = () => {
     let raw = input.value
     if (filterNonBase64.value) {
       raw = raw.replace(BASE64_RE, '')
-    } else if (BASE64_RE.test(raw.replace(/\s+/g, ''))) {
+    } else if (NON_BASE64_TEST_RE.test(raw.replace(/\s+/g, ''))) {
       throw new Error('内容包含非 Base64 字符，可勾选"解码过滤非 Base64 字符"后重试')
     }
     if (raw.replace(/=/g, '').length % 4 === 1) {

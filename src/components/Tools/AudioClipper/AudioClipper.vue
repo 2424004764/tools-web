@@ -802,6 +802,7 @@ const reset = () => {
   buffer.value = null
   fileName.value = ''
   playheadSec.value = 0
+  if (resultUrl.value) URL.revokeObjectURL(resultUrl.value)
   resultUrl.value = ''
   resultBytes.value = 0
   resultDurationSec.value = 0

@@ -535,6 +535,26 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('click', handleMoreClickOutside)
   document.removeEventListener('keydown', handleMoreEsc)
+  if (historySaveTimer) {
+    clearTimeout(historySaveTimer)
+    historySaveTimer = null
+  }
+  if (saveTimer) {
+    clearTimeout(saveTimer)
+    saveTimer = null
+  }
+  if (saveTipTimer) {
+    clearTimeout(saveTipTimer)
+    saveTipTimer = null
+  }
+  if (moreHideTimer) {
+    clearTimeout(moreHideTimer)
+    moreHideTimer = null
+  }
+  if (imageHostsHideTimer) {
+    clearTimeout(imageHostsHideTimer)
+    imageHostsHideTimer = null
+  }
 })
 
 // ========== 新增方法 ==========
@@ -832,10 +852,12 @@ const getMarkdownIt = (theme: ThemeStyles): MarkdownIt => {
   })
 
   // 自定义渲染规则
-  mdIt.renderer.rules.heading_open = (tokens, idx) => {
+  mdIt.renderer.rules.heading_open = (tokens, idx, _options, env) => {
     const token = tokens[idx]
     const level = parseInt(token.tag.slice(1))
-    return renderHeadingOpen(level, theme, safeFontFamily)
+    const headingIdx = typeof env?.headingIndex === 'number' ? env.headingIndex++ : undefined
+    const headingId = headingIdx !== undefined ? `heading-${headingIdx}` : undefined
+    return renderHeadingOpen(level, theme, safeFontFamily, headingId)
   }
 
   mdIt.renderer.rules.paragraph_open = () => {
@@ -858,7 +880,7 @@ const getMarkdownIt = (theme: ThemeStyles): MarkdownIt => {
     let style = `font-family: ${codeFontFamily};font-size: 0.9em;background: ${theme.codeBg};padding: 2px 6px;border-radius: 4px;color: ${theme.textColor};`
     if (theme.id === 'vibrant') style += ` background: linear-gradient(135deg, ${theme.linkColor}15 0%, ${theme.linkColor}05 100%);color: ${theme.headingColor};`
     else if (theme.id === 'night') style += ` background: ${theme.linkColor}20;color: ${theme.linkColor};`
-    return `<code style="${style}">${tokens[idx].content}</code>`
+    return `<code style="${style}">${mdIt.utils.escapeHtml(tokens[idx].content)}</code>`
   }
 
   mdIt.renderer.rules.strong_open = () => {
@@ -922,14 +944,15 @@ const getMarkdownIt = (theme: ThemeStyles): MarkdownIt => {
 const formatMarkdown = (md: string, theme: ThemeStyles): string => {
   try {
     const mdIt = getMarkdownIt(theme)
-    return sanitizeCustomHtml(mdIt.render(md))
+    return sanitizeCustomHtml(mdIt.render(md, { headingIndex: 0 }))
   } catch (error) {
     console.error('Markdown 解析失败:', error)
     return '<p style="color: red;">内容解析失败，请检查 Markdown 语法</p>'
   }
 }
 
-const renderHeadingOpen = (level: number, theme: ThemeStyles, safeFontFamily: string) => {
+const renderHeadingOpen = (level: number, theme: ThemeStyles, safeFontFamily: string, headingId?: string) => {
+  const idAttr = headingId ? ` id="${headingId}"` : ''
   if (level === 1) {
     let style = `font-size: 28px;font-weight: ${theme.headingWeight};color: ${theme.headingColor};font-family: ${safeFontFamily};margin: 30px 0 20px;line-height: ${theme.headingSpacing};text-align: center;`
     if (theme.id === 'simple') style += ` letter-spacing: 2px;`
@@ -952,7 +975,7 @@ const renderHeadingOpen = (level: number, theme: ThemeStyles, safeFontFamily: st
     else if (theme.id === 'synthwave') style += ` text-shadow: 0 0 10px #ff6ec7, 0 0 20px #ff6ec7, 3px 3px 0 #00ffff;letter-spacing: 3px;text-transform: uppercase;`
     // 故障主题 - 故障效果
     else if (theme.id === 'glitch') style += ` text-shadow: 2px 0 #00ffff, -2px 0 #ff0000;animation: glitch 1s infinite;letter-spacing: 2px;`
-    return `<h1 style="${style}">`
+    return `<h1${idAttr} style="${style}">`
   }
 
   if (level === 2) {
@@ -977,7 +1000,7 @@ const renderHeadingOpen = (level: number, theme: ThemeStyles, safeFontFamily: st
     else if (theme.id === 'synthwave') style += ` border-top: 3px solid #00ffff;border-bottom: 3px solid #ff6ec7;padding: 12px;background: linear-gradient(90deg, rgba(0, 255, 255, 0.15) 0%, rgba(255, 110, 199, 0.15) 100%);text-shadow: 0 0 8px #ff6ec7;`
     // 故障主题 H2
     else if (theme.id === 'glitch') style += ` border: 2px solid #00ff00;box-shadow: 0 0 10px #00ff00, inset 0 0 10px rgba(0, 255, 0, 0.3);text-shadow: 2px 0 #ff0000;`
-    return `<h2 style="${style}">`
+    return `<h2${idAttr} style="${style}">`
   }
 
   // h3
@@ -1000,7 +1023,7 @@ const renderHeadingOpen = (level: number, theme: ThemeStyles, safeFontFamily: st
   else if (theme.id === 'synthwave') style += ` color: #00ffff;border-left: 4px solid #00ffff;padding-left: 12px;text-shadow: 0 0 6px #00ffff;`
   // 故障主题 H3
   else if (theme.id === 'glitch') style += ` color: #00ff00;border-left: 3px solid #00ff00;padding-left: 10px;text-shadow: 0 0 6px #00ff00;`
-  return `<h3 style="${style}">`
+  return `<h3${idAttr} style="${style}">`
 }
 
 const renderUlOpen = (theme: ThemeStyles, safeFontFamily: string) => {
@@ -1846,6 +1869,7 @@ const quickSyntaxButtons = [
           </span>
           <Teleport to="body">
             <div
+              ref="moreDropdownRef"
               v-show="moreDropdownVisible"
               class="fixed min-w-[160px] bg-white rounded-md shadow-lg border border-gray-200 py-1"
               :style="{
@@ -1984,7 +2008,6 @@ const quickSyntaxButtons = [
           <div
             v-for="(item, index) in tocList"
             :key="index"
-            :id="item.id"
             class="toc-item cursor-pointer py-1 px-2 rounded hover:bg-blue-50 transition-colors"
             :class="{ 'bg-blue-100 text-blue-600 font-medium': activeHeadingId === item.id }"
             :style="{ paddingLeft: `${12 + (item.level - 1) * 12}px` }"

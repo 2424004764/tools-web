@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, computed, onMounted, watch } from 'vue'
+import { reactive, ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -312,11 +312,15 @@ const handleSubmit = async () => {
 // ==================== 删除 ====================
 
 const deleteBookmark = async (bookmark: Bookmark) => {
-  await ElMessageBox.confirm(`确定删除「${bookmark.title}」吗？`, '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  })
+  try {
+    await ElMessageBox.confirm(`确定删除「${bookmark.title}」吗？`, '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
 
   if (useRemote.value) {
     try {
@@ -514,18 +518,20 @@ const importData = () => {
         const existingIds = new Set(bookmarks.value.map(b => b.id))
         let added = 0
         data.forEach((item: any) => {
-          if (item.id && item.url && !existingIds.has(item.id)) {
+          if (!item || !item.url) return
+          const id = item.id || uuidv4()
+          if (!existingIds.has(id)) {
             bookmarks.value.push({
-              id: item.id,
+              id,
               url: item.url,
-              title: item.title || '',
+              title: item.title || extractTitle(item.url),
               description: item.description || '',
               tags: Array.isArray(item.tags) ? item.tags : [],
               isRead: !!item.isRead,
               createTime: item.createTime || new Date().toISOString(),
               updateTime: item.updateTime || new Date().toISOString(),
             })
-            existingIds.add(item.id)
+            existingIds.add(id)
             added++
           }
         })
@@ -573,6 +579,10 @@ onMounted(async () => {
   }
   loadData()
   document.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleKeydown)
 })
 </script>
 

@@ -24,8 +24,9 @@ const ipData = ref<{
 } | null>(null)
 
 const search = async (type: string) => {
-  if (type == 'click') {
-    if (!isIp(ipInput.value)) {
+  const ip = ipInput.value.trim()
+  if (type == 'click' && ip) {
+    if (!isIp(ip)) {
       ElMessage({
         message: "无效的ip地址",
         type: "warning",
@@ -37,7 +38,7 @@ const search = async (type: string) => {
   loading.value = true
   try {
     const res = await functionsRequest.get('/api/ip', {
-      params: ipInput.value ? { ip: ipInput.value } : {}
+      params: ip ? { ip } : {}
     })
     // ApiResponse.success 直接把 payload 作为响应体（无 code/data 信封），res.data 即结果
     ipData.value = res.data

@@ -261,14 +261,14 @@ const generate = async () => {
     if (givenLen.value === '1-2') {
       const needTwo = Math.ceil(count.value / 2)
       const needOne = count.value - needTwo
-      const p2 = buildPrompt('2', needTwo)
-      const p1 = buildPrompt('1', needOne)
-      const [text2, text1] = await Promise.all([
-        fetchOpenAI(p2),
-        fetchOpenAI(p1)
-      ])
-      collect(text2)
-      collect(text1)
+      const tasks: Promise<string>[] = [fetchOpenAI(buildPrompt('2', needTwo))]
+      if (needOne > 0) {
+        tasks.push(fetchOpenAI(buildPrompt('1', needOne)))
+      }
+      const texts = await Promise.all(tasks)
+      for (const text of texts) {
+        collect(text)
+      }
     } else {
       const p = buildPrompt(givenLen.value)
       const text = await fetchOpenAI(p)

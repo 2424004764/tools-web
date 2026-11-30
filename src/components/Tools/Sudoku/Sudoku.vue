@@ -182,12 +182,15 @@ const isValid = (board: number[][], row: number, col: number, num: number): bool
   return true
 }
 
+let currentSolution: number[][] = []
+
 // 初始化游戏
 const initGame = () => {
   // 先初始化空棋盘
   gameState.board = initEmptyBoard()
   
-  const { puzzle } = generateSudoku(gameState.difficulty)
+  const { puzzle, solution } = generateSudoku(gameState.difficulty)
+  currentSolution = solution
   
   // 填充谜题数据
   for (let row = 0; row < 9; row++) {
@@ -341,22 +344,14 @@ const getHint = () => {
   
   if (cell.isFixed || cell.value !== 0) return
   
-  // 找到第一个空单元格
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
-      if (gameState.board[r][c].value === 0) {
-        // 这里应该从解决方案中获取正确答案
-        // 简化版本：随机填入1-9中的一个有效数字
-        for (let num = 1; num <= 9; num++) {
-          if (checkCellValid(r, c, num)) {
-            gameState.board[r][c].value = num
-            gameState.hints++
-            return
-          }
-        }
-      }
-    }
-  }
+  const answer = currentSolution[row]?.[col]
+  if (!answer) return
+  
+  cell.value = answer
+  cell.notes = []
+  cell.isError = false
+  gameState.hints++
+  checkCompletion()
 }
 
 // 格式化时间
@@ -440,6 +435,21 @@ const handleKeydown = (event: KeyboardEvent) => {
   const { row, col } = gameState.selectedCell
   const cell = gameState.board[row][col]
   
+  // 方向键移动选择（固定数字格也允许导航离开）
+  if (event.key === 'ArrowUp' && row > 0) {
+    gameState.selectedCell = { row: row - 1, col }
+    return
+  } else if (event.key === 'ArrowDown' && row < 8) {
+    gameState.selectedCell = { row: row + 1, col }
+    return
+  } else if (event.key === 'ArrowLeft' && col > 0) {
+    gameState.selectedCell = { row, col: col - 1 }
+    return
+  } else if (event.key === 'ArrowRight' && col < 8) {
+    gameState.selectedCell = { row, col: col + 1 }
+    return
+  }
+  
   // 如果是固定数字，不允许修改
   if (cell.isFixed) return
   
@@ -452,17 +462,6 @@ const handleKeydown = (event: KeyboardEvent) => {
   // 删除键或退格键
   if (event.key === 'Delete' || event.key === 'Backspace') {
     inputNumber(0)
-  }
-  
-  // 方向键移动选择
-  if (event.key === 'ArrowUp' && row > 0) {
-    gameState.selectedCell = { row: row - 1, col }
-  } else if (event.key === 'ArrowDown' && row < 8) {
-    gameState.selectedCell = { row: row + 1, col }
-  } else if (event.key === 'ArrowLeft' && col > 0) {
-    gameState.selectedCell = { row, col: col - 1 }
-  } else if (event.key === 'ArrowRight' && col < 8) {
-    gameState.selectedCell = { row, col: col + 1 }
   }
 }
 

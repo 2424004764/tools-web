@@ -256,11 +256,12 @@ const createResume = async () => {
 
 // 更新简历
 const updateResume = async () => {
-  if (!editingResumeId.value || !await validateForm()) return
+  const targetId = editingResumeId.value
+  if (!targetId || !await validateForm()) return
 
   try {
-    operationLoadings.value[editingResumeId.value] = true
-    const response = await functionsRequest.put(`/api/resumes/${editingResumeId.value}`, formData)
+    operationLoadings.value[targetId] = true
+    const response = await functionsRequest.put(`/api/resumes/${targetId}`, formData)
 
     if (response.status === 200) {
       ElMessage.success('更新成功')
@@ -276,9 +277,7 @@ const updateResume = async () => {
     console.error('更新简历失败:', error)
     ElMessage.error('更新失败')
   } finally {
-    if (editingResumeId.value) {
-      operationLoadings.value[editingResumeId.value] = false
-    }
+    operationLoadings.value[targetId] = false
   }
 }
 

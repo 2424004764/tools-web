@@ -83,9 +83,8 @@ export function toText(morse: string) {
   let text = '';
   let morseArr = morse.split(' ').filter(item => item.trim() !== "")
   for (let i = 0; i < morseArr.length; i++) {
-    if (morseArr.length > 7) {
+    if (morseArr[i].length > 7) {
       //摩斯电码转中文
-      //text += decode(morseArr[i].replace('/', ''))
       text += decode(morseArr[i])
     } else {
       text += Object.keys(morseCodeMap).find(key => morseCodeMap[key] === morseArr[i]) || '?'

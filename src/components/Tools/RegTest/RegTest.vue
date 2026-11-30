@@ -174,6 +174,8 @@ const useReg = (reg: string) => {
 const clearOldRes = () => {
   info.matchNum = 0
   info.matchRes = ''
+  info.isParseErr = false
+  info.parseErr = ''
 }
 
 //测试匹配(执行匹配)
@@ -191,7 +193,14 @@ const execMatch = () => {
   //是否区分大小写
   rule += info.isCase === true ? 'i' : ''
 
-  let pattern = new RegExp(info.reg, rule);
+  let pattern: RegExp
+  try {
+    pattern = new RegExp(info.reg, rule)
+  } catch (e: any) {
+    info.isParseErr = true
+    info.parseErr = e?.message || '正则表达式语法错误'
+    return
+  }
   let matchArr = info.content.match(pattern)
   
   if (info.isAll === true) {
@@ -246,6 +255,8 @@ const execMatch = () => {
           <el-button type="primary" @click="execMatch">测试匹配</el-button>
         </div>
       </div>
+
+      <el-alert v-if="info.isParseErr" :title="info.parseErr" type="error" :closable="false" class="mt-3" />
 
       <div class="mt-3 min-h-md bg-gray-100 p-3 mb-3">
         <el-text>共找到 {{ info.matchNum }} 处匹配结果</el-text>
