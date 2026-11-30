@@ -177,6 +177,30 @@ onMounted(() => {
           </button>
         </nav>
         <span v-if="groupTime" class="hotlist-update">更新于 {{ groupTime }}</span>
+        <!-- 移动端翻页控件：放在标题行右侧，不占额外上下高度 -->
+        <div v-if="getTotalPages(active) > 1" class="hotlist-pager-inline hotlist-pager-mobile">
+          <button
+            type="button"
+            class="hotlist-pager-icon"
+            :disabled="activeState.page === 0"
+            aria-label="上一页"
+            @click="prevPage(active)"
+          >
+            ‹
+          </button>
+          <span class="hotlist-pager-info">
+            {{ activeState.page + 1 }}/{{ getTotalPages(active) }}
+          </span>
+          <button
+            type="button"
+            class="hotlist-pager-icon"
+            :disabled="activeState.page >= getTotalPages(active) - 1"
+            aria-label="下一页"
+            @click="nextPage(active)"
+          >
+            ›
+          </button>
+        </div>
       </div>
     </header>
 
@@ -202,6 +226,29 @@ onMounted(() => {
         <header class="hotlist-col-header">
           <span class="hotlist-col-icon" aria-hidden="true">{{ src.icon }}</span>
           <h3 class="hotlist-col-title">{{ src.label }}</h3>
+          <div v-if="getTotalPages(src.key) > 1" class="hotlist-pager-inline">
+            <button
+              type="button"
+              class="hotlist-pager-icon"
+              :disabled="cache[src.key].page === 0"
+              aria-label="上一页"
+              @click="prevPage(src.key)"
+            >
+              ‹
+            </button>
+            <span class="hotlist-pager-info">
+              {{ cache[src.key].page + 1 }}/{{ getTotalPages(src.key) }}
+            </span>
+            <button
+              type="button"
+              class="hotlist-pager-icon"
+              :disabled="cache[src.key].page >= getTotalPages(src.key) - 1"
+              aria-label="下一页"
+              @click="nextPage(src.key)"
+            >
+              ›
+            </button>
+          </div>
           <span v-if="cache[src.key].updateTime" class="hotlist-col-time">
             {{ formatTime(cache[src.key].updateTime) }}
           </span>
@@ -227,51 +274,27 @@ onMounted(() => {
         </div>
 
         <!-- 列表 -->
-        <template v-else>
-          <ol class="hotlist-col-list">
-            <li
-              v-for="(item, idx) in getPageItems(src.key)"
-              :key="cache[src.key].page * PAGE_SIZE + idx"
-              class="hotlist-row hotlist-item"
-              @click="openItem(item)"
+        <ol v-else class="hotlist-col-list">
+          <li
+            v-for="(item, idx) in getPageItems(src.key)"
+            :key="cache[src.key].page * PAGE_SIZE + idx"
+            class="hotlist-row hotlist-item"
+            @click="openItem(item)"
+          >
+            <span
+              :class="[
+                'hotlist-rank',
+                cache[src.key].page * PAGE_SIZE + idx < 3
+                  ? `hotlist-rank-${cache[src.key].page * PAGE_SIZE + idx + 1}`
+                  : '',
+              ]"
             >
-              <span
-                :class="[
-                  'hotlist-rank',
-                  cache[src.key].page * PAGE_SIZE + idx < 3
-                    ? `hotlist-rank-${cache[src.key].page * PAGE_SIZE + idx + 1}`
-                    : '',
-                ]"
-              >
-                {{ cache[src.key].page * PAGE_SIZE + idx + 1 }}
-              </span>
-              <span class="hotlist-title" :title="item.title">{{ item.title }}</span>
-              <span v-if="item.hot" class="hotlist-hot">{{ item.hot }}</span>
-            </li>
-          </ol>
-
-          <div v-if="getTotalPages(src.key) > 1" class="hotlist-pager">
-            <button
-              type="button"
-              class="hotlist-pager-btn"
-              :disabled="cache[src.key].page === 0"
-              @click="prevPage(src.key)"
-            >
-              上一页
-            </button>
-            <span class="hotlist-pager-info">
-              {{ cache[src.key].page + 1 }} / {{ getTotalPages(src.key) }}
+              {{ cache[src.key].page * PAGE_SIZE + idx + 1 }}
             </span>
-            <button
-              type="button"
-              class="hotlist-pager-btn"
-              :disabled="cache[src.key].page >= getTotalPages(src.key) - 1"
-              @click="nextPage(src.key)"
-            >
-              下一页
-            </button>
-          </div>
-        </template>
+            <span class="hotlist-title" :title="item.title">{{ item.title }}</span>
+            <span v-if="item.hot" class="hotlist-hot">{{ item.hot }}</span>
+          </li>
+        </ol>
       </article>
     </div>
 
@@ -296,51 +319,27 @@ onMounted(() => {
     </div>
 
     <!-- 列表 -->
-    <template v-else>
-      <ol class="hotlist-list">
-        <li
-          v-for="(item, idx) in getPageItems(active)"
-          :key="activeState.page * PAGE_SIZE + idx"
-          class="hotlist-row hotlist-item"
-          @click="openItem(item)"
+    <ol v-else class="hotlist-list">
+      <li
+        v-for="(item, idx) in getPageItems(active)"
+        :key="activeState.page * PAGE_SIZE + idx"
+        class="hotlist-row hotlist-item"
+        @click="openItem(item)"
+      >
+        <span
+          :class="[
+            'hotlist-rank',
+            activeState.page * PAGE_SIZE + idx < 3
+              ? `hotlist-rank-${activeState.page * PAGE_SIZE + idx + 1}`
+              : '',
+          ]"
         >
-          <span
-            :class="[
-              'hotlist-rank',
-              activeState.page * PAGE_SIZE + idx < 3
-                ? `hotlist-rank-${activeState.page * PAGE_SIZE + idx + 1}`
-                : '',
-            ]"
-          >
-            {{ activeState.page * PAGE_SIZE + idx + 1 }}
-          </span>
-          <span class="hotlist-title" :title="item.title">{{ item.title }}</span>
-          <span v-if="item.hot" class="hotlist-hot">{{ item.hot }}</span>
-        </li>
-      </ol>
-
-      <div v-if="getTotalPages(active) > 1" class="hotlist-pager hotlist-pager-mobile">
-        <button
-          type="button"
-          class="hotlist-pager-btn"
-          :disabled="activeState.page === 0"
-          @click="prevPage(active)"
-        >
-          上一页
-        </button>
-        <span class="hotlist-pager-info">
-          {{ activeState.page + 1 }} / {{ getTotalPages(active) }}
+          {{ activeState.page * PAGE_SIZE + idx + 1 }}
         </span>
-        <button
-          type="button"
-          class="hotlist-pager-btn"
-          :disabled="activeState.page >= getTotalPages(active) - 1"
-          @click="nextPage(active)"
-        >
-          下一页
-        </button>
-      </div>
-    </template>
+        <span class="hotlist-title" :title="item.title">{{ item.title }}</span>
+        <span v-if="item.hot" class="hotlist-hot">{{ item.hot }}</span>
+      </li>
+    </ol>
   </section>
 </template>
 
@@ -490,46 +489,51 @@ onMounted(() => {
   flex: 1;
 }
 
-.hotlist-pager {
-  display: flex;
+.hotlist-pager-inline {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid rgb(var(--border-subtle));
+  gap: 4px;
+  flex-shrink: 0;
 }
 
-.hotlist-pager-btn {
-  padding: 3px 10px;
-  border-radius: 999px;
+.hotlist-pager-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
   border: 1px solid rgb(var(--border-subtle));
   background: rgb(var(--surface-2));
   color: rgb(var(--ink-700));
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 1;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
-.hotlist-pager-btn:hover:not(:disabled) {
+.hotlist-pager-icon:hover:not(:disabled) {
   border-color: rgb(var(--accent-500));
   color: rgb(var(--accent-600));
   background: rgb(var(--accent-50));
 }
 
-html.dark .hotlist-pager-btn:hover:not(:disabled) {
+html.dark .hotlist-pager-icon:hover:not(:disabled) {
   background: rgb(var(--accent-500) / 0.12);
 }
 
-.hotlist-pager-btn:disabled {
-  opacity: 0.4;
+.hotlist-pager-icon:disabled {
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
 .hotlist-pager-info {
-  font-size: 12px;
+  font-size: 11px;
   color: rgb(var(--ink-400));
   font-variant-numeric: tabular-nums;
+  min-width: 22px;
+  text-align: center;
 }
 
 @media (min-width: 768px) {
