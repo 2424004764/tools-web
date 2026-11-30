@@ -15,7 +15,10 @@ interface SourceState {
   items: HotItem[]
   error: string
   updateTime: string
+  page: number
 }
+
+const PAGE_SIZE = 6
 
 // 支持的数据源。tab 名 / 接口 type / 展示名 三处必须保持一致。
 // 后端 sources 见 functions/api/hotlist/[[type]].js 的 SOURCES map。
@@ -42,7 +45,7 @@ const cache = ref<Record<string, SourceState>>(
   Object.fromEntries(
     SOURCES.map((s) => [
       s.key,
-      { loading: false, items: [], error: '', updateTime: '' } as SourceState,
+      { loading: false, items: [], error: '', updateTime: '', page: 0 } as SourceState,
     ]),
   ),
 )
@@ -76,6 +79,7 @@ async function load(type: string, force = false) {
     const data = resp.data || {}
     state.items = Array.isArray(data.items) ? data.items : []
     state.updateTime = data.updateTime || ''
+    state.page = 0
     if (data.error) state.error = data.error
   } catch (err: any) {
     state.error = err?.message || '加载失败'
@@ -101,6 +105,26 @@ function switchTab(type: string) {
   if (active.value === type) return
   active.value = type
   load(type) // 首次切换按需加载，之后走缓存
+}
+
+function getTotalPages(key: string) {
+  return Math.max(1, Math.ceil(cache.value[key].items.length / PAGE_SIZE))
+}
+
+function getPageItems(key: string) {
+  const state = cache.value[key]
+  const start = state.page * PAGE_SIZE
+  return state.items.slice(start, start + PAGE_SIZE)
+}
+
+function prevPage(key: string) {
+  const state = cache.value[key]
+  if (state.page > 0) state.page--
+}
+
+function nextPage(key: string) {
+  const state = cache.value[key]
+  if (state.page < getTotalPages(key) - 1) state.page++
 }
 
 function openItem(item: HotItem) {
@@ -203,20 +227,51 @@ onMounted(() => {
         </div>
 
         <!-- 列表 -->
-        <ol v-else class="hotlist-col-list">
-          <li
-            v-for="(item, idx) in cache[src.key].items.slice(0, 6)"
-            :key="idx"
-            class="hotlist-row hotlist-item"
-            @click="openItem(item)"
-          >
-            <span :class="['hotlist-rank', idx < 3 ? `hotlist-rank-${idx + 1}` : '']">
-              {{ idx + 1 }}
+        <template v-else>
+          <ol class="hotlist-col-list">
+            <li
+              v-for="(item, idx) in getPageItems(src.key)"
+              :key="cache[src.key].page * PAGE_SIZE + idx"
+              class="hotlist-row hotlist-item"
+              @click="openItem(item)"
+            >
+              <span
+                :class="[
+                  'hotlist-rank',
+                  cache[src.key].page * PAGE_SIZE + idx < 3
+                    ? `hotlist-rank-${cache[src.key].page * PAGE_SIZE + idx + 1}`
+                    : '',
+                ]"
+              >
+                {{ cache[src.key].page * PAGE_SIZE + idx + 1 }}
+              </span>
+              <span class="hotlist-title" :title="item.title">{{ item.title }}</span>
+              <span v-if="item.hot" class="hotlist-hot">{{ item.hot }}</span>
+            </li>
+          </ol>
+
+          <div v-if="getTotalPages(src.key) > 1" class="hotlist-pager">
+            <button
+              type="button"
+              class="hotlist-pager-btn"
+              :disabled="cache[src.key].page === 0"
+              @click="prevPage(src.key)"
+            >
+              上一页
+            </button>
+            <span class="hotlist-pager-info">
+              {{ cache[src.key].page + 1 }} / {{ getTotalPages(src.key) }}
             </span>
-            <span class="hotlist-title" :title="item.title">{{ item.title }}</span>
-            <span v-if="item.hot" class="hotlist-hot">{{ item.hot }}</span>
-          </li>
-        </ol>
+            <button
+              type="button"
+              class="hotlist-pager-btn"
+              :disabled="cache[src.key].page >= getTotalPages(src.key) - 1"
+              @click="nextPage(src.key)"
+            >
+              下一页
+            </button>
+          </div>
+        </template>
       </article>
     </div>
 
@@ -241,20 +296,51 @@ onMounted(() => {
     </div>
 
     <!-- 列表 -->
-    <ol v-else class="hotlist-list">
-      <li
-        v-for="(item, idx) in activeState.items.slice(0, 6)"
-        :key="idx"
-        class="hotlist-row hotlist-item"
-        @click="openItem(item)"
-      >
-        <span :class="['hotlist-rank', idx < 3 ? `hotlist-rank-${idx + 1}` : '']">
-          {{ idx + 1 }}
+    <template v-else>
+      <ol class="hotlist-list">
+        <li
+          v-for="(item, idx) in getPageItems(active)"
+          :key="activeState.page * PAGE_SIZE + idx"
+          class="hotlist-row hotlist-item"
+          @click="openItem(item)"
+        >
+          <span
+            :class="[
+              'hotlist-rank',
+              activeState.page * PAGE_SIZE + idx < 3
+                ? `hotlist-rank-${activeState.page * PAGE_SIZE + idx + 1}`
+                : '',
+            ]"
+          >
+            {{ activeState.page * PAGE_SIZE + idx + 1 }}
+          </span>
+          <span class="hotlist-title" :title="item.title">{{ item.title }}</span>
+          <span v-if="item.hot" class="hotlist-hot">{{ item.hot }}</span>
+        </li>
+      </ol>
+
+      <div v-if="getTotalPages(active) > 1" class="hotlist-pager hotlist-pager-mobile">
+        <button
+          type="button"
+          class="hotlist-pager-btn"
+          :disabled="activeState.page === 0"
+          @click="prevPage(active)"
+        >
+          上一页
+        </button>
+        <span class="hotlist-pager-info">
+          {{ activeState.page + 1 }} / {{ getTotalPages(active) }}
         </span>
-        <span class="hotlist-title" :title="item.title">{{ item.title }}</span>
-        <span v-if="item.hot" class="hotlist-hot">{{ item.hot }}</span>
-      </li>
-    </ol>
+        <button
+          type="button"
+          class="hotlist-pager-btn"
+          :disabled="activeState.page >= getTotalPages(active) - 1"
+          @click="nextPage(active)"
+        >
+          下一页
+        </button>
+      </div>
+    </template>
   </section>
 </template>
 
@@ -366,6 +452,8 @@ onMounted(() => {
 
 .hotlist-col {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .hotlist-col-header {
@@ -399,6 +487,55 @@ onMounted(() => {
   list-style: none;
   padding: 0;
   margin: 0;
+  flex: 1;
+}
+
+.hotlist-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgb(var(--border-subtle));
+}
+
+.hotlist-pager-btn {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--border-subtle));
+  background: rgb(var(--surface-2));
+  color: rgb(var(--ink-700));
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hotlist-pager-btn:hover:not(:disabled) {
+  border-color: rgb(var(--accent-500));
+  color: rgb(var(--accent-600));
+  background: rgb(var(--accent-50));
+}
+
+html.dark .hotlist-pager-btn:hover:not(:disabled) {
+  background: rgb(var(--accent-500) / 0.12);
+}
+
+.hotlist-pager-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.hotlist-pager-info {
+  font-size: 12px;
+  color: rgb(var(--ink-400));
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+  .hotlist-pager-mobile {
+    display: none;
+  }
 }
 
 /* 移动端单列列表：≥768px 隐藏（走三列网格） */
