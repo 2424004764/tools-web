@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { consumeTransfer } from '@/utils/tool-transfer'
 
 const info = reactive({
   title: 'JSON 转代码类型',
@@ -428,6 +429,14 @@ const downloadOutput = () => {
   a.click()
   URL.revokeObjectURL(url)
 }
+
+onMounted(() => {
+  const incoming = consumeTransfer('/json-to-types')
+  if (incoming?.text) {
+    jsonInput.value = incoming.text
+    ElMessage.success(`已接收来自「${incoming.from || '上游工具'}」的 JSON 数据`)
+  }
+})
 </script>
 
 <template>

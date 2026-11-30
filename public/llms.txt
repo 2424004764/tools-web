@@ -41,6 +41,8 @@
 - [cURL 转代码](https://tool.fologde.com/curl-to-code): 将 cURL 命令转换为 JS Fetch、Axios、Python Requests、Go net/http 与 PHP 代码
 - [CSS 阴影与玻璃拟态](https://tool.fologde.com/css-shadow): 可视化调试 box-shadow 阴影与 Glassmorphism 毛玻璃效果并复制 CSS
 - [Nginx 配置生成器](https://tool.fologde.com/nginx-generator): 可视化生成反向代理、SPA、HTTPS、Gzip、WebSocket 与 CORS 的 nginx.conf
+- [Docker Compose 生成器](https://tool.fologde.com/docker-compose-gen): 可视化勾选 Nginx/MySQL/PostgreSQL/Redis/MongoDB 生成标准 docker-compose.yml
+- [JSONPath 在线查询](https://tool.fologde.com/jsonpath): 使用 JSONPath 表达式从嵌套 JSON 中实时提取与过滤目标字段
 - [MongoDB JSON 转 SQLite SQL](https://tool.fologde.com/mongo-to-sqlite): JSON 数组与 NDJSON 转 SQLite 建表与插入语句，自动推断表结构
 - [Mock 数据生成器](https://tool.fologde.com/mock-data): 可视化定义字段 Schema，16 种类型一键生成测试 JSON
 - [短链接生成器](https://tool.fologde.com/short-link): 长链接转短链接，支持自定义后缀
@@ -62,6 +64,7 @@
 - [字符编码/解码](https://tool.fologde.com/charset): UTF-8/UTF-16/GBK/GB18030/Big5 字符集编码解码，支持十六进制、十进制与自定义分隔符
 - [ASCII 码表](https://tool.fologde.com/ascii): 控制字符、打印字符与扩展码完整对照表
 - [文本加密/解密](https://tool.fologde.com/text-crypto): AES-GCM + 密码派生秘钥加密，Base64 输出，同秘钥解密
+- [零宽字符盲水印](https://tool.fologde.com/zero-width-watermark): 利用不可见零宽字符隐写追踪信息或悄悄话，支持解码溯源与清除
 - [摩斯电码](https://tool.fologde.com/morse): 摩斯电码编码与解码
 
 ## 文本处理
@@ -149,6 +152,7 @@
 - [PDF 合并与拆分](https://tool.fologde.com/pdf-merge-split): 多 PDF 合并、缩略图预览旋转重排、按页提取/逐页拆分 ZIP、多图合成 PDF，本地处理不上传
 - [PDF 文字水印](https://tool.fologde.com/pdf-watermark): 为合同/简历/证件 PDF 批量添加中文/英文防盗斜向文字水印，本地处理不上传
 - [视频转 GIF 动图](https://tool.fologde.com/video-to-gif): 选择片段、自定义帧率尺寸质量，纯前端处理
+- [视频帧高清截取](https://tool.fologde.com/video-frame-capture): 本地视频逐帧定位截取原画质 PNG/JPG 封面，支持多帧打包 ZIP 下载
 - [屏幕录制](https://tool.fologde.com/screen-recorder): 浏览器直接录制屏幕/窗口/标签页，支持系统声音与麦克风混音、暂停续录，本地处理不上传
 - [音频剪辑器](https://tool.fologde.com/audio-clipper): Web Audio 波形裁剪、淡入淡出，导出 MP3/OGG/WAV，本地处理
 - [VIP 视频解析](https://tool.fologde.com/video-parser): 粘贴链接在线观看腾讯/爱奇艺/优酷/芒果TV等平台视频
@@ -253,6 +257,8 @@
 - [物品比价](https://tool.fologde.com/price-comparison): 多平台售价与实付价记录，自动找最低价并统计节省
 - [购物清单](https://tool.fologde.com/shopping-list): 多清单管理，数量、预计与实际花费
 - [AA 分账结算器](https://tool.fologde.com/split-bill): 聚餐/旅游/合租多人分账，按最少转账次数计算最优结算方案并复制群账单
+- [屏幕坏点与刷新率检测](https://tool.fologde.com/screen-test): 全屏纯色/灰阶/彩条/网格检测显示器坏点与漏光，实时测试刷新率 Hz
+- [键盘测试与打字测速](https://tool.fologde.com/keyboard-test): 可视化键盘按键与全键无冲检测，内置中英文打字速度 WPM 测试
 - [今日吃啥](https://tool.fologde.com/food-log): 按三餐记录饮食与卡路里统计
 - [最低工资标准查询](https://tool.fologde.com/minimum-wage): 全国各省市月/小时最低工资标准
 - [号码一览](https://tool.fologde.com/phone-directory): 政府机构、公共服务、紧急救援等常用电话查询

@@ -423,6 +423,8 @@ wrangler d1 execute tools-web-db --command \
 - cURL 转代码（Fetch / Axios / Python Requests / Go / PHP）
 - CSS 阴影与玻璃拟态（box-shadow / Glassmorphism 可视化调试）
 - Nginx 配置生成器（反向代理 / SPA / HTTPS / WebSocket / CORS）
+- Docker Compose 生成器（Nginx / MySQL / PostgreSQL / Redis / MongoDB）
+- JSONPath 在线查询（通配符 / 切片 / 递归 / 条件过滤提取）
 
 ### 文本处理
 - 文本对比
@@ -450,6 +452,7 @@ wrangler d1 execute tools-web-db --command \
 - 电子手写签名板（自然笔锋手写，导出透明 PNG / SVG）
 - 截图套壳美化（渐变背景 + macOS 窗口边框 + 阴影圆角）
 - WCAG 颜色对比度（无障碍 AA / AAA 规范检测）
+- 视频帧高清截取（逐帧微调提取原画质 PNG/JPG 封面）
 - 证件照生成
 - 图片水印
 - PNG/JPG格式互转
@@ -534,6 +537,9 @@ wrangler d1 execute tools-web-db --command \
 - 辈分称谓计算
 - 音频剪辑器（波形裁剪、淡入淡出，导出 MP3/OGG/WAV）
 - AA 分账结算器（多人聚餐/旅游分摊，最少转账次数最优结算）
+- 屏幕坏点与刷新率检测（全屏纯色/灰阶/漏光 + 实时 Hz 测速）
+- 键盘测试与打字测速（可视化全键无冲测试 + 中英文 WPM 测速）
+- 零宽字符盲水印（不可见文本隐写、溯源解码与一键清除）
 
 ### AI 工具
 - AI对话

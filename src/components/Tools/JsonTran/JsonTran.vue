@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { transferred, copy } from '@/utils/string';
+import { sendToTool } from '@/utils/tool-transfer'
 import Codemirror from "codemirror-editor-vue3";
 import "@/utils/codemirror-compat";
 import "codemirror/mode/javascript/javascript.js";
+
+const router = useRouter()
 
 const info = reactive({
   title: "Json在线转换",
@@ -96,6 +100,15 @@ const clear = () => {
 const copyRes = async () => {
   copy(info.code)
 }
+
+const transferTo = (target: string) => {
+  if (!info.code.trim()) {
+    ElMessage.warning('请先输入 JSON 内容')
+    return
+  }
+  sendToTool(target, { text: info.code, from: 'JSON 在线转换' })
+  router.push(target)
+}
 </script>
 
 <template>
@@ -115,9 +128,11 @@ const copyRes = async () => {
         />
       </div>
       
-      <div class="mt-4">
+      <div class="mt-4 flex flex-wrap gap-2">
         <el-button type="primary" @click="formatJson">校验/格式化</el-button>
         <el-button type="primary" @click="compress">压缩</el-button>
+        <el-button type="success" plain @click="transferTo('/json-to-types')">→ 生成代码类型</el-button>
+        <el-button type="success" plain @click="transferTo('/jsonpath')">→ JSONPath 查询</el-button>
         <el-button type="primary" @click="tran">转义</el-button>
         <el-button type="primary" @click="unTransferred">去转义</el-button>
         <el-button type="primary" @click="copyRes">复制</el-button>

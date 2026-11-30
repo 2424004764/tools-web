@@ -227,4 +227,10 @@ export default {
   '/color-contrast': 'WCAG 颜色对比度 - WCAG检测/无障碍配色',
   '/nginx-generator': 'Nginx 配置生成器 - Nginx配置生成/反向代理配置',
   '/text-extractor': '文本信息批量提取 - 批量提取URL/提取邮箱',
+  '/screen-test': '屏幕坏点检测 - 显示器漏光/刷新率Hz测试',
+  '/keyboard-test': '键盘按键测试 - 全键无冲/在线打字测速WPM',
+  '/video-frame-capture': '视频帧高清截取 - 在线提取视频封面图片',
+  '/docker-compose-gen': 'Docker Compose 生成器 - 可视化YAML配置',
+  '/zero-width-watermark': '零宽字符盲水印 - 文本隐写加密与溯源',
+  '/jsonpath': 'JSONPath 在线查询 - JSON字段快速提取',
 }

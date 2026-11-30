@@ -2534,6 +2534,67 @@ export const constantRoute = [
       description: '从杂乱日志或长文档中一键批量提取 URL、邮箱、手机号、IPv4、日期、数字或自定义正则内容，支持去重排序与导出',
     },
   },
+  // 新增第三批 6 个实用工具路由
+  {
+    path: '/screen-test',
+    component: () => import('@/components/Tools/ScreenTest/ScreenTest.vue'),
+    name: 'screen-test',
+    meta: {
+      title: '屏幕坏点与刷新率检测',
+      keywords: '屏幕坏点检测,显示器测试,漏光测试,刷新率检测,Hz测试',
+      description: '全屏纯色切换检测显示器坏点、亮点与漏光，提供 256 级灰阶、彩条、网格测试并实时检测屏幕刷新率（Hz）。',
+    },
+  },
+  {
+    path: '/keyboard-test',
+    component: () => import('@/components/Tools/KeyboardTest/KeyboardTest.vue'),
+    name: 'keyboard-test',
+    meta: {
+      title: '键盘测试与打字测速',
+      keywords: '键盘按键测试,全键无冲测试,机械键盘测轴,打字测速,WPM测试',
+      description: '可视化键盘逐键触发检测与全键无冲（NKRO）测试，实时显示键码，内置中英文打字速度 WPM 与准确率测试。',
+    },
+  },
+  {
+    path: '/video-frame-capture',
+    component: () => import('@/components/Tools/VideoFrameCapture/VideoFrameCapture.vue'),
+    name: 'video-frame-capture',
+    meta: {
+      title: '视频帧高清截取',
+      keywords: '视频截帧,视频封面提取,MP4截取图片,视频逐帧截图',
+      description: '本地视频封面提取工具，支持时间轴与逐帧微调定位，按原画质导出无损 PNG 或高清 JPG 并支持多帧打包 ZIP 下载。',
+    },
+  },
+  {
+    path: '/docker-compose-gen',
+    component: () => import('@/components/Tools/DockerComposeGen/DockerComposeGen.vue'),
+    name: 'docker-compose-gen',
+    meta: {
+      title: 'Docker Compose 生成器',
+      keywords: 'Docker Compose生成,docker-compose.yml,MySQL Docker,Redis Docker,Nginx Docker',
+      description: '可视化勾选 Nginx、MySQL、PostgreSQL、Redis、MongoDB 服务并配置端口与密码，一键生成标准 docker-compose.yml。',
+    },
+  },
+  {
+    path: '/zero-width-watermark',
+    component: () => import('@/components/Tools/ZeroWidthWatermark/ZeroWidthWatermark.vue'),
+    name: 'zero-width-watermark',
+    meta: {
+      title: '零宽字符盲水印',
+      keywords: '零宽字符加密,文本盲水印,隐写术,文字防泄密溯源,清除零宽字符',
+      description: '利用不可见 Unicode 零宽字符将追踪标识或秘密文本隐写进普通文案中，支持一键解码溯源与清除零宽字符。',
+    },
+  },
+  {
+    path: '/jsonpath',
+    component: () => import('@/components/Tools/JsonPath/JsonPath.vue'),
+    name: 'jsonpath',
+    meta: {
+      title: 'JSONPath 在线查询',
+      keywords: 'JSONPath在线测试,JSON字段提取,JSON查询工具,JSON过滤',
+      description: '使用 JSONPath 表达式从复杂嵌套 JSON 中实时提取目标字段，支持通配符、切片、深度递归与条件过滤，支持去重导出。',
+    },
+  },
   // 重定向：404 通配必须放在路由数组末尾（虽然 vue-router 4 按特异性评分匹配、
   // 放在中间也能工作，但依赖该实现细节，改写/升级路由时易出隐蔽 404）
   {

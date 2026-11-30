@@ -22,6 +22,7 @@ import { useAiToolFinder, type AiFindResult } from '@/composables/useAiToolFinde
 import { useSpriteLogo } from '@/components/Tools/useSpriteLogo'
 import { recordToolUsage } from '@/utils/tool-usage'
 import type { ToolsInfo } from '@/components/Tools/tools.type'
+import { pinyin } from 'pinyin-pro'
 
 const router = useRouter()
 const componentStore = useComponentStore()
@@ -68,13 +69,32 @@ const ensureToolsLoaded = async () => {
   }
 }
 
-// 本地关键词过滤：按空格拆词，所有词都命中（标题/描述/分类/路径）才算匹配
+// 缓存每个工具的拼音全拼与首字母索引，支持搜 "pdfhb" / "sjzq" 秒定位工具
+const pinyinCache = new Map<string, string>()
+const getSearchHaystack = (tool: ToolsInfo): string => {
+  const key = tool.url || tool.title
+  const cached = pinyinCache.get(key)
+  if (cached !== undefined) return cached
+  let pyFull = ''
+  let pyFirst = ''
+  try {
+    pyFull = pinyin(tool.title || '', { toneType: 'none', type: 'array' }).join('')
+    pyFirst = pinyin(tool.title || '', { pattern: 'first', toneType: 'none', type: 'array' }).join('')
+  } catch {
+    // ignore
+  }
+  const combined = `${tool.title} ${tool.desc} ${tool.cate} ${tool.url} ${pyFull} ${pyFirst}`.toLowerCase()
+  pinyinCache.set(key, combined)
+  return combined
+}
+
+// 本地关键词过滤：按空格拆词，所有词都命中（标题/描述/分类/路径/拼音/首字母）才算匹配
 const filteredTools = computed(() => {
   const q = query.value.trim().toLowerCase()
   if (!q) return []
   const tokens = q.split(/\s+/).filter(Boolean)
   return flatTools.value.filter((tool) => {
-    const haystack = `${tool.title} ${tool.desc} ${tool.cate} ${tool.url}`.toLowerCase()
+    const haystack = getSearchHaystack(tool)
     return tokens.every((t) => haystack.includes(t))
   })
 })
