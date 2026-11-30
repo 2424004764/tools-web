@@ -28,6 +28,7 @@
   <url><loc>https://tool.fologde.com/backend-docs</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/bagua-fortune</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/bar</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/barcode-generator</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/barrage</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/base64</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/blog</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-30T00:00:00+00:00</lastmod></url>
@@ -50,6 +51,7 @@
   <url><loc>https://tool.fologde.com/css-gradient</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-10-10T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/cssformat</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/csv-json</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/curl-to-code</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/date-calc</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-10-10T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/decision</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/dice</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
@@ -88,6 +90,7 @@
   <url><loc>https://tool.fologde.com/ip</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/jsforamt</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/json</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/json-to-types</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/json-yaml</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/jwt</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/land-area</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
@@ -110,6 +113,7 @@
   <url><loc>https://tool.fologde.com/me/credits</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/me/recharge</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/memory</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/mermaid-editor</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/minesweeper</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/minimum-wage</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18</lastmod></url>
   <url><loc>https://tool.fologde.com/mock-data</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
@@ -130,6 +134,7 @@
   <url><loc>https://tool.fologde.com/palettes</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/password-manager</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/pdf-editor</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/pdf-merge-split</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/pdf-to-image</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/phone-directory</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18</lastmod></url>
   <url><loc>https://tool.fologde.com/physics</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
@@ -166,7 +171,9 @@
   <url><loc>https://tool.fologde.com/stringclean</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/subnet</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-06T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/sudoku</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/svg-optimizer</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/svg-to-image</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-10-26T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/table-convert</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/temp-chat</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/terms</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-09T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/tetris</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
@@ -178,6 +185,7 @@
   <url><loc>https://tool.fologde.com/texttoimg</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/tic-tac-toe</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/timetran</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/timezone-converter</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/travel-map</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/travel-map/plaza</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-09-29T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/unicode</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-01-18T00:00:00+00:00</lastmod></url>

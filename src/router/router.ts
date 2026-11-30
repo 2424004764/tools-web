@@ -2372,6 +2372,87 @@ export const constantRoute = [
       },
     ],
   },
+  // 新增 8 个实用工具路由
+  {
+    path: '/pdf-merge-split',
+    component: () => import('@/components/Tools/PdfMergeSplit/PdfMergeSplit.vue'),
+    name: 'pdf-merge-split',
+    meta: {
+      title: 'PDF 合并与拆分',
+      keywords: 'PDF合并,PDF拆分,PDF重排,PDF旋转,图片转PDF,在线PDF工具',
+      description: '在线合并多个 PDF、逐页缩略图预览旋转重排、按页码提取或逐页拆分打包 ZIP、多图合成 PDF，纯浏览器本地处理不上传',
+    },
+  },
+  {
+    path: '/table-convert',
+    component: () => import('@/components/Tools/TableConvert/TableConvert.vue'),
+    name: 'table-convert',
+    meta: {
+      title: 'Excel/CSV 多格式转换',
+      keywords: 'Excel转Markdown,CSV转SQL,Markdown表格生成器,Excel转JSON,表格转换',
+      description: '上传 Excel/CSV 或直接粘贴表格数据，一键转换为 Markdown 表格、SQL INSERT、JSON 数组、HTML 表格或标准 CSV',
+    },
+  },
+  {
+    path: '/mermaid-editor',
+    component: () => import('@/components/Tools/MermaidEditor/MermaidEditor.vue'),
+    name: 'mermaid-editor',
+    meta: {
+      title: 'Mermaid 流程图编辑',
+      keywords: 'Mermaid在线编辑,流程图,时序图,ER图,甘特图,思维导图,Mermaid导出PNG',
+      description: '在线编写与实时渲染 Mermaid 流程图、时序图、ER 图、甘特图与思维导图，支持多主题切换及高清 PNG/SVG 导出',
+    },
+  },
+  {
+    path: '/json-to-types',
+    component: () => import('@/components/Tools/JsonToTypes/JsonToTypes.vue'),
+    name: 'json-to-types',
+    meta: {
+      title: 'JSON 转代码类型',
+      keywords: 'JSON转TypeScript,JSON转Go结构体,JSON转Java,JSON转Python,Zod Schema生成',
+      description: '粘贴 JSON 自动递归推断结构，一键生成 TypeScript Interface/Type、Go Struct、Java Class、Python Dataclass 与 Zod Schema',
+    },
+  },
+  {
+    path: '/curl-to-code',
+    component: () => import('@/components/Tools/CurlToCode/CurlToCode.vue'),
+    name: 'curl-to-code',
+    meta: {
+      title: 'cURL 转代码',
+      keywords: 'cURL转Fetch,cURL转Axios,cURL转Python,cURL转Go,cURL转PHP,Copy as cURL',
+      description: '将浏览器 Copy as cURL 或终端 cURL 命令一键转换为 JS Fetch、Axios、Python Requests、Go net/http 与 PHP cURL 代码',
+    },
+  },
+  {
+    path: '/svg-optimizer',
+    component: () => import('@/components/Tools/SvgOptimizer/SvgOptimizer.vue'),
+    name: 'svg-optimizer',
+    meta: {
+      title: 'SVG 压缩与优化',
+      keywords: 'SVG压缩,SVG优化,SVGO,SVG转DataURI,SVG转CSS背景',
+      description: '纯前端剔除 SVG 注释、元数据与冗余属性，压缩小数精度，实时对比体积并一键复制 SVG、Data URI 与 CSS 背景代码',
+    },
+  },
+  {
+    path: '/timezone-converter',
+    component: () => import('@/components/Tools/TimezoneConverter/TimezoneConverter.vue'),
+    name: 'timezone-converter',
+    meta: {
+      title: '世界时区转换器',
+      keywords: '世界时钟,时区转换,UTC转北京时间,美西时间,美东时间,夏令时换算',
+      description: '全球主要城市实时时钟与滑动时间轴换算，自动处理夏令时（DST），一键复制多时区跨国会议时间对照表',
+    },
+  },
+  {
+    path: '/barcode-generator',
+    component: () => import('@/components/Tools/BarcodeGenerator/BarcodeGenerator.vue'),
+    name: 'barcode-generator',
+    meta: {
+      title: '条形码生成器',
+      keywords: '条形码生成,CODE128,EAN13,UPC,批量条形码,条码下载',
+      description: '支持 CODE128、EAN-13、EAN-8、UPC-A、CODE39、ITF-14 条形码在线生成，支持单条导出 PNG/SVG 及批量打包 ZIP 下载',
+    },
+  },
   // 重定向：404 通配必须放在路由数组末尾（虽然 vue-router 4 按特异性评分匹配、
   // 放在中间也能工作，但依赖该实现细节，改写/升级路由时易出隐蔽 404）
   {

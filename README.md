@@ -419,6 +419,8 @@ wrangler d1 execute tools-web-db --command \
 - Mock 数据生成器
 - 阿里云 OSS 管理器（STS 临时凭证 + 在线编辑器 + HTML 预览）
 - 高亮代码生成图片（190+ 语言、8 套主题、可自定义样式与水印）
+- JSON 转代码类型（TS Interface/Type、Go Struct、Java Class、Python Dataclass、Zod）
+- cURL 转代码（Fetch / Axios / Python Requests / Go / PHP）
 
 ### 文本处理
 - 文本对比
@@ -428,6 +430,7 @@ wrangler d1 execute tools-web-db --command \
 - 字符串去空格
 - ASCII字形生成器
 - 在线文本编辑/HTML获取
+- Excel/CSV 多格式转换（Markdown 表格 / SQL INSERT / JSON / HTML / CSV）
 
 ### 图片处理
 - 二维码生成
@@ -437,6 +440,9 @@ wrangler d1 execute tools-web-db --command \
 - 图片转Base64（支持Base64转图片）
 - 在线编辑图片
 - pdf转图片
+- PDF 合并与拆分（合并重排旋转 / 按页提取拆分 ZIP / 多图合成 PDF）
+- SVG 压缩与优化（精简体积 / Data URI / CSS 背景）
+- 条形码生成器（CODE128 / EAN-13 / UPC，支持批量打包下载）
 - 证件照生成
 - 图片水印
 - PNG/JPG格式互转
@@ -449,6 +455,7 @@ wrangler d1 execute tools-web-db --command \
 - 折线图
 - 饼图
 - 散点图
+- Mermaid 流程图编辑（流程图 / 时序图 / ER 图 / 甘特图 / 思维导图，导出 PNG/SVG）
 
 ### 选择随机
 - 生成随机数
@@ -476,6 +483,7 @@ wrangler d1 execute tools-web-db --command \
 - 逻辑思维训练
 - 毛选名句
 - 毛利率计算器（毛利率 / 目标定价 / 盈亏平衡营业额）
+- 世界时区转换器（全球多城市时钟、滑动时间轴换算、自动处理夏令时）
 
 ### 趣味互动
 - 贪吃蛇

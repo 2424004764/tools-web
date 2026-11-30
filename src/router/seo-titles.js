@@ -211,4 +211,12 @@ export default {
   '/gross-margin': '毛利率计算器 - 毛利率怎么算/加价率',
   '/screen-recorder': '屏幕录制 - 录屏/在线录屏',
   '/audio-clipper': '音频剪辑器 - 音频裁剪/mp3剪辑',
+  '/pdf-merge-split': 'PDF 合并与拆分 - PDF合并/PDF拆分',
+  '/table-convert': 'Excel/CSV 多格式转换 - Excel转Markdown/CSV转SQL',
+  '/mermaid-editor': 'Mermaid 流程图编辑 - Mermaid在线编辑/时序图',
+  '/json-to-types': 'JSON 转代码类型 - JSON转TypeScript/JSON转Go结构体',
+  '/curl-to-code': 'cURL 转代码 - cURL转Fetch/cURL转Axios',
+  '/svg-optimizer': 'SVG 压缩与优化 - SVG压缩/SVG优化',
+  '/timezone-converter': '世界时区转换器 - 世界时钟/UTC转北京时间',
+  '/barcode-generator': '条形码生成器 - CODE128/EAN13',
 }

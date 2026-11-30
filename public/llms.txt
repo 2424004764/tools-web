@@ -37,6 +37,8 @@
 - [在线请求调试](https://tool.fologde.com/postman): 简化版 Postman：构造 HTTP 请求、查看响应，支持 JSON/表单/Raw
 - [命名风格转换](https://tool.fologde.com/naming-case): snake_case / camelCase / PascalCase / kebab-case 互转，支持逐行批处理
 - [MySQL 转 Go 结构体](https://tool.fologde.com/mysql-to-go): DDL 字段转 Go struct，支持类型映射、标签与命名规范
+- [JSON 转代码类型](https://tool.fologde.com/json-to-types): 粘贴 JSON 自动推断结构，一键生成 TypeScript/Go/Java/Python/Zod 类型定义
+- [cURL 转代码](https://tool.fologde.com/curl-to-code): 将 cURL 命令转换为 JS Fetch、Axios、Python Requests、Go net/http 与 PHP 代码
 - [MongoDB JSON 转 SQLite SQL](https://tool.fologde.com/mongo-to-sqlite): JSON 数组与 NDJSON 转 SQLite 建表与插入语句，自动推断表结构
 - [Mock 数据生成器](https://tool.fologde.com/mock-data): 可视化定义字段 Schema，16 种类型一键生成测试 JSON
 - [短链接生成器](https://tool.fologde.com/short-link): 长链接转短链接，支持自定义后缀
@@ -75,6 +77,7 @@
 - [简繁体转换](https://tool.fologde.com/chinese-convert): 基于 OpenCC 词库，支持台湾正体、香港繁体的词汇级精准互转
 - [汉字转拼音](https://tool.fologde.com/pinyin): 声调符号/数字/首字母模式，多音字智能识别
 - [数字转金额大写](https://tool.fologde.com/numbertochinese): 数字一键转人民币大写金额
+- [Excel/CSV 多格式转换](https://tool.fologde.com/table-convert): 上传 Excel/CSV 或粘贴表格数据，一键转为 Markdown 表格、SQL INSERT、JSON 或 HTML 表格
 
 ## 转换与计算
 
@@ -101,6 +104,7 @@
 - [番茄工作法](https://tool.fologde.com/pomodoro-timer): 自定义工作/休息周期，自动切换阶段
 - [翻页时钟](https://tool.fologde.com/flip-clock): 经典机械翻页动画时钟，实时显示时间日期
 - [退休倒计时](https://tool.fologde.com/retirement-countdown): 按出生年月与目标退休年龄计算距退休的天时分
+- [世界时区转换器](https://tool.fologde.com/timezone-converter): 全球主要城市实时时钟与滑动时间轴换算，自动处理夏令时并支持复制对照表
 
 ## 图片工具
 
@@ -128,12 +132,15 @@
 - [色板](https://tool.fologde.com/palettes): 好看的颜色组合，一键复制
 - [Color 选择器](https://tool.fologde.com/colorpicker): HEX/RGB/HSL/CSS 多颜色空间转换
 - [CSS 渐变生成器](https://tool.fologde.com/css-gradient): 可视化调节线性/径向/锥形渐变，多色节点，实时复制代码
+- [SVG 压缩与优化](https://tool.fologde.com/svg-optimizer): 剔除 SVG 冗余元数据与注释、压缩小数精度，一键复制 SVG/Data URI/CSS 背景
+- [条形码生成器](https://tool.fologde.com/barcode-generator): 支持 CODE128/EAN-13/UPC 等格式在线生成，支持批量生成并打包 ZIP 下载
 
 ## PDF 与视频
 
 - [文本转 PDF](https://tool.fologde.com/text-to-pdf): 文本转 A4 PDF，支持中文、长文分页与按页拆分，本地处理
 - [PDF 转图片](https://tool.fologde.com/pdf-to-image): 多页转换高清 PNG/JPG，可调分辨率
 - [PDF 页眉页脚编辑器](https://tool.fologde.com/pdf-editor): 自定义页眉页脚文本、字体、字号与对齐，可应用单页或全部
+- [PDF 合并与拆分](https://tool.fologde.com/pdf-merge-split): 多 PDF 合并、缩略图预览旋转重排、按页提取/逐页拆分 ZIP、多图合成 PDF，本地处理不上传
 - [视频转 GIF 动图](https://tool.fologde.com/video-to-gif): 选择片段、自定义帧率尺寸质量，纯前端处理
 - [屏幕录制](https://tool.fologde.com/screen-recorder): 浏览器直接录制屏幕/窗口/标签页，支持系统声音与麦克风混音、暂停续录，本地处理不上传
 - [音频剪辑器](https://tool.fologde.com/audio-clipper): Web Audio 波形裁剪、淡入淡出，导出 MP3/OGG/WAV，本地处理
@@ -146,6 +153,7 @@
 - [饼图](https://tool.fologde.com/pie): 在线饼图制作与导出
 - [散点图](https://tool.fologde.com/scatter): 在线散点图制作与导出
 - [3D 数学方程式](https://tool.fologde.com/math-equation-3d): 参数方程、隐式方程的三维交互式可视化
+- [Mermaid 流程图编辑](https://tool.fologde.com/mermaid-editor): 在线编写与实时预览 Mermaid 流程图/时序图/ER图/甘特图/思维导图，支持导出高清 PNG/SVG
 
 ## AI 工具
 
