@@ -219,4 +219,12 @@ export default {
   '/svg-optimizer': 'SVG 压缩与优化 - SVG压缩/SVG优化',
   '/timezone-converter': '世界时区转换器 - 世界时钟/UTC转北京时间',
   '/barcode-generator': '条形码生成器 - CODE128/EAN13',
+  '/pdf-watermark': 'PDF 文字水印 - PDF水印/PDF加水印',
+  '/signature-pad': '电子手写签名板 - 电子签名/透明PNG签名',
+  '/split-bill': 'AA 分账结算器 - AA分账/聚餐分摊',
+  '/screenshot-mockup': '截图套壳美化 - 截图美化/套壳工具',
+  '/css-shadow': 'CSS 阴影与玻璃拟态 - CSS阴影生成器/box-shadow',
+  '/color-contrast': 'WCAG 颜色对比度 - WCAG检测/无障碍配色',
+  '/nginx-generator': 'Nginx 配置生成器 - Nginx配置生成/反向代理配置',
+  '/text-extractor': '文本信息批量提取 - 批量提取URL/提取邮箱',
 }

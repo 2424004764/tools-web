@@ -421,6 +421,8 @@ wrangler d1 execute tools-web-db --command \
 - 高亮代码生成图片（190+ 语言、8 套主题、可自定义样式与水印）
 - JSON 转代码类型（TS Interface/Type、Go Struct、Java Class、Python Dataclass、Zod）
 - cURL 转代码（Fetch / Axios / Python Requests / Go / PHP）
+- CSS 阴影与玻璃拟态（box-shadow / Glassmorphism 可视化调试）
+- Nginx 配置生成器（反向代理 / SPA / HTTPS / WebSocket / CORS）
 
 ### 文本处理
 - 文本对比
@@ -431,6 +433,7 @@ wrangler d1 execute tools-web-db --command \
 - ASCII字形生成器
 - 在线文本编辑/HTML获取
 - Excel/CSV 多格式转换（Markdown 表格 / SQL INSERT / JSON / HTML / CSV）
+- 文本信息批量提取（URL / 邮箱 / 手机号 / IPv4 / 自定义正则去重提取）
 
 ### 图片处理
 - 二维码生成
@@ -443,6 +446,10 @@ wrangler d1 execute tools-web-db --command \
 - PDF 合并与拆分（合并重排旋转 / 按页提取拆分 ZIP / 多图合成 PDF）
 - SVG 压缩与优化（精简体积 / Data URI / CSS 背景）
 - 条形码生成器（CODE128 / EAN-13 / UPC，支持批量打包下载）
+- PDF 文字水印（中英文斜向防盗水印，平铺/居中本地处理）
+- 电子手写签名板（自然笔锋手写，导出透明 PNG / SVG）
+- 截图套壳美化（渐变背景 + macOS 窗口边框 + 阴影圆角）
+- WCAG 颜色对比度（无障碍 AA / AAA 规范检测）
 - 证件照生成
 - 图片水印
 - PNG/JPG格式互转
@@ -526,6 +533,7 @@ wrangler d1 execute tools-web-db --command \
 - 退休倒计时
 - 辈分称谓计算
 - 音频剪辑器（波形裁剪、淡入淡出，导出 MP3/OGG/WAV）
+- AA 分账结算器（多人聚餐/旅游分摊，最少转账次数最优结算）
 
 ### AI 工具
 - AI对话

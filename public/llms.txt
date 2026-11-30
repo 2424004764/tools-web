@@ -39,6 +39,8 @@
 - [MySQL 转 Go 结构体](https://tool.fologde.com/mysql-to-go): DDL 字段转 Go struct，支持类型映射、标签与命名规范
 - [JSON 转代码类型](https://tool.fologde.com/json-to-types): 粘贴 JSON 自动推断结构，一键生成 TypeScript/Go/Java/Python/Zod 类型定义
 - [cURL 转代码](https://tool.fologde.com/curl-to-code): 将 cURL 命令转换为 JS Fetch、Axios、Python Requests、Go net/http 与 PHP 代码
+- [CSS 阴影与玻璃拟态](https://tool.fologde.com/css-shadow): 可视化调试 box-shadow 阴影与 Glassmorphism 毛玻璃效果并复制 CSS
+- [Nginx 配置生成器](https://tool.fologde.com/nginx-generator): 可视化生成反向代理、SPA、HTTPS、Gzip、WebSocket 与 CORS 的 nginx.conf
 - [MongoDB JSON 转 SQLite SQL](https://tool.fologde.com/mongo-to-sqlite): JSON 数组与 NDJSON 转 SQLite 建表与插入语句，自动推断表结构
 - [Mock 数据生成器](https://tool.fologde.com/mock-data): 可视化定义字段 Schema，16 种类型一键生成测试 JSON
 - [短链接生成器](https://tool.fologde.com/short-link): 长链接转短链接，支持自定义后缀
@@ -78,6 +80,7 @@
 - [汉字转拼音](https://tool.fologde.com/pinyin): 声调符号/数字/首字母模式，多音字智能识别
 - [数字转金额大写](https://tool.fologde.com/numbertochinese): 数字一键转人民币大写金额
 - [Excel/CSV 多格式转换](https://tool.fologde.com/table-convert): 上传 Excel/CSV 或粘贴表格数据，一键转为 Markdown 表格、SQL INSERT、JSON 或 HTML 表格
+- [文本信息批量提取](https://tool.fologde.com/text-extractor): 从文本/日志中一键批量提取 URL、邮箱、手机号、IPv4、日期或自定义正则内容，支持去重导出
 
 ## 转换与计算
 
@@ -134,6 +137,9 @@
 - [CSS 渐变生成器](https://tool.fologde.com/css-gradient): 可视化调节线性/径向/锥形渐变，多色节点，实时复制代码
 - [SVG 压缩与优化](https://tool.fologde.com/svg-optimizer): 剔除 SVG 冗余元数据与注释、压缩小数精度，一键复制 SVG/Data URI/CSS 背景
 - [条形码生成器](https://tool.fologde.com/barcode-generator): 支持 CODE128/EAN-13/UPC 等格式在线生成，支持批量生成并打包 ZIP 下载
+- [电子手写签名板](https://tool.fologde.com/signature-pad): 鼠标与触屏手写签名，自然笔锋，导出自动裁边的透明背景 PNG 或 SVG
+- [截图套壳美化](https://tool.fologde.com/screenshot-mockup): 为产品截图添加渐变背景、macOS 窗口栏、圆角与阴影，导出高清 PNG
+- [WCAG 颜色对比度](https://tool.fologde.com/color-contrast): 计算前景/背景色无障碍对比度比值，实时校验 AA/AAA 规范达标状态
 
 ## PDF 与视频
 
@@ -141,6 +147,7 @@
 - [PDF 转图片](https://tool.fologde.com/pdf-to-image): 多页转换高清 PNG/JPG，可调分辨率
 - [PDF 页眉页脚编辑器](https://tool.fologde.com/pdf-editor): 自定义页眉页脚文本、字体、字号与对齐，可应用单页或全部
 - [PDF 合并与拆分](https://tool.fologde.com/pdf-merge-split): 多 PDF 合并、缩略图预览旋转重排、按页提取/逐页拆分 ZIP、多图合成 PDF，本地处理不上传
+- [PDF 文字水印](https://tool.fologde.com/pdf-watermark): 为合同/简历/证件 PDF 批量添加中文/英文防盗斜向文字水印，本地处理不上传
 - [视频转 GIF 动图](https://tool.fologde.com/video-to-gif): 选择片段、自定义帧率尺寸质量，纯前端处理
 - [屏幕录制](https://tool.fologde.com/screen-recorder): 浏览器直接录制屏幕/窗口/标签页，支持系统声音与麦克风混音、暂停续录，本地处理不上传
 - [音频剪辑器](https://tool.fologde.com/audio-clipper): Web Audio 波形裁剪、淡入淡出，导出 MP3/OGG/WAV，本地处理
@@ -245,6 +252,7 @@
 - [每月固定开销](https://tool.fologde.com/fixed-expenses): 房租/订阅/贷款/保险等周期开销管理与月度年度统计
 - [物品比价](https://tool.fologde.com/price-comparison): 多平台售价与实付价记录，自动找最低价并统计节省
 - [购物清单](https://tool.fologde.com/shopping-list): 多清单管理，数量、预计与实际花费
+- [AA 分账结算器](https://tool.fologde.com/split-bill): 聚餐/旅游/合租多人分账，按最少转账次数计算最优结算方案并复制群账单
 - [今日吃啥](https://tool.fologde.com/food-log): 按三餐记录饮食与卡路里统计
 - [最低工资标准查询](https://tool.fologde.com/minimum-wage): 全国各省市月/小时最低工资标准
 - [号码一览](https://tool.fologde.com/phone-directory): 政府机构、公共服务、紧急救援等常用电话查询

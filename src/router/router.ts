@@ -2453,6 +2453,87 @@ export const constantRoute = [
       description: '支持 CODE128、EAN-13、EAN-8、UPC-A、CODE39、ITF-14 条形码在线生成，支持单条导出 PNG/SVG 及批量打包 ZIP 下载',
     },
   },
+  // 新增第二批 8 个实用工具路由
+  {
+    path: '/pdf-watermark',
+    component: () => import('@/components/Tools/PdfWatermark/PdfWatermark.vue'),
+    name: 'pdf-watermark',
+    meta: {
+      title: 'PDF 文字水印',
+      keywords: 'PDF水印,PDF加水印,PDF中文水印,防盗水印,在线PDF水印',
+      description: '为合同、简历、证件扫描件 PDF 批量添加中文/英文斜向防盗文字水印，支持平铺与居中、角度透明度调节，纯本地处理不上传',
+    },
+  },
+  {
+    path: '/signature-pad',
+    component: () => import('@/components/Tools/SignaturePad/SignaturePad.vue'),
+    name: 'signature-pad',
+    meta: {
+      title: '电子手写签名板',
+      keywords: '电子签名,手写签名,透明PNG签名,在线签字板,合同签名',
+      description: '支持鼠标与触屏手写签名，自然笔锋平滑算法，一键导出自动裁剪留白的透明背景 PNG 或矢量 SVG',
+    },
+  },
+  {
+    path: '/split-bill',
+    component: () => import('@/components/Tools/SplitBill/SplitBill.vue'),
+    name: 'split-bill',
+    meta: {
+      title: 'AA 分账结算器',
+      keywords: 'AA分账,聚餐分摊,旅游记账,多人分账计算器,最少转账次数',
+      description: '多人聚餐、旅游、合租记账分摊，自动按最少转账次数计算最优结算方案，一键复制微信群账单文案',
+    },
+  },
+  {
+    path: '/screenshot-mockup',
+    component: () => import('@/components/Tools/ScreenshotMockup/ScreenshotMockup.vue'),
+    name: 'screenshot-mockup',
+    meta: {
+      title: '截图套壳美化',
+      keywords: '截图美化,套壳工具,macOS边框,产品截图背景,Shots替代',
+      description: '上传或粘贴产品截图，一键添加渐变背景、macOS 浅/深色窗口栏、圆角与柔和投影，支持多画布比例导出高清 PNG',
+    },
+  },
+  {
+    path: '/css-shadow',
+    component: () => import('@/components/Tools/CssShadow/CssShadow.vue'),
+    name: 'css-shadow',
+    meta: {
+      title: 'CSS 阴影与玻璃拟态',
+      keywords: 'CSS阴影生成器,box-shadow,玻璃拟态,Glassmorphism,毛玻璃CSS',
+      description: '可视化调试 CSS box-shadow 阴影与 Glassmorphism 毛玻璃拟态效果，内置设计预设并一键复制标准 CSS 代码',
+    },
+  },
+  {
+    path: '/color-contrast',
+    component: () => import('@/components/Tools/ColorContrast/ColorContrast.vue'),
+    name: 'color-contrast',
+    meta: {
+      title: 'WCAG 颜色对比度',
+      keywords: '颜色对比度,WCAG检测,无障碍配色,AA标准,AAA标准',
+      description: '依据 W3C WCAG 2.1 标准计算前景与背景色对比度比值，实时校验 AA/AAA 无障碍达标状态并预览文字可读性',
+    },
+  },
+  {
+    path: '/nginx-generator',
+    component: () => import('@/components/Tools/NginxGenerator/NginxGenerator.vue'),
+    name: 'nginx-generator',
+    meta: {
+      title: 'Nginx 配置生成器',
+      keywords: 'Nginx配置生成,反向代理配置,HTTPS配置,SPA try_files,nginx.conf',
+      description: '可视化生成生产级 Nginx 站点配置，支持反向代理、前端 SPA、HTTPS 跳转、HTTP/2、Gzip、WebSocket 与 CORS 跨域',
+    },
+  },
+  {
+    path: '/text-extractor',
+    component: () => import('@/components/Tools/TextExtractor/TextExtractor.vue'),
+    name: 'text-extractor',
+    meta: {
+      title: '文本信息批量提取',
+      keywords: '批量提取URL,提取邮箱,提取手机号,提取IP,日志提取,正则提取',
+      description: '从杂乱日志或长文档中一键批量提取 URL、邮箱、手机号、IPv4、日期、数字或自定义正则内容，支持去重排序与导出',
+    },
+  },
   // 重定向：404 通配必须放在路由数组末尾（虽然 vue-router 4 按特异性评分匹配、
   // 放在中间也能工作，但依赖该实现细节，改写/升级路由时易出隐蔽 404）
   {
