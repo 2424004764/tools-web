@@ -71,8 +71,20 @@ const composeTitle = (norm, title) => {
 // 不引 TS 文件，按「path: 到下一个 path: 之间是一个路由块」切段后逐块抓 meta 字段。
 const source = readFileSync(routerPath, 'utf-8')
 
-// 不需要暴露给爬虫的页面：登录/后台/个人中心/博客编辑器等
-const SKIP_PATHS = [/^\/$/, /^\/login/, /^\/userinfo/, /^\/admin/, /^\/404/, /^\/search/, /^\/blog\/write$/]
+// 不需要暴露给爬虫的页面：登录/后台/个人中心/授权/个人历史/博客编辑器等
+const SKIP_PATHS = [
+  /^\/$/,
+  /^\/login/,
+  /^\/userinfo/,
+  /^\/admin/,
+  /^\/404/,
+  /^\/search/,
+  /^\/blog\/write$/,
+  /^\/me\//,
+  /^\/oauth\/authorize/,
+  /^\/my-ai-creations/,
+  /\/history$/,
+]
 
 const pathRe = /\bpath:\s*(['"])([^'"]*)\1/g
 const entries = []

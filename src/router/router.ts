@@ -7,7 +7,7 @@ export const constantRoute = [
     name: 'home',
     meta: {
       keywords: '在线工具,开发运维,文本处理,图片处理,数据图表,趣味互动,选择随机,教育学术,内容管理,AI工具,好物网站,收藏夹,稍后读,书签管理,链接收藏,JSON转换,CSV,TSV,随机密码,UUID,时间戳转换,进制转换,单位换算,复利计算器,复利,定投,URL编码,URL参数,正则测试,Markdown,文本对比,文本去重,哈希,HMAC,Base64,Base64编码,Base64解码,文件大小转换,HTTP状态码,JWT解析,Cron生成,HTML实体,二维码生成,二维码识别,图片编辑,图片分割,图片转Base64,Base64转图片,文本转图片,色板,取色器,柱状图,折线图,饼图,散点图,摩斯电码,贪吃蛇,2048,俄罗斯方块,扫雷,打地鼠,数字华容道,数独,IP查询,网站信息,AI起名,AI变量名,文生图,AI翻译,Postman',
-      description: '一站式在线工具箱：覆盖开发运维、文本处理、图片处理、数据图表、趣味互动、选择随机、教育学术与 AI 工具；提供 JSON/CSV/TSV 互转、随机密码/UUID、时间戳与进制转换、单位换算、复利计算、URL 编解码/参数解析、正则测试、Markdown、文本对比/去重、Base64 编解码、哈希校验、文件大小转换、HTTP 状态码、JWT 解析、Cron 表达式、HTML 实体、二维码生成与识别、在线图片编辑/分割、图片与 Base64 双向互转、文本转图片、色板取色器、柱状/折线/饼/散点图、摩斯电码，以及贪吃蛇/2048/俄罗斯方块/扫雷/打地鼠/数字华容道/数独等小游戏，另含 IP 查询、网站信息获取、AI 起名/变量名/文生图/翻译与在线请求调试等实用功能。另附收藏夹与稍后读功能方便管理网络链接。'
+      description: '免费开源的一站式中文在线工具箱，内置 200+ 实用工具：覆盖开发运维、JSON/正则/cURL/Nginx、文本与表格转换、PDF 合并拆分水印、图片与条形码、Mermaid 绘图、AI 助手与生活计算，大部分纯前端本地处理不上传。'
     }
   },
   // 用户信息页
@@ -140,7 +140,7 @@ export const constantRoute = [
     meta: {
       title: "IP查询",
       keywords: 'ip,ip查询,ip地址查询,ip138,查ip,我的ip,公网ip,ip归属地查询',
-      description: '公网ip地址归属地查询',
+      description: '在线公网 IP 地址查询工具，自动识别当前出口 IP，支持输入任意 IPv4/IPv6 查询国家、省市归属地与运营商信息。',
     }
   },
   {
@@ -170,7 +170,7 @@ export const constantRoute = [
     meta: {
       title: "随机密码生成",
       keywords: '在线生成随机密码，批量生成随机密码，密码生成',
-      description: '在线随机密码生成',
+      description: '在线随机密码生成器，支持自定义长度、大小写字母、数字与特殊符号，一键批量生成高强度安全密码，纯前端本地生成不上传。',
     }
   },
   {
@@ -320,7 +320,7 @@ export const constantRoute = [
     meta: {
       title: "摩斯电码",
       keywords: 'morse电码,摩斯电码',
-      description: '摩斯电码编码解码',
+      description: '在线摩斯电码（摩尔斯电码）编码与解码工具，支持中英文及数字与点划信号双向实时互转，一键复制结果。',
     }
   },
   {
@@ -390,7 +390,7 @@ export const constantRoute = [
     meta: {
       title: "markdown编辑器",
       keywords: '在线创建或编辑markdown, 实时预览，导出markdown',
-      description: '在线markdown编辑器',
+      description: '在线 Markdown 编辑器，支持双栏实时预览、代码高亮、表格与数学公式排版，可一键导出 Markdown 文件。',
     }
   },
   {
@@ -790,8 +790,8 @@ export const constantRoute = [
     name: 'about',
     meta: {
       title: "关于",
-      keywords: '关于ranblogs,关于工具站',
-      description: '',
+      keywords: '关于一方工具箱,开源在线工具站,Tools-Web,站长信息',
+      description: '了解一方工具箱的开源技术栈、200+ 免费在线工具介绍、Bug 反馈入口、友链申请与浏览器本地缓存管理说明。',
     }
   },
   // 隐私政策

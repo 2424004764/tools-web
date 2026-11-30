@@ -41,7 +41,7 @@ const entries = [
   ...Object.keys(PAGE_META)
     .sort()
     .map((p) => ({
-      loc: `${siteOrigin}${p}`,
+      loc: `${siteOrigin}${p}/`,
       changefreq: p === '/about' ? 'monthly' : 'weekly',
       priority: p === '/about' ? '0.3' : '0.6',
     })),

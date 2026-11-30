@@ -110,7 +110,11 @@ const CONCURRENCY = Math.max(
   Math.min(12, Number(process.env.PRERENDER_CONCURRENCY) || Math.max(6, os.cpus().length - 2)),
 )
 // 渲染就绪后的额外稳定窗口；主门控是下方 waitForFunction 的 DOM 就绪判断
-const SETTLE_MS = Math.max(0, Number(process.env.PRERENDER_DELAY) ?? 300)
+const rawDelay = process.env.PRERENDER_DELAY
+const SETTLE_MS =
+  rawDelay !== undefined && rawDelay !== '' && Number.isFinite(Number(rawDelay))
+    ? Math.max(0, Number(rawDelay))
+    : 300
 
 // ---- meta 注入（与 functions/_middleware.js 的改写逻辑保持一致）----
 
@@ -131,9 +135,17 @@ function replaceMetaContent(html, name, value) {
 
 function injectPageMeta(html, route) {
   const norm = route !== '/' && route.endsWith('/') ? route.slice(0, -1) : route
+  const canonicalUrl = norm === '/' ? `${siteOrigin}/` : `${siteOrigin}${norm}/`
+  const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}">`
+  let out = html
+  if (out.includes('rel="canonical"')) {
+    out = out.replace(/<link\s+rel="canonical"[^>]*>/i, canonicalTag)
+  } else {
+    out = out.replace(/<\/head>/i, `  ${canonicalTag}\n  </head>`)
+  }
   const meta = pageMeta[norm]
-  if (!meta) return html
-  let out = html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(meta.title)}</title>`)
+  if (!meta) return out
+  out = out.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(meta.title)}</title>`)
   out = replaceMetaContent(out, 'description', meta.description)
   out = replaceMetaContent(out, 'keywords', meta.keywords)
   out = replaceMetaContent(out, 'og:title', meta.title)
@@ -196,7 +208,15 @@ async function renderRoute(page, local, route) {
     await page.waitForFunction(
       () => {
         const el = document.querySelector('#app')
-        return !!el && el.querySelectorAll('*').length > 50 && (el.innerText || '').trim().length > 100
+        if (!el || el.querySelectorAll('*').length <= 50 || (el.innerText || '').trim().length <= 100) {
+          return false
+        }
+        // 等待 <main> 里的异步工具组件挂载完成，避免把骨架屏（aria-busy / .skel-block）快照落盘
+        const main = el.querySelector('main')
+        if (main && main.querySelector('[aria-busy="true"], .skel-block')) {
+          return false
+        }
+        return true
       },
       { timeout: 15_000, polling: 200 }
     )

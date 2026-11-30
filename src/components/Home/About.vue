@@ -149,7 +149,7 @@ async function fullReset() {
         <el-text>本站是一个开源免费的工具站，基于（<el-link :href="gitUrl" target="_blank" type="primary">Tools-Web</el-link>）二次开发，部署在Cloudflare上。包含开发、文本、媒体、图表、生活、查询等 <span class="text-primary font-bold">{{ totalTools }}</span> 种实用工具，完全开源免费；如果对您有帮助，请将其分享给您的朋友，并且添加到收藏夹中！顺便再点个⭐️吧（<el-link :href="rawGitUrl" target="_blank" type="primary">Tools-Web源站</el-link>）！因为是纯前端，所以请求外部第三方接口用的Cloudflare 的functions实现。</el-text>
       </p>
 
-      <h1 class="text-h2 font-bold mt-6 mb-6">技术</h1>
+      <h2 class="text-h2 font-bold mt-6 mb-6">技术</h2>
       <p>
         <el-text>主要基于Vite + Vue + ElementPlus + Typescript + TailwindCss + Cloudflare Functions开发，某些工具使用了第三方开源库，您可以在仓库的 <el-link :href="gitUrl + '/blob/master/package.json'" target="_blank" type="primary">package.json</el-link> 文件中找到完整的列表。</el-text>
       </p>
@@ -164,11 +164,11 @@ async function fullReset() {
               </li>
             </ul>
         </div>
-      <h1 class="text-h2 font-bold mt-6 mb-6">发现了 Bug？</h1>
+      <h2 class="text-h2 font-bold mt-6 mb-6">发现了 Bug？</h2>
       <p>
         <el-text>如果您发现了 Bug，或者某些功能未能按预期工作，请在 GitHub 仓库的 <el-link type="primary" target="_blank" :href="gitUrl + '/issues/new'" class="">issues</el-link> 中提交错误报告。</el-text>
       </p>
-      <h1 class="text-h2 font-bold mt-6 mb-6">没找到想要的工具？</h1>
+      <h2 class="text-h2 font-bold mt-6 mb-6">没找到想要的工具？</h2>
       <p>
         <el-text>如果你发现本站没有你想要的工具，可以在本页面最下方的评论区留言，或者直接添加站长微信提需求，我会认真查看每一条建议！</el-text>
       </p>
@@ -176,7 +176,7 @@ async function fullReset() {
         <el-text class="text-body-sm text-gray-500">微信入口：扫描下方「站长信息」中的公众号二维码，关注后留言即可。</el-text>
       </p>
       <template v-if="siteAddr">
-      <h1 class="text-h2 font-bold mt-6 mb-6">站长信息</h1>
+      <h2 class="text-h2 font-bold mt-6 mb-6">站长信息</h2>
       <p>
           <el-text>站长个人网站：<el-link type="primary" target="_blank" :href="siteAddr" class="">{{siteAddr}}</el-link></el-text>
         </p>
@@ -195,7 +195,7 @@ async function fullReset() {
         </div>
       </template>
 
-      <h1 class="text-h2 font-bold mt-6 mb-6">友情链接</h1>
+      <h2 class="text-h2 font-bold mt-6 mb-6">友情链接</h2>
       <p>
         <el-text>linux.do：<el-link href="https://linux.do" type="primary" target="_blank">https://linux.do</el-link></el-text>
       </p>
@@ -203,7 +203,7 @@ async function fullReset() {
         <el-text>想互换友链？可在任意页面底部点击「申请友链」提交，审核通过后会展示在全站页脚。</el-text>
       </p>
 
-      <h1 class="text-h2 font-bold mt-6 mb-6">页面管理</h1>
+      <h2 class="text-h2 font-bold mt-6 mb-6">页面管理</h2>
       <div class="space-y-4">
         <p class="text-body-sm text-ink-700">
           如果你遇到 <strong class="text-danger-600">刷新没变化</strong>、<strong class="text-danger-600">看不到新工具</strong>、
