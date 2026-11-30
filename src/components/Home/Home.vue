@@ -10,6 +10,7 @@ import IconClose from '~icons/ep/close'
 import IconTop from '~icons/ep/top'
 import IconRank from '~icons/ep/rank'
 import IconLoading from '~icons/ep/loading'
+import IconArrowDown from '~icons/ep/arrow-down'
 import { useToolsStore } from '@/store/modules/tools'
 import { useUserStore } from '@/store/modules/user'
 import { useComponentStore } from '@/store/modules/component'
@@ -34,6 +35,30 @@ const componentStore = useComponentStore()
 // 站点介绍（Google OAuth 应用验证要求首页清晰说明应用用途）：应用名与工具总数
 const appTitle = import.meta.env.VITE_APP_TITLE || '一方工具箱'
 const totalTools = computed(() => toolsStore.cates.reduce((n, c) => n + (c.list?.length || 0), 0))
+
+// ============ 站点介绍折叠 ============
+// 描述默认最多显示两行，超出部分收起，由「查看更多」展开 / 「收起」折叠
+const INTRO_CLAMP_CLASS = 'line-clamp-2'
+const introBodyRef = ref<HTMLElement | null>(null)
+const introExpanded = ref(false)
+// 描述是否超出两行（超出才展示展开按钮）：量高后才知道，宽度、工具总数变化都会影响行数
+const introOverflowing = ref(false)
+let introResizeObserver: ResizeObserver | null = null
+
+// 折叠态下各内核对 line-clamp 元素的 scrollHeight 实现不一，不拿它判断是否溢出；
+// 改为在同一任务内同步切到折叠态量一次高度再还原（中途不重绘，不会闪烁）
+const measureIntroOverflow = () => {
+  const el = introBodyRef.value
+  if (!el) return
+  const wasClamped = el.classList.contains(INTRO_CLAMP_CLASS)
+  el.classList.add(INTRO_CLAMP_CLASS)
+  const clampedHeight = el.getBoundingClientRect().height
+  el.classList.remove(INTRO_CLAMP_CLASS)
+  const fullHeight = el.getBoundingClientRect().height
+  if (wasClamped) el.classList.add(INTRO_CLAMP_CLASS)
+  introOverflowing.value = fullHeight > clampedHeight + 1
+}
+
 // 分类工具「按使用热度排序」（数据由接口在服务端排好序，前端只重排展示）
 const { hotLoading, isHot, toggleHot, applyHotSort } = useHotSort()
 const route = useRoute()
@@ -513,6 +538,14 @@ const throttledHandleScroll = () => {
 onMounted(async () => {
   homeMounted = true
   await nextTick()
+
+  // 站点介绍折叠：量一次高度，并盯住宽度变化（折叠后的行数随宽度变）
+  measureIntroOverflow()
+  if (introBodyRef.value && typeof ResizeObserver !== 'undefined') {
+    introResizeObserver = new ResizeObserver(measureIntroOverflow)
+    introResizeObserver.observe(introBodyRef.value)
+  }
+
   if (!isHomeScrollActive()) return
 
   // 刷新（F5）：优先精确恢复上次滚动位置，跳过锚点定位
@@ -557,6 +590,8 @@ onMounted(async () => {
 onUnmounted(() => {
   cancelHomeScrollTasks()
   homeMounted = false
+  introResizeObserver?.disconnect()
+  introResizeObserver = null
   // 清理滚动监听
   isScrollListenerActive.value = false
   window.removeEventListener('scroll', throttledHandleScroll)
@@ -618,38 +653,74 @@ watch(() => toolsStore.cates.length, (newLen, oldLen) => {
     scrollToAnchor()
   }
 })
+
+// 工具总数异步到达会改写描述文案（「共收录 N 个实用工具」），行数随之变化
+watch(totalTools, () => {
+  void nextTick(measureIntroOverflow)
+})
 </script>
 
 <template>
   <div class="md:mr-6 c-xs:mr-0">
     <!-- 站点介绍：Google OAuth 应用验证要求首页无需登录即可看清「应用是什么、做什么、
-         Google 登录用来干什么」，并给出隐私政策/服务条款入口（footer 亦有全站链接） -->
+         Google 登录用来干什么」，并给出隐私政策/服务条款入口（footer 亦有全站链接）。
+         描述默认最多显示两行，超出部分收起：全文始终在 DOM 里（爬虫 / 读屏可读），只是视觉上折叠 -->
     <section class="mt-4" :aria-label="`关于${appTitle}`">
       <div class="rounded-2xl bg-white dark:bg-surface-0 p-5 md:p-6 shadow-sm shadow-ink-950/5">
         <h1 class="text-h3 font-bold text-ink-900">
           {{ appTitle }} — 免费开源的在线工具箱
         </h1>
-        <p class="mt-2.5 text-body-sm leading-relaxed text-ink-500">
-          {{ appTitle }}（tool.fologde.com）是一个完全免费、无需安装的在线工具站，<template v-if="totalTools > 0">共收录
-          <span class="font-semibold text-accent-600">{{ totalTools }}</span>
-          个实用工具，</template>覆盖开发运维、文本处理、图片处理、数据图表、生活查询、学习教育与
-          AI 等分类。所有工具在浏览器中开箱即用，绝大部分无需注册即可直接使用；登录后可使用收藏夹、最近使用、笔记等跨设备同步功能。
-        </p>
-        <p class="mt-2 text-body-sm leading-relaxed text-ink-500">
-          本站的「使用 Google 登录」仅用于创建或匹配您的本站账号（只获取您的邮箱、昵称与头像），以实现收藏夹与最近使用等数据同步。我们不会读取您的 Gmail
-          邮件、云端硬盘等其他 Google 服务数据，不会将您的信息用于广告投放，也不会出售或提供给第三方。详细说明见
-          <router-link to="/privacy" class="text-accent-600 hover:text-accent-700 font-medium">隐私政策</router-link>、<router-link
-            to="/terms"
-            class="text-accent-600 hover:text-accent-700 font-medium"
-          >服务条款</router-link>与<router-link
-            to="/about"
-            class="text-accent-600 hover:text-accent-700 font-medium"
-          >关于本站</router-link>。
-        </p>
-        <p class="mt-2 text-body-sm leading-relaxed text-ink-500">
-          本站的 AI 类工具（AI 绘画、AI 穿搭建议、证件照制作等）仅面向正常创作与生活场景，严禁用于生成或处理任何未经当事人同意的私密、裸露图像（AI
-          NCII），违规账号将被封禁处理。
-        </p>
+        <div
+          id="site-intro-desc"
+          ref="introBodyRef"
+          class="text-body-sm leading-relaxed text-ink-500"
+          :class="{ [INTRO_CLAMP_CLASS]: !introExpanded }"
+        >
+          <p class="mt-2.5">
+            {{ appTitle }}（tool.fologde.com）是一个完全免费、无需安装的在线工具站，<template v-if="totalTools > 0">共收录
+            <span class="font-semibold text-accent-600">{{ totalTools }}</span>
+            个实用工具，</template>覆盖开发运维、文本处理、图片处理、数据图表、生活查询、学习教育与
+            AI 等分类。所有工具在浏览器中开箱即用，绝大部分无需注册即可直接使用；登录后可使用收藏夹、最近使用、笔记等跨设备同步功能。
+          </p>
+          <p class="mt-2">
+            本站的「使用 Google 登录」仅用于创建或匹配您的本站账号（只获取您的邮箱、昵称与头像），以实现收藏夹与最近使用等数据同步。我们不会读取您的 Gmail
+            邮件、云端硬盘等其他 Google 服务数据，不会将您的信息用于广告投放，也不会出售或提供给第三方。详细说明见
+            <router-link
+              to="/privacy"
+              class="text-accent-600 hover:text-accent-700 font-medium"
+              :tabindex="introExpanded ? undefined : -1"
+            >隐私政策</router-link>、<router-link
+              to="/terms"
+              class="text-accent-600 hover:text-accent-700 font-medium"
+              :tabindex="introExpanded ? undefined : -1"
+            >服务条款</router-link>与<router-link
+              to="/about"
+              class="text-accent-600 hover:text-accent-700 font-medium"
+              :tabindex="introExpanded ? undefined : -1"
+            >关于本站</router-link>。
+          </p>
+          <p class="mt-2">
+            本站的 AI 类工具（AI 绘画、AI 穿搭建议、证件照制作等）仅面向正常创作与生活场景，严禁用于生成或处理任何未经当事人同意的私密、裸露图像（AI
+            NCII），违规账号将被封禁处理。
+          </p>
+        </div>
+        <!-- 折叠时描述里的链接看不见，键盘 Tab 不应停进去（见上方 tabindex） -->
+        <div v-if="introOverflowing" class="mt-1.5 text-right">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer text-xs font-medium text-accent-600 hover:text-accent-700 transition-colors"
+            :aria-expanded="introExpanded"
+            aria-controls="site-intro-desc"
+            @click="introExpanded = !introExpanded"
+          >
+            {{ introExpanded ? '收起' : '查看更多' }}
+            <IconArrowDown
+              class="w-3.5 h-3.5 transition-transform duration-200"
+              :class="{ 'rotate-180': introExpanded }"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
       </div>
     </section>
 

@@ -858,7 +858,7 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
       :title="info.dialogMode === 'add' ? '添加密码' : '编辑密码'"
       width="600px"
     >
-      <el-form :model="info.entryForm" label-width="80px" class="mt-4">
+      <el-form :model="info.entryForm" label-width="80px" class="mt-4" @submit.prevent>
         <el-form-item label="标题" required>
           <el-input v-model="info.entryForm.title" placeholder="如：Google账号" />
         </el-form-item>
@@ -944,7 +944,7 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
 
     <!-- 添加/编辑分组对话框 -->
     <el-dialog v-model="info.showGroupDialog" :title="info.groupDialogMode === 'add' ? '添加分组' : '编辑分组'" width="400px">
-      <el-form :model="info.groupForm" label-width="80px">
+      <el-form :model="info.groupForm" label-width="80px" @submit.prevent="saveGroup">
         <el-form-item label="分组名" required>
           <el-input v-model="info.groupForm.name" placeholder="如：社交媒体" maxlength="50" show-word-limit />
         </el-form-item>
