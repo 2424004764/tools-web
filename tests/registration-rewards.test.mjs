@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { onRequest as siteConfigRequest } from '../functions/api/admin/site-config.js'
+import { onRequest as emailLoginRequest } from '../functions/api/email-login.js'
 import { grantRegistrationRewards } from '../functions/services/registrationRewardService.js'
 
 function configDb(rows = []) {
@@ -114,4 +115,55 @@ test('zero registration rewards do not write user balances or quota rows', async
   }
   assert.deepEqual(await grantRegistrationRewards(db, 'new-user'), { storageBytes: 0, credits: 0 })
   assert.equal(batchCalled, false)
+})
+
+test('email-login auto-registration grants registration rewards for new users', async () => {
+  const batched = []
+  const kvStore = new Map([['vcode:newbie@example.com:login', { code: '123456', expires: Date.now() + 60_000 }]])
+  const kv = {
+    async get(key) { return kvStore.get(key) ?? null },
+    async put(key, value) { kvStore.set(key, value) },
+    async delete(key) { kvStore.delete(key) },
+  }
+  const db = {
+    prepare(sql) {
+      return {
+        all: async () => ({
+          results: sql.includes('site_config')
+            ? [{ key: 'registration_credits', value: '20' }]
+            : [],
+        }),
+        bind(...args) {
+          return {
+            sql,
+            args,
+            first: async () => null,
+            run: async () => ({ meta: { changes: 1 } }),
+          }
+        },
+      }
+    },
+    async batch(statements) {
+      batched.push(...statements)
+      return []
+    },
+  }
+
+  const response = await emailLoginRequest({
+    request: new Request('https://example.test/api/email-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'newbie@example.com', code: '123456' }),
+    }),
+    env: { DB: db, VERIFICATION_CODES: kv, JWT_SECRET: 'test-secret' },
+  })
+
+  assert.equal(response.status, 200)
+  const payload = await response.json()
+  assert.equal(payload.isNewUser ?? payload.data?.isNewUser, true)
+  assert.equal(batched.length, 2)
+  assert.match(batched[0].sql, /INSERT INTO user_credits/)
+  assert.equal(batched[0].args[1], 20)
+  assert.match(batched[1].sql, /INSERT INTO credit_transactions/)
+  assert.equal(batched[1].args[2], 20)
 })

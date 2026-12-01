@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 每条路由的 SEO 优化标题（不含站名后缀，展示时会拼上 " | 站名"（VITE_APP_TITLE））。
  * 本文件被 Node 脚本与浏览器共用，不能引用 import.meta.env；
  * 需要嵌站名的地方写 {SITE} 占位，由两端各自替换（generate-page-meta.mjs / router/index.ts）。
@@ -83,11 +83,8 @@ export default {
   '/bagua-fortune': '命理八卦 - 五行生肖吉位在线查询',
   '/ai-text-to-video': 'AI文生视频 - 文本一键生成短视频',
   '/ai-image-edit': 'AI图片编辑 - AI修图/超分辨率放大',
-  '/ai-image-edit/history': 'AI生成历史 - 我的AI图片生成记录',
   '/ai-media-works': 'AI媒体作品廊 - AI图片视频作品展示',
-  '/my-ai-creations': '我的AI创作 - 私有AI作品画廊',
   '/ai-outfit': 'AI穿搭 - 虚拟试衣智能搭配建议',
-  '/ai-outfit/history': 'AI穿搭历史 - 我的搭配生成记录',
   '/flashcards': '闪卡记忆 - 间隔重复复习工具',
   '/about': '关于本站 - {SITE}介绍',
   '/privacy': '隐私政策 - {SITE}数据收集与安全说明',
@@ -151,8 +148,6 @@ export default {
   '/grid-image-cut': '九宫格切图 - 朋友圈3×3图片在线切割',
   '/lucky-wheel': '抽奖转盘 - 在线幸运大转盘随机抽奖',
   '/roll-call': '随机点名器 - 课堂/活动随机点名工具',
-  '/me/credits': '积分与存储空间 - 我的积分明细流水',
-  '/me/recharge': '积分充值 - 积分套餐与兑换码',
   '/mysql-to-go': 'MySQL转Go结构体 - DDL在线生成Model',
   '/mongo-to-sqlite': 'MongoDB转SQLite - JSON转SQL语句',
   '/base64': 'Base64编码解码 - 在线Base64互转工具',
@@ -205,7 +200,6 @@ export default {
   '/image-color-count': '图片取色 - 颜色数量统计/色板提取',
   '/world-records': '世界之最 - 自然/地理/科技世界纪录大全',
   '/blog': '博客 - 技术博客/开发技巧',
-  '/oauth/authorize': '应用授权 - OAuth授权/统一登录',
   '/oauth/docs': 'OAuth2 统一登录接入文档 - OAuth2接入文档/子站统一登录',
   '/svg-to-image': 'SVG转PNG/JPG - SVG在线转换高清位图',
   '/gross-margin': '毛利率计算器 - 毛利率怎么算/加价率',

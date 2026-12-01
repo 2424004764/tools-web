@@ -2,7 +2,6 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { createSvgIconsPlugin } from 'vite-plugin-svg-icons'
 import path from 'path'
-import { randomUUID } from 'node:crypto'
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import Components from 'unplugin-vue-components/vite'
@@ -141,7 +140,6 @@ export default defineConfig(({command, mode}) => {
   const now = new Date()
   const buildTimeISO = isProd ? now.toISOString() : ''
   const buildTimeLocal = isProd ? formatLocalTime(now) : ''
-  const releaseId = isProd ? randomUUID().replace(/-/g, '') : 'dev'
 
   return {
     define: {
@@ -311,11 +309,11 @@ export default defineConfig(({command, mode}) => {
             'charts': ['echarts'],
             'codemirror': ['codemirror', '@codemirror/commands', '@codemirror/lang-javascript', '@codemirror/lang-json'],
           },
-          chunkFileNames: `js/${releaseId}-[name]-[hash].js`,
-          entryFileNames: `js/${releaseId}-[name]-[hash].js`,
+          chunkFileNames: 'js/[name]-[hash].js',
+          entryFileNames: 'js/[name]-[hash].js',
           assetFileNames: (assetInfo) => {
-            if (assetInfo.name.endsWith('.css')) return `css/${releaseId}-[name]-[hash][extname]`
-            return `assets/${releaseId}-[name]-[hash][extname]`
+            if (assetInfo.name.endsWith('.css')) return 'css/[name]-[hash][extname]'
+            return 'assets/[name]-[hash][extname]'
           },
         }
       },

@@ -1,14 +1,15 @@
 User-agent: *
 Allow: /
 
-# 禁止爬取内部接口。
+# 禁止爬取内部接口与非公开/个人页面，将爬虫配额集中在工具页与博客
 # 注意：只 Disallow 真实存在的路径——/functions/、/node_modules/、/.git/、/__vite/
 # 在部署产物里并不存在，写出来只是向攻击者泄露内部结构（2026-10 安全加固项）。
 Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /userinfo/
+Disallow: /oauth/
 
 # 站点地图
 Sitemap: https://tool.fologde.com/sitemap.xml
 Sitemap: https://tool.fologde.com/sitemap-blog.xml
-
-# 爬取频率（可选）
-Crawl-delay: 1

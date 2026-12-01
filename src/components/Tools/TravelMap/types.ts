@@ -2,14 +2,20 @@
 // 字段与 functions/services/travelMapsService.js 的出参一一对应
 
 export type PointCategory =
-  | 'camp'
-  | 'shop'
-  | 'water'
-  | 'food'
-  | 'toilet'
-  | 'parking'
+  | 'scenic'
   | 'viewpoint'
+  | 'city'
+  | 'transport'
   | 'lodging'
+  | 'camp'
+  | 'food'
+  | 'shop'
+  | 'fuel'
+  | 'parking'
+  | 'water'
+  | 'toilet'
+  | 'trailhead'
+  | 'medical'
   | 'danger'
   | 'other'
 

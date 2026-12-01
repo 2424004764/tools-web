@@ -18,6 +18,7 @@ const VALID_PROFILES = new Set(['foot', 'cycling', 'driving'])
 const POINT_CATEGORIES = new Set([
   'camp', 'shop', 'water', 'food', 'toilet',
   'parking', 'viewpoint', 'lodging', 'danger', 'other',
+  'scenic', 'city', 'transport', 'fuel', 'trailhead', 'medical',
 ])
 const BASE_LAYERS = new Set(['vec', 'img', 'ter'])
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/

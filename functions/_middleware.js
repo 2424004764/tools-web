@@ -51,7 +51,7 @@ function needsCORS(path) {
 // site-config）不含页面 UI，属既有公开面，本门禁不覆盖。
 // releaseId 生产为 32 位 hex，本地 wrangler dev 构建为 'dev'（一并纳入门禁，
 // 便于本地验证）。
-const ADMIN_CHUNK_RE = /^\/js\/(?:[a-f0-9]{32}|dev)-[^/]*admin[^/]*\.js$/i
+const ADMIN_CHUNK_RE = /^\/js\/(?:(?:[a-f0-9]{32}|dev)-)?[^/]*admin[^/]*\.js$/i
 
 function isOAuthPublicPath(path) {
   return OAUTH_PUBLIC_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))
@@ -247,30 +247,66 @@ function normalizePagePath(p) {
   return p !== '/' && p.endsWith('/') ? p.slice(0, -1) : p
 }
 
-// 博客详情页动态 meta：/blog/<slug> 不在静态 PAGE_META 里（动态路由构建期未知），
-// 这里按 slug 查库取标题/摘要/标签。任何失败都返回 null 走默认 meta，绝不影响页面本身。
+// 博客详情页动态 meta + 正文 SEO 注入：/blog/<slug> 不在静态 PAGE_META 里（动态路由），
+// 这里按 slug 查库取标题/摘要/标签/正文，在边缘直接注入 meta、Article JSON-LD 和语义化
+// <article> 供不执行 JS 的爬虫抓取（Vue 挂载后自动接管 #app）。
+// 任何失败都返回 null 走默认 meta，绝不影响页面本身。
 async function getBlogPostMeta(env, path) {
   try {
     if (!env || !env.DB) return null
     const m = normalizePagePath(path).match(/^\/blog\/([a-z0-9-]+)$/i)
     if (!m) return null
+    const slug = m[1].toLowerCase()
     const row = await env.DB
-      .prepare(`SELECT title, summary, tags FROM blog_posts WHERE slug = ? AND status = 'published'`)
-      .bind(m[1].toLowerCase())
+      .prepare(
+        `SELECT title, summary, content, tags, cover, author_name, published_at, updated_at
+         FROM blog_posts
+         WHERE slug = ? AND status = 'published'`,
+      )
+      .bind(slug)
       .first()
     if (!row) return null
     const title = String(row.title || '').trim()
     if (!title) return null
+    const summary = String(row.summary || '').trim() || title
     return {
       title: `${title} | ${appTitle}`,
-      description: String(row.summary || '').trim() || title,
+      description: summary,
       keywords: String(row.tags || '').trim(),
-      ogUrl: `${siteOrigin}/blog/${m[1].toLowerCase()}/`,
+      ogUrl: `${siteOrigin}/blog/${slug}/`,
+      article: {
+        rawTitle: title,
+        summary,
+        content: String(row.content || ''),
+        authorName: String(row.author_name || appTitle).trim(),
+        publishedAt: row.published_at || row.updated_at || '',
+        updatedAt: row.updated_at || row.published_at || '',
+        cover: String(row.cover || '').trim(),
+      },
     }
   } catch (e) {
     console.error('[middleware] blog meta query failed:', e)
     return null
   }
+}
+
+function renderBlogSeoFallbackHtml(article) {
+  const esc = (s) =>
+    String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+  // 去掉常见 Markdown 语法符号，按空行分段，确保纯文本干净且无 XSS 风险
+  const paragraphs = article.content
+    .replace(/```[\s\S]*?```/g, (block) => block.replace(/```[a-z0-9_-]*\n?/gi, '').trim())
+    .split(/\n{2,}/)
+    .map((p) => p.replace(/^#+\s*/gm, '').trim())
+    .filter(Boolean)
+    .slice(0, 120)
+    .map((p) => `<p>${esc(p)}</p>`)
+    .join('\n')
+  return `<main><article><h1>${esc(article.rawTitle)}</h1><p>${esc(article.summary)}</p>${paragraphs}</article></main>`
 }
 
 // ---- 工具开关拦截：后台关闭的工具，前台页面直达也一并拦下 ----
@@ -356,14 +392,47 @@ async function maybeRewritePageMeta(request, path, response, env) {
           '@context': 'https://schema.org',
           '@type': 'SoftwareApplication',
           name: meta.title,
+          description: meta.description,
           url: meta.ogUrl,
           applicationCategory: 'UtilitiesApplication',
           operatingSystem: 'Web',
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
         }
+        const graph = normPath !== '/'
+          ? {
+              '@context': 'https://schema.org',
+              '@graph': [
+                ld,
+                {
+                  '@type': 'BreadcrumbList',
+                  itemListElement: [
+                    { '@type': 'ListItem', position: 1, name: appTitle, item: `${siteOrigin}/` },
+                    { '@type': 'ListItem', position: 2, name: meta.title, item: meta.ogUrl },
+                  ],
+                },
+              ],
+            }
+          : ld
         // `<` 转义为 unicode，防止文本里出现 </script> 提前闭合标签
+        const ldJson = JSON.stringify(graph).replace(/</g, '\\u003c')
+        out = out.replace(/<\/head>/i, `  <script type="application/ld+json">${ldJson}</script>\n  </head>`)
+      } else if (meta.article) {
+        const ld = {
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: meta.article.rawTitle,
+          description: meta.article.summary,
+          url: meta.ogUrl,
+          author: { '@type': 'Person', name: meta.article.authorName },
+          ...(meta.article.publishedAt ? { datePublished: meta.article.publishedAt } : {}),
+          ...(meta.article.updatedAt ? { dateModified: meta.article.updatedAt } : {}),
+          ...(meta.article.cover ? { image: meta.article.cover } : {}),
+        }
         const ldJson = JSON.stringify(ld).replace(/</g, '\\u003c')
         out = out.replace(/<\/head>/i, `  <script type="application/ld+json">${ldJson}</script>\n  </head>`)
+        // 往空 #app 壳里注入语义化 <article> 正文，让不执行 JS 的爬虫直接抓到文章内容；
+        // 浏览器端 Vue 挂载后会无缝接管 #app
+        out = out.replace(/<div\s+id=["']app["']\s*><\/div>/i, `<div id="app">${renderBlogSeoFallbackHtml(meta.article)}</div>`)
       }
     } else if (normPath !== '/') {
       // 无专属 meta 且非首页：登录页 / 个人中心 / admin 后台 / 404 及

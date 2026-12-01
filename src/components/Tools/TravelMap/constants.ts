@@ -10,14 +10,20 @@ export interface CategoryMeta {
 }
 
 export const POINT_CATEGORIES: CategoryMeta[] = [
-  { value: 'camp', label: '露营地', emoji: '⛺', color: '#16a34a' },
-  { value: 'shop', label: '商店超市', emoji: '🛒', color: '#ea580c' },
-  { value: 'water', label: '水源补给', emoji: '💧', color: '#0891b2' },
-  { value: 'food', label: '餐饮', emoji: '🍜', color: '#d97706' },
-  { value: 'toilet', label: '卫生间', emoji: '🚻', color: '#7c3aed' },
-  { value: 'parking', label: '停车场', emoji: '🅿️', color: '#2563eb' },
+  { value: 'scenic', label: '景点景区', emoji: '🏔️', color: '#0d9488' },
   { value: 'viewpoint', label: '观景点', emoji: '📸', color: '#db2777' },
-  { value: 'lodging', label: '住宿', emoji: '🏨', color: '#4f46e5' },
+  { value: 'city', label: '城市/乡镇', emoji: '🏙️', color: '#4f46e5' },
+  { value: 'transport', label: '交通枢纽', emoji: '✈️', color: '#0284c7' },
+  { value: 'lodging', label: '住宿', emoji: '🏨', color: '#6366f1' },
+  { value: 'camp', label: '露营地', emoji: '⛺', color: '#16a34a' },
+  { value: 'food', label: '餐饮', emoji: '🍜', color: '#d97706' },
+  { value: 'shop', label: '商店超市', emoji: '🛒', color: '#ea580c' },
+  { value: 'fuel', label: '加油/充电', emoji: '⛽', color: '#f97316' },
+  { value: 'parking', label: '停车场', emoji: '🅿️', color: '#2563eb' },
+  { value: 'water', label: '水源补给', emoji: '💧', color: '#0891b2' },
+  { value: 'toilet', label: '卫生间', emoji: '🚻', color: '#7c3aed' },
+  { value: 'trailhead', label: '徒步/垭口', emoji: '🥾', color: '#65a30d' },
+  { value: 'medical', label: '医疗/药店', emoji: '🏥', color: '#e11d48' },
   { value: 'danger', label: '危险/注意', emoji: '⚠️', color: '#dc2626' },
   { value: 'other', label: '其他', emoji: '📍', color: '#64748b' },
 ]

@@ -1,4 +1,21 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
+
+// 页面正在刷新/跳转离开时，浏览器会中断所有在途请求，此时不应弹出"网络连接失败"
+let isPageUnloading = false
+let lastNetworkErrorAt = 0
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', () => { isPageUnloading = true })
+  window.addEventListener('pagehide', () => { isPageUnloading = true })
+  window.addEventListener('pageshow', () => { isPageUnloading = false })
+}
+
+function showNetworkErrorOnce() {
+  if (isPageUnloading) return
+  const now = Date.now()
+  if (now - lastNetworkErrorAt < 3000) return
+  lastNetworkErrorAt = now
+  ElMessage.error({ message: '网络连接失败', grouping: true })
+}
 import { ElMessage } from 'element-plus'
 import { getLocalToken } from './user'
 import { handleHttpError } from './errorHandler'
@@ -120,9 +137,13 @@ class FunctionsRequest {
           }
           if (!silent) ElMessage.error(message)
         } else if (error.request) {
-          if (!silent) ElMessage.error('网络连接失败')
+          if (!silent && !axios.isCancel(error) && error.code !== 'ERR_CANCELED') {
+            showNetworkErrorOnce()
+          }
         } else {
-          if (!silent) ElMessage.error(message)
+          if (!silent && !axios.isCancel(error) && error.code !== 'ERR_CANCELED' && !isPageUnloading) {
+            ElMessage.error(message)
+          }
         }
 
         return Promise.reject(error)

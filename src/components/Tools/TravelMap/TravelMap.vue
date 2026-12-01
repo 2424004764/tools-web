@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -10,13 +10,13 @@ import PointEditDialog from './PointEditDialog.vue'
 import MyMapsDrawer from './MyMapsDrawer.vue'
 import { useUserStore } from '@/store/modules/user'
 import { fetchMyMaps, createMap, fetchMap, saveMap } from '@/api/travel-maps'
-import { searchPoi, type GeocodedPlace, type PoiItem } from '@/utils/tiandituSearch'
+import { searchPoi, type GeocodedPlace } from '@/utils/tiandituSearch'
 import { routeAlongRoad, OsrmError } from '@/utils/osrm'
 import {
   POINT_CATEGORIES, BASE_LAYERS, ROUTE_COLORS, OSRM_PROFILES, LIMITS,
   DEFAULT_CENTER, DEFAULT_ZOOM,
-  getCategory, pathDistance, formatDistance, formatElevation, simplifyPath,
-  countSharpTurns, SHARP_TURN_DEFAULTS,
+  haversine, pathDistance, formatDistance, simplifyPath,
+  countSharpTurns,
 } from './constants'
 import type { MapPoint, MapRoute, TravelMapDay, BaseLayer, LngLat, PointCategory, RouteProfile } from './types'
 
@@ -62,17 +62,28 @@ const visibleMapPoints = computed<MapPoint[]>(() => {
   ]
 })
 const dayRoutes = computed(() => routes.value.filter((r) => !r.dayId || r.dayId === activeDay.value?.id))
-const dayLodgings = computed(() => points.value.filter((p) => p.category === 'lodging' && (!p.dayId || p.dayId === activeDay.value?.id)))
 const dateRange = computed(() => {
   const dates = days.value.map((d) => d.date).filter(Boolean)
   if (!dates.length) return '尚未设置日期'
   if (dates.length === 1) return dates[0]
   return `${dates[0]} - ${dates[dates.length - 1]}`
 })
+const dayPointSegmentDistances = computed<number[]>(() => {
+  const pts = dayPoints.value
+  return pts.map((p, i) => {
+    if (i === 0) return 0
+    const prev = pts[i - 1]
+    return haversine(prev.lng, prev.lat, p.lng, p.lat)
+  })
+})
+const dayPointTotalDistance = computed(() =>
+  dayPointSegmentDistances.value.reduce((sum, d) => sum + d, 0)
+)
 const activeDaySummary = computed(() => ({
   pointCount: dayPoints.value.length,
   routeCount: dayRoutes.value.length,
   distance: dayRoutes.value.reduce((sum, r) => sum + r.distance, 0),
+  pointDistance: dayPointTotalDistance.value,
 }))
 
 const loading = ref(true)
@@ -91,9 +102,16 @@ let editingWhileSaving = false
 // 静默保存连续失败的自动重试次数（成功或手动保存后清零）
 let saveRetryCount = 0
 const drawerVisible = ref(false)
-const itineraryCollapsed = ref(false)
+const shareDialogVisible = ref(false)
+const searchInputRef = ref<any>(null)
+// 移动端默认收起行程面板，避免一打开就把地图盖住
+const itineraryCollapsed = ref(typeof window !== 'undefined' && window.innerWidth < 768)
 // 简洁名称模式：点位只显示名称文字（无图标背景框），行程连线保留
 const simplePointLabel = ref(false)
+// 临时隐藏点位标签：方便看地图全览
+const hidePointLabels = ref(false)
+// 临时隐藏距离标签：方便缩远看全览
+const hideDistanceLabels = ref(false)
 const titleEditing = ref(false)
 const temporarySearchPlace = ref<GeocodedPlace | null>(null)
 
@@ -131,14 +149,7 @@ const draftColor = computed(() => {
   return '#dc2626'
 })
 
-// ---------- 列表筛选 ----------
-const categoryFilter = ref<PointCategory | 'all'>('all')
-
 const isLoggedIn = computed(() => userStore.getLoginStatus)
-
-const filteredPoints = computed(() =>
-  (categoryFilter.value === 'all' ? dayPoints.value : dayPoints.value.filter((p) => p.category === categoryFilter.value))
-)
 
 function startTitleEditing() {
   titleEditing.value = true
@@ -184,13 +195,6 @@ function createDay() {
   activeDayId.value = day.id
 }
 
-function removeDay() {
-  if (days.value.length <= 1) return
-  const id = activeDayId.value
-  days.value = days.value.filter((d) => d.id !== id).map((d, i) => ({ ...d, dayNumber: i + 1, title: d.title || `第 ${i + 1} 天` }))
-  activeDayId.value = days.value[0].id
-}
-
 async function deleteDay(day: TravelMapDay) {
   if (days.value.length <= 1) return
   try {
@@ -210,10 +214,6 @@ async function deleteDay(day: TravelMapDay) {
     // 用户取消删除
   }
 }
-
-const totalDistance = computed(() =>
-  routes.value.reduce((sum, r) => sum + r.distance, 0)
-)
 
 // 每条路线的急弯数 —— 用 Map 缓存，path 不变就不重算。
 // 路线长度 ≤ 500 节点，单条计算很轻；但模板里每个卡片每帧都可能被重渲染，
@@ -305,12 +305,14 @@ let geocodeTimer: ReturnType<typeof setTimeout> | null = null
 let geocodeRequestId = 0
 
 function openGeocodeSearch() {
-  mode.value = 'point'
   geocodeOpen.value = Boolean(geocodeQuery.value.trim())
+  nextTick(() => {
+    searchInputRef.value?.focus?.()
+  })
 }
 
 function closeGeocodeSearch() {
-  mode.value = 'browse'
+  if (mode.value === 'point') mode.value = 'browse'
   clearGeocodeSearch()
 }
 
@@ -412,84 +414,6 @@ function addTemporarySearchPlace() {
   ]
   temporarySearchPlace.value = null
   ElMessage.success(`已加入行程：${place.name}`)
-}
-
-const POI_CATEGORIES: Array<{ keyword: string; emoji: string; label: string; category: PointCategory }> = [
-  { keyword: '露营地', emoji: '⛺', label: '露营地', category: 'camp' },
-  { keyword: '超市', emoji: '🛒', label: '超市', category: 'shop' },
-  { keyword: '加油站', emoji: '⛽', label: '加油站', category: 'other' },
-  { keyword: '餐厅', emoji: '🍜', label: '餐厅', category: 'food' },
-  { keyword: '卫生间', emoji: '🚻', label: '卫生间', category: 'toilet' },
-  { keyword: '停车场', emoji: '🅿️', label: '停车场', category: 'parking' },
-]
-
-const poiQuery = ref('')
-const poiCategory = ref<typeof POI_CATEGORIES[number] | null>(null)
-const poiResults = ref<PoiItem[]>([])
-const poiLoading = ref(false)
-const poiVisible = ref(false)
-
-async function runPoiSearch() {
-  const kw = (poiCategory.value?.keyword || poiQuery.value).trim()
-  if (!kw) {
-    ElMessage.warning('请输入关键词或选一个分类')
-    return
-  }
-  const bounds = mapRef.value?.getBounds()
-  if (!bounds) {
-    ElMessage.warning('地图还没准备好，拖动一下地图再试')
-    return
-  }
-  poiLoading.value = true
-  poiVisible.value = true
-  try {
-    const res = await searchPoi(kw, bounds, { count: 20, mapType: baseLayer.value === 'img' ? 'image' : 'vector' })
-    poiResults.value = res.pois
-    if (!res.pois.length) {
-      ElMessage.info('当前视野内没搜到结果，试试把地图放到更大范围或换关键词')
-    }
-  } catch (error: any) {
-    ElMessage.error(error?.message || 'POI 搜索失败')
-    poiResults.value = []
-  } finally {
-    poiLoading.value = false
-  }
-}
-
-function pickPoiCategory(c: typeof POI_CATEGORIES[number]) {
-  poiCategory.value = c
-  poiQuery.value = ''
-  runPoiSearch()
-}
-
-function flyToPoi(p: PoiItem) {
-  mapRef.value?.panTo(p.lng, p.lat, 16)
-  center.value = { lng: p.lng, lat: p.lat }
-  zoom.value = 16
-  poiVisible.value = false
-}
-
-function addPoiAsPoint(p: PoiItem) {
-  const cat = poiCategory.value?.category ?? 'other'
-  if (points.value.length >= LIMITS.points) {
-    ElMessage.warning(`单张地图最多 ${LIMITS.points} 个点位`)
-    return
-  }
-  points.value = [
-    ...points.value,
-    {
-      id: `local-point-${Date.now()}-${points.value.length}`,
-      name: p.name,
-      category: cat,
-      lng: p.lng,
-      lat: p.lat,
-      elevation: null,
-      note: p.address || '',
-      dayId: activeDay.value?.id || '',
-      stayMinutes: 0,
-    },
-  ]
-  ElMessage.success(`已添加：${p.name}`)
 }
 
 // ---------- 登录拦截 ----------
@@ -783,6 +707,27 @@ function addPointFromContextMenu() {
   openNewPointDialog({ lng, lat })
 }
 
+function startRouteFromContextMenu() {
+  const { lng, lat } = contextMenu.value
+  closeContextMenu()
+  startDrawRoute()
+  if (mode.value === 'route') {
+    draftPath.value = [[lng, lat]]
+  }
+}
+
+async function copyCoordFromContextMenu() {
+  const { lng, lat } = contextMenu.value
+  closeContextMenu()
+  const text = `${lng.toFixed(6)}, ${lat.toFixed(6)}`
+  try {
+    await navigator.clipboard.writeText(text)
+    ElMessage.success(`已复制坐标：${text}`)
+  } catch {
+    ElMessage.info(`坐标：${text}`)
+  }
+}
+
 // 视野（center/zoom）保存策略：拖动/缩放会保存，但做两层节流，避免微小操作
 // 频繁全量 PUT 给服务器加负担：
 //   1. 停稳去抖：最后一次拖动/缩放 VIEW_SAVE_DEBOUNCE 后才存，连续拖动只存最后一次
@@ -1002,9 +947,49 @@ async function syncStopSortable() {
   })
 }
 
-watch([activeDayId, days], () => { void syncStopSortable() }, { deep: true, immediate: true })
+watch([activeDayId, () => days.value.length], () => { void syncStopSortable() }, { immediate: true })
+
+function handleGlobalKeydown(e: KeyboardEvent) {
+  const target = e.target as HTMLElement | null
+  const isTyping = Boolean(
+    target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+  )
+  if (e.key === 'Escape') {
+    if (contextMenu.value.visible) {
+      closeContextMenu()
+      return
+    }
+    if (geocodeOpen.value) {
+      geocodeOpen.value = false
+      return
+    }
+    if (mode.value === 'route' || mode.value === 'route-osrm') {
+      cancelDrawRoute()
+      return
+    }
+    if (mode.value === 'point') {
+      mode.value = 'browse'
+    }
+    return
+  }
+  if (isTyping) return
+  if (mode.value === 'route' || mode.value === 'route-osrm') {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault()
+      undoDraftNode()
+    } else if (e.key === 'Enter' && draftPath.value.length >= 2) {
+      e.preventDefault()
+      finishDrawRoute()
+    }
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleGlobalKeydown)
+})
 
 onUnmounted(() => {
+  window.removeEventListener('keydown', handleGlobalKeydown)
   stopSortable?.destroy()
   stopSortable = null
   sortableContainer?.removeEventListener('click', onStopClickCapture, true)
@@ -1452,13 +1437,14 @@ function goPlaza() {
     </div>
 
     <div class="travel-map-workspace" @click="closeContextMenu" @keydown.esc="closeContextMenu">
-      <div v-if="mode === 'point'" class="travel-map-search-overlay" @click.stop>
+      <div class="travel-map-search-overlay" @click.stop>
         <div class="travel-map-search-bar">
           <span class="travel-map-search-region">全国</span>
           <el-input
+            ref="searchInputRef"
             v-model="geocodeQuery"
             clearable
-            placeholder="搜索添加新的目的地"
+            placeholder="搜索地点、景点、露营地…"
             aria-label="搜索添加新的目的地"
             class="travel-map-search-input"
             @input="scheduleGeocodeSearch"
@@ -1466,9 +1452,15 @@ function goPlaza() {
             @clear="clearGeocodeSearch"
           />
           <button type="button" class="travel-map-search-submit" aria-label="搜索" @click="runGeocode">⌕</button>
-          <button type="button" class="travel-map-search-close" aria-label="关闭搜索" @click="closeGeocodeSearch">×</button>
+          <button
+            v-if="geocodeQuery || geocodeResults.length || temporarySearchPlace"
+            type="button"
+            class="travel-map-search-close"
+            aria-label="清空搜索"
+            @click="closeGeocodeSearch"
+          >×</button>
         </div>
-          <div v-if="geocodeLoading || geocodeResults.length" class="travel-map-search-results">
+        <div v-if="geocodeLoading || (geocodeOpen && geocodeResults.length)" class="travel-map-search-results">
           <div v-if="geocodeLoading" class="travel-map-search-state">搜索中…</div>
           <button v-for="result in geocodeResults" :key="`${result.lng}-${result.lat}-${result.name}`" type="button" class="travel-map-search-result" @click="pickGeocodeResult(result)">
             <span class="travel-map-search-result-info">
@@ -1479,10 +1471,19 @@ function goPlaza() {
               class="travel-map-search-result-add"
               role="button"
               tabindex="0"
+              title="直接加入当天行程"
               aria-label="加入当天行程"
               @click.stop="temporarySearchPlace = result; addTemporarySearchPlace()"
             >+</span>
           </button>
+        </div>
+        <div v-else-if="temporarySearchPlace" class="travel-map-search-preview">
+          <div class="travel-map-search-preview-info">
+            <span class="travel-map-search-preview-name">{{ temporarySearchPlace.name }}</span>
+            <span v-if="temporarySearchPlace.address" class="travel-map-search-preview-addr">{{ temporarySearchPlace.address }}</span>
+          </div>
+          <button type="button" class="travel-map-search-preview-add" @click="addTemporarySearchPlace">＋ 加入当天</button>
+          <button type="button" class="travel-map-search-preview-close" aria-label="关闭预览" @click="temporarySearchPlace = null">×</button>
         </div>
       </div>
 
@@ -1515,7 +1516,7 @@ function goPlaza() {
           <div v-show="!itineraryCollapsed" class="travel-map-floating-actions">
             <button type="button" @click="mapRef?.fitAll()">◉ 总览</button>
             <button type="button" @click="drawerVisible = true">▣ 我的地图</button>
-            <button type="button" @click="handleSave()">↗ 分享</button>
+            <button type="button" @click="shareDialogVisible = true">↗ 分享</button>
           </div>
           <div v-show="!itineraryCollapsed" class="travel-map-layer-switcher" @click.stop>
             <span>底图</span>
@@ -1569,7 +1570,7 @@ function goPlaza() {
               @keydown.enter="activeDayId = activeDayId === day.id ? '' : day.id"
               @keydown.space.prevent="activeDayId = activeDayId === day.id ? '' : day.id"
             >
-              <span>第{{ day.dayNumber }}天 <span v-if="day.startLocation">◎ {{ day.startLocation }}</span><span v-if="activeDayId === day.id" class="travel-map-day-count"> · {{ activeDaySummary.pointCount }}个点 · {{ activeDaySummary.routeCount }}条路线</span></span>
+              <span>第{{ day.dayNumber }}天 <span v-if="day.startLocation">◎ {{ day.startLocation }}</span><span v-if="activeDayId === day.id" class="travel-map-day-count"> · {{ activeDaySummary.pointCount }}个点<template v-if="activeDaySummary.pointDistance > 0"> · 共{{ formatDistance(activeDaySummary.pointDistance) }}</template><template v-if="activeDaySummary.routeCount > 0"> · {{ activeDaySummary.routeCount }}条路线</template></span></span>
               <span class="travel-map-day-toggle" :class="{ expanded: activeDayId === day.id }" aria-hidden="true"></span>
               <button
                 v-if="days.length > 1"
@@ -1597,17 +1598,23 @@ function goPlaza() {
               <div v-if="day.startTime || day.startLocation" class="travel-map-day-meta">出发 {{ day.startTime || '--:--' }} · {{ day.startLocation || '未设置地点' }}</div>
               <!-- 行整体承担「点击定位」：HTML 规范不允许 button 嵌套 button（行内还有
                    序号/删除按钮和拖拽把手），这里用 div[role=button] + 键盘事件替代 -->
-              <div
-                v-for="(p, index) in dayPoints"
-                :key="p.id"
-                role="button"
-                tabindex="0"
-                class="travel-map-stop"
-                :class="{ 'travel-map-stop--visited': p.visited }"
-                @click="locatePoint(p)"
-                @keydown.enter.prevent="locatePoint(p)"
-                @keydown.space.prevent="locatePoint(p)"
-              >
+              <template v-for="(p, index) in dayPoints" :key="p.id">
+                <div
+                  v-if="index > 0 && dayPointSegmentDistances[index] > 0"
+                  class="travel-map-stop-connector"
+                >
+                  <span class="travel-map-stop-connector-line" aria-hidden="true"></span>
+                  <span class="travel-map-stop-connector-dist">↓ {{ formatDistance(dayPointSegmentDistances[index]) }}</span>
+                </div>
+                <div
+                  role="button"
+                  tabindex="0"
+                  class="travel-map-stop"
+                  :class="{ 'travel-map-stop--visited': p.visited }"
+                  @click="locatePoint(p)"
+                  @keydown.enter.prevent="locatePoint(p)"
+                  @keydown.space.prevent="locatePoint(p)"
+                >
                 <!-- 排序把手：鼠标按住拖动，聚焦后 ↑↓ 也能调顺序。
                      注意必须是 span（Sortable 会忽略 button/input 上的 mousedown 不起拖） -->
                 <span
@@ -1648,7 +1655,14 @@ function goPlaza() {
                   </span>
                   <span v-if="p.note" class="travel-map-stop-note" :title="p.note">{{ p.note }}</span>
                 </span>
-                <span class="travel-map-stop-time">{{ p.stayMinutes ? `停留 ${p.stayMinutes} 分钟` : '' }}</span>
+                <span class="travel-map-stop-time">{{ p.stayMinutes ? `${p.stayMinutes}分钟` : '' }}</span>
+                <button
+                  type="button"
+                  class="travel-map-stop-edit"
+                  :aria-label="`编辑${p.name}`"
+                  title="编辑点位详情"
+                  @click.stop="handlePointClick(p.id)"
+                >✎</button>
                 <button
                   type="button"
                   class="travel-map-stop-delete"
@@ -1656,333 +1670,81 @@ function goPlaza() {
                   title="删除节点"
                   @click.stop="deletePointFromItinerary(p)"
                   >×</button>
+                </div>
+              </template>
+              <div
+                v-for="r in dayRoutes"
+                :key="r.id"
+                :ref="el => setRouteCardRef(r.id, el as HTMLElement | null)"
+                class="travel-map-route-summary"
+                :class="{ active: selectedRouteId === r.id }"
+                @click="handleRouteClick(r.id); locateRoute(r)"
+              >
+                <button
+                  type="button"
+                  class="travel-map-route-dot"
+                  :style="{ backgroundColor: r.color }"
+                  title="点击切换路线颜色"
+                  aria-label="切换路线颜色"
+                  @click.stop="cycleRouteColor(r)"
+                ></button>
+                <span class="travel-map-route-name">{{ r.name }}</span>
+                <span class="travel-map-stop-time">
+                  {{ formatDistance(r.distance) }}<template v-if="r.durationSeconds"> · {{ Math.round(r.durationSeconds / 60) }}分</template><template v-if="r.kind === 'road' && getSharpTurns(r.id) > 0"> · 急弯{{ getSharpTurns(r.id) }}</template>
+                </span>
+                <button
+                  type="button"
+                  class="travel-map-stop-delete"
+                  :aria-label="`删除路线${r.name}`"
+                  title="删除路线"
+                  @click.stop="deleteRoute(r.id)"
+                >×</button>
               </div>
-              <div v-for="r in dayRoutes" :key="r.id" class="travel-map-route-summary">
-                <span class="travel-map-route-dot" :style="{ backgroundColor: r.color }"></span>
-                <span>{{ r.name }}</span>
-                <span class="travel-map-stop-time">{{ formatDistance(r.distance) }}<template v-if="r.durationSeconds"> · 约{{ Math.round(r.durationSeconds / 60) }}分钟</template></span>
-              </div>
-              <button type="button" class="travel-map-add-stop" :class="{ active: mode === 'point' }" @click.stop="openGeocodeSearch">
-                {{ mode === 'point' ? '＋ 搜索添加新的目的地' : '⌕ 搜索添加新的目的地' }}
+              <button type="button" class="travel-map-add-stop" @click.stop="openGeocodeSearch">
+                ⌕ 搜索添加新的目的地
               </button>
             </div>
           </div>
         </div>
         <button v-show="!itineraryCollapsed" type="button" class="travel-map-add-day" @click="createDay">＋ 添加一天</button>
       </div>
-      <div class="p-3 rounded-2xl bg-white border border-border-subtle">
-        <div class="flex items-center gap-2 overflow-x-auto pb-2">
-          <button v-for="day in days" :key="day.id" type="button" class="shrink-0 px-3 py-1.5 rounded-lg text-sm border" :class="activeDayId === day.id ? 'bg-accent-600 text-white border-accent-600' : 'border-border-subtle text-ink-700'" @click="activeDayId = day.id">{{ day.title }}</button>
-          <el-button size="small" @click="createDay">+ 新增一天</el-button>
-          <el-button v-if="days.length > 1" size="small" type="danger" plain @click="removeDay">删除当天</el-button>
-        </div>
-        <div v-if="activeDay" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          <el-input v-model="activeDay.title" placeholder="当天名称" />
-          <el-input v-model="activeDay.date" type="date" placeholder="日期" />
-          <el-input v-model="activeDay.startTime" type="time" placeholder="出发时间" />
-          <el-input v-model="activeDay.startLocation" placeholder="出发地点" />
-          <el-select v-model="activeDay.lodgingPointId" clearable placeholder="选择住宿" class="w-full">
-            <el-option v-for="p in dayLodgings" :key="p.id" :value="p.id" :label="p.name" />
-          </el-select>
-          <el-input v-model="activeDay.lodgingName" placeholder="住宿名称（也可手填）" />
-          <el-input v-model="activeDay.note" class="sm:col-span-2" placeholder="当天安排 / 备注" />
-        </div>
-      </div>
-      <div class="p-4 rounded-2xl bg-white">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-body-sm font-medium text-gray-700 mb-1.5">地图名称</label>
-            <el-input v-model="title" maxlength="60" placeholder="例如：川西环线 7 日" />
+      <!-- 底部悬浮工具栏：浏览 / 标点 / 画直线 / 沿道路画路线 / 绘制控制 -->
+      <div class="travel-map-toolbar" @click.stop>
+        <template v-if="mode === 'route' || mode === 'route-osrm'">
+          <span class="travel-map-toolbar-status">
+            <template v-if="mode === 'route'">📏 画直线</template>
+            <template v-else>🚶 沿道路（{{ OSRM_PROFILES.find((p) => p.value === osrmProfile)?.label }}）<span v-if="osrmLoading">· 算路中…</span></template>
+            <strong class="travel-map-toolbar-dist">{{ formatDistance(draftDistance) }}</strong>
+          </span>
+          <button type="button" class="travel-map-tool-btn" :disabled="!draftPath.length" title="撤销一步 (Ctrl+Z)" @click="undoDraftNode">↶ 撤销</button>
+          <button type="button" class="travel-map-tool-btn primary" :disabled="draftPath.length < 2" title="完成绘制 (Enter)" @click="finishDrawRoute">✓ 完成</button>
+          <button type="button" class="travel-map-tool-btn" title="取消绘制 (Esc)" @click="cancelDrawRoute">取消</button>
+        </template>
+        <template v-else>
+          <button type="button" class="travel-map-tool-btn" :class="{ active: mode === 'browse' }" title="浏览地图、点击点位编辑" @click="mode = 'browse'">👆 浏览</button>
+          <button type="button" class="travel-map-tool-btn" :class="{ active: mode === 'point' }" title="点击地图任意位置标点 (Esc 退出)" @click="setMode('point')">📍 {{ mode === 'point' ? '点击地图标点…' : '标点' }}</button>
+          <button type="button" class="travel-map-tool-btn" title="在地图上依次点击画直线路线" @click="startDrawRoute">📏 画直线</button>
+          <div class="travel-map-osrm-group">
+            <button type="button" class="travel-map-tool-btn" title="依次点击已有点位，沿真实道路自动算路" @click="startDrawOsrmRoute">🛣️ 沿道路</button>
+            <select v-model="osrmProfile" class="travel-map-osrm-select" aria-label="出行方式" title="选择沿道路算路的出行方式">
+              <option v-for="p in OSRM_PROFILES" :key="p.value" :value="p.value">{{ p.emoji }} {{ p.label }}</option>
+            </select>
           </div>
-          <div>
-            <label class="block text-body-sm font-medium text-gray-700 mb-1.5">
-              简介 <span class="font-normal text-ink-500">选填</span>
-            </label>
-            <el-input v-model="description" maxlength="500" placeholder="这条线路的亮点、适合季节…" />
-          </div>
-        </div>
-      </div>
-
-      <!-- 工具条 -->
-      <div class="p-3 rounded-2xl bg-white space-y-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <el-button
-            :type="mode === 'point' ? 'primary' : 'default'"
-            @click="setMode('point')"
-          >
-            📍 {{ mode === 'point' ? '点击地图打点中…' : '标点' }}
-          </el-button>
-
-          <template v-if="mode !== 'route' && mode !== 'route-osrm'">
-            <el-button @click="startDrawRoute">📏 画直线</el-button>
-            <el-button @click="startDrawOsrmRoute">🚶 沿道路画路线</el-button>
-            <!-- 出行方式选择器：route-osrm 模式前显示，方便用户切换 -->
-            <el-select v-model="osrmProfile" size="default" style="width: 110px">
-              <el-option
-                v-for="p in OSRM_PROFILES"
-                :key="p.value"
-                :value="p.value"
-                :label="`${p.emoji} ${p.label}`"
-              />
-            </el-select>
-          </template>
-          <template v-else>
-            <span class="px-2 text-body-sm text-ink-600">
-              <template v-if="mode === 'route'">画直线模式</template>
-              <template v-else>沿道路模式（{{ OSRM_PROFILES.find(p => p.value === osrmProfile)?.label }}）<span v-if="osrmLoading">· 算路中…</span></template>
-              · {{ formatDistance(draftDistance) }}
-            </span>
-            <el-button size="small" :disabled="!draftPath.length" @click="undoDraftNode">撤销一步</el-button>
-            <el-button size="small" type="primary" @click="finishDrawRoute">结束绘制</el-button>
-            <el-button size="small" @click="cancelDrawRoute">取消</el-button>
-          </template>
-
-          <div class="flex items-center gap-1 ml-auto flex-wrap">
-            <span class="text-body-sm text-ink-600">底图</span>
-            <el-radio-group v-model="baseLayer" size="small">
-              <el-radio-button
-                v-for="l in BASE_LAYERS"
-                :key="l.value"
-                :value="l.value"
-                :title="l.desc"
-              >{{ l.label }}</el-radio-button>
-            </el-radio-group>
-            <el-button size="small" class="ml-1" @click="mapRef?.fitAll()">看全</el-button>
-          </div>
-        </div>
-
-        <!-- 搜索区：位置 + 周边 POI -->
-        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-border-subtle">
-          <!-- 位置搜索 -->
-          <div class="relative flex-1 min-w-[220px]">
-            <el-input
-              v-model="geocodeQuery"
-              placeholder="搜地点/地名，如「九寨沟」「北京颐和园」"
-              clearable
-              size="default"
-              @keyup.enter="runGeocode"
-              @clear="geocodeOpen = false"
-            >
-              <template #prefix>🔍</template>
-              <template #append>
-                <el-button size="default" :loading="geocodeLoading" @click="runGeocode">跳转</el-button>
-              </template>
-            </el-input>
-            <div
-              v-if="geocodeOpen"
-              class="absolute z-10 left-0 right-0 mt-1 max-h-72 overflow-y-auto bg-white border border-border-subtle rounded-lg shadow-lg"
-            >
-              <div v-if="geocodeLoading" class="p-3 text-center text-xs text-ink-500">搜索中…</div>
-              <div
-                v-else-if="!geocodeResults.length"
-                class="p-3 text-center text-xs text-ink-500"
-              >无结果</div>
-              <button
-                v-for="r in geocodeResults"
-                :key="r.address"
-                type="button"
-                class="w-full text-left px-3 py-2 hover:bg-accent-50 border-b border-border-subtle last:border-0"
-                @click="pickGeocodeResult(r)"
-              >
-                <div class="text-body-sm text-ink-900 truncate">{{ r.name }}</div>
-                <div class="text-xs text-ink-500 truncate">{{ r.address }}</div>
-              </button>
-            </div>
-          </div>
-
-          <!-- 周边 POI 搜索 -->
-          <div class="relative flex-1 min-w-[260px]">
-            <el-input
-              v-model="poiQuery"
-              placeholder="搜当前视野周边：露营地/超市/卫生间…"
-              size="default"
-              @keyup.enter="runPoiSearch"
-            >
-              <template #prefix>📌</template>
-              <template #append>
-                <el-button size="default" :loading="poiLoading" @click="runPoiSearch">搜周边</el-button>
-              </template>
-            </el-input>
-            <div
-              v-if="poiVisible"
-              class="absolute z-10 left-0 right-0 mt-1 max-h-72 overflow-y-auto bg-white border border-border-subtle rounded-lg shadow-lg"
-            >
-              <div class="px-3 py-2 flex flex-wrap gap-1.5 border-b border-border-subtle bg-gray-50">
-                <button
-                  v-for="c in POI_CATEGORIES"
-                  :key="c.keyword"
-                  type="button"
-                  class="text-xs px-2 py-1 rounded-full border transition-colors"
-                  :class="poiCategory?.keyword === c.keyword
-                    ? 'border-accent-400 bg-accent-50 text-accent-700'
-                    : 'border-border-subtle hover:border-accent-300'"
-                  @click="pickPoiCategory(c)"
-                >{{ c.emoji }} {{ c.label }}</button>
-              </div>
-              <div v-if="poiLoading" class="p-3 text-center text-xs text-ink-500">搜索中…</div>
-              <div
-                v-else-if="!poiResults.length"
-                class="p-3 text-center text-xs text-ink-500"
-              >无结果</div>
-              <div
-                v-for="p in poiResults"
-                :key="`${p.lng}-${p.lat}-${p.name}`"
-                class="px-3 py-2 border-b border-border-subtle last:border-0"
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="text-body-sm text-ink-900 truncate">{{ p.name }}</div>
-                    <div class="text-xs text-ink-500 truncate">{{ p.address }}</div>
-                  </div>
-                  <div class="shrink-0 flex items-center gap-1">
-                    <el-button size="small" plain @click="flyToPoi(p)">定位</el-button>
-                    <el-button size="small" type="primary" plain @click="addPoiAsPoint(p)">加点</el-button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 分享 + 统计 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div class="p-3 rounded-2xl bg-white">
-          <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-body-sm font-medium text-ink-900">分享到地图广场</div>
-              <p class="text-xs text-ink-500 mt-0.5">开启后任何人都能通过链接查看</p>
-            </div>
-            <el-switch
-              :model-value="isPublic"
-              :disabled="!isLoggedIn || saving"
-              @update:model-value="toggleShare"
-            />
-          </div>
-          <div v-if="isPublic && shareUrl" class="mt-2 flex items-center gap-2">
-            <el-input :model-value="shareUrl" readonly size="small" />
-            <el-button size="small" @click="copyShareUrl">复制</el-button>
-          </div>
-        </div>
-
-        <div class="p-3 rounded-2xl bg-white grid grid-cols-3 gap-2 text-center">
-          <div class="p-2 rounded-xl bg-gray-50">
-            <div class="text-lg font-semibold text-ink-900">{{ points.length }}</div>
-            <div class="text-xs text-ink-500">点位</div>
-          </div>
-          <div class="p-2 rounded-xl bg-gray-50">
-            <div class="text-lg font-semibold text-ink-900">{{ routes.length }}</div>
-            <div class="text-xs text-ink-500">路线</div>
-          </div>
-          <div class="p-2 rounded-xl bg-gray-50">
-            <div class="text-lg font-semibold text-ink-900">{{ formatDistance(totalDistance) }}</div>
-            <div class="text-xs text-ink-500">总里程</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 点位 + 路线 -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <!-- 点位 -->
-        <div class="p-3 rounded-2xl bg-white">
-          <div class="flex items-center justify-between mb-2">
-            <h3 class="text-body-sm font-semibold text-ink-900">点位</h3>
-            <el-select v-model="categoryFilter" size="small" style="width: 128px">
-              <el-option value="all" label="全部分类" />
-              <el-option
-                v-for="c in POINT_CATEGORIES"
-                :key="c.value"
-                :value="c.value"
-                :label="`${c.emoji} ${c.label}`"
-              />
-            </el-select>
-          </div>
-
-          <p v-if="!filteredPoints.length" class="py-6 text-center text-xs text-ink-500">
-            {{ points.length ? '该分类下暂无点位' : '点「标点」后在地图上点击即可添加' }}
-          </p>
-
-          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
-            <div
-              v-for="p in filteredPoints"
-              :key="p.id"
-              class="p-2 rounded-lg border border-border-subtle hover:border-accent-300 transition-colors"
-            >
-              <div class="flex items-center gap-2">
-                <span>{{ getCategory(p.category).emoji }}</span>
-                <span class="flex-1 min-w-0 truncate text-body-sm text-ink-900">{{ p.name }}</span>
-                <span class="shrink-0 text-xs text-ink-500">{{ formatElevation(p.elevation) }}</span>
-              </div>
-              <p v-if="p.note" class="mt-0.5 text-xs text-ink-500 line-clamp-2">{{ p.note }}</p>
-              <div class="mt-1 flex gap-2">
-                <button class="text-xs text-accent-600 hover:underline" @click="locatePoint(p)">定位</button>
-                <button class="text-xs text-accent-600 hover:underline" @click="handlePointClick(p.id)">编辑</button>
-                <button class="text-xs text-red-600 hover:underline" @click="handlePointDelete(p.id)">删除</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 路线 -->
-        <div class="p-3 rounded-2xl bg-white">
-          <h3 class="text-body-sm font-semibold text-ink-900 mb-2">路线</h3>
-          <p v-if="!routes.length" class="py-6 text-center text-xs text-ink-500">
-            点「画直线」后在地图上依次点击节点
-          </p>
-          <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
-            <div
-              v-for="r in routes"
-              :key="r.id"
-              :ref="el => setRouteCardRef(r.id, el as HTMLElement | null)"
-              class="p-2 rounded-lg border cursor-pointer transition-colors"
-              :class="selectedRouteId === r.id
-                ? 'border-accent-400 bg-accent-50/60 ring-1 ring-accent-300'
-                : 'border-border-subtle hover:border-accent-300'"
-              @click="handleRouteClick(r.id)"
-            >
-              <div class="flex items-center gap-2">
-                <button
-                  class="w-3.5 h-3.5 rounded-full shrink-0 border border-white shadow"
-                  :style="{ backgroundColor: r.color }"
-                  title="点击换颜色"
-                  @click="cycleRouteColor(r)"
-                ></button>
-                <el-input v-model="r.name" size="small" maxlength="60" class="flex-1" />
-                <!-- 路线类型徽标：直线路线 vs 道路路线，让用户一眼分清。
-                     道路路线用蓝色填充 + 🚶 图标，直线路线用浅灰边框 + 📏 图标，
-                     颜色对比够明显但不抢眼。 -->
-                <span
-                  v-if="r.kind === 'road'"
-                  class="shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-medium leading-tight"
-                  title="沿 OSRM 道路画的路线"
-                >🚶 道路</span>
-                <span
-                  v-else
-                  class="shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-gray-50 border border-gray-200 text-ink-500 text-[10px] font-medium leading-tight"
-                  title="用户在地图上手点的直线路线"
-                >📏 直线</span>
-                <button
-                  class="shrink-0 text-body-sm text-accent-600 hover:text-accent-700 hover:underline"
-                  title="定位到这条路线"
-                  @click="locateRoute(r)"
-                >📍 定位</button>
-              </div>
-              <div class="mt-1 flex items-center justify-between text-xs text-ink-500">
-                <span class="flex items-center gap-1.5 flex-wrap">
-                  <span>{{ r.path.length }} 节点 · {{ formatDistance(r.distance) }}</span>
-                  <!-- 急弯数：只有沿道路路线（OSRM 算出来的）才有意义，
-                       直线路线节点少算出来不靠谱，直接不显示。 -->
-                  <span
-                    v-if="r.kind === 'road'"
-                    class="inline-flex items-center gap-0.5 px-1.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700"
-                    :title="`累积转向角 ≥ ${SHARP_TURN_DEFAULTS.thresholdDeg}° 的急弯数（${SHARP_TURN_DEFAULTS.windowMeters}m 窗口 + ${SHARP_TURN_DEFAULTS.cooldownMeters}m 冷却）`"
-                  >↩️ 急弯 {{ getSharpTurns(r.id) }}</span>
-                </span>
-                <button class="text-red-600 hover:underline" @click="deleteRoute(r.id)">删除</button>
-              </div>
-            </div>
-          </div>
-        </div>
+          <button
+            type="button"
+            class="travel-map-tool-btn"
+            :class="{ active: hidePointLabels }"
+            :title="hidePointLabels ? '恢复显示地图上的点位标签' : '临时隐藏地图上的点位标签，方便看全览'"
+            @click="hidePointLabels = !hidePointLabels"
+          >{{ hidePointLabels ? '👁️ 显示标签' : '🙈 隐藏标签' }}</button>
+          <button
+            type="button"
+            class="travel-map-tool-btn"
+            :class="{ active: hideDistanceLabels }"
+            :title="hideDistanceLabels ? '恢复显示连线与路线距离标签' : '临时隐藏连线与路线距离标签，方便缩远看全览'"
+            @click="hideDistanceLabels = !hideDistanceLabels"
+          >{{ hideDistanceLabels ? '👁️ 显示距离' : '🙈 隐藏距离' }}</button>
+        </template>
       </div>
 
       <div
@@ -1991,23 +1753,11 @@ function goPlaza() {
         :style="{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }"
         @click.stop
       >
-        <button type="button" @click="addPointFromContextMenu">新增点位</button>
+        <button type="button" @click="addPointFromContextMenu">📍 在此新增点位</button>
+        <button type="button" @click="startRouteFromContextMenu">📏 从此处画直线</button>
+        <button type="button" @click="copyCoordFromContextMenu">📋 复制经纬度</button>
       </div>
       <div class="travel-map-map-shell">
-        <aside class="absolute z-10 left-3 top-3 bottom-3 w-[min(360px,calc(100%-24px))] overflow-y-auto rounded-xl bg-white/95 shadow-lg border border-border-subtle p-3 hidden md:block">
-          <h3 class="font-semibold text-ink-900 mb-2">{{ activeDay?.title || '行程' }} · 行程点位</h3>
-          <div class="space-y-2">
-            <div v-for="p in filteredPoints" :key="p.id" class="p-2 rounded-lg border border-border-subtle">
-              <div class="flex items-center gap-2"><span>{{ getCategory(p.category).emoji }}</span><span class="font-medium truncate" :class="{ 'line-through text-ink-400': p.visited }">{{ p.name }}</span><span v-if="p.visited" class="text-xs text-green-600">✓ 已到达</span><span class="ml-auto text-xs text-ink-500">{{ p.stayMinutes ? `${p.stayMinutes} 分钟` : '未设停留' }}</span></div>
-              <div v-if="p.note" class="text-xs text-ink-500 mt-1 line-clamp-2">{{ p.note }}</div>
-              <div class="mt-1 flex gap-2"><button class="text-xs text-accent-600" @click="locatePoint(p)">定位</button><button class="text-xs text-accent-600" @click="handlePointClick(p.id)">编辑</button></div>
-            </div>
-            <div v-for="r in dayRoutes" :key="r.id" class="p-2 rounded-lg border border-border-subtle">
-              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full" :style="{ backgroundColor: r.color }"></span><span class="font-medium truncate">{{ r.name }}</span><span class="ml-auto text-xs text-ink-500">{{ formatDistance(r.distance) }}</span></div>
-              <div class="text-xs text-ink-500 mt-1">{{ r.alternativeGroup ? `备选：${r.alternativeGroup}` : '主路线' }}<span v-if="r.durationSeconds"> · 约 {{ Math.round(r.durationSeconds / 60) }} 分钟</span></div>
-            </div>
-          </div>
-        </aside>
         <div class="w-full h-[640px] sm:h-[720px] rounded-2xl overflow-hidden border border-border-subtle">
         <TiandituMap
           ref="mapRef"
@@ -2020,6 +1770,8 @@ function goPlaza() {
           :draft-path="draftPath"
           :draft-color="draftColor"
           :simple-label="simplePointLabel"
+          :hide-labels="hidePointLabels"
+          :hide-distances="hideDistanceLabels"
           :selected-point-id="selectedPointId"
           :selected-route-id="selectedRouteId"
           @map-click="handleMapClick"
@@ -2070,6 +1822,39 @@ function goPlaza() {
         if (id === mapId) bootstrap()
       }"
     />
+
+    <el-dialog v-model="shareDialogVisible" title="分享与地图信息" width="440px" append-to-body>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-ink-600 mb-1">地图简介（选填）</label>
+          <el-input
+            v-model="description"
+            type="textarea"
+            :rows="2"
+            maxlength="500"
+            placeholder="写一点这条线路的亮点、适合季节或注意事项…"
+          />
+        </div>
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-gray-50 border border-border-subtle">
+          <div class="min-w-0">
+            <div class="text-sm font-medium text-ink-900">分享到地图广场</div>
+            <p class="text-xs text-ink-500 mt-0.5">开启后生成公开链接，任何人无需登录即可查看</p>
+          </div>
+          <el-switch
+            :model-value="isPublic"
+            :disabled="!isLoggedIn || saving"
+            @update:model-value="toggleShare"
+          />
+        </div>
+        <div v-if="!isLoggedIn" class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+          请先登录后再开启公开分享。
+        </div>
+        <div v-if="isPublic && shareUrl" class="flex items-center gap-2">
+          <el-input :model-value="shareUrl" readonly size="small" />
+          <el-button size="small" type="primary" @click="copyShareUrl">复制链接</el-button>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -2178,6 +1963,9 @@ function goPlaza() {
 .travel-map-stop-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1px; min-height: 28px; }
 .travel-map-stop-row { display: flex; align-items: center; gap: 7px; min-height: 28px; }
 .travel-map-stop-note { overflow: hidden; color: #94a3b8; font-size: 11px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.travel-map-stop-connector { display: flex; align-items: center; gap: 8px; padding: 1px 0 1px 40px; user-select: none; }
+.travel-map-stop-connector-line { width: 1.5px; height: 14px; border-left: 1.5px dashed #a5b4fc; flex: none; }
+.travel-map-stop-connector-dist { color: #6366f1; font-size: 11px; font-weight: 500; line-height: 1.2; }
 .travel-map-stop-category-select { flex: none; width: 108px; }
 .travel-map-stop-category-select :deep(.el-select__wrapper) { min-height: 28px; padding: 0 7px; color: #64748b; background: transparent; box-shadow: none; }
 .travel-map-stop-category-select :deep(.el-select__selected-item) { font-size: 11px; }
@@ -2219,6 +2007,51 @@ function goPlaza() {
 .travel-map-inline-result small { overflow: hidden; color: #94a3b8; text-overflow: ellipsis; white-space: nowrap; }
 .travel-map-inline-empty { padding: 8px 2px 2px; color: #94a3b8; font-size: 12px; }
 .travel-map-add-day { flex: none; margin: 0 6px 6px; padding: 10px; color: #1689e7; font-size: 13px; border: 1px dashed #1698f0; background: white; cursor: pointer; }
+.travel-map-search-preview { margin-top: 6px; padding: 8px 12px; display: flex; align-items: center; gap: 8px; border: 1px solid #bfdbfe; border-radius: 6px; background: rgba(255,255,255,.98); box-shadow: 0 6px 18px rgba(15,23,42,.14); }
+.travel-map-search-preview-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.travel-map-search-preview-name { font-size: 13px; font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.travel-map-search-preview-addr { font-size: 11px; color: #64748b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.travel-map-search-preview-add { flex: none; padding: 5px 10px; font-size: 12px; font-weight: 600; color: #fff; background: #168fe8; border: 0; border-radius: 6px; cursor: pointer; }
+.travel-map-search-preview-add:hover { background: #0b78ca; }
+.travel-map-search-preview-close { flex: none; width: 24px; height: 24px; border: 0; border-radius: 4px; background: transparent; color: #64748b; font-size: 18px; line-height: 1; cursor: pointer; }
+.travel-map-search-preview-close:hover { background: #f1f5f9; color: #0f172a; }
+.travel-map-stop-edit { flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: #94a3b8; font-size: 13px; line-height: 1; border: 0; border-radius: 4px; background: transparent; cursor: pointer; opacity: 0.72; }
+.travel-map-stop:hover .travel-map-stop-edit { opacity: 1; }
+.travel-map-stop-edit:hover { color: #1769d2; background: #eef5ff; }
+.travel-map-route-summary { cursor: pointer; border-radius: 6px; padding: 4px 4px 4px 30px; }
+.travel-map-route-summary:hover { background: #eef5ff; color: #1769d2; }
+.travel-map-route-summary.active { background: #e0f2fe; color: #0369a1; font-weight: 600; }
+.travel-map-route-dot { width: 11px; height: 11px; flex: none; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(15,23,42,.15); cursor: pointer; padding: 0; }
+.travel-map-route-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.travel-map-toolbar { position: absolute; z-index: 20; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 999px; background: rgba(255,255,255,.96); border: 1px solid rgba(148,163,184,.35); box-shadow: 0 8px 24px rgba(15,23,42,.18); backdrop-filter: blur(8px); max-width: calc(100% - 24px); flex-wrap: wrap; justify-content: center; }
+.travel-map-toolbar-status { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 13px; color: #334155; white-space: nowrap; }
+.travel-map-toolbar-dist { color: #1769d2; font-weight: 700; }
+.travel-map-tool-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: #334155; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background-color .15s ease, color .15s ease; }
+.travel-map-tool-btn:hover:not(:disabled) { background: #eff6ff; color: #1769d2; }
+.travel-map-tool-btn.active { background: #168fe8; color: #fff; }
+.travel-map-tool-btn.primary { background: #16a34a; color: #fff; }
+.travel-map-tool-btn.primary:hover:not(:disabled) { background: #15803d; color: #fff; }
+.travel-map-tool-btn:disabled { opacity: .45; cursor: not-allowed; }
+.travel-map-osrm-group { display: inline-flex; align-items: center; gap: 2px; padding-right: 4px; border-radius: 999px; background: #f8fafc; border: 1px solid #e2e8f0; }
+.travel-map-osrm-select { border: 0; background: transparent; color: #475569; font-size: 12px; padding: 4px 6px 4px 2px; cursor: pointer; outline: none; }
 @media (min-width: 768px) { .travel-map-search-overlay { top: 18px; left: 400px; right: auto; width: min(338px, calc(100% - 412px)); transform: none; } }
-@media (max-width: 767px) { .travel-map-workspace { height: calc(100vh - 96px); min-height: 560px; margin-top: 0; } .travel-map-floating-panel { top: 40px; left: 52px; right: 12px; bottom: 52px; width: min(338px, calc(100vw - 64px)); } .travel-map-search-overlay { top: 12px; left: 12px; right: 12px; width: auto; transform: none; } .travel-map-search-region { display: none; } .travel-map-search-bar { padding-left: 8px; } }
+@media (max-width: 767px) {
+  .travel-map-workspace { height: calc(100vh - 88px); min-height: 520px; margin-top: 0; }
+  .travel-map-search-overlay { top: 10px; left: 10px; right: 10px; width: auto; transform: none; }
+  .travel-map-search-region { display: none; }
+  .travel-map-search-bar { height: 44px; min-height: 44px; padding: 0 6px 0 10px; border-radius: 10px; }
+  .travel-map-search-input :deep(.el-input__wrapper) { min-height: 40px; padding: 0 6px; }
+  .travel-map-search-input :deep(.el-input__inner) { height: 40px; font-size: 14px; }
+  .travel-map-search-submit, .travel-map-search-close { width: 34px; height: 34px; font-size: 20px; }
+  .travel-map-floating-panel { top: 62px; left: 8px; right: 8px; bottom: 64px; width: auto; border-radius: 12px; }
+  .travel-map-floating-panel.collapsed { top: 62px !important; left: 10px !important; width: 46px !important; height: 46px !important; min-width: 46px !important; max-width: 46px !important; min-height: 46px !important; max-height: 46px !important; border-radius: 12px !important; }
+  .travel-map-floating-panel.collapsed > .travel-map-floating-header { width: 46px !important; height: 46px !important; min-height: 46px !important; }
+  .travel-map-floating-panel.collapsed .travel-map-collapse-button { width: 30px; height: 30px; }
+  .travel-map-stop-category-select { width: 94px; }
+  .travel-map-toolbar { left: 8px; right: 8px; bottom: 10px; transform: none; max-width: none; width: auto; border-radius: 14px; padding: 5px 6px; gap: 4px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .travel-map-toolbar::-webkit-scrollbar { display: none; }
+  .travel-map-tool-btn { padding: 6px 10px; font-size: 12px; flex: none; }
+  .travel-map-osrm-group { flex: none; }
+}
+/* cache-bust: 2026-12-01 */
 </style>

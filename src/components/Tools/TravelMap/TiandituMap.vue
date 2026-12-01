@@ -27,6 +27,10 @@ const props = withDefaults(defineProps<{
   readonly?: boolean
   /** 简洁名称模式：点位只显示名称文字（无背景框/emoji/备注），行程连线保留 */
   simpleLabel?: boolean
+  /** 临时隐藏点位标签（方便查看地图全览，0 覆盖物重建） */
+  hideLabels?: boolean
+  /** 临时隐藏连线/路线距离标签（方便缩远看全览，0 覆盖物重建） */
+  hideDistances?: boolean
   /** 当前正在参与路线绘制的点位 id（沿道路画路线模式下被点中的点位高亮） */
   selectedPointId?: string | null
   /** 当前选中的路线 id（地图上点中路线 → 路线列表选中该项） */
@@ -39,6 +43,8 @@ const props = withDefaults(defineProps<{
   draftPath: () => [],
   readonly: false,
   simpleLabel: false,
+  hideLabels: false,
+  hideDistances: false,
   selectedPointId: null,
   selectedRouteId: null,
 })
@@ -141,6 +147,7 @@ function clearOverlays(store: { value: any[] }) {
 let drawPointsRaf = 0
 let drawRoutesRaf = 0
 let drawDraftRaf = 0
+let lastDayLineSig = ''
 
 function scheduleDrawPoints() {
   if (drawPointsRaf) return
@@ -149,6 +156,18 @@ function scheduleDrawPoints() {
     drawPoints()
     drawDayLine()
   })
+}
+function syncSelectedPointClass(nextId: string | null, prevId: string | null) {
+  const root = mapEl.value
+  if (!root) return
+  if (prevId) {
+    const prevEl = root.querySelector<HTMLElement>(`.tt-point-label[data-point-id="${CSS.escape(prevId)}"]`)
+    prevEl?.classList.remove('tt-point-label--selected')
+  }
+  if (nextId) {
+    const nextEl = root.querySelector<HTMLElement>(`.tt-point-label[data-point-id="${CSS.escape(nextId)}"]`)
+    nextEl?.classList.add('tt-point-label--selected')
+  }
 }
 function scheduleDrawRoutes() {
   if (drawRoutesRaf) return
@@ -178,13 +197,8 @@ function drawPoints() {
     try {
       const cate = getCategory(p.category)
       const lnglat = new t.LngLat(p.lng, p.lat)
-      // 选中态：沿道路画路线时被点中的点位用橙色边框 + 外发光强调。
-      // 只在「沿道路画路线」模式下生效（route-osrm），其他模式
-      // 不会传 selectedPointId，行为不变。
       const isSelected = props.selectedPointId === p.id
-      const headStyle = isSelected
-        ? `padding:3px 7px;border-radius:14px;background:#fff;border:3px solid #f59e0b;font-size:13px;line-height:1.2;box-shadow:0 0 0 3px rgba(245,158,11,0.28),0 1px 4px rgba(15,23,42,0.18);white-space:nowrap;`
-        : `padding:3px 7px;border-radius:14px;background:#fff;border:2px solid ${cate.color};font-size:13px;line-height:1.2;box-shadow:0 1px 4px rgba(15,23,42,0.18);white-space:nowrap;`
+      const headStyle = `padding:4px 9px;border-radius:999px;background:rgba(255,255,255,0.96);border:1.5px solid ${cate.color};font-size:12px;line-height:1.2;box-shadow:0 3px 10px rgba(15,23,42,0.14);white-space:nowrap;backdrop-filter:blur(4px);`
 
       // 不再用默认 marker —— 它只有几像素基本点不中；t.Icon 自定义图标在 SDK
       // 4.0 上会炸（null.classList）。label 顶替图标的"视觉"和"命中区"两种角色：
@@ -215,7 +229,7 @@ function drawPoints() {
         : ''
       const label = new t.Label({
         text: `<div class="tt-point-label${isSelected ? ' tt-point-label--selected' : ''}" data-point-id="${escapeHtml(p.id)}" style="display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;cursor:pointer;">
-            <div style="display:flex;align-items:center;gap:4px;${headStyle}">
+            <div class="tt-point-head" style="display:flex;align-items:center;gap:4px;${headStyle}">
               <span style="font-size:14px;">${cate.emoji}</span>
               <span style="color:#0f172a;font-weight:600;">${escapeHtml(p.name)}</span>
               ${elevPart}
@@ -224,7 +238,7 @@ function drawPoints() {
           </div>`,
         position: lnglat,
         // 把 label 锚点设在 div 左上角（默认居中），让它"图钉一样"从点位向外延伸
-        offset: { x: -6, y: isSelected ? -30 : -28 },
+        offset: { x: -6, y: -28 },
       })
       map.addOverLay(label)
       created.push(label)
@@ -252,9 +266,13 @@ function drawDayLine() {
   const t = T.value
   if (!map || !t) return
 
+  const pts = props.points.filter((p) => p.id !== 'temporary-search-place')
+  const sig = pts.map((p) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`).join('|')
+  if (sig === lastDayLineSig) return
+  lastDayLineSig = sig
+
   clearOverlays(dayLineOverlays)
   const created: any[] = []
-  const pts = props.points.filter((p) => p.id !== 'temporary-search-place')
   if (pts.length >= 2) {
     try {
       const path = buildCurvedDayPath(pts)
@@ -274,6 +292,34 @@ function drawDayLine() {
         )
         map.addOverLay(line)
         created.push(line)
+
+        // 每段行程连线中点显示直线距离标签（位于二次贝塞尔 t=0.5 处，紧贴曲线）
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i]
+          const b = pts[i + 1]
+          const segDist = haversine(a.lng, a.lat, b.lng, b.lat)
+          if (!Number.isFinite(segDist) || segDist <= 0) continue
+          const dx = b.lng - a.lng
+          const dy = b.lat - a.lat
+          const len = Math.hypot(dx, dy)
+          if (len === 0) continue
+          const nx = -dy / len
+          const ny = dx / len
+          const side = i % 2 === 0 ? 1 : -1
+          const off = len * DAY_LINE_CURVE_RATIO * side
+          const cx = (a.lng + b.lng) / 2 + nx * off
+          const cy = (a.lat + b.lat) / 2 + ny * off
+          // 二次贝塞尔 t=0.5: 0.25*a + 0.5*c + 0.25*b
+          const midLng = 0.25 * a.lng + 0.5 * cx + 0.25 * b.lng
+          const midLat = 0.25 * a.lat + 0.5 * cy + 0.25 * b.lat
+          const distLabel = new t.Label({
+            text: `<div class="tt-seg-label" style="padding:1px 7px;border-radius:10px;background:rgba(99,102,241,0.92);color:#fff;font-size:11px;font-weight:600;line-height:1.45;box-shadow:0 1px 3px rgba(15,23,42,0.2);pointer-events:none;white-space:nowrap;">${escapeHtml(formatDistance(segDist))}</div>`,
+            position: new t.LngLat(midLng, midLat),
+            offset: { x: -22, y: -10 },
+          })
+          map.addOverLay(distLabel)
+          created.push(distLabel)
+        }
       }
     } catch (error) {
       console.error('绘制行程连线失败:', error)
@@ -282,8 +328,8 @@ function drawDayLine() {
   dayLineOverlays.value = created
 }
 
-/** 相邻段左右交替的垂线偏移比例（相对段长）：小弧度，随段长自然缩放 */
-const DAY_LINE_CURVE_RATIO = 0.12
+/** 相邻段左右交替的垂线偏移比例（相对段长）：温和微弧，避免节点处折角过尖 */
+const DAY_LINE_CURVE_RATIO = 0.05
 /** 每段贝塞尔曲线的采样点数：够平滑即可，节点太多徒增 SVG 体积 */
 const DAY_LINE_SAMPLES = 28
 
@@ -787,6 +833,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', onGlobalClickForHit, true)
   clearOverlays(pointOverlays)
   clearOverlays(dayLineOverlays)
+  lastDayLineSig = ''
   clearOverlays(routeOverlays)
   clearOverlays(sharpTurnOverlays)
   clearOverlays(draftOverlays)
@@ -799,8 +846,10 @@ watch(() => props.points, scheduleDrawPoints, { deep: true })
 watch(() => props.routes, scheduleDrawRoutes, { deep: true })
 watch(() => props.draftPath, scheduleDrawDraft, { deep: true })
 watch(() => props.baseLayer, (v) => applyBaseLayer(v))
-// 选中点位 id 变化 → 只换边框样式，但仍要走完整重画（label 内容随选择变化）。
-watch(() => props.selectedPointId, () => scheduleDrawPoints())
+// 选中点位 id 变化 → 直接切换 DOM class，0 覆盖物重建
+watch(() => props.selectedPointId, (next, prev) => {
+  syncSelectedPointClass(next ?? null, prev ?? null)
+})
 // 简洁名称模式切换 → 点位 label 结构不同，整组重画
 watch(() => props.simpleLabel, () => scheduleDrawPoints())
 // 选中路线 id 变化 → 重画路线（粗细/不透明度/距离标签样式都要换）。
@@ -896,7 +945,7 @@ defineExpose({ panTo, fitAll, refreshSize, getBounds, getView })
 <template>
   <div
     class="relative w-full h-full rounded-xl overflow-hidden bg-gray-100"
-    :class="[cursorClass, { 'travel-map--animating': isAnimating }]"
+    :class="[cursorClass, { 'travel-map--animating': isAnimating, 'travel-map--hide-labels': hideLabels, 'travel-map--hide-distances': hideDistances }]"
   >
     <!--
       注意：这个 div 是天地图的挂载点，绝对不要在它上面绑任何动态 class/style。
@@ -967,20 +1016,32 @@ defineExpose({ panTo, fitAll, refreshSize, getBounds, getView })
 .travel-map--animating :deep(.tdt-container [class*="label"]) {
   visibility: hidden !important;
 }
+.travel-map--hide-labels :deep(.tt-point-label) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.travel-map--hide-distances :deep(.tt-seg-label) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 </style>
 
 <!--
-  天地图 4.0 的 T.Label 容器会自带白色背景 + 内边距，段距离标签的内层胶囊之外
-  会出现一圈白色色块。用 :has() 选择器命中「子节点带 tt-seg-label class 的 Label
-  容器」，只压掉这一类标签的容器白底，不会误伤点位 label（点位 label 自带白底
-  视觉，没外层容器白底也无所谓）。
+  天地图 4.0 的 T.Label 容器会自带白色矩形背景 + 阴影 + 内边距，会破坏点位胶囊
+  和段距离胶囊的视觉。用 :has() 精准去掉外层容器的白底与阴影。
 -->
 <style>
 .tdt-label:has(.tt-seg-label),
-[class*="tdt-label"]:has(.tt-seg-label) {
+[class*="tdt-label"]:has(.tt-seg-label),
+.tdt-label:has(.tt-point-label),
+[class*="tdt-label"]:has(.tt-point-label) {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   padding: 0 !important;
+}
+.tt-point-label--selected .tt-point-head {
+  border: 3px solid #f59e0b !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28), 0 1px 4px rgba(15, 23, 42, 0.18) !important;
 }
 </style>

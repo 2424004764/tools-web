@@ -61,47 +61,10 @@ if (routes.length === 0) {
   bail('路由表为空（functions/_page-meta.js 无路由，请检查 generate-page-meta.mjs 是否执行）')
 }
 
-// ---- 博客详情：从线上 API 拉已发布文章，一并纳入预渲染 ----
-// 此前 /blog/<slug> 是动态路由不预渲染，无 JS 爬虫（百度）抓到的只有空壳。
-// vite preview 只托管静态文件、没有 functions，渲染时 /api/blog/posts/<slug>
-// 由请求拦截（见 newRenderPage）用这里预取好的线上数据应答。
-// API 不可达只降级（本次跳过博客），绝不阻塞构建。
-const blogApiMocks = new Map() // slug -> 详情接口 JSON 字符串
-try {
-  const slugs = []
-  for (let pageNo = 1; pageNo <= 40; pageNo++) {
-    const res = await fetch(`${siteOrigin}/api/blog/posts?page=${pageNo}&pageSize=50`)
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const json = await res.json()
-    for (const item of json?.data?.list || []) {
-      if (item?.slug) slugs.push(String(item.slug))
-    }
-    if (!json?.data?.pagination?.hasNext) break
-  }
-  const uniqSlugs = [...new Set(slugs)]
-  const details = await Promise.all(
-    uniqSlugs.map(async (slug) => {
-      try {
-        const res = await fetch(`${siteOrigin}/api/blog/posts/${encodeURIComponent(slug)}`)
-        if (!res.ok) return null
-        const json = await res.json()
-        if (!json?.data?.post) return null
-        return [slug, JSON.stringify(json)]
-      } catch {
-        return null
-      }
-    }),
-  )
-  for (const d of details) {
-    if (d) blogApiMocks.set(d[0], d[1])
-  }
-  for (const slug of uniqSlugs) {
-    if (blogApiMocks.has(slug)) routes.push(`/blog/${slug}`)
-  }
-  console.log(`[prerender] 博客：线上取到 ${uniqSlugs.length} 篇，成功预取 ${blogApiMocks.size} 篇详情`)
-} catch (e) {
-  console.warn(`[prerender] ⚠️ 博客列表拉取失败（${e.message}），本次跳过博客详情预渲染`)
-}
+// 博客详情页（/blog/<slug>）已改由 functions/_middleware.js 在边缘直接查 D1 注入
+// title / meta / BlogPosting JSON-LD 与语义化 <article> 正文：
+//   - 发布新文章即刻生效，无需重新部署
+//   - 文章增长到几百/几千篇时构建耗时恒为 0，不再在打包期拉取线上接口或开 Chrome 渲染
 
 // 默认并发按 CPU 核数自适应（渲染是 CPU 密集，核多时 6 个标签页吃不满机器）；
 // 仍可用 PRERENDER_CONCURRENCY 显式覆盖，硬上限 12 防止低配机内存吃紧
@@ -114,7 +77,7 @@ const rawDelay = process.env.PRERENDER_DELAY
 const SETTLE_MS =
   rawDelay !== undefined && rawDelay !== '' && Number.isFinite(Number(rawDelay))
     ? Math.max(0, Number(rawDelay))
-    : 300
+    : 80
 
 // ---- meta 注入（与 functions/_middleware.js 的改写逻辑保持一致）----
 
@@ -198,8 +161,10 @@ async function renderRoute(page, local, route) {
   // 直接判定就绪、原样快照落盘 —— 对内容会变的博客详情尤其致命
   rmSync(file, { force: true })
   // 带尾斜杠确保命中 dist/<route>/index.html；文件已被删除，preview 走 SPA
-  // fallback 返回壳 HTML，SPA 挂载后同样渲染出目标页，二者等价
-  await page.goto(`${local}${route}/`, { waitUntil: 'load', timeout: 30_000 })
+  // fallback 返回壳 HTML，SPA 挂载后同样渲染出目标页，二者等价。
+  // 用 domcontentloaded 而不是 load：后面有严格的 waitForFunction 等待 #app 挂载与骨架屏消失，
+  // 无需苦等图片/外部资源 load 事件。
+  await page.goto(`${local}${route}/`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
   await page.waitForSelector('body', { timeout: 15_000 })
   // 等 SPA 真正渲染出内容再快照：并发标签页会争抢 CPU，固定延时不可靠
   // （上一版固定 800ms 在 6 并发下工具组件没挂载完，快照只剩布局壳）。
@@ -218,7 +183,7 @@ async function renderRoute(page, local, route) {
         }
         return true
       },
-      { timeout: 15_000, polling: 200 }
+      { timeout: 15_000, polling: 80 }
     )
   } catch {
     console.warn(`[prerender] ${route}: 等待渲染超时，按当前 DOM 快照落盘`)
@@ -244,7 +209,10 @@ async function main() {
 
   let browser
   try {
-    browser = await puppeteer.launch()
+    browser = await puppeteer.launch({
+      headless: 'new',
+      args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
+    })
   } catch (e) {
     child.kill()
     bail(`Chrome 启动失败（${e.message}）。可检查 puppeteer 浏览器缓存，或 PRERENDER=0 显式跳过。`)
@@ -274,12 +242,14 @@ async function main() {
         req.abort().catch(() => {})
         return
       }
-      const m = url.match(/\/api\/blog\/posts\/([^/?#]+)/)
-      const slug = m ? decodeURIComponent(m[1]) : null
-      if (slug && blogApiMocks.has(slug)) {
-        req
-          .respond({ status: 200, contentType: 'application/json; charset=utf-8', body: blogApiMocks.get(slug) })
-          .catch(() => req.abort().catch(() => {}))
+      // 预渲染只抓 DOM，跳过图片/字体/媒体和外部第三方请求，大幅提速且不影响 HTML 产物
+      const resourceType = req.resourceType()
+      if (resourceType === 'image' || resourceType === 'media' || resourceType === 'font') {
+        req.abort().catch(() => {})
+        return
+      }
+      if (!url.startsWith(local) && !url.startsWith('data:') && !url.startsWith('blob:')) {
+        req.abort().catch(() => {})
         return
       }
       req.continue().catch(() => {})

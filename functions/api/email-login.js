@@ -1,6 +1,7 @@
 import { ApiResponse } from '../utils/db.js'
 import { verifyCode, verifyCodeRejection } from './send-verification-code.js'
 import { getClientIp, hitLimit, fmtWaitSec } from '../utils/rate-limit.js'
+import { grantRegistrationRewards } from '../services/registrationRewardService.js'
 import { MAIN_JWT_TTL_SECONDS } from '../config/auth.js'
 
 // 单 IP 每 10 分钟最多 30 次验证码登录尝试（验证码本身的爆破由 verifyCode 的
@@ -90,6 +91,7 @@ export async function onRequest(context) {
       await env.DB.prepare(
         'INSERT INTO user (id, email, username, password, salt, avatar, created_at, last_login) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
       ).bind(userId, email, username, '', '', '', now, now).run()
+      await grantRegistrationRewards(env.DB, userId)
       user = { id: userId, email, username, avatar: '', is_admin: 0, token_version: 0 }
       isNewUser = true
     }
