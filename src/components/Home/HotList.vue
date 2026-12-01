@@ -186,7 +186,9 @@ onMounted(() => {
             aria-label="上一页"
             @click="prevPage(active)"
           >
-            ‹
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10 3.5L5.5 8L10 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </button>
           <span class="hotlist-pager-info">
             {{ activeState.page + 1 }}/{{ getTotalPages(active) }}
@@ -198,7 +200,9 @@ onMounted(() => {
             aria-label="下一页"
             @click="nextPage(active)"
           >
-            ›
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </button>
         </div>
       </div>
@@ -234,7 +238,9 @@ onMounted(() => {
               aria-label="上一页"
               @click="prevPage(src.key)"
             >
-              ‹
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M10 3.5L5.5 8L10 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
             </button>
             <span class="hotlist-pager-info">
               {{ cache[src.key].page + 1 }}/{{ getTotalPages(src.key) }}
@@ -246,7 +252,9 @@ onMounted(() => {
               aria-label="下一页"
               @click="nextPage(src.key)"
             >
-              ›
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
             </button>
           </div>
           <span v-if="cache[src.key].updateTime" class="hotlist-col-time">
@@ -529,10 +537,15 @@ html.dark .hotlist-pager-icon:hover:not(:disabled) {
 }
 
 .hotlist-pager-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  line-height: 1;
   font-size: 11px;
   color: rgb(var(--ink-400));
   font-variant-numeric: tabular-nums;
-  min-width: 22px;
+  min-width: 24px;
   text-align: center;
 }
 
