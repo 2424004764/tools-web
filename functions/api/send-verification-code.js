@@ -17,10 +17,10 @@ const generateCode = () => {
 // ===== 发送频控参数（防邮件轰炸 / 验证码轰炸）=====
 // 同一邮箱+类型 60s 发送冷却
 const SEND_COOLDOWN_MS = 60 * 1000
-// 单邮箱：5 次/小时、10 次/天；单 IP：15 次/小时、30 次/天
+// 单邮箱：10 次/小时、30 次/天；单 IP：15 次/小时、30 次/天
 // （IP 从 CF-Connecting-IP 取，邮箱统一转小写后再入键，防止大小写变体绕过计数）
-const EMAIL_HOURLY = 5
-const EMAIL_DAILY = 10
+const EMAIL_HOURLY = 10
+const EMAIL_DAILY = 30
 const IP_HOURLY = 15
 const IP_DAILY = 30
 
