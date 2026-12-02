@@ -242,31 +242,42 @@ const openOAuthLogin = async (name: OAuthProvider, loading: Ref<boolean>) => {
   loading.value = true;
   pendingProvider = name;
 
-  // 先同步开窗避免被弹窗拦截，拿到授权地址后再跳转
-  const popup = window.open("about:blank", `${name}-auth`, "width=600,height=600,scrollbars=yes,resizable=yes");
-  if (!popup) {
-    loading.value = false;
-    ElMessage.error("无法打开登录窗口，请检查浏览器弹窗设置");
-    return;
+  // 供微信等不支持 window.opener 的内置浏览器在回调页直接完成登录后跳回原目标页
+  try {
+    localStorage.setItem("oauth_redirect", redirectUrl.value);
+  } catch {
+    // 隐私模式下忽略
   }
 
-  stopPopupPoll(name);
-  popupTimers[name] = window.setInterval(() => {
-    if (popup.closed) {
-      stopPopupPoll(name);
-      loading.value = false;
-    }
-  }, 500);
+  // 微信内置浏览器等 WebView 不支持多窗口弹窗（window.opener 会丢失），直接同页跳转授权
+  const isInAppWebView = /MicroMessenger|QQ\/|DingTalk/i.test(navigator.userAgent);
+  const popup = isInAppWebView
+    ? null
+    : window.open("about:blank", `${name}-auth`, "width=600,height=600,scrollbars=yes,resizable=yes");
+
+  if (popup) {
+    stopPopupPoll(name);
+    popupTimers[name] = window.setInterval(() => {
+      if (popup.closed) {
+        stopPopupPoll(name);
+        loading.value = false;
+      }
+    }, 500);
+  }
 
   try {
     const result = await axios.post(`/${name}-auth`);
     if (!result.data.success || !result.data.auth_url) {
       throw new Error(result.data.error || "获取授权链接失败");
     }
-    popup.location.href = result.data.auth_url;
+    if (popup) {
+      popup.location.href = result.data.auth_url;
+    } else {
+      window.location.href = result.data.auth_url;
+    }
   } catch (error: any) {
     stopPopupPoll(name);
-    popup.close();
+    popup?.close();
     loading.value = false;
     showLoginError(
       error.response?.data?.error || error.message || `${oauthLabels[name]}登录失败，请重试`,

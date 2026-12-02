@@ -1,6 +1,7 @@
 // Gitee 登录认证
 import { handleCORSPreflight, createCORSResponse, createCORSErrorResponse, isOriginAllowed } from './utils/cors.js'
 import { buildStateCookie, clearStateCookie, readStateCookie } from './utils/oauth-state.js'
+import { createOAuthCallbackResponse } from './utils/oauth-callback.js'
 import { grantRegistrationRewards } from './services/registrationRewardService.js'
 import { MAIN_JWT_TTL_SECONDS } from './config/auth.js'
 
@@ -178,28 +179,7 @@ async function doHandleAuthCallback(request, env) {
 
 // 创建回调响应的工具函数
 function createCallbackResponse(type, data, targetOrigin) {
-    // JSON 嵌入 <script> 前必须转义 <（写成等价的 \u003c）：HTML 解析器不认识
-    // JS 字符串边界，内容中出现字面量 </script> 会提前闭合标签注入脚本。
-    // U+2028/U+2029 是 JS 行终止符，一并转义。nonce + CSP 为纵深防御。
-    const json = JSON.stringify({ type, ...data })
-        .replace(/</g, '\\u003c')
-        .replace(/\u2028/g, '\\u2028')
-        .replace(/\u2029/g, '\\u2029');
-    // targetOrigin 由调用方传入（发起时绑定的发起页 origin 或本站 origin）；
-    // 绝不使用 '*'，否则含 JWT 的消息可能被恶意 opener 收走
-    const origin = targetOrigin;
-    const nonce = crypto.randomUUID().replace(/-/g, '');
-    const script = `
-    window.opener && window.opener.postMessage(${json}, ${JSON.stringify(origin)});
-    window.close();
-  `;
-
-    return new Response(`<script nonce="${nonce}">${script}</script>`, {
-        headers: {
-            'Content-Type': 'text/html; charset=utf-8',
-            'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'`
-        }
-    });
+    return createOAuthCallbackResponse(type, data, targetOrigin, 'gitee');
 }
 
 // 交换授权码为访问令牌
