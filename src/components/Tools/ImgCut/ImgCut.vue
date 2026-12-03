@@ -390,7 +390,7 @@ onUnmounted(() => {
                   :initial-index="index"
                   preview-teleported
                   fit="contain"
-                  class="w-full max-h-[320px] h-auto cursor-zoom-in hover:opacity-80 transition-opacity"
+                  class="imgcut-preview-img max-w-full max-h-[320px] cursor-zoom-in hover:opacity-80 transition-opacity"
                 />
                 <el-button
                   class="!absolute right-2 top-2 z-10"
@@ -452,6 +452,14 @@ onUnmounted(() => {
   white-space: normal;
   word-break: break-all;
   overflow-wrap: anywhere;
+}
+
+:deep(.imgcut-preview-img .el-image__inner) {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  width: auto;
+  height: auto;
 }
 
 /* ============ URL 自动加载源图：自转 spinner ============
