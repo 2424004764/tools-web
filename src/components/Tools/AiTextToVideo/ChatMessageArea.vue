@@ -3,7 +3,7 @@
     <div v-if="!currentSession" class="flex-1 flex items-center justify-center text-gray-400">
       <div class="text-center">
         <div class="text-4xl mb-4">💬</div>
-        <div>选择或新建一个对话开始聊天</div>
+        <div>{{ isEn ? 'Select or start a new chat to begin' : '选择或新建一个对话开始聊天' }}</div>
       </div>
     </div>
 
@@ -11,7 +11,7 @@
       <!-- 对话区域 -->
       <div ref="chatContainerRef" class="flex-1 overflow-y-auto p-4 bg-gray-50">
         <div v-if="currentSession.messages.length === 0" class="text-center text-gray-400 py-8">
-          开始您的对话...
+          {{ isEn ? 'Start your conversation...' : '开始您的对话...' }}
         </div>
 
         <div v-for="(msg, index) in currentSession.messages" :key="index" class="mb-4">
@@ -30,7 +30,7 @@
                 @click="$emit('copy-message', msg.content)"
                 class="mt-2 text-caption text-gray-500 hover:text-blue-500"
               >
-                📋 复制
+                {{ isEn ? '📋 Copy' : '📋 复制' }}
               </button>
             </div>
           </div>
@@ -39,7 +39,7 @@
         <!-- 发送中提示 -->
         <div v-if="isChatting" class="flex justify-start">
           <div class="bg-white rounded-lg px-4 py-2 shadow">
-            <div class="text-body-sm text-gray-500">正在思考...</div>
+            <div class="text-body-sm text-gray-500">{{ isEn ? 'Thinking...' : '正在思考...' }}</div>
           </div>
         </div>
       </div>
@@ -49,7 +49,7 @@
         <textarea
           :value="inputValue"
           @input="$emit('update:inputValue', ($event.target as HTMLTextAreaElement).value)"
-          placeholder="输入您的问题... (Enter 发送, Ctrl+Enter 换行)"
+          :placeholder="isEn ? 'Enter your question... (Enter to send, Ctrl+Enter for new line)' : '输入您的问题... (Enter 发送, Ctrl+Enter 换行)'"
           rows="3"
           class="flex-1 px-3 py-2 border rounded-lg text-body-sm resize-none"
           @keydown.enter.exact.prevent="$emit('send')"
@@ -61,7 +61,7 @@
           :disabled="isChatting || !inputValue.trim()"
           class="px-4 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-body-sm"
         >
-          {{ isChatting ? '发送中' : '发送' }}
+          {{ isChatting ? (isEn ? 'Sending' : '发送中') : (isEn ? 'Send' : '发送') }}
         </button>
       </div>
     </template>
@@ -72,6 +72,9 @@
 import { ref } from 'vue'
 import MarkdownIt from 'markdown-it'
 import { sanitizeCustomHtml } from '@/utils/sanitizeHtml'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const md = new MarkdownIt({
   html: true,

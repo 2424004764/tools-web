@@ -15,6 +15,9 @@ import Picture from '~icons/ep/picture'
 import type { OssConfig } from '@/api/oss'
 import { ossStsProvider } from '@/api/oss'
 import { OssClient, callWithOss, formatSize, guessContentType, isTextFile, isImageFile, type OssObject } from '@/utils/oss'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const props = defineProps<{ config: OssConfig }>()
 const emit = defineEmits<{
@@ -85,7 +88,7 @@ const loadList = async (prefix: string = currentPrefix.value, force = false) => 
       prefixes: result.prefixes.slice()
     })
   } catch (e: any) {
-    ElMessage.error(e.message || '列举失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to list files' : '列举失败'))
   } finally {
     loading.value = false
   }
@@ -139,11 +142,15 @@ const uploadFiles = async (files: File[]) => {
   }
   uploading.value = false
   if (success > 0) {
-    ElMessage.success(`上传成功 ${success} 个${failed ? `，失败 ${failed}` : ''}`)
+    ElMessage.success(
+      isEn.value
+        ? `Uploaded ${success} file(s)${failed ? `, ${failed} failed` : ''}`
+        : `上传成功 ${success} 个${failed ? `，失败 ${failed}` : ''}`
+    )
     invalidateCurrent() // 上传后让当前目录缓存失效
     await loadList()
   } else if (failed > 0) {
-    ElMessage.error(`上传失败 ${failed} 个`)
+    ElMessage.error(isEn.value ? `Failed to upload ${failed} file(s)` : `上传失败 ${failed} 个`)
   }
 }
 
@@ -175,9 +182,9 @@ const handleDownload = async (obj: OssObject) => {
     a.download = obj.name
     a.click()
     URL.revokeObjectURL(url)
-    ElMessage.success('下载已开始')
+    ElMessage.success(isEn.value ? 'Download started' : '下载已开始')
   } catch (e: any) {
-    ElMessage.error(e.message || '下载失败')
+    ElMessage.error(e.message || (isEn.value ? 'Download failed' : '下载失败'))
   }
 }
 
@@ -186,12 +193,12 @@ const copyPublicUrl = async (obj: OssObject) => {
   try {
     const url = await ossCall(c => Promise.resolve(c.publicUrl(obj.key)))
     navigator.clipboard.writeText(url).then(() => {
-      ElMessage.success('已复制 URL')
+      ElMessage.success(isEn.value ? 'URL copied' : '已复制 URL')
     }).catch(() => {
-      ElMessage.error('复制失败')
+      ElMessage.error(isEn.value ? 'Copy failed' : '复制失败')
     })
   } catch (e: any) {
-    ElMessage.error(e.message || '复制失败')
+    ElMessage.error(e.message || (isEn.value ? 'Copy failed' : '复制失败'))
   }
 }
 
@@ -212,7 +219,7 @@ const openPreview = async (obj: OssObject) => {
     const blob = await ossCall(c => c.getObjectBlob(obj.key))
     previewUrl.value = URL.createObjectURL(blob)
   } catch (e: any) {
-    ElMessage.error(e.message || '加载图片失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to load image' : '加载图片失败'))
     previewVisible.value = false
     previewObj.value = null
   } finally {
@@ -235,7 +242,7 @@ const handleFileNameClick = (obj: OssObject) => {
   } else if (isTextFile(obj.name)) {
     emit('open-editor', obj.key)
   } else {
-    ElMessage.warning('暂不支持此类型文件的预览/编辑')
+    ElMessage.warning(isEn.value ? 'Preview/editing is not supported for this file type' : '暂不支持此类型文件的预览/编辑')
   }
 }
 
@@ -247,17 +254,21 @@ const onPreviewImgLoad = (e: Event) => {
 // 删除文件
 const handleDelete = async (obj: OssObject) => {
   await ElMessageBox.confirm(
-    `确认删除 ${obj.name}？删除后无法恢复。`,
-    '删除文件',
-    { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
+    isEn.value ? `Delete ${obj.name}? This cannot be undone.` : `确认删除 ${obj.name}？删除后无法恢复。`,
+    isEn.value ? 'Delete File' : '删除文件',
+    {
+      type: 'warning',
+      confirmButtonText: isEn.value ? 'Delete' : '删除',
+      cancelButtonText: isEn.value ? 'Cancel' : '取消'
+    }
   )
   try {
     await ossCall(c => c.deleteObject(obj.key))
-    ElMessage.success('已删除')
+    ElMessage.success(isEn.value ? 'Deleted' : '已删除')
     invalidateCurrent() // 删除后让当前目录缓存失效
     await loadList()
   } catch (e: any) {
-    ElMessage.error(e.message || '删除失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to delete' : '删除失败'))
   }
 }
 
@@ -268,7 +279,7 @@ const refresh = () => loadList(undefined, true)
 const formatDate = (iso?: string) => {
   if (!iso) return '-'
   try {
-    return new Date(iso).toLocaleString('zh-CN')
+    return new Date(iso).toLocaleString(isEn.value ? 'en-US' : 'zh-CN')
   } catch {
     return iso
   }
@@ -301,8 +312,8 @@ onBeforeUnmount(() => {
     <div class="fb-toolbar">
       <div class="toolbar-left">
         <el-button :icon="Refresh" circle plain @click="refresh" :loading="loading" />
-        <el-button :icon="ArrowUp" circle plain :disabled="!currentPrefix" @click="goUp" title="返回上一级" />
-        <el-button :icon="Upload" type="primary" @click="triggerUpload" :loading="uploading">上传文件</el-button>
+        <el-button :icon="ArrowUp" circle plain :disabled="!currentPrefix" @click="goUp" :title="isEn ? 'Go up' : '返回上一级'" />
+        <el-button :icon="Upload" type="primary" @click="triggerUpload" :loading="uploading">{{ isEn ? 'Upload' : '上传文件' }}</el-button>
         <input
           ref="fileInput"
           type="file"
@@ -314,7 +325,7 @@ onBeforeUnmount(() => {
       <div class="toolbar-right">
         <el-input
           v-model="searchKey"
-          placeholder="搜索当前目录..."
+          :placeholder="isEn ? 'Search current directory...' : '搜索当前目录...'"
           :prefix-icon="Search"
           size="default"
           clearable
@@ -348,7 +359,7 @@ onBeforeUnmount(() => {
       <!-- 文件列表 -->
       <div v-loading="loading || uploading" class="file-table">
         <div v-if="filteredObjects.length === 0 && prefixes.length === 0" class="empty-tip">
-          <el-empty :description="currentPrefix ? '该目录下为空' : 'Bucket 为空，拖拽文件到此处上传'" />
+          <el-empty :description="currentPrefix ? (isEn ? 'This directory is empty' : '该目录下为空') : (isEn ? 'Bucket is empty. Drag files here to upload' : 'Bucket 为空，拖拽文件到此处上传')" />
         </div>
         <div v-else class="list">
           <!-- 子目录 -->
@@ -375,11 +386,11 @@ onBeforeUnmount(() => {
             <span class="row-meta">{{ formatSize(obj.size || 0) }}</span>
             <span class="row-meta time">{{ formatDate(obj.lastModified) }}</span>
             <span class="row-actions">
-              <el-button v-if="isTextFile(obj.name)" :icon="EditPen" size="small" plain circle @click.stop="emit('open-editor', obj.key)" title="在编辑器中打开" />
-              <el-button v-if="isImageFile(obj.name)" :icon="Picture" size="small" plain circle @click.stop="openPreview(obj)" title="预览" />
-              <el-button :icon="Link" size="small" plain circle @click.stop="copyPublicUrl(obj)" title="复制公共链接" />
-              <el-button :icon="Download" size="small" plain circle @click.stop="handleDownload(obj)" title="下载" />
-              <el-button :icon="Delete" size="small" type="danger" plain circle @click.stop="handleDelete(obj)" title="删除" />
+              <el-button v-if="isTextFile(obj.name)" :icon="EditPen" size="small" plain circle @click.stop="emit('open-editor', obj.key)" :title="isEn ? 'Open in editor' : '在编辑器中打开'" />
+              <el-button v-if="isImageFile(obj.name)" :icon="Picture" size="small" plain circle @click.stop="openPreview(obj)" :title="isEn ? 'Preview' : '预览'" />
+              <el-button :icon="Link" size="small" plain circle @click.stop="copyPublicUrl(obj)" :title="isEn ? 'Copy public URL' : '复制公共链接'" />
+              <el-button :icon="Download" size="small" plain circle @click.stop="handleDownload(obj)" :title="isEn ? 'Download' : '下载'" />
+              <el-button :icon="Delete" size="small" type="danger" plain circle @click.stop="handleDelete(obj)" :title="isEn ? 'Delete' : '删除'" />
             </span>
           </div>
         </div>
@@ -387,7 +398,7 @@ onBeforeUnmount(() => {
       <div v-if="dragOver" class="drop-overlay">
         <div class="drop-message">
           <el-icon :size="48"><Upload /></el-icon>
-          <p>松开以上传到 {{ currentPrefix || '根目录' }}</p>
+          <p>{{ isEn ? `Drop to upload to ${currentPrefix || 'root'}` : `松开以上传到 ${currentPrefix || '根目录'}` }}</p>
         </div>
       </div>
     </div>
@@ -413,7 +424,7 @@ onBeforeUnmount(() => {
           :src="previewUrl"
           class="preview-img"
           @load="onPreviewImgLoad"
-          alt="图片预览"
+          :alt="isEn ? 'Image preview' : '图片预览'"
         />
       </div>
       <template #footer>

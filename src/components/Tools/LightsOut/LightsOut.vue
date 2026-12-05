@@ -2,7 +2,9 @@
 import { ref, reactive, computed, watch, onUnmounted } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const info = reactive({ title: '点灯小游戏' })
 
 // ---------- 基础配置 ----------
@@ -15,12 +17,12 @@ const sizeOptions = [
 ]
 
 // 难度配置：随机点击次数（次数越多越难）
-const difficultyOptions = [
-  { label: '简单', value: 3, desc: '3 次随机点击生成' },
-  { label: '普通', value: 5, desc: '5 次随机点击生成' },
-  { label: '困难', value: 8, desc: '8 次随机点击生成' },
-  { label: '地狱', value: 12, desc: '12 次随机点击生成' },
-]
+const difficultyOptions = computed(() => [
+  { label: isEn.value ? 'Easy' : '简单', value: 3, desc: isEn.value ? '3 random clicks' : '3 次随机点击生成' },
+  { label: isEn.value ? 'Normal' : '普通', value: 5, desc: isEn.value ? '5 random clicks' : '5 次随机点击生成' },
+  { label: isEn.value ? 'Hard' : '困难', value: 8, desc: isEn.value ? '8 random clicks' : '8 次随机点击生成' },
+  { label: isEn.value ? 'Hell' : '地狱', value: 12, desc: isEn.value ? '12 random clicks' : '12 次随机点击生成' },
+])
 
 // ---------- 响应式状态 ----------
 const size = ref(5)
@@ -303,28 +305,28 @@ onUnmounted(() => stopTimer())
 
 <template>
   <div class="flex flex-col mt-3 ml-4 flex-1 mr-3">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Lights Out' : info.title"></DetailHeader>
 
     <div class="p-6 rounded-2xl bg-white shadow-sm border border-gray-200">
       <div class="max-w-2xl mx-auto">
         <!-- 信息面板 -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <div class="text-center bg-amber-50 p-3 rounded-lg border border-amber-200">
-            <h3 class="text-sm font-medium text-amber-900">步数</h3>
+            <h3 class="text-sm font-medium text-amber-900">{{ isEn ? 'Moves' : '步数' }}</h3>
             <p class="text-xl font-bold text-amber-600">{{ moves }}</p>
           </div>
           <div class="text-center bg-blue-50 p-3 rounded-lg border border-blue-200">
-            <h3 class="text-sm font-medium text-blue-900">用时</h3>
+            <h3 class="text-sm font-medium text-blue-900">{{ isEn ? 'Time' : '用时' }}</h3>
             <p class="text-xl font-bold text-blue-600">{{ formatTime(time) }}</p>
           </div>
           <div class="text-center bg-purple-50 p-3 rounded-lg border border-purple-200">
-            <h3 class="text-sm font-medium text-purple-900">最佳步数</h3>
+            <h3 class="text-sm font-medium text-purple-900">{{ isEn ? 'Best Moves' : '最佳步数' }}</h3>
             <p class="text-xl font-bold text-purple-600">
               {{ bestRecord.moves === null ? '—' : bestRecord.moves }}
             </p>
           </div>
           <div class="text-center bg-emerald-50 p-3 rounded-lg border border-emerald-200">
-            <h3 class="text-sm font-medium text-emerald-900">最佳用时</h3>
+            <h3 class="text-sm font-medium text-emerald-900">{{ isEn ? 'Best Time' : '最佳用时' }}</h3>
             <p class="text-xl font-bold text-emerald-600">
               {{ bestRecord.time === null ? '—' : formatTime(bestRecord.time) }}
             </p>
@@ -336,7 +338,7 @@ onUnmounted(() => stopTimer())
           <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 w-full">
             <div class="flex flex-col md:flex-row md:items-center md:justify-around gap-4">
               <div>
-                <h3 class="text-sm font-medium text-gray-700 mb-2 text-center">棋盘尺寸</h3>
+                <h3 class="text-sm font-medium text-gray-700 mb-2 text-center">{{ isEn ? 'Board Size' : '棋盘尺寸' }}</h3>
                 <div class="flex flex-wrap justify-center gap-2">
                   <el-button
                     v-for="opt in sizeOptions"
@@ -351,7 +353,7 @@ onUnmounted(() => stopTimer())
                 </div>
               </div>
               <div>
-                <h3 class="text-sm font-medium text-gray-700 mb-2 text-center">难度</h3>
+                <h3 class="text-sm font-medium text-gray-700 mb-2 text-center">{{ isEn ? 'Difficulty' : '难度' }}</h3>
                 <div class="flex flex-wrap justify-center gap-2">
                   <el-button
                     v-for="opt in difficultyOptions"
@@ -378,7 +380,7 @@ onUnmounted(() => stopTimer())
             type="primary"
             class="bg-amber-500 hover:bg-amber-600 border-amber-600"
           >
-            {{ won ? '再来一局' : '开始游戏' }}
+            {{ won ? (isEn ? 'Play Again' : '再来一局') : (isEn ? 'Start Game' : '开始游戏') }}
           </el-button>
           <el-button
             v-if="isPlaying && !won"
@@ -386,14 +388,14 @@ onUnmounted(() => stopTimer())
             :disabled="!history.length"
             type="info"
           >
-            撤销
+            {{ isEn ? 'Undo' : '撤销' }}
           </el-button>
           <el-button
             v-if="isPlaying && !won"
             @click="showHint"
             type="warning"
           >
-            提示
+            {{ isEn ? 'Hint' : '提示' }}
           </el-button>
           <el-button
             v-if="isPlaying && !won"
@@ -401,7 +403,7 @@ onUnmounted(() => stopTimer())
             type="danger"
             plain
           >
-            放弃
+            {{ isEn ? 'Give Up' : '放弃' }}
           </el-button>
           <el-button
             v-if="isPlaying && !won"
@@ -409,7 +411,7 @@ onUnmounted(() => stopTimer())
             type="info"
             plain
           >
-            重新开始
+            {{ isEn ? 'Restart' : '重新开始' }}
           </el-button>
         </div>
 
@@ -450,11 +452,11 @@ onUnmounted(() => stopTimer())
         <transition name="fade">
           <div v-if="won" class="mb-6">
             <div class="bg-green-50 border-2 border-green-300 rounded-lg p-4 shadow-md text-center">
-              <h3 class="text-lg font-medium text-green-900 mb-2">🎉 全部熄灭！挑战成功！</h3>
-              <p class="text-green-700">用时：{{ formatTime(time) }}　步数：{{ moves }}</p>
-              <p class="text-green-700">得分：{{ score }}</p>
+              <h3 class="text-lg font-medium text-green-900 mb-2">{{ isEn ? '🎉 All Lights Out! You Win!' : '🎉 全部熄灭！挑战成功！' }}</h3>
+              <p class="text-green-700">{{ isEn ? `Time: ${formatTime(time)} · Moves: ${moves}` : `用时：${formatTime(time)}　步数：${moves}` }}</p>
+              <p class="text-green-700">{{ isEn ? `Score: ${score}` : `得分：${score}` }}</p>
               <p v-if="isNewRecord" class="text-yellow-600 font-medium mt-2">
-                🏆 新纪录！
+                {{ isEn ? '🏆 New Record!' : '🏆 新纪录！' }}
               </p>
             </div>
           </div>
@@ -462,20 +464,20 @@ onUnmounted(() => stopTimer())
 
         <!-- 玩法说明 -->
         <div class="bg-gray-50 rounded-lg p-4 border-2 border-gray-200 shadow-sm">
-          <h3 class="text-lg font-medium text-gray-900 mb-3">玩法说明</h3>
+          <h3 class="text-lg font-medium text-gray-900 mb-3">{{ isEn ? 'How to Play' : '玩法说明' }}</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600">
             <div class="bg-white p-3 rounded border border-gray-200">
-              <p><strong class="text-amber-600">目标：</strong>把所有灯都熄灭</p>
-              <p><strong class="text-amber-600">操作：</strong>点击任意一盏灯</p>
+              <p><strong class="text-amber-600">{{ isEn ? 'Goal: ' : '目标：' }}</strong>{{ isEn ? 'Turn off all lights' : '把所有灯都熄灭' }}</p>
+              <p><strong class="text-amber-600">{{ isEn ? 'Control: ' : '操作：' }}</strong>{{ isEn ? 'Click any bulb' : '点击任意一盏灯' }}</p>
             </div>
             <div class="bg-white p-3 rounded border border-gray-200">
-              <p><strong class="text-blue-600">联动：</strong>点击一盏灯时，它自身和上下左右四盏灯会一起切换状态</p>
+              <p><strong class="text-blue-600">{{ isEn ? 'Rule: ' : '联动：' }}</strong>{{ isEn ? 'Clicking a bulb toggles itself and its 4 orthogonal neighbors' : '点击一盏灯时，它自身和上下左右四盏灯会一起切换状态' }}</p>
             </div>
             <div class="bg-white p-3 rounded border border-gray-200">
-              <p><strong class="text-purple-600">辅助：</strong>支持撤销、提示（新局生成保证有解）</p>
+              <p><strong class="text-purple-600">{{ isEn ? 'Helpers: ' : '辅助：' }}</strong>{{ isEn ? 'Undo and solver hints (every board is guaranteed solvable)' : '支持撤销、提示（新局生成保证有解）' }}</p>
             </div>
             <div class="bg-white p-3 rounded border border-gray-200">
-              <p><strong class="text-emerald-600">挑战：</strong>用最少的步数和最短的时间完成</p>
+              <p><strong class="text-emerald-600">{{ isEn ? 'Challenge: ' : '挑战：' }}</strong>{{ isEn ? 'Solve in the fewest moves and shortest time' : '用最少的步数和最短的时间完成' }}</p>
             </div>
           </div>
         </div>
@@ -483,8 +485,11 @@ onUnmounted(() => stopTimer())
     </div>
 
     <!-- 工具详情 -->
-    <ToolDetail title="描述">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text v-if="isEn">
+        Classic Lights Out puzzle on a {{ size }}×{{ size }} grid. Clicking any bulb toggles it and its adjacent neighbors. Turn off all lights in as few moves as possible!
+      </el-text>
+      <el-text v-else>
         经典点灯小游戏（Lights Out）：在一片由 {{ size }}×{{ size }} 个灯泡组成的棋盘上，点击任意一盏灯，
         它自身以及上下左右四盏邻居灯会一起切换亮灭。<br><br>
         你的目标是<strong>把所有灯都熄灭</strong>，用尽量少的步数和尽量短的时间完成挑战。<br><br>

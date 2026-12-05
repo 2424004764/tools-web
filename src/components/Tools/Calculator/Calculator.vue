@@ -10,10 +10,13 @@
  */
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useLocale } from '@/i18n'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { evaluate, formatNumber, type AngleMode } from '@/utils/calc'
+
+const { isEn } = useLocale()
 
 // ============================================================
 // 模式切换
@@ -129,12 +132,12 @@ const mr = () => { expression.value += formatNumber(memory.value) }
 const mPlus = () => {
   const r = evaluate(expression.value, { angleMode: angleMode.value, ans: ans.value })
   if (r.ok) memory.value += r.value
-  else ElMessage.error('当前表达式无法加入记忆')
+  else ElMessage.error(isEn.value ? 'Cannot add current expression to memory' : '当前表达式无法加入记忆')
 }
 const mMinus = () => {
   const r = evaluate(expression.value, { angleMode: angleMode.value, ans: ans.value })
   if (r.ok) memory.value -= r.value
-  else ElMessage.error('当前表达式无法加入记忆')
+  else ElMessage.error(isEn.value ? 'Cannot subtract current expression from memory' : '当前表达式无法加入记忆')
 }
 const insertAns = () => {
   expression.value += formatNumber(ans.value)
@@ -245,18 +248,18 @@ type Base = 2 | 8 | 10 | 16
 const srcBase = ref<Base>(10)
 const srcInput = ref<string>('')
 
-const BASES: { value: Base; label: string; placeholder: string; pattern: RegExp }[] = [
-  { value: 2,  label: 'BIN', placeholder: '0/1，如 1010',      pattern: /^[01]+$/ },
-  { value: 8,  label: 'OCT', placeholder: '0-7，如 777',       pattern: /^[0-7]+$/ },
-  { value: 10, label: 'DEC', placeholder: '0-9，如 255',       pattern: /^[0-9]+$/ },
-  { value: 16, label: 'HEX', placeholder: '0-9 A-F，如 FF',    pattern: /^[0-9a-fA-F]+$/ },
-]
+const BASES = computed<{ value: Base; label: string; placeholder: string; pattern: RegExp }[]>(() => [
+  { value: 2,  label: 'BIN', placeholder: isEn.value ? '0/1, e.g. 1010' : '0/1，如 1010',      pattern: /^[01]+$/ },
+  { value: 8,  label: 'OCT', placeholder: isEn.value ? '0-7, e.g. 777' : '0-7，如 777',       pattern: /^[0-7]+$/ },
+  { value: 10, label: 'DEC', placeholder: isEn.value ? '0-9, e.g. 255' : '0-9，如 255',       pattern: /^[0-9]+$/ },
+  { value: 16, label: 'HEX', placeholder: isEn.value ? '0-9 A-F, e.g. FF' : '0-9 A-F，如 FF',    pattern: /^[0-9a-fA-F]+$/ },
+])
 
 // 把当前 srcBase 的输入解析为 10 进制 BigInt 无符号整数
 const decimalValue = computed<bigint | null>(() => {
   const s = srcInput.value.trim()
   if (s === '') return null
-  const cfg = BASES.find(b => b.value === srcBase.value)!
+  const cfg = BASES.value.find(b => b.value === srcBase.value)!
   if (!cfg.pattern.test(s)) return null
   try {
     const prefix = srcBase.value === 2 ? '0b' : srcBase.value === 8 ? '0o' : srcBase.value === 16 ? '0x' : ''
@@ -269,9 +272,9 @@ const decimalValue = computed<bigint | null>(() => {
 const conversions = computed(() => {
   const dec = decimalValue.value
   if (dec === null) {
-    return BASES.map(b => ({ base: b.value, label: b.label, value: '', valid: srcInput.value.trim() === '' || BASES.find(x => x.value === b.value)!.pattern.test(srcInput.value) }))
+    return BASES.value.map(b => ({ base: b.value, label: b.label, value: '', valid: srcInput.value.trim() === '' || BASES.value.find(x => x.value === b.value)!.pattern.test(srcInput.value) }))
   }
-  return BASES.map(b => ({
+  return BASES.value.map(b => ({
     base: b.value,
     label: b.label,
     value: dec.toString(b.value).toUpperCase(),
@@ -282,13 +285,13 @@ const conversions = computed(() => {
 const copyConv = (val: string) => {
   if (!val) return
   copy(val)
-  ElMessage.success(`已复制：${val}`)
+  ElMessage.success(isEn.value ? `Copied: ${val}` : `已复制：${val}`)
 }
 
 const sourceValid = computed(() => {
   const s = srcInput.value.trim()
   if (s === '') return true
-  return BASES.find(b => b.value === srcBase.value)!.pattern.test(s)
+  return BASES.value.find(b => b.value === srcBase.value)!.pattern.test(s)
 })
 </script>
 
@@ -301,7 +304,7 @@ const sourceValid = computed(() => {
         <!-- ============================== -->
         <!-- 科学计算 -->
         <!-- ============================== -->
-        <el-tab-pane label="科学计算" name="science">
+        <el-tab-pane :label="isEn ? 'Scientific' : '科学计算'" name="science">
           <div class="grid gap-4 lg:grid-cols-[1fr_280px]">
             <!-- 主区域：显示屏 + 按钮 -->
             <div class="space-y-4">
@@ -309,14 +312,14 @@ const sourceValid = computed(() => {
               <div class="p-4 rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 dark:from-surface-1 dark:to-surface-2 border border-slate-200 dark:border-border-default">
                 <div class="flex items-center justify-between text-caption text-slate-500 mb-2">
                   <div class="flex items-center gap-3">
-                    <span>角度</span>
+                    <span>{{ isEn ? 'Angle' : '角度' }}</span>
                     <el-radio-group v-model="angleMode" size="small">
                       <el-radio-button label="deg">DEG</el-radio-button>
                       <el-radio-button label="rad">RAD</el-radio-button>
                     </el-radio-group>
                   </div>
                   <div class="flex items-center gap-3">
-                    <span>记忆 M = <b class="font-mono">{{ formatNumber(memory) }}</b></span>
+                    <span>{{ isEn ? 'Memory' : '记忆' }} M = <b class="font-mono">{{ formatNumber(memory) }}</b></span>
                   </div>
                 </div>
 
@@ -324,7 +327,7 @@ const sourceValid = computed(() => {
                 <el-input
                   v-model="expression"
                   size="large"
-                  placeholder="输入表达式，如 sin(pi/2) + 2^10"
+                  :placeholder="isEn ? 'Enter expression, e.g. sin(pi/2) + 2^10' : '输入表达式，如 sin(pi/2) + 2^10'"
                   class="font-mono"
                 >
                   <template #append>
@@ -345,7 +348,7 @@ const sourceValid = computed(() => {
                       <span class="text-body-sm text-slate-400">=</span>
                       <span class="text-3xl font-bold text-indigo-600 truncate font-mono">{{ livePreview }}</span>
                     </div>
-                    <div v-else class="text-body-sm text-slate-300">输入表达式以预览结果，回车提交</div>
+                    <div v-else class="text-body-sm text-slate-300">{{ isEn ? 'Type an expression to preview, press Enter to evaluate' : '输入表达式以预览结果，回车提交' }}</div>
                   </div>
                   <el-button type="primary" size="large" @click="commit">=</el-button>
                 </div>
@@ -374,11 +377,11 @@ const sourceValid = computed(() => {
             <!-- 历史侧栏 -->
             <div class="p-4 rounded-xl bg-surface-0 dark:bg-surface-0 border border-slate-200 dark:border-border-default lg:max-h-[640px] flex flex-col">
               <div class="flex items-center justify-between mb-2">
-                <div class="text-body font-semibold text-slate-700">历史记录</div>
-                <el-button v-if="history.length" size="small" type="danger" plain @click="clearHistory">清空</el-button>
+                <div class="text-body font-semibold text-slate-700">{{ isEn ? 'History' : '历史记录' }}</div>
+                <el-button v-if="history.length" size="small" type="danger" plain @click="clearHistory">{{ isEn ? 'Clear' : '清空' }}</el-button>
               </div>
               <div v-if="!history.length" class="text-caption text-slate-400 text-center py-8">
-                还没有计算记录
+                {{ isEn ? 'No calculation history yet' : '还没有计算记录' }}
               </div>
               <div v-else class="space-y-1.5 overflow-y-auto flex-1">
                 <div
@@ -398,16 +401,16 @@ const sourceValid = computed(() => {
         <!-- ============================== -->
         <!-- 进制转换 -->
         <!-- ============================== -->
-        <el-tab-pane label="进制转换" name="base">
+        <el-tab-pane :label="isEn ? 'Base Converter' : '进制转换'" name="base">
           <div class="space-y-4">
             <div class="p-4 rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 dark:from-surface-1 dark:to-surface-2 border border-slate-200 dark:border-border-default">
               <div class="flex flex-wrap items-center gap-3 mb-3">
-                <span class="text-body-sm text-slate-600">源进制：</span>
+                <span class="text-body-sm text-slate-600">{{ isEn ? 'Source Base:' : '源进制：' }}</span>
                 <el-radio-group v-model="srcBase" size="default">
-                  <el-radio-button :value="2">BIN 二进制</el-radio-button>
-                  <el-radio-button :value="8">OCT 八进制</el-radio-button>
-                  <el-radio-button :value="10">DEC 十进制</el-radio-button>
-                  <el-radio-button :value="16">HEX 十六进制</el-radio-button>
+                  <el-radio-button :value="2">{{ isEn ? 'BIN (Base 2)' : 'BIN 二进制' }}</el-radio-button>
+                  <el-radio-button :value="8">{{ isEn ? 'OCT (Base 8)' : 'OCT 八进制' }}</el-radio-button>
+                  <el-radio-button :value="10">{{ isEn ? 'DEC (Base 10)' : 'DEC 十进制' }}</el-radio-button>
+                  <el-radio-button :value="16">{{ isEn ? 'HEX (Base 16)' : 'HEX 十六进制' }}</el-radio-button>
                 </el-radio-group>
               </div>
               <el-input
@@ -421,7 +424,12 @@ const sourceValid = computed(() => {
                 </template>
               </el-input>
               <div v-if="!sourceValid" class="mt-2 text-body-sm text-red-500">
-                ⚠ 输入包含当前进制不允许的字符（{{ srcBase === 2 ? '只能 0/1' : srcBase === 8 ? '只能 0-7' : srcBase === 16 ? '只能 0-9 A-F' : '只能 0-9' }}）
+                <template v-if="isEn">
+                  ⚠ Input contains characters invalid for this base ({{ srcBase === 2 ? 'only 0/1' : srcBase === 8 ? 'only 0-7' : srcBase === 16 ? 'only 0-9 A-F' : 'only 0-9' }})
+                </template>
+                <template v-else>
+                  ⚠ 输入包含当前进制不允许的字符（{{ srcBase === 2 ? '只能 0/1' : srcBase === 8 ? '只能 0-7' : srcBase === 16 ? '只能 0-9 A-F' : '只能 0-9' }}）
+                </template>
               </div>
             </div>
 
@@ -432,14 +440,14 @@ const sourceValid = computed(() => {
                 class="p-4 rounded-xl bg-white dark:bg-surface-0 border border-slate-200 dark:border-border-default shadow-sm"
               >
                 <div class="flex items-center justify-between mb-2">
-                  <span class="text-body-sm font-semibold text-slate-700">{{ c.label }} <span class="text-slate-400 text-caption">({{ c.base }} 进制)</span></span>
+                  <span class="text-body-sm font-semibold text-slate-700">{{ c.label }} <span class="text-slate-400 text-caption">({{ isEn ? `Base ${c.base}` : `${c.base} 进制` }})</span></span>
                   <el-button
                     size="small"
                     type="primary"
                     plain
                     :disabled="!c.value"
                     @click="copyConv(c.value)"
-                  >复制</el-button>
+                  >{{ isEn ? 'Copy' : '复制' }}</el-button>
                 </div>
                 <div
                   class="font-mono text-h2 break-all"
@@ -452,20 +460,35 @@ const sourceValid = computed(() => {
       </el-tabs>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        在线计算器集成了 <b>科学计算</b> 与 <b>常用进制转换</b> 两种模式（顶部 Tab 切换），全部在浏览器本地完成，不会上传任何数据。
-        <br /><br />
-        <b>科学计算：</b>
-        支持四则运算 + 括号 + 一元负号，三角函数（sin/cos/tan 与反三角 asin/acos/atan）、双曲函数（sinh/cosh/tanh），
-        对数与指数（ln/log10/log₂/√/∛/e^x/2^x/10^x）、n! 阶乘、|x| 绝对值、x²/x³/x^y，常量 π 与 e，支持隐式乘法（如 <code>2pi</code>、<code>2(3+4)</code>、<code>3sin(0)</code>）。
-        顶部可切换 <b>DEG / RAD</b> 度弧度（默认 DEG，更贴合中学与日常使用）。
-        MC/MR/M+/M- 是记忆键，<b>Ans</b> 自动填入上一条结果，历史记录最多保留 20 条，点击历史项可快速复用结果。
-        <br /><br />
-        <b>键盘快捷键：</b>数字/运算符/括号可直接键入，回车（Enter）求值，Backspace 删除一位，Esc 或 Delete 清空，<code>!</code> 输入阶乘。
-        <br /><br />
-        <b>进制转换：</b>仅支持常用的 2 / 8 / 10 / 16 进制互转（无符号整数）。如需 32 / 58 / 62 / 64 等高进制，请使用
-        <a href="/scaletran/" class="text-indigo-500 underline">常用进制转换</a> 工具。
+        <template v-if="isEn">
+          This online calculator combines <b>Scientific</b> and <b>Base Converter</b> modes (switch via the top tabs). All calculations run locally in your browser.
+          <br /><br />
+          <b>Scientific:</b>
+          Supports arithmetic, parentheses, unary minus, trigonometric (sin/cos/tan, asin/acos/atan), hyperbolic (sinh/cosh/tanh),
+          logarithmic & exponential (ln/log10/log₂/√/∛/e^x/2^x/10^x), factorial n!, absolute value |x|, powers, constants π & e, and implicit multiplication (e.g. <code>2pi</code>, <code>2(3+4)</code>, <code>3sin(0)</code>).
+          Toggle <b>DEG / RAD</b> at the top. MC/MR/M+/M- manage memory, <b>Ans</b> inserts the last result, and up to 20 history items are kept for quick reuse.
+          <br /><br />
+          <b>Keyboard shortcuts:</b> Type digits/operators/parentheses directly, Enter to evaluate, Backspace to delete, Esc or Delete to clear, <code>!</code> for factorial.
+          <br /><br />
+          <b>Base Converter:</b> Converts unsigned integers between bases 2, 8, 10, and 16. For higher bases (32/58/62/64), use the
+          <a href="/scaletran/" class="text-indigo-500 underline">Base Converter</a> tool.
+        </template>
+        <template v-else>
+          在线计算器集成了 <b>科学计算</b> 与 <b>常用进制转换</b> 两种模式（顶部 Tab 切换），全部在浏览器本地完成，不会上传任何数据。
+          <br /><br />
+          <b>科学计算：</b>
+          支持四则运算 + 括号 + 一元负号，三角函数（sin/cos/tan 与反三角 asin/acos/atan）、双曲函数（sinh/cosh/tanh），
+          对数与指数（ln/log10/log₂/√/∛/e^x/2^x/10^x）、n! 阶乘、|x| 绝对值、x²/x³/x^y，常量 π 与 e，支持隐式乘法（如 <code>2pi</code>、<code>2(3+4)</code>、<code>3sin(0)</code>）。
+          顶部可切换 <b>DEG / RAD</b> 度弧度（默认 DEG，更贴合中学与日常使用）。
+          MC/MR/M+/M- 是记忆键，<b>Ans</b> 自动填入上一条结果，历史记录最多保留 20 条，点击历史项可快速复用结果。
+          <br /><br />
+          <b>键盘快捷键：</b>数字/运算符/括号可直接键入，回车（Enter）求值，Backspace 删除一位，Esc 或 Delete 清空，<code>!</code> 输入阶乘。
+          <br /><br />
+          <b>进制转换：</b>仅支持常用的 2 / 8 / 10 / 16 进制互转（无符号整数）。如需 32 / 58 / 62 / 64 等高进制，请使用
+          <a href="/scaletran/" class="text-indigo-500 underline">常用进制转换</a> 工具。
+        </template>
       </el-text>
     </ToolDetail>
   </div>

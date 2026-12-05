@@ -5,6 +5,9 @@ import DetailHeader from "@/components/Layout/DetailHeader/DetailHeader.vue";
 import ToolDetail from "@/components/Layout/ToolDetail/ToolDetail.vue";
 import { copy } from "@/utils/string";
 import { ElMessage } from "element-plus";
+import { useLocale } from "@/i18n";
+
+const { isEn } = useLocale();
 
 type CookieRow = {
   name: string;
@@ -413,7 +416,7 @@ const exportCookies = () => {
   const validCookies = cookies.value.filter((c) => c.name.trim() !== "");
 
   if (validCookies.length === 0) {
-    ElMessage.warning("没有有效的Cookie数据可导出");
+    ElMessage.warning(isEn.value ? "No valid cookies to export" : "没有有效的Cookie数据可导出");
     return;
   }
 
@@ -438,7 +441,7 @@ const exportCookies = () => {
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 
-  ElMessage.success(`成功导出${validCookies.length}个Cookie`);
+  ElMessage.success(isEn.value ? `Exported ${validCookies.length} cookies` : `成功导出${validCookies.length}个Cookie`);
 };
 
 // 导入Cookies从JSON文件
@@ -458,7 +461,7 @@ const importCookies = () => {
 
         // 验证数据格式
         if (!importData.cookies || !Array.isArray(importData.cookies)) {
-          ElMessage.error("无效的文件格式：缺少cookies数组");
+          ElMessage.error(isEn.value ? "Invalid file format: missing cookies array" : "无效的文件格式：缺少cookies数组");
           return;
         }
 
@@ -474,7 +477,7 @@ const importCookies = () => {
         );
 
         if (validImportedCookies.length === 0) {
-          ElMessage.error("文件中没有有效的Cookie数据");
+          ElMessage.error(isEn.value ? "No valid cookie data in file" : "文件中没有有效的Cookie数据");
           return;
         }
 
@@ -494,7 +497,9 @@ const importCookies = () => {
         // 询问是否替换现有数据
         if (cookies.value.some((c) => c.name.trim() !== "")) {
           const confirmReplace = confirm(
-            `将导入${normalizedCookies.length}个Cookie，是否替换当前数据？\n点击"确定"替换，点击"取消"追加到现有数据`
+            isEn.value
+              ? `Import ${normalizedCookies.length} cookies. Replace current data?\nClick OK to replace, Cancel to append.`
+              : `将导入${normalizedCookies.length}个Cookie，是否替换当前数据？\n点击"确定"替换，点击"取消"追加到现有数据`
           );
 
           if (confirmReplace) {
@@ -520,7 +525,7 @@ const importCookies = () => {
               cookies.value.push(...newCookies);
             }
 
-            ElMessage.success(`成功追加${newCookies.length}个新Cookie`);
+            ElMessage.success(isEn.value ? `Appended ${newCookies.length} new cookies` : `成功追加${newCookies.length}个新Cookie`);
             return;
           }
         } else {
@@ -537,9 +542,9 @@ const importCookies = () => {
           state.viewMode = importData.viewMode;
         }
 
-        ElMessage.success(`成功导入${normalizedCookies.length}个Cookie`);
+        ElMessage.success(isEn.value ? `Imported ${normalizedCookies.length} cookies` : `成功导入${normalizedCookies.length}个Cookie`);
       } catch (error) {
-        ElMessage.error("文件解析失败：请确保是有效的JSON文件");
+        ElMessage.error(isEn.value ? "Failed to parse file: please ensure it is valid JSON" : "文件解析失败：请确保是有效的JSON文件");
         console.error("Import error:", error);
       }
     };
@@ -580,13 +585,13 @@ const copySingleCookie = (cookie: any) => {
 // 验证Cookie名称是否合规
 const validateCookieName = (name: string) => {
   if (!name.trim()) {
-    return { valid: false, message: 'Cookie名称不能为空' }
+    return { valid: false, message: isEn.value ? 'Cookie name cannot be empty' : 'Cookie名称不能为空' }
   }
   
   // Cookie名称不能包含这些字符：空格、分号、逗号、等号、控制字符等
   const invalidChars = /[;,\s=\(\)<>@"\/\[\]?:{}\\]/
   if (invalidChars.test(name)) {
-    return { valid: false, message: '名称包含非法字符(不能包含空格、分号、逗号、等号等)' }
+    return { valid: false, message: isEn.value ? 'Invalid characters in name (no spaces, ;, ,, =, etc.)' : '名称包含非法字符(不能包含空格、分号、逗号、等号等)' }
   }
   
   return { valid: true, message: '' }
@@ -597,7 +602,7 @@ const validateCookieValue = (value: string) => {
   // Cookie值中不能包含分号、逗号、空格(除非被引号包围)
   const invalidChars = /[;,]/
   if (invalidChars.test(value)) {
-    return { valid: false, message: '值不能包含分号或逗号' }
+    return { valid: false, message: isEn.value ? 'Value cannot contain semicolons or commas' : '值不能包含分号或逗号' }
   }
   
   return { valid: true, message: '' }
@@ -610,7 +615,7 @@ const validateDomain = (domain: string) => {
   // 基本域名格式验证
   const domainRegex = /^(?:\*\.)?[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*\.?$/
   if (!domainRegex.test(domain) && !domain.startsWith('.')) {
-    return { valid: false, message: '域名格式不正确' }
+    return { valid: false, message: isEn.value ? 'Invalid domain format' : '域名格式不正确' }
   }
   
   return { valid: true, message: '' }
@@ -621,7 +626,7 @@ const validatePath = (path: string) => {
   if (!path.trim()) return { valid: true, message: '' }
   
   if (!path.startsWith('/')) {
-    return { valid: false, message: '路径必须以 / 开头' }
+    return { valid: false, message: isEn.value ? 'Path must start with /' : '路径必须以 / 开头' }
   }
   
   return { valid: true, message: '' }
@@ -633,7 +638,7 @@ const validateMaxAge = (maxAge: string) => {
   
   const num = parseInt(maxAge)
   if (isNaN(num) || num < 0) {
-    return { valid: false, message: 'Max-Age必须是非负整数' }
+    return { valid: false, message: isEn.value ? 'Max-Age must be a non-negative integer' : 'Max-Age必须是非负整数' }
   }
   
   return { valid: true, message: '' }
@@ -810,10 +815,12 @@ const shouldHighlight = (text: string | undefined) => {
 
     <div class="p-4 rounded-2xl bg-white">
       <div class="mb-2 text-body-sm text-gray-500">
-        支持解析请求头Cookie（name1=value1;
-        name2=value2）和响应头Set-Cookie格式，输入内容后自动解析，编辑Cookie列表后自动同步。
+        {{ isEn
+          ? 'Parse request Cookie headers (name1=value1; name2=value2) and response Set-Cookie headers automatically, with two-way sync.'
+          : '支持解析请求头Cookie（name1=value1; name2=value2）和响应头Set-Cookie格式，输入内容后自动解析，编辑Cookie列表后自动同步。'
+        }}
         <el-link class="ml-2" type="primary" @click="fillExample"
-          >填充示例</el-link
+          >{{ isEn ? 'Load Example' : '填充示例' }}</el-link
         >
       </div>
 
@@ -823,24 +830,24 @@ const shouldHighlight = (text: string | undefined) => {
         v-model="state.raw"
         :placeholder="
           state.viewMode === 'simple'
-            ? '输入Cookie字符串，如：name1=value1; name2=value2（自动解析）'
-            : '输入Set-Cookie格式，如：name=value; Domain=example.com; Path=/; Secure（自动解析）'
+            ? (isEn ? 'Enter Cookie string, e.g. name1=value1; name2=value2 (auto-parsed)' : '输入Cookie字符串，如：name1=value1; name2=value2（自动解析）')
+            : (isEn ? 'Enter Set-Cookie header, e.g. name=value; Domain=example.com; Path=/; Secure' : '输入Set-Cookie格式，如：name=value; Domain=example.com; Path=/; Secure（自动解析）')
         "
       />
 
       <div class="mt-3 flex flex-wrap items-center gap-2 button-container">
         <el-button @click="toggleViewMode">
-          切换到{{ state.viewMode === "simple" ? "详细" : "简单" }}模式
+          {{ state.viewMode === "simple" ? (isEn ? "Switch to Detailed Mode" : "切换到详细模式") : (isEn ? "Switch to Simple Mode" : "切换到简单模式") }}
         </el-button>
         <el-button
           @click="exportCookies"
           type="success"
           :disabled="!hasValidCookies"
         >
-          导出JSON{{ hasValidCookies ? "" : "(无数据)" }}
+          {{ isEn ? `Export JSON${hasValidCookies ? '' : ' (No Data)'}` : `导出JSON${hasValidCookies ? '' : '(无数据)'}` }}
         </el-button>
-        <el-button @click="importCookies" type="primary">导入JSON</el-button>
-        <el-button type="danger" @click="clearAll">清空</el-button>
+        <el-button @click="importCookies" type="primary">{{ isEn ? 'Import JSON' : '导入JSON' }}</el-button>
+        <el-button type="danger" @click="clearAll">{{ isEn ? 'Clear' : '清空' }}</el-button>
       </div>
 
       <div class="mt-4">
@@ -848,7 +855,7 @@ const shouldHighlight = (text: string | undefined) => {
         <div class="mb-3">
           <el-input
             v-model="state.searchText"
-            placeholder="搜索Cookie名称、值、域名等..."
+            :placeholder="isEn ? 'Search cookie name, value, domain...' : '搜索Cookie名称、值、域名等...'"
             prefix-icon="Search"
             clearable
             class="max-w-md"
@@ -864,19 +871,21 @@ const shouldHighlight = (text: string | undefined) => {
 
         <div class="flex items-center justify-between mb-2">
           <div class="text-body-sm text-gray-600">
-            Cookie列表（实时同步）- {{ getValidCookieCount() }}个有效Cookie，总计{{ getTotalFieldCount() }}个字段，
-            总大小: {{ formatBytes(getTotalSize()) }}
+            {{ isEn
+              ? `Cookie List (Live Sync) - ${getValidCookieCount()} valid, ${getTotalFieldCount()} fields, Total: ${formatBytes(getTotalSize())}`
+              : `Cookie列表（实时同步）- ${getValidCookieCount()}个有效Cookie，总计${getTotalFieldCount()}个字段，总大小: ${formatBytes(getTotalSize())}`
+            }}
             <span v-if="getAllValidationErrors().length > 0" class="ml-2 text-red-600">
-              ({{ getAllValidationErrors().length }}个错误)
+              ({{ isEn ? `${getAllValidationErrors().length} errors` : `${getAllValidationErrors().length}个错误` }})
             </span>
             <span v-if="state.searchText.trim()" class="ml-2 text-blue-600">
-              (显示{{ matchedCount }}个匹配项)
+              ({{ isEn ? `${matchedCount} matched` : `显示${matchedCount}个匹配项` }})
             </span>
             <el-tag size="small" class="ml-2">{{
-              state.viewMode === "simple" ? "简单模式" : "详细模式"
+              state.viewMode === "simple" ? (isEn ? "Simple Mode" : "简单模式") : (isEn ? "Detailed Mode" : "详细模式")
             }}</el-tag>
           </div>
-          <el-button size="small" @click="addCookie">添加Cookie</el-button>
+          <el-button size="small" @click="addCookie">{{ isEn ? 'Add Cookie' : '添加Cookie' }}</el-button>
         </div>
 
         <!-- 搜索无结果提示 -->
@@ -885,8 +894,8 @@ const shouldHighlight = (text: string | undefined) => {
           class="text-center py-8 text-gray-500"
         >
           <el-icon size="48" class="mb-2"><Search /></el-icon>
-          <p>没有找到匹配"{{ state.searchText }}"的Cookie</p>
-          <el-button link @click="clearSearch">清除搜索条件</el-button>
+          <p>{{ isEn ? `No cookies matching "${state.searchText}"` : `没有找到匹配"${state.searchText}"的Cookie` }}</p>
+          <el-button link @click="clearSearch">{{ isEn ? 'Clear Search' : '清除搜索条件' }}</el-button>
         </div>
 
         <!-- 空状态 -->
@@ -894,7 +903,7 @@ const shouldHighlight = (text: string | undefined) => {
           v-else-if="!state.searchText.trim() && cookies.length === 0"
           class="text-center py-8 text-gray-500"
         >
-          <p>暂无Cookie数据，点击"添加Cookie"开始</p>
+          <p>{{ isEn ? 'No cookies yet. Click "Add Cookie" to start.' : '暂无Cookie数据，点击"添加Cookie"开始' }}</p>
         </div>
 
         <!-- Cookie列表 -->
@@ -921,14 +930,14 @@ const shouldHighlight = (text: string | undefined) => {
                   <span class="text-caption text-gray-500 font-mono">{{
                     (item.originalIndex ?? index) + 1
                   }}</span>
-                  <div class="text-caption text-gray-400" title="Cookie大小">
+                  <div class="text-caption text-gray-400" :title="isEn ? 'Cookie Size' : 'Cookie大小'">
                     {{ formatBytes(getCookieSize(item)) }}
                   </div>
                 </div>
                 <div class="basis-[35%]">
                   <el-input
                     :model-value="item.name || ''"
-                    placeholder="Cookie名称"
+                    :placeholder="isEn ? 'Cookie Name' : 'Cookie名称'"
                     size="small"
                     :status="getCookieValidation(item).name.valid ? '' : 'error'"
                     @input="
@@ -961,7 +970,7 @@ const shouldHighlight = (text: string | undefined) => {
                 <div class="basis-[45%]">
                   <el-input
                     :model-value="item.value || ''"
-                    placeholder="Cookie值"
+                    :placeholder="isEn ? 'Cookie Value' : 'Cookie值'"
                     size="small"
                     :status="getCookieValidation(item).value.valid ? '' : 'error'"
                     @input="
@@ -996,16 +1005,16 @@ const shouldHighlight = (text: string | undefined) => {
                   link
                   @click="copySingleCookie(item)"
                   size="small"
-                  title="复制此Cookie"
+                  :title="isEn ? 'Copy this Cookie' : '复制此Cookie'"
                   :disabled="getCookieValidation(item).hasErrors"
-                  >复制</el-button
+                  >{{ isEn ? 'Copy' : '复制' }}</el-button
                 >
                 <el-button
                   type="danger"
                   link
                   @click="removeCookie(item.originalIndex ?? index)"
                   size="small"
-                  >删除</el-button
+                  >{{ isEn ? 'Delete' : '删除' }}</el-button
                 >
               </div>
 
@@ -1175,8 +1184,8 @@ const shouldHighlight = (text: string | undefined) => {
 
       <div class="mt-4">
         <div class="text-body-sm text-gray-600 mb-1">
-          生成结果（{{
-            state.viewMode === "simple" ? "请求头Cookie格式" : "Set-Cookie格式"
+          {{ isEn ? 'Generated Output' : '生成结果' }}（{{
+            state.viewMode === "simple" ? (isEn ? "Request Cookie Header" : "请求头Cookie格式") : (isEn ? "Set-Cookie Header" : "Set-Cookie格式")
           }}）：
         </div>
         <el-input
@@ -1191,14 +1200,14 @@ const shouldHighlight = (text: string | undefined) => {
             @click="copyResult"
             :disabled="!state.result.trim()"
           >
-            复制结果{{ state.result.trim() ? '' : '(无结果)' }}
+            {{ isEn ? `Copy Result${state.result.trim() ? '' : ' (Empty)'}` : `复制结果${state.result.trim() ? '' : '(无结果)'}` }}
           </el-button>
         </div>
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
-      <div class="space-y-2">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
+      <div v-if="!isEn" class="space-y-2">
         <p>
           <strong>简单模式：</strong
           >适用于解析和构造请求头中的Cookie字符串（name1=value1; name2=value2）
@@ -1242,6 +1251,11 @@ const shouldHighlight = (text: string | undefined) => {
           <li>支持键盘操作和清除功能</li>
           <li>紧凑的界面设计，一页可显示更多Cookie</li>
         </ul>
+      </div>
+      <div v-else class="space-y-2">
+        <p><strong>Simple Mode:</strong> Parse and build request Cookie header strings (<code>name1=value1; name2=value2</code>).</p>
+        <p><strong>Detailed Mode:</strong> Parse and build response <code>Set-Cookie</code> headers with Domain, Path, Expires, Max-Age, Secure, HttpOnly, and SameSite attributes.</p>
+        <p><strong>Key Features:</strong> Auto-parsing, live sync, JSON import/export, real-time search &amp; highlight, byte size stats, and field validation.</p>
       </div>
     </ToolDetail>
   </div>

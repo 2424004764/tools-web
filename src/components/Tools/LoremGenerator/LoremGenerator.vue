@@ -3,6 +3,9 @@ import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const title = '假文生成器'
 
@@ -70,15 +73,15 @@ generate()
 const copy = async () => {
   try {
     await navigator.clipboard.writeText(result.value)
-    ElMessage.success('已复制到剪贴板')
+    ElMessage.success(isEn.value ? 'Copied to clipboard' : '已复制到剪贴板')
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(isEn.value ? 'Copy failed' : '复制失败')
   }
 }
 
 const regenerate = () => {
   generate()
-  ElMessage.success('已重新生成')
+  ElMessage.success(isEn.value ? 'Regenerated' : '已重新生成')
 }
 </script>
 
@@ -88,32 +91,32 @@ const regenerate = () => {
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">假文生成器</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'Lorem Ipsum Generator' : '假文生成器' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          生成中文假文或经典 Lorem Ipsum 占位文本，用于原型设计、排版演示与测试填充。
+          {{ isEn ? 'Generate Chinese dummy text or classic Lorem Ipsum placeholder text for prototyping, layout demos, and testing.' : '生成中文假文或经典 Lorem Ipsum 占位文本，用于原型设计、排版演示与测试填充。' }}
         </p>
       </header>
 
       <div class="lorem-options">
         <div class="lorem-option">
-          <label>语言</label>
+          <label>{{ isEn ? 'Language' : '语言' }}</label>
           <el-radio-group v-model="lang">
-            <el-radio-button value="zh">中文假文</el-radio-button>
+            <el-radio-button value="zh">{{ isEn ? 'Chinese' : '中文假文' }}</el-radio-button>
             <el-radio-button value="latin">Lorem Ipsum</el-radio-button>
           </el-radio-group>
         </div>
         <div class="lorem-option">
-          <label>段落数</label>
+          <label>{{ isEn ? 'Paragraphs' : '段落数' }}</label>
           <el-input-number v-model="paragraphCount" :min="1" :max="50" />
         </div>
         <div class="lorem-option">
-          <label>每段句数</label>
+          <label>{{ isEn ? 'Sentences / Para' : '每段句数' }}</label>
           <el-input-number v-model="sentencesPerParagraph" :min="1" :max="20" />
         </div>
         <div class="lorem-option">
           <label>&nbsp;</label>
-          <el-button type="primary" @click="regenerate">重新生成</el-button>
-          <el-button @click="copy">复制</el-button>
+          <el-button type="primary" @click="regenerate">{{ isEn ? 'Regenerate' : '重新生成' }}</el-button>
+          <el-button @click="copy">{{ isEn ? 'Copy' : '复制' }}</el-button>
         </div>
       </div>
 
@@ -123,14 +126,16 @@ const regenerate = () => {
         :rows="18"
         readonly
         class="lorem-output"
-        placeholder="点击「重新生成」产出占位文本…"
+        :placeholder="isEn ? 'Click Regenerate to generate placeholder text…' : '点击「重新生成」产出占位文本…'"
       />
-      <p class="text-body-sm text-slate-500 mt-2">{{ result.length.toLocaleString() }} 字符</p>
+      <p class="text-body-sm text-slate-500 mt-2">{{ result.length.toLocaleString() }} {{ isEn ? 'chars' : '字符' }}</p>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'How to Use' : '使用说明'">
       <el-text>
-        选择中文或拉丁文（Lorem Ipsum），设定段落数与每段句数后生成占位文本。中文假文由常用词汇随机组成，观感接近真实文章，适合给国内客户演示设计稿；Lorem Ipsum 是国际通用的印刷排版占位文。每次点击「重新生成」都会产出全新随机文本，点击「复制」即可粘贴到设计工具或编辑器中。
+        {{ isEn
+          ? 'Choose Chinese or Latin (Lorem Ipsum), set the number of paragraphs and sentences per paragraph, then generate placeholder text. Click Regenerate for fresh random text and Copy to paste into your design tool or editor.'
+          : '选择中文或拉丁文（Lorem Ipsum），设定段落数与每段句数后生成占位文本。中文假文由常用词汇随机组成，观感接近真实文章，适合给国内客户演示设计稿；Lorem Ipsum 是国际通用的印刷排版占位文。每次点击「重新生成」都会产出全新随机文本，点击「复制」即可粘贴到设计工具或编辑器中。' }}
       </el-text>
     </ToolDetail>
   </div>

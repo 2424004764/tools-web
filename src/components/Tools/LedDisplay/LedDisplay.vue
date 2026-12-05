@@ -3,8 +3,10 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const title = 'LED 显示屏'
+const { isEn } = useLocale()
+const title = computed(() => (isEn.value ? 'LED Scroller Display' : 'LED 显示屏'))
 const showPanel = ref(window.innerWidth >= 768)
 
 interface LedParams {
@@ -94,7 +96,7 @@ const normalizeColor = (field: 'color' | 'bg') => {
 const copyUrl = async () => {
   try {
     await navigator.clipboard.writeText(window.location.href)
-    ElMessage.success('URL 已复制')
+    ElMessage.success(isEn.value ? 'URL copied' : 'URL 已复制')
   } catch {
     // 兜底：老浏览器或非安全上下文
     const ta = document.createElement('textarea')
@@ -103,7 +105,7 @@ const copyUrl = async () => {
     ta.select()
     document.execCommand('copy')
     document.body.removeChild(ta)
-    ElMessage.success('URL 已复制')
+    ElMessage.success(isEn.value ? 'URL copied' : 'URL 已复制')
   }
 }
 
@@ -128,7 +130,7 @@ const toggleFullscreen = async () => {
       await document.exitFullscreen()
     }
   } catch (e) {
-    ElMessage.warning('当前浏览器不支持全屏')
+    ElMessage.warning(isEn.value ? 'Fullscreen is not supported in this browser' : '当前浏览器不支持全屏')
   }
 }
 
@@ -163,7 +165,7 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFsChang
           type="primary"
           @click="toggleFullscreen"
         >
-          {{ isFullscreen ? '退出全屏' : '全屏播放' }}
+          {{ isFullscreen ? (isEn ? 'Exit Fullscreen' : '退出全屏') : (isEn ? 'Fullscreen' : '全屏播放') }}
         </el-button>
       </div>
     </div>
@@ -171,56 +173,59 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFsChang
     <div class="p-4 mt-3 rounded-2xl bg-white">
       <div class="hidden md:block mb-3">
         <el-button @click="showPanel = !showPanel">
-          {{ showPanel ? '隐藏' : '显示' }}配置面板
+          {{ showPanel ? (isEn ? 'Hide Settings' : '隐藏配置面板') : (isEn ? 'Show Settings' : '显示配置面板') }}
         </el-button>
       </div>
       <div class="md:hidden mb-3">
         <el-button @click="showPanel = !showPanel" type="primary" plain>
-          {{ showPanel ? '收起配置' : '展开配置' }}
+          {{ showPanel ? (isEn ? 'Collapse' : '收起配置') : (isEn ? 'Expand' : '展开配置') }}
         </el-button>
       </div>
       <div v-if="showPanel" class="space-y-4 mt-3">
         <el-form label-position="top" :inline="false">
-          <el-form-item label="显示文字">
-            <el-input v-model="params.text" placeholder="输入要播放的文字" clearable />
+          <el-form-item :label="isEn ? 'Display Text' : '显示文字'">
+            <el-input v-model="params.text" :placeholder="isEn ? 'Enter scrolling text' : '输入要播放的文字'" clearable />
           </el-form-item>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <el-form-item label="文字颜色">
+            <el-form-item :label="isEn ? 'Text Color' : '文字颜色'">
               <el-color-picker v-model="params.color" @change="normalizeColor('color')" />
               <el-input v-model="params.color" class="ml-2" style="width: 140px" @blur="normalizeColor('color')" />
             </el-form-item>
 
-            <el-form-item label="背景颜色">
+            <el-form-item :label="isEn ? 'Background Color' : '背景颜色'">
               <el-color-picker v-model="params.bg" @change="normalizeColor('bg')" />
               <el-input v-model="params.bg" class="ml-2" style="width: 140px" @blur="normalizeColor('bg')" />
             </el-form-item>
 
-            <el-form-item :label="`字号 (${params.size}px)`">
+            <el-form-item :label="isEn ? `Font Size (${params.size}px)` : `字号 (${params.size}px)`">
               <el-slider v-model="params.size" :min="20" :max="500" :step="1" show-input />
             </el-form-item>
 
-            <el-form-item :label="`滚动速度 (${params.speed}s/周期)`">
+            <el-form-item :label="isEn ? `Scroll Speed (${params.speed}s/cycle)` : `滚动速度 (${params.speed}s/周期)`">
               <el-slider v-model="params.speed" :min="5" :max="60" :step="1" show-input />
             </el-form-item>
           </div>
 
-          <el-form-item label="样式选项">
-            <el-checkbox v-model="params.bold">粗体</el-checkbox>
-            <el-checkbox v-model="params.border">边框</el-checkbox>
-            <el-checkbox v-model="params.glow">发光</el-checkbox>
-            <el-checkbox v-model="params.dot">点阵背景</el-checkbox>
+          <el-form-item :label="isEn ? 'Style Options' : '样式选项'">
+            <el-checkbox v-model="params.bold">{{ isEn ? 'Bold' : '粗体' }}</el-checkbox>
+            <el-checkbox v-model="params.border">{{ isEn ? 'Border' : '边框' }}</el-checkbox>
+            <el-checkbox v-model="params.glow">{{ isEn ? 'Glow' : '发光' }}</el-checkbox>
+            <el-checkbox v-model="params.dot">{{ isEn ? 'Dot Matrix' : '点阵背景' }}</el-checkbox>
           </el-form-item>
 
           <el-form-item>
-            <el-button type="primary" @click="copyUrl">复制分享 URL</el-button>
+            <el-button type="primary" @click="copyUrl">{{ isEn ? 'Copy Share URL' : '复制分享 URL' }}</el-button>
           </el-form-item>
         </el-form>
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
+      <el-text v-if="isEn">
+        <p>Simulate an LED scrolling marquee in your browser with customizable text, colors, font size, speed, glow, and dot-matrix effects. All settings sync to the URL for easy sharing.</p>
+      </el-text>
+      <el-text v-else>
         <p>LED 显示屏工具，在线模拟 LED 走马灯文字效果，支持自定义文字内容、颜色、字号、滚动速度和 LED 风格。</p>
         <h4 class="mt-3 font-bold">URL 参数</h4>
         <ul class="list-disc pl-6 space-y-1">

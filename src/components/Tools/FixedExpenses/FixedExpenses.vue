@@ -13,8 +13,26 @@ import type { FixedExpensesPosterSnapshot } from './FixedExpensesSharePoster.vue
 import type { FixedExpense, FixedExpenseStatistics } from './types'
 import { EXPENSE_CATEGORIES, getCategoryMeta } from './types'
 import { useUserStore } from '@/store/modules/user'
+import { useLocale } from '@/i18n'
 
-const info = { title: '每月固定开销' }
+const { isEn } = useLocale()
+const info = computed(() => ({ title: isEn.value ? 'Monthly Fixed Expenses' : '每月固定开销' }))
+
+const CATEGORY_EN_MAP: Record<string, string> = {
+  housing: 'Housing',
+  subscription: 'Subscription',
+  insurance: 'Insurance',
+  transport: 'Transport',
+  loan: 'Loan',
+  education: 'Education',
+  utility: 'Utilities',
+  other: 'Other'
+}
+const getCategoryLabel = (category: string | null | undefined): string => {
+  if (!isEn.value) return getCategoryMeta(category).label
+  if (!category) return 'Uncategorized'
+  return CATEGORY_EN_MAP[category] || category
+}
 
 const defaultStatistics: FixedExpenseStatistics = {
   totalCount: 0,
@@ -76,7 +94,7 @@ const formatMoney = (val: number | null | undefined, decimals = 2): string => {
 
 const formatMoneyShort = (val: number | null | undefined): string => {
   if (val === null || val === undefined) return '--'
-  if (val >= 10000) return `${(val / 10000).toFixed(1)} 万`
+  if (val >= 10000) return isEn.value ? `${(val / 1000).toFixed(1)}K` : `${(val / 10000).toFixed(1)} 万`
   return formatMoney(val, 0)
 }
 
@@ -136,7 +154,7 @@ const renderChart = () => {
     return
   }
   const data = list.map(c => ({
-    name: getCategoryMeta(c.category).label,
+    name: getCategoryLabel(c.category),
     value: c.amount,
     itemStyle: { color: c.color }
   }))
@@ -174,7 +192,7 @@ const fetchItems = async () => {
     const data = await fixedExpenseApi.getList()
     items.value = Array.isArray(data) ? data : []
   } catch {
-    ElMessage.error('获取开销列表失败')
+    ElMessage.error(isEn.value ? 'Failed to load expenses' : '获取开销列表失败')
     items.value = []
   } finally {
     loading.value = false
@@ -213,19 +231,19 @@ const openAddDialog = () => {
 
 const handleAdd = async () => {
   if (!itemForm.value.name || !itemForm.value.name.trim()) {
-    ElMessage.warning('请输入开销名称')
+    ElMessage.warning(isEn.value ? 'Please enter an expense name' : '请输入开销名称')
     return
   }
   const amount = parseAmount(itemForm.value.amount)
   if (isNaN(amount) || amount <= 0 || amount > 10000000) {
-    ElMessage.warning('请输入有效金额（0-10000000 元）')
+    ElMessage.warning(isEn.value ? 'Please enter a valid amount (0-10,000,000)' : '请输入有效金额（0-10000000 元）')
     return
   }
   const billingDay = itemForm.value.billingDay !== null && itemForm.value.billingDay !== undefined
     ? Number(itemForm.value.billingDay)
     : null
   if (billingDay !== null && (isNaN(billingDay) || billingDay < 1 || billingDay > 31)) {
-    ElMessage.warning('扣款日必须是 1-31 之间的数字')
+    ElMessage.warning(isEn.value ? 'Billing day must be a number between 1 and 31' : '扣款日必须是 1-31 之间的数字')
     return
   }
 
@@ -241,11 +259,11 @@ const handleAdd = async () => {
       note: itemForm.value.note || '',
       isActive: itemForm.value.isActive ? 1 : 0
     } as any)
-    ElMessage.success('添加成功')
+    ElMessage.success(isEn.value ? 'Added successfully' : '添加成功')
     showAddDialog.value = false
     await refreshAll()
   } catch (e: any) {
-    ElMessage.error(e?.message || '添加失败')
+    ElMessage.error(e?.message || (isEn.value ? 'Failed to add' : '添加失败'))
   } finally {
     submitLoading.value = false
   }
@@ -270,19 +288,19 @@ const openEditDialog = (item: FixedExpense) => {
 const handleUpdate = async () => {
   if (!editingItem.value) return
   if (!itemForm.value.name || !itemForm.value.name.trim()) {
-    ElMessage.warning('请输入开销名称')
+    ElMessage.warning(isEn.value ? 'Please enter an expense name' : '请输入开销名称')
     return
   }
   const amount = parseAmount(itemForm.value.amount)
   if (isNaN(amount) || amount <= 0 || amount > 10000000) {
-    ElMessage.warning('请输入有效金额')
+    ElMessage.warning(isEn.value ? 'Please enter a valid amount' : '请输入有效金额')
     return
   }
   const billingDay = itemForm.value.billingDay !== null && itemForm.value.billingDay !== undefined
     ? Number(itemForm.value.billingDay)
     : null
   if (billingDay !== null && (isNaN(billingDay) || billingDay < 1 || billingDay > 31)) {
-    ElMessage.warning('扣款日必须是 1-31 之间的数字')
+    ElMessage.warning(isEn.value ? 'Billing day must be a number between 1 and 31' : '扣款日必须是 1-31 之间的数字')
     return
   }
 
@@ -298,12 +316,12 @@ const handleUpdate = async () => {
       note: itemForm.value.note || '',
       isActive: itemForm.value.isActive ? 1 : 0
     } as any)
-    ElMessage.success('更新成功')
+    ElMessage.success(isEn.value ? 'Updated successfully' : '更新成功')
     showEditDialog.value = false
     editingItem.value = null
     await refreshAll()
   } catch (e: any) {
-    ElMessage.error(e?.message || '更新失败')
+    ElMessage.error(e?.message || (isEn.value ? 'Failed to update' : '更新失败'))
   } finally {
     submitLoading.value = false
   }
@@ -312,19 +330,19 @@ const handleUpdate = async () => {
 const handleDelete = async (item: FixedExpense) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除「${item.name}」吗？此操作不可恢复。`,
-      '提示',
-      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
+      isEn.value ? `Delete "${item.name}"? This cannot be undone.` : `确定要删除「${item.name}」吗？此操作不可恢复。`,
+      isEn.value ? 'Confirm' : '提示',
+      { confirmButtonText: isEn.value ? 'Delete' : '删除', cancelButtonText: isEn.value ? 'Cancel' : '取消', type: 'warning' }
     )
   } catch {
     return
   }
   try {
     await fixedExpenseApi.delete(item.id)
-    ElMessage.success('删除成功')
+    ElMessage.success(isEn.value ? 'Deleted' : '删除成功')
     await refreshAll()
   } catch {
-    ElMessage.error('删除失败')
+    ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
   }
 }
 
@@ -334,7 +352,7 @@ const handleToggleActive = async (item: FixedExpense) => {
     await fixedExpenseApi.update(item.id, { isActive: item.isActive === 1 ? 0 : 1 })
     await refreshAll()
   } catch {
-    ElMessage.error('操作失败')
+    ElMessage.error(isEn.value ? 'Operation failed' : '操作失败')
   } finally {
     toggleLoadingId.value = null
   }
@@ -350,7 +368,7 @@ const closeSharePreview = () => {
 const handleShare = async () => {
   const card = posterRef.value?.getElement()
   if (!card) {
-    ElMessage.warning('请先生成汇总卡片')
+    ElMessage.warning(isEn.value ? 'Please generate the summary card first' : '请先生成汇总卡片')
     return
   }
   shareLoading.value = true
@@ -368,10 +386,10 @@ const handleShare = async () => {
     sharePreviewBlob.value = blob
     sharePreviewUrl.value = URL.createObjectURL(blob)
     sharePreviewVisible.value = true
-    ElMessage.success('图片已生成')
+    ElMessage.success(isEn.value ? 'Image generated' : '图片已生成')
   } catch (err) {
     console.error('分享失败', err)
-    ElMessage.error('分享失败，请稍后重试')
+    ElMessage.error(isEn.value ? 'Failed to share, please try again later' : '分享失败，请稍后重试')
   } finally {
     shareLoading.value = false
   }
@@ -383,19 +401,19 @@ const handleExport = async () => {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `固定开销_${new Date().toISOString().split('T')[0]}.json`
+    a.download = `${isEn.value ? 'fixed-expenses' : '固定开销'}_${new Date().toISOString().split('T')[0]}.json`
     a.click()
     URL.revokeObjectURL(url)
-    ElMessage.success('导出成功')
+    ElMessage.success(isEn.value ? 'Exported successfully' : '导出成功')
   } catch {
-    ElMessage.error('导出失败')
+    ElMessage.error(isEn.value ? 'Export failed' : '导出失败')
   }
 }
 
 const goToLogin = () => { window.location.href = '/login?redirect=/fixed-expenses/' }
 
 // 切换分类筛选 → 重置图表
-watch(categoryFilter, () => nextTick(() => renderChart()))
+watch([categoryFilter, isEn], () => nextTick(() => renderChart()))
 
 onMounted(async () => {
   userStore.initUserState()
@@ -424,10 +442,10 @@ onBeforeUnmount(() => {
     <!-- 未登录 -->
     <div v-if="notLoggedIn" class="mx-3 sm:mx-0 p-8 rounded-3xl bg-gradient-to-br from-rose-500 via-pink-500 to-fuchsia-500 mb-6 text-center shadow-xl">
       <div class="text-6xl mb-4">🔒</div>
-      <h3 class="text-h3 font-bold text-white mb-3">请先登录</h3>
-      <p class="text-white/90 mb-6 max-w-md mx-auto">固定开销属于个人财务数据，登录后加密保存到您的账户</p>
+      <h3 class="text-h3 font-bold text-white mb-3">{{ isEn ? 'Please Sign In' : '请先登录' }}</h3>
+      <p class="text-white/90 mb-6 max-w-md mx-auto">{{ isEn ? 'Fixed expenses are personal financial data and are encrypted and saved to your account after signing in' : '固定开销属于个人财务数据，登录后加密保存到您的账户' }}</p>
       <el-button size="large" class="!bg-white !text-rose-600 !border-none hover:!bg-gray-100" @click="goToLogin">
-        <el-icon class="mr-1"><Promotion /></el-icon> 前往登录
+        <el-icon class="mr-1"><Promotion /></el-icon> {{ isEn ? 'Sign In' : '前往登录' }}
       </el-button>
     </div>
 
@@ -439,23 +457,23 @@ onBeforeUnmount(() => {
           <div class="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2"></div>
           <div class="relative">
             <div class="flex items-center justify-between mb-3">
-              <span class="text-white/80 text-body-sm">本月固定开销 · {{ statistics.currentMonth || '--' }}</span>
-              <span class="tag-capsule bg-white/20 text-white">{{ statistics.activeCount }} 项有效</span>
+              <span class="text-white/80 text-body-sm">{{ isEn ? 'Monthly Fixed Expenses' : '本月固定开销' }} · {{ statistics.currentMonth || '--' }}</span>
+              <span class="tag-capsule bg-white/20 text-white">{{ isEn ? `${statistics.activeCount} active` : `${statistics.activeCount} 项有效` }}</span>
             </div>
             <div class="flex items-end gap-2 mb-3">
               <span class="text-body-sm text-white/80 pb-3">¥</span>
               <span class="text-5xl font-bold">{{ formatMoney(statistics.monthlyTotal) }}</span>
-              <span class="text-h3 text-white/80 pb-2">/ 月</span>
+              <span class="text-h3 text-white/80 pb-2">{{ isEn ? '/ mo' : '/ 月' }}</span>
             </div>
             <div class="flex items-center gap-4 text-body-sm flex-wrap">
               <span class="flex items-center gap-1">
                 <el-icon><Coin /></el-icon>
-                年度预估
+                {{ isEn ? 'Yearly Est.' : '年度预估' }}
                 <span class="font-bold text-amber-200">¥{{ formatMoneyShort(statistics.yearlyTotal) }}</span>
               </span>
               <span class="flex items-center gap-1">
                 <el-icon><DataLine /></el-icon>
-                平均每项
+                {{ isEn ? 'Avg / Item' : '平均每项' }}
                 <span class="font-bold">¥{{ formatMoney(statistics.averagePerItem) }}</span>
               </span>
             </div>
@@ -465,20 +483,20 @@ onBeforeUnmount(() => {
         <!-- 工具栏 -->
         <div class="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap">
-            <el-select v-model="categoryFilter" placeholder="全部分类" clearable size="default" class="!w-36">
-              <el-option v-for="c in EXPENSE_CATEGORIES" :key="c.value" :value="c.value" :label="`${c.emoji} ${c.label}`" />
+            <el-select v-model="categoryFilter" :placeholder="isEn ? 'All Categories' : '全部分类'" clearable size="default" class="!w-36">
+              <el-option v-for="c in EXPENSE_CATEGORIES" :key="c.value" :value="c.value" :label="`${c.emoji} ${getCategoryLabel(c.value)}`" />
             </el-select>
-            <el-select v-model="activeFilter" placeholder="全部状态" clearable size="default" class="!w-32">
-              <el-option value="active" label="启用中" />
-              <el-option value="inactive" label="已停用" />
+            <el-select v-model="activeFilter" :placeholder="isEn ? 'All Status' : '全部状态'" clearable size="default" class="!w-32">
+              <el-option value="active" :label="isEn ? 'Active' : '启用中'" />
+              <el-option value="inactive" :label="isEn ? 'Inactive' : '已停用'" />
             </el-select>
           </div>
           <div class="flex items-center gap-2">
             <el-button @click="handleExport">
-              <el-icon><Download /></el-icon> 导出
+              <el-icon><Download /></el-icon> {{ isEn ? 'Export' : '导出' }}
             </el-button>
             <button class="main-btn text-white px-5 py-2 rounded-xl font-medium flex items-center gap-1" @click="openAddDialog">
-              <el-icon><Plus /></el-icon> 添加
+              <el-icon><Plus /></el-icon> {{ isEn ? 'Add' : '添加' }}
             </button>
           </div>
         </div>
@@ -491,15 +509,15 @@ onBeforeUnmount(() => {
           <div class="flex items-center justify-between mb-4">
             <div class="flex items-center gap-2">
               <span class="text-h3">🥧</span>
-              <span class="font-semibold text-gray-700">分类占比</span>
+              <span class="font-semibold text-gray-700">{{ isEn ? 'By Category' : '分类占比' }}</span>
             </div>
             <el-button link class="!text-rose-600 !font-medium" :loading="shareLoading" @click="handleShare">
-              <el-icon><Share /></el-icon> 分享汇总
+              <el-icon><Share /></el-icon> {{ isEn ? 'Share Summary' : '分享汇总' }}
             </el-button>
           </div>
           <div v-if="statistics.byCategory.length === 0" class="py-12 text-center text-gray-400">
             <div class="text-5xl mb-3">🍩</div>
-            添加开销后在此查看分类占比
+            {{ isEn ? 'Add expenses to view category breakdown' : '添加开销后在此查看分类占比' }}
           </div>
           <div v-else class="grid sm:grid-cols-2 gap-4 items-center">
             <div ref="chartRef" class="h-56 sm:h-64"></div>
@@ -507,7 +525,7 @@ onBeforeUnmount(() => {
               <div v-for="c in statistics.byCategory" :key="c.category" class="flex items-center justify-between gap-2 p-2 rounded-xl hover:bg-gray-50">
                 <div class="flex items-center gap-2 min-w-0 flex-1">
                   <span class="inline-block w-3 h-3 rounded-full flex-shrink-0" :style="{ backgroundColor: c.color }"></span>
-                  <span class="text-body-sm truncate">{{ getCategoryMeta(c.category).emoji }} {{ getCategoryMeta(c.category).label }}</span>
+                  <span class="text-body-sm truncate">{{ getCategoryMeta(c.category).emoji }} {{ getCategoryLabel(c.category) }}</span>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
                   <span class="text-body-sm font-bold text-gray-700">¥{{ formatMoneyShort(c.amount) }}</span>
@@ -522,22 +540,22 @@ onBeforeUnmount(() => {
         <div class="glass-card-dark rounded-3xl p-4 sm:p-6">
           <div class="flex items-center gap-2 mb-4">
             <span class="text-h3">⏰</span>
-            <span class="font-semibold text-gray-700">即将扣款</span>
+            <span class="font-semibold text-gray-700">{{ isEn ? 'Upcoming Bills' : '即将扣款' }}</span>
           </div>
           <div v-if="!statistics.nextBilling && statistics.upcoming.length === 0" class="py-12 text-center text-gray-400">
             <div class="text-5xl mb-3">📅</div>
-            <p class="text-body-sm">暂无即将扣款项目</p>
-            <p class="text-caption mt-1">添加扣款日后会在此提醒</p>
+            <p class="text-body-sm">{{ isEn ? 'No upcoming bills' : '暂无即将扣款项目' }}</p>
+            <p class="text-caption mt-1">{{ isEn ? 'Reminders will appear here once billing days are set' : '添加扣款日后会在此提醒' }}</p>
           </div>
           <div v-else class="space-y-2">
             <div v-if="statistics.nextBilling" class="p-4 rounded-2xl bg-gradient-to-br from-rose-50 to-pink-50 border border-rose-100 mb-3">
-              <div class="text-caption text-rose-600 font-medium mb-1">下一笔</div>
+              <div class="text-caption text-rose-600 font-medium mb-1">{{ isEn ? 'Next Bill' : '下一笔' }}</div>
               <div class="flex items-center justify-between">
                 <span class="font-semibold text-gray-800 truncate">{{ statistics.nextBilling.name }}</span>
                 <span class="font-bold text-rose-600">¥{{ formatMoney(statistics.nextBilling.amount) }}</span>
               </div>
               <div class="text-caption text-gray-500 mt-1">
-                {{ statistics.nextBilling.date }}（{{ statistics.nextBilling.billingDay }} 号扣款）
+                {{ isEn ? `${statistics.nextBilling.date} (Day ${statistics.nextBilling.billingDay})` : `${statistics.nextBilling.date}（${statistics.nextBilling.billingDay} 号扣款）` }}
               </div>
             </div>
             <div v-for="u in statistics.upcoming" :key="u.id" class="flex items-center justify-between p-2 rounded-xl hover:bg-gray-50">
@@ -556,18 +574,18 @@ onBeforeUnmount(() => {
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
             <span class="text-h3">📋</span>
-            <span class="font-semibold text-gray-700">开销列表</span>
-            <span class="text-caption text-gray-400">共 {{ filteredItems.length }} 项 · 筛选合计 ¥{{ formatMoney(filteredTotal) }} / 月</span>
+            <span class="font-semibold text-gray-700">{{ isEn ? 'Expense List' : '开销列表' }}</span>
+            <span class="text-caption text-gray-400">{{ isEn ? `${filteredItems.length} items · Filtered total ¥${formatMoney(filteredTotal)} / mo` : `共 ${filteredItems.length} 项 · 筛选合计 ¥${formatMoney(filteredTotal)} / 月` }}</span>
           </div>
         </div>
 
         <div v-if="loading" class="text-center py-12">
           <el-icon class="is-loading text-4xl text-rose-500"><Loading /></el-icon>
-          <p class="text-gray-400 text-body-sm mt-2">加载中...</p>
+          <p class="text-gray-400 text-body-sm mt-2">{{ isEn ? 'Loading...' : '加载中...' }}</p>
         </div>
         <div v-else-if="filteredItems.length === 0" class="text-center py-12">
           <div class="text-6xl mb-4">💸</div>
-          <p class="text-gray-400">{{ items.length === 0 ? '暂无开销，点击「添加」开始记录吧~' : '没有符合条件的开销' }}</p>
+          <p class="text-gray-400">{{ items.length === 0 ? (isEn ? 'No expenses yet. Click Add to start tracking!' : '暂无开销，点击「添加」开始记录吧~') : (isEn ? 'No matching expenses' : '没有符合条件的开销') }}</p>
         </div>
         <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
           <div
@@ -586,7 +604,7 @@ onBeforeUnmount(() => {
                 </span>
                 <div class="min-w-0 flex-1">
                   <div class="font-semibold text-gray-800 truncate">{{ item.name }}</div>
-                  <div class="text-caption text-gray-400">{{ getCategoryMeta(item.category).label }}</div>
+                  <div class="text-caption text-gray-400">{{ getCategoryLabel(item.category) }}</div>
                 </div>
               </div>
               <el-switch
@@ -603,22 +621,22 @@ onBeforeUnmount(() => {
                 <span class="text-h3 font-bold" :class="item.isActive === 1 ? 'text-rose-600' : 'text-gray-400'">
                   {{ formatMoney(item.amount, item.amount % 1 === 0 ? 0 : 2) }}
                 </span>
-                <span class="text-caption text-gray-400">/ 月</span>
+                <span class="text-caption text-gray-400">{{ isEn ? '/ mo' : '/ 月' }}</span>
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-2 text-caption mb-2">
               <div v-if="item.billingDay" class="flex items-center gap-1 text-gray-500">
                 <el-icon><Calendar /></el-icon>
-                <span>每月 {{ item.billingDay }} 号</span>
+                <span>{{ isEn ? `Day ${item.billingDay} monthly` : `每月 ${item.billingDay} 号` }}</span>
               </div>
               <div class="flex items-center gap-1 text-gray-500">
                 <el-icon><Clock /></el-icon>
-                <span>{{ item.startDate }} 起</span>
+                <span>{{ isEn ? `From ${item.startDate}` : `${item.startDate} 起` }}</span>
               </div>
               <div v-if="item.endDate" class="flex items-center gap-1 text-amber-600 col-span-2">
                 <el-icon><BellFilled /></el-icon>
-                <span>{{ item.endDate }} 到期</span>
+                <span>{{ isEn ? `Ends ${item.endDate}` : `${item.endDate} 到期` }}</span>
               </div>
             </div>
 
@@ -628,10 +646,10 @@ onBeforeUnmount(() => {
 
             <div class="flex justify-end gap-1 pt-2 border-t border-gray-50">
               <el-button link class="!text-rose-500" size="small" @click="openEditDialog(item)">
-                <el-icon><Edit /></el-icon> 编辑
+                <el-icon><Edit /></el-icon> {{ isEn ? 'Edit' : '编辑' }}
               </el-button>
               <el-button link class="!text-gray-400 hover:!text-rose-500" size="small" @click="handleDelete(item)">
-                <el-icon><Delete /></el-icon> 删除
+                <el-icon><Delete /></el-icon> {{ isEn ? 'Delete' : '删除' }}
               </el-button>
             </div>
           </div>
@@ -648,130 +666,130 @@ onBeforeUnmount(() => {
     />
 
     <!-- 添加对话框 -->
-    <el-dialog v-model="showAddDialog" title="添加固定开销" width="92%" :style="{ maxWidth: '480px' }" :close-on-click-modal="false">
+    <el-dialog v-model="showAddDialog" :title="isEn ? 'Add Fixed Expense' : '添加固定开销'" width="92%" :style="{ maxWidth: '480px' }" :close-on-click-modal="false">
       <el-form ref="formRef" label-width="84px">
-        <el-form-item label="名称" required>
-          <el-input v-model="itemForm.name" placeholder="如：房租 / 健身卡 / 视频会员" maxlength="50" show-word-limit clearable :disabled="submitLoading" />
+        <el-form-item :label="isEn ? 'Name' : '名称'" required>
+          <el-input v-model="itemForm.name" :placeholder="isEn ? 'e.g. Rent / Gym / Streaming' : '如：房租 / 健身卡 / 视频会员'" maxlength="50" show-word-limit clearable :disabled="submitLoading" />
         </el-form-item>
-        <el-form-item label="月金额" required>
-          <el-input v-model="itemForm.amount" placeholder="如：1500" type="number" :disabled="submitLoading">
+        <el-form-item :label="isEn ? 'Monthly' : '月金额'" required>
+          <el-input v-model="itemForm.amount" :placeholder="isEn ? 'e.g. 1500' : '如：1500'" type="number" :disabled="submitLoading">
             <template #prepend>¥</template>
           </el-input>
         </el-form-item>
-        <el-form-item label="分类">
-          <el-select v-model="itemForm.category" placeholder="选择分类" style="width: 100%" :disabled="submitLoading">
-            <el-option v-for="c in EXPENSE_CATEGORIES" :key="c.value" :value="c.value" :label="`${c.emoji} ${c.label}`" />
+        <el-form-item :label="isEn ? 'Category' : '分类'">
+          <el-select v-model="itemForm.category" :placeholder="isEn ? 'Select category' : '选择分类'" style="width: 100%" :disabled="submitLoading">
+            <el-option v-for="c in EXPENSE_CATEGORIES" :key="c.value" :value="c.value" :label="`${c.emoji} ${getCategoryLabel(c.value)}`" />
           </el-select>
         </el-form-item>
-        <el-form-item label="扣款日">
+        <el-form-item :label="isEn ? 'Billing Day' : '扣款日'">
           <el-input-number v-model="itemForm.billingDay" :min="1" :max="31" placeholder="1-31" controls-position="right" style="width: 100%" :disabled="submitLoading" />
         </el-form-item>
-        <el-form-item label="启用日期">
+        <el-form-item :label="isEn ? 'Start Date' : '启用日期'">
           <el-date-picker v-model="itemForm.startDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" :disabled="submitLoading" />
         </el-form-item>
-        <el-form-item label="结束日期">
-          <el-date-picker v-model="itemForm.endDate" type="date" value-format="YYYY-MM-DD" placeholder="可选（分期类）" style="width: 100%" clearable :disabled="submitLoading" />
+        <el-form-item :label="isEn ? 'End Date' : '结束日期'">
+          <el-date-picker v-model="itemForm.endDate" type="date" value-format="YYYY-MM-DD" :placeholder="isEn ? 'Optional (for installments)' : '可选（分期类）'" style="width: 100%" clearable :disabled="submitLoading" />
         </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="itemForm.note" type="textarea" :rows="2" placeholder="可选" maxlength="500" show-word-limit :disabled="submitLoading" />
+        <el-form-item :label="isEn ? 'Note' : '备注'">
+          <el-input v-model="itemForm.note" type="textarea" :rows="2" :placeholder="isEn ? 'Optional' : '可选'" maxlength="500" show-word-limit :disabled="submitLoading" />
         </el-form-item>
-        <el-form-item label="启用">
+        <el-form-item :label="isEn ? 'Active' : '启用'">
           <el-switch v-model="itemForm.isActive" :disabled="submitLoading" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showAddDialog = false" :disabled="submitLoading">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleAdd">保存</el-button>
+        <el-button @click="showAddDialog = false" :disabled="submitLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="handleAdd">{{ isEn ? 'Save' : '保存' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 编辑对话框 -->
-    <el-dialog v-model="showEditDialog" title="编辑开销" width="92%" :style="{ maxWidth: '480px' }" :close-on-click-modal="false">
+    <el-dialog v-model="showEditDialog" :title="isEn ? 'Edit Expense' : '编辑开销'" width="92%" :style="{ maxWidth: '480px' }" :close-on-click-modal="false">
       <el-form ref="editFormRef" label-width="84px">
-        <el-form-item label="名称" required>
+        <el-form-item :label="isEn ? 'Name' : '名称'" required>
           <el-input v-model="itemForm.name" maxlength="50" show-word-limit clearable :disabled="submitLoading" />
         </el-form-item>
-        <el-form-item label="月金额" required>
+        <el-form-item :label="isEn ? 'Monthly' : '月金额'" required>
           <el-input v-model="itemForm.amount" type="number" :disabled="submitLoading">
             <template #prepend>¥</template>
           </el-input>
         </el-form-item>
-        <el-form-item label="分类">
+        <el-form-item :label="isEn ? 'Category' : '分类'">
           <el-select v-model="itemForm.category" style="width: 100%" :disabled="submitLoading">
-            <el-option v-for="c in EXPENSE_CATEGORIES" :key="c.value" :value="c.value" :label="`${c.emoji} ${c.label}`" />
+            <el-option v-for="c in EXPENSE_CATEGORIES" :key="c.value" :value="c.value" :label="`${c.emoji} ${getCategoryLabel(c.value)}`" />
           </el-select>
         </el-form-item>
-        <el-form-item label="扣款日">
+        <el-form-item :label="isEn ? 'Billing Day' : '扣款日'">
           <el-input-number v-model="itemForm.billingDay" :min="1" :max="31" controls-position="right" style="width: 100%" :disabled="submitLoading" />
         </el-form-item>
-        <el-form-item label="启用日期">
+        <el-form-item :label="isEn ? 'Start Date' : '启用日期'">
           <el-date-picker v-model="itemForm.startDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" :disabled="submitLoading" />
         </el-form-item>
-        <el-form-item label="结束日期">
-          <el-date-picker v-model="itemForm.endDate" type="date" value-format="YYYY-MM-DD" placeholder="可选" style="width: 100%" clearable :disabled="submitLoading" />
+        <el-form-item :label="isEn ? 'End Date' : '结束日期'">
+          <el-date-picker v-model="itemForm.endDate" type="date" value-format="YYYY-MM-DD" :placeholder="isEn ? 'Optional' : '可选'" style="width: 100%" clearable :disabled="submitLoading" />
         </el-form-item>
-        <el-form-item label="备注">
+        <el-form-item :label="isEn ? 'Note' : '备注'">
           <el-input v-model="itemForm.note" type="textarea" :rows="2" maxlength="500" show-word-limit :disabled="submitLoading" />
         </el-form-item>
-        <el-form-item label="启用">
+        <el-form-item :label="isEn ? 'Active' : '启用'">
           <el-switch v-model="itemForm.isActive" :disabled="submitLoading" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showEditDialog = false" :disabled="submitLoading">取消</el-button>
-        <el-button type="primary" :loading="submitLoading" @click="handleUpdate">保存</el-button>
+        <el-button @click="showEditDialog = false" :disabled="submitLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="handleUpdate">{{ isEn ? 'Save' : '保存' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <div class="space-y-4 text-gray-600">
-        <p class="text-gray-700">每月固定开销是一款帮助你梳理刚性支出的轻量工具。把所有"每月都会出现"的开销（房租、水电、订阅、贷款、保险等）记录下来，自动汇总成当月与年度总额，用分类饼图看清支出结构，用扣款日提醒提前准备资金。</p>
+        <p class="text-gray-700">{{ isEn ? 'Monthly Fixed Expenses is a lightweight tool to track recurring costs such as rent, utilities, subscriptions, loans, and insurance. It automatically calculates monthly and yearly totals, visualizes category breakdowns, and reminds you of upcoming billing dates.' : '每月固定开销是一款帮助你梳理刚性支出的轻量工具。把所有"每月都会出现"的开销（房租、水电、订阅、贷款、保险等）记录下来，自动汇总成当月与年度总额，用分类饼图看清支出结构，用扣款日提醒提前准备资金。' }}</p>
 
         <div>
           <h4 class="font-semibold text-gray-800 mb-2 flex items-center gap-2">
-            <span class="text-body-lg">✨</span> 主要功能
+            <span class="text-body-lg">✨</span> {{ isEn ? 'Key Features' : '主要功能' }}
           </h4>
           <div class="grid sm:grid-cols-2 gap-2 ml-6">
             <div class="flex items-start gap-2">
               <span class="text-rose-500">•</span>
-              <span><strong>月度汇总</strong>：本月合计 + 年度预估（×12），所有有效项目自动汇总</span>
+              <span><strong>{{ isEn ? 'Monthly Summary' : '月度汇总' }}</strong>{{ isEn ? ': Auto-sums all active items for monthly total and yearly estimate (×12)' : '：本月合计 + 年度预估（×12），所有有效项目自动汇总' }}</span>
             </div>
             <div class="flex items-start gap-2">
               <span class="text-rose-500">•</span>
-              <span><strong>分类饼图</strong>：订阅/住房/贷款/保险等一目了然，识别可优化项</span>
+              <span><strong>{{ isEn ? 'Category Chart' : '分类饼图' }}</strong>{{ isEn ? ': Clear breakdown by housing, subscriptions, loans, insurance, and more' : '：订阅/住房/贷款/保险等一目了然，识别可优化项' }}</span>
             </div>
             <div class="flex items-start gap-2">
               <span class="text-rose-500">•</span>
-              <span><strong>扣款日提醒</strong>：提前 7 天显示即将扣款项目，配合工资到账日排程</span>
+              <span><strong>{{ isEn ? 'Billing Reminders' : '扣款日提醒' }}</strong>{{ isEn ? ': Shows bills due within 7 days so you can plan ahead' : '：提前 7 天显示即将扣款项目，配合工资到账日排程' }}</span>
             </div>
             <div class="flex items-start gap-2">
               <span class="text-rose-500">•</span>
-              <span><strong>启用/停用切换</strong>：一次性购买的会员可停用不删，保留历史</span>
+              <span><strong>{{ isEn ? 'Active / Inactive Toggle' : '启用/停用切换' }}</strong>{{ isEn ? ': Pause one-off memberships without deleting history' : '：一次性购买的会员可停用不删，保留历史' }}</span>
             </div>
             <div class="flex items-start gap-2">
               <span class="text-rose-500">•</span>
-              <span><strong>启用/结束日期</strong>：支持分期类支出（如 12 期健身卡），到期自动失效</span>
+              <span><strong>{{ isEn ? 'Start / End Dates' : '启用/结束日期' }}</strong>{{ isEn ? ': Supports installment plans that automatically expire on the end date' : '：支持分期类支出（如 12 期健身卡），到期自动失效' }}</span>
             </div>
             <div class="flex items-start gap-2">
               <span class="text-rose-500">•</span>
-              <span><strong>分享/导出</strong>：月度汇总支持导出为 PNG 或 JSON 备份</span>
+              <span><strong>{{ isEn ? 'Share & Export' : '分享/导出' }}</strong>{{ isEn ? ': Export monthly summary as a PNG poster or JSON backup' : '：月度汇总支持导出为 PNG 或 JSON 备份' }}</span>
             </div>
           </div>
         </div>
 
         <div class="p-3 bg-rose-50 rounded-xl">
           <h4 class="font-semibold text-gray-800 mb-1 flex items-center gap-2">
-            <span class="text-body-lg">💡</span> 使用建议
+            <span class="text-body-lg">💡</span> {{ isEn ? 'Tips' : '使用建议' }}
           </h4>
-          <p class="text-body-sm">建议每月初（例如发工资当天）打开本工具，把上月新增/失效的固定开销做一次维护。扣款日尽量填实际扣款日而不是宽泛的"中旬"，便于精确提醒。分期类支出务必填写结束日期，到期后该项会自动从月度合计中剔除。</p>
+          <p class="text-body-sm">{{ isEn ? 'Review and update your fixed expenses at the start of each month (e.g. on payday). Enter exact billing days for accurate reminders, and set end dates for installment plans so they are automatically excluded upon expiration.' : '建议每月初（例如发工资当天）打开本工具，把上月新增/失效的固定开销做一次维护。扣款日尽量填实际扣款日而不是宽泛的"中旬"，便于精确提醒。分期类支出务必填写结束日期，到期后该项会自动从月度合计中剔除。' }}</p>
         </div>
 
         <div class="p-3 bg-fuchsia-50 rounded-xl">
           <h4 class="font-semibold text-gray-800 mb-1 flex items-center gap-2">
-            <span class="text-body-lg">🔒</span> 隐私保护
+            <span class="text-body-lg">🔒</span> {{ isEn ? 'Privacy' : '隐私保护' }}
           </h4>
-          <p class="text-body-sm">财务数据属于高度敏感信息，本工具数据加密保存在你的登录账户下，请妥善保管登录凭证。需要彻底删除时，可逐条删除或联系管理员清除账号数据。</p>
+          <p class="text-body-sm">{{ isEn ? 'Financial data is sensitive and is encrypted under your account. Keep your login credentials safe. You can delete items individually or contact the administrator to erase your account data.' : '财务数据属于高度敏感信息，本工具数据加密保存在你的登录账户下，请妥善保管登录凭证。需要彻底删除时，可逐条删除或联系管理员清除账号数据。' }}</p>
         </div>
       </div>
     </ToolDetail>

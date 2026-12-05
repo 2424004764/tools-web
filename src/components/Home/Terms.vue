@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // 服务条款页面（/terms）
 import { ref } from 'vue'
+import { useLocale } from '@/i18n'
+const { isEn } = useLocale()
 const appTitle = import.meta.env.VITE_APP_TITLE || '一方工具箱'
 const gitUrl = ref(import.meta.env.VITE_GIT_URL || '')
 const updatedDate = '2026-11-09'
@@ -8,7 +10,7 @@ const updatedDate = '2026-11-09'
 
 <template>
   <div class="flex flex-col mt-8 flex-1 items-center bg-white rounded-md p-4 md:p-10">
-    <div class="p-1 w-full md:p-5 md:w-2/3">
+    <div v-if="!isEn" class="p-1 w-full md:p-5 md:w-2/3">
       <h1 class="text-h2 font-bold">服务条款</h1>
       <p class="mt-2 text-caption text-gray-500">最后更新：{{ updatedDate }} ｜ 本条款适用于 {{ appTitle }}（tool.fologde.com）提供的全部服务</p>
 
@@ -60,6 +62,60 @@ const updatedDate = '2026-11-09'
       <el-text class="leading-7">
         <p>本条款的订立、执行与解释适用中华人民共和国法律。与法律强制性规定冲突的条款以法律规定为准。</p>
         <p class="mt-3">问题反馈：<el-link :href="gitUrl + '/issues/new'" target="_blank" type="primary">GitHub issues</el-link> 或页脚「反馈建议」</p>
+      </el-text>
+    </div>
+
+    <div v-else class="p-1 w-full md:p-5 md:w-2/3">
+      <h1 class="text-h2 font-bold">Terms of Service</h1>
+      <p class="mt-2 text-caption text-gray-500">Last updated: {{ updatedDate }} | Applies to all services provided by {{ appTitle }} (tool.fologde.com)</p>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">1. Nature of Service</h2>
+      <el-text class="leading-7">
+        <p>{{ appTitle }} is a free personal online toolbox provided on an "as-is" and "as-available" basis. By registering or using any feature on this site, you agree to these Terms.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">2. Accounts &amp; Security</h2>
+      <el-text class="leading-7">
+        <p>You may sign in with email (verification code / password) or third-party OAuth (Google / GitHub / LinuxDo / QQ / Gitee). Please safeguard your credentials. Accounts sharing the same email across sign-in methods are treated as one account. We reserve the right to restrict or ban accounts that violate these terms or abuse the service without prior notice.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">3. Acceptable Use</h2>
+      <el-text class="leading-7">
+        <p>When using this site, you agree not to:</p>
+        <ul class="list-disc list-inside ml-4 mt-1">
+          <li>Brute-force, scan, or send malicious high-frequency requests to login or verification endpoints;</li>
+          <li>Use AI tools to generate illegal content or infringe upon others' rights;</li>
+          <li>Generate non-consensual intimate imagery (NCII / AI NCII) or sexualized depictions of others;</li>
+          <li>Store or distribute illegal content or malware;</li>
+          <li>Abuse free resources (including free AI quotas) via automated scripts;</li>
+          <li>Interfere with, disrupt, or attempt unauthorized access to our systems or data.</li>
+        </ul>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">4. User Content</h2>
+      <el-text class="leading-7">
+        <p>You retain ownership of content you create and save (notes, vault entries, records, etc.). You are responsible for the legality of your content. Publicly shared links (such as shared notes) may be viewed by anyone with the link.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">5. AI Features Notice</h2>
+      <el-text class="leading-7">
+        <p>Some tools rely on third-party AI services. Outputs may be inaccurate and should not be treated as professional advice. Free AI quotas and available models may change or be discontinued without notice. Generating NCII / AI NCII or illegal content will result in an immediate ban.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">6. Disclaimer</h2>
+      <el-text class="leading-7">
+        <p>This is a non-commercial project maintained individually. We do not guarantee uninterrupted availability and are not liable for service outages, data loss, or indirect damages. Tool results are for reference only and should not be the sole basis for medical, financial, or legal decisions.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">7. Changes &amp; Termination</h2>
+      <el-text class="leading-7">
+        <p>We may add, modify, or discontinue any tool or feature at any time and update these terms accordingly. If you disagree with the updated terms, please stop using the site and request account deletion via Footer Feedback.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">8. Governing Law</h2>
+      <el-text class="leading-7">
+        <p>These terms are governed by the laws of the People's Republic of China.</p>
+        <p class="mt-3">Feedback: <el-link :href="gitUrl + '/issues/new'" target="_blank" type="primary">GitHub issues</el-link> or Footer Feedback</p>
       </el-text>
     </div>
   </div>

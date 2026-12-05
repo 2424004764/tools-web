@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { reactive, ref, onUnmounted } from 'vue'
+import { reactive, ref, computed, onUnmounted } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { toMorse, toText } from '@/utils/morse'
 import { ElMessage } from 'element-plus'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
-  title: "摩斯电码",
+  title: computed(() => isEn.value ? 'Morse Code' : '摩斯电码'),
   content: '支持中文的摩斯电码编码(Encode)解码(Decode)',
   tranRes: '',
 })
@@ -87,14 +90,14 @@ const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 const playMorse = async () => {
   const morseStr = info.tranRes.trim()
   if (!morseStr) {
-    ElMessage.warning('请先生成摩斯编码')
+    ElMessage.warning(isEn.value ? 'Please encode Morse code first' : '请先生成摩斯编码')
     return
   }
 
   const chars = morseStr.split(' ')
   const totalSymbols = chars.reduce((sum, c) => sum + (c ? c.replace(/[^.\-]/g, '').length : 0), 0)
   if (totalSymbols === 0) {
-    ElMessage.warning('没有可播放的摩斯电码符号')
+    ElMessage.warning(isEn.value ? 'No playable Morse symbols found' : '没有可播放的摩斯电码符号')
     return
   }
 
@@ -171,14 +174,14 @@ onUnmounted(() => {
       </div>
 
       <div class="mt-4 flex flex-wrap gap-2">
-        <el-button type="primary" @click="toEncode">摩斯编码</el-button>
-        <el-button type="primary" @click="toDecode">摩斯解码</el-button>
+        <el-button type="primary" @click="toEncode">{{ isEn ? 'Encode' : '摩斯编码' }}</el-button>
+        <el-button type="primary" @click="toDecode">{{ isEn ? 'Decode' : '摩斯解码' }}</el-button>
         <el-button type="success" @click="playMorse" :loading="isPlaying" :disabled="!info.tranRes">
-          {{ isPlaying ? '播放中...' : '播放摩斯码' }}
+          {{ isPlaying ? (isEn ? 'Playing...' : '播放中...') : (isEn ? 'Play Morse' : '播放摩斯码') }}
         </el-button>
-        <el-button v-if="isPlaying" type="warning" @click="stopPlay">停止播放</el-button>
-        <el-button type="primary" @click="copyRes(info.tranRes)">复制结果</el-button>
-        <el-button type="danger" @click="clear">清空内容</el-button>
+        <el-button v-if="isPlaying" type="warning" @click="stopPlay">{{ isEn ? 'Stop' : '停止播放' }}</el-button>
+        <el-button type="primary" @click="copyRes(info.tranRes)">{{ isEn ? 'Copy Result' : '复制结果' }}</el-button>
+        <el-button type="danger" @click="clear">{{ isEn ? 'Clear' : '清空内容' }}</el-button>
       </div>
 
       <!-- 播放进度指示 -->
@@ -187,7 +190,7 @@ onUnmounted(() => {
         <div class="flex items-center gap-3">
           <div class="flex items-center gap-1 shrink-0">
             <span class="inline-block w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-            <span class="text-body-sm text-gray-600">正在播放</span>
+            <span class="text-body-sm text-gray-600">{{ isEn ? 'Playing' : '正在播放' }}</span>
           </div>
           <div class="flex-1 relative h-2 bg-gray-200 rounded-full overflow-hidden cursor-pointer">
             <div
@@ -205,7 +208,7 @@ onUnmounted(() => {
 
         <!-- 当前播放符号可视化 -->
         <div v-if="playProgress" class="flex items-center gap-2">
-          <span class="text-caption text-gray-500">当前：</span>
+          <span class="text-caption text-gray-500">{{ isEn ? 'Current:' : '当前：' }}</span>
           <div class="flex items-end gap-0.5">
             <template v-for="(s, si) in playProgress.split('')" :key="si">
               <div
@@ -243,10 +246,10 @@ onUnmounted(() => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        摩尔斯电码（或摩斯电码，Morse code）是一种编码系统，通过不同顺序的信号表示英文字母、数字和标点符号。由美国人艾尔菲德·维尔在协助Samuel Morse发明摩尔斯电报机（1835年）时创造。今天，国际摩尔斯电码仍在使用。
-      </el-text> 
+        {{ isEn ? 'Morse code is a character encoding system that represents letters, numbers, and punctuation using sequences of dots and dashes. Created by Alfred Vail while assisting Samuel Morse with the telegraph in 1835, International Morse Code is still used today.' : '摩尔斯电码（或摩斯电码，Morse code）是一种编码系统，通过不同顺序的信号表示英文字母、数字和标点符号。由美国人艾尔菲德·维尔在协助Samuel Morse发明摩尔斯电报机（1835年）时创造。今天，国际摩尔斯电码仍在使用。' }}
+      </el-text>
     </ToolDetail>
 
   </div>

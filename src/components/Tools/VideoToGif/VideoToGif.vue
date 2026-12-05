@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, onUnmounted } from "vue"
+import { useLocale } from '@/i18n'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { UploadProps, UploadInstance, UploadRawFile, genFileId } from 'element-plus'
 import { ElMessage } from 'element-plus'
 
-// 状态管理
-const info = reactive({
-  title: "视频转GIF动图",
-})
+const { isEn } = useLocale()
 
 const upload = ref<UploadInstance>()
 const videoFile = ref<File | null>(null)
@@ -51,12 +49,12 @@ const pickVideoFile = (files: FileList | File[] | null | undefined): File | null
 
 const applyVideoFile = (file: File) => {
   if (!isVideoFile(file)) {
-    ElMessage.warning('请选择视频文件')
+    ElMessage.warning(isEn.value ? 'Please select a video file' : '请选择视频文件')
     return
   }
 
   if (file.size > 50 * 1024 * 1024) {
-    ElMessage.warning('视频文件不能超过50MB')
+    ElMessage.warning(isEn.value ? 'Video file must not exceed 50MB' : '视频文件不能超过50MB')
     return
   }
 
@@ -88,7 +86,7 @@ const handleDrop = (e: DragEvent) => {
   isDragging.value = false
   const file = pickVideoFile(e.dataTransfer?.files)
   if (!file) {
-    ElMessage.warning('请拖入视频文件')
+    ElMessage.warning(isEn.value ? 'Please drop a video file' : '请拖入视频文件')
     return
   }
   applyVideoFile(file)
@@ -160,7 +158,7 @@ const onVideoLoaded = () => {
     videoSettings.endTime = Math.min(5, videoDuration.value)
     videoSettings.startTime = 0
     isVideoLoaded.value = true
-    ElMessage.success('视频加载成功')
+    ElMessage.success(isEn.value ? 'Video loaded successfully' : '视频加载成功')
   }
 }
 
@@ -228,12 +226,12 @@ const loadGifjs = async (): Promise<any> => {
     }
   }
 
-  throw new Error('无法加载GIF库')
+  throw new Error(isEn.value ? 'Failed to load GIF library' : '无法加载GIF库')
 }
 
 const generateGif = async () => {
   if (!videoUrl.value || !videoElement.value) {
-    ElMessage.warning('请先上传视频')
+    ElMessage.warning(isEn.value ? 'Please upload a video first' : '请先上传视频')
     return
   }
 
@@ -241,12 +239,12 @@ const generateGif = async () => {
   const duration = videoSettings.endTime - videoSettings.startTime
 
   if (duration <= 0) {
-    ElMessage.warning('结束时间必须大于开始时间')
+    ElMessage.warning(isEn.value ? 'End time must be greater than start time' : '结束时间必须大于开始时间')
     return
   }
 
   if (!video.videoWidth || !video.videoHeight) {
-    ElMessage.warning('无法获取视频画面尺寸，请确认文件包含有效视频轨道')
+    ElMessage.warning(isEn.value ? 'Cannot read video dimensions; please ensure the file has a valid video track' : '无法获取视频画面尺寸，请确认文件包含有效视频轨道')
     return
   }
 
@@ -256,7 +254,7 @@ const generateGif = async () => {
   try {
     // 加载库（gif.js 用法比 gifshot 直接：构造实例 → addFrame → render，
     // worker 是普通 script worker，跟业务代码同源，避开 blob worker 的 CSP 限制）
-    ElMessage.info('正在加载GIF库...')
+    ElMessage.info(isEn.value ? 'Loading GIF library...' : '正在加载GIF库...')
     const GIF = await loadGifjs()
     progress.value = 5
 
@@ -308,7 +306,7 @@ const generateGif = async () => {
           }
           const onError = () => {
             cleanup()
-            reject(new Error('视频跳帧失败'))
+            reject(new Error(isEn.value ? 'Failed to seek video frame' : '视频跳帧失败'))
           }
           const timeoutId = window.setTimeout(() => {
             cleanup()
@@ -330,7 +328,7 @@ const generateGif = async () => {
     }
 
     // 编码 + 渲染：worker 跑完后 finished 回调直接拿到 Blob
-    ElMessage.info('正在生成GIF...')
+    ElMessage.info(isEn.value ? 'Generating GIF...' : '正在生成GIF...')
     await new Promise<void>((resolve, reject) => {
       gif.on('finished', (blob: Blob) => {
         progress.value = 100
@@ -339,11 +337,11 @@ const generateGif = async () => {
           URL.revokeObjectURL(generatedGifUrl.value)
         }
         generatedGifUrl.value = URL.createObjectURL(blob)
-        ElMessage.success('GIF生成成功！')
+        ElMessage.success(isEn.value ? 'GIF generated successfully!' : 'GIF生成成功！')
         resolve()
       })
       gif.on('abort', () => {
-        reject(new Error('GIF 生成被取消'))
+        reject(new Error(isEn.value ? 'GIF generation aborted' : 'GIF 生成被取消'))
       })
       gif.render()
     })
@@ -351,7 +349,7 @@ const generateGif = async () => {
     video.currentTime = videoSettings.startTime
 
   } catch (error: any) {
-    ElMessage.error('错误: ' + error.message)
+    ElMessage.error((isEn.value ? 'Error: ' : '错误: ') + error.message)
     console.error(error)
   } finally {
     isGenerating.value = false
@@ -369,18 +367,18 @@ const downloadGif = () => {
   a.click()
   document.body.removeChild(a)
   URL.revokeObjectURL(url)
-  ElMessage.success('下载成功')
+  ElMessage.success(isEn.value ? 'Downloaded successfully' : '下载成功')
 }
 </script>
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Video to GIF Converter' : '视频转GIF动图'"></DetailHeader>
 
     <div class="flex flex-col gap-4">
       <div class="bg-white rounded-2xl p-4">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-body-lg font-semibold text-gray-700">1. 上传视频</h3>
+          <h3 class="text-body-lg font-semibold text-gray-700">{{ isEn ? '1. Upload Video' : '1. 上传视频' }}</h3>
           <el-upload
             ref="upload"
             :limit="1"
@@ -392,8 +390,8 @@ const downloadGif = () => {
           >
             <template #trigger>
               <el-button type="primary">
-                <template v-if="!videoFile">选择视频</template>
-                <template v-else>重新选择</template>
+                <template v-if="!videoFile">{{ isEn ? 'Select Video' : '选择视频' }}</template>
+                <template v-else>{{ isEn ? 'Reselect' : '重新选择' }}</template>
               </el-button>
             </template>
           </el-upload>
@@ -414,8 +412,8 @@ const downloadGif = () => {
         >
           <template v-if="!videoUrl">
             <div class="text-4xl mb-3">🎬</div>
-            <p class="text-body-lg font-medium text-gray-700 mb-1">拖拽视频到此处 / 点击选择 / Ctrl+V 粘贴</p>
-            <p class="text-body-sm text-gray-500">支持 mp4、webm、mov 等格式，建议不超过 50MB</p>
+            <p class="text-body-lg font-medium text-gray-700 mb-1">{{ isEn ? 'Drag video here / Click to select / Ctrl+V to paste' : '拖拽视频到此处 / 点击选择 / Ctrl+V 粘贴' }}</p>
+            <p class="text-body-sm text-gray-500">{{ isEn ? 'Supports MP4, WebM, MOV, etc. Recommended under 50MB' : '支持 mp4、webm、mov 等格式，建议不超过 50MB' }}</p>
           </template>
           <div v-else class="video-container">
             <div class="relative bg-black rounded-lg overflow-hidden">
@@ -430,24 +428,24 @@ const downloadGif = () => {
               ></video>
             </div>
             <div class="mt-2 text-body-sm text-gray-500 text-center">
-              {{ videoFile?.name }} · 时长: {{ formatTime(videoDuration) }} | 当前: {{ formatTime(currentTime) }}
+              {{ videoFile?.name }} · {{ isEn ? 'Duration' : '时长' }}: {{ formatTime(videoDuration) }} | {{ isEn ? 'Current' : '当前' }}: {{ formatTime(currentTime) }}
             </div>
-            <p class="mt-2 text-caption text-gray-400">可继续拖入或粘贴新视频替换</p>
+            <p class="mt-2 text-caption text-gray-400">{{ isEn ? 'Drop or paste a new video to replace' : '可继续拖入或粘贴新视频替换' }}</p>
           </div>
         </div>
       </div>
 
       <div v-if="isVideoLoaded" class="bg-white rounded-2xl p-4">
-        <h3 class="text-body-lg font-semibold text-gray-700 mb-4">2. 设置参数</h3>
+        <h3 class="text-body-lg font-semibold text-gray-700 mb-4">{{ isEn ? '2. Settings' : '2. 设置参数' }}</h3>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div class="space-y-4">
-            <h4 class="font-medium text-gray-600">时间范围（秒）</h4>
+            <h4 class="font-medium text-gray-600">{{ isEn ? 'Time Range (seconds)' : '时间范围（秒）' }}</h4>
 
             <div class="space-y-3">
               <div>
                 <div class="flex justify-between text-body-sm text-gray-500 mb-1">
-                  <span>开始时间</span>
+                  <span>{{ isEn ? 'Start Time' : '开始时间' }}</span>
                   <span>{{ videoSettings.startTime.toFixed(1) }}s</span>
                 </div>
                 <el-slider
@@ -461,7 +459,7 @@ const downloadGif = () => {
 
               <div>
                 <div class="flex justify-between text-body-sm text-gray-500 mb-1">
-                  <span>结束时间</span>
+                  <span>{{ isEn ? 'End Time' : '结束时间' }}</span>
                   <span>{{ videoSettings.endTime.toFixed(1) }}s</span>
                 </div>
                 <el-slider
@@ -474,9 +472,9 @@ const downloadGif = () => {
 
               <div class="p-3 bg-gray-50 rounded-lg">
                 <div class="flex justify-between items-center">
-                  <span class="text-body-sm text-gray-600">选取时长:</span>
+                  <span class="text-body-sm text-gray-600">{{ isEn ? 'Selected Duration:' : '选取时长:' }}</span>
                   <span class="text-body-lg font-semibold text-blue-600">
-                    {{ (videoSettings.endTime - videoSettings.startTime).toFixed(1) }}秒
+                    {{ (videoSettings.endTime - videoSettings.startTime).toFixed(1) }}{{ isEn ? 's' : '秒' }}
                   </span>
                 </div>
               </div>
@@ -484,12 +482,12 @@ const downloadGif = () => {
           </div>
 
           <div class="space-y-4">
-            <h4 class="font-medium text-gray-600">GIF参数</h4>
+            <h4 class="font-medium text-gray-600">{{ isEn ? 'GIF Parameters' : 'GIF参数' }}</h4>
 
             <div class="space-y-3">
               <div>
                 <div class="flex justify-between text-body-sm text-gray-500 mb-1">
-                  <span>宽度</span>
+                  <span>{{ isEn ? 'Width' : '宽度' }}</span>
                   <span>{{ videoSettings.width }}px</span>
                 </div>
                 <el-slider
@@ -502,7 +500,7 @@ const downloadGif = () => {
 
               <div>
                 <div class="flex justify-between text-body-sm text-gray-500 mb-1">
-                  <span>帧率 (FPS)</span>
+                  <span>{{ isEn ? 'Frame Rate (FPS)' : '帧率 (FPS)' }}</span>
                   <span>{{ videoSettings.fps }}</span>
                 </div>
                 <el-slider
@@ -511,7 +509,7 @@ const downloadGif = () => {
                   :max="12"
                   :step="1"
                 ></el-slider>
-                <div class="text-caption text-gray-400 mt-1">建议5-8帧</div>
+                <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'Recommended: 5-8 FPS' : '建议5-8帧' }}</div>
               </div>
             </div>
           </div>
@@ -525,10 +523,10 @@ const downloadGif = () => {
             @click="generateGif"
           >
             <template v-if="!isGenerating">
-              <span class="mr-2">🎬</span> 生成GIF
+              <span class="mr-2">🎬</span> {{ isEn ? 'Generate GIF' : '生成GIF' }}
             </template>
             <template v-else>
-              生成中... {{ progress }}%
+              {{ isEn ? 'Generating...' : '生成中...' }} {{ progress }}%
             </template>
           </el-button>
         </div>
@@ -540,48 +538,48 @@ const downloadGif = () => {
             status="success"
           ></el-progress>
           <div class="text-body-sm text-gray-500 mt-2 text-center">
-            正在加载库并生成GIF，请稍候...
+            {{ isEn ? 'Loading library and generating GIF, please wait...' : '正在加载库并生成GIF，请稍候...' }}
           </div>
         </div>
       </div>
 
       <div v-if="generatedGifUrl" class="bg-white rounded-2xl p-4">
-        <h3 class="text-body-lg font-semibold text-gray-700 mb-4">3. 预览与下载</h3>
+        <h3 class="text-body-lg font-semibold text-gray-700 mb-4">{{ isEn ? '3. Preview & Download' : '3. 预览与下载' }}</h3>
 
         <div class="flex flex-col items-center">
           <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 bg-gray-50">
             <img
               :src="generatedGifUrl"
-              alt="生成的GIF"
+              :alt="isEn ? 'Generated GIF' : '生成的GIF'"
               class="max-w-full rounded shadow-md"
             />
           </div>
 
           <div v-if="generatedGifBlob" class="mt-4 text-center">
             <p class="text-body-sm text-gray-500 mb-3">
-              文件大小: {{ (generatedGifBlob.size / 1024).toFixed(2) }} KB
+              {{ isEn ? 'File Size' : '文件大小' }}: {{ (generatedGifBlob.size / 1024).toFixed(2) }} KB
             </p>
             <el-button type="success" size="large" @click="downloadGif">
-              <span class="mr-2">⬇️</span> 下载GIF
+              <span class="mr-2">⬇️</span> {{ isEn ? 'Download GIF' : '下载GIF' }}
             </el-button>
           </div>
         </div>
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <div class="space-y-3 text-gray-600">
-        <p><strong>功能特点：</strong></p>
+        <p><strong>{{ isEn ? 'Features:' : '功能特点：' }}</strong></p>
         <ul class="list-disc list-inside space-y-1">
-          <li>纯前端处理，视频不上传服务器</li>
-          <li>支持点击选择、拖拽上传、Ctrl+V 粘贴视频</li>
-          <li>支持自定义视频片段选择</li>
-          <li>可调节GIF宽度和帧率</li>
+          <li>{{ isEn ? 'Pure client-side processing; videos are never uploaded to any server' : '纯前端处理，视频不上传服务器' }}</li>
+          <li>{{ isEn ? 'Supports click to select, drag & drop, and Ctrl+V paste' : '支持点击选择、拖拽上传、Ctrl+V 粘贴视频' }}</li>
+          <li>{{ isEn ? 'Customizable video clip time range' : '支持自定义视频片段选择' }}</li>
+          <li>{{ isEn ? 'Adjustable GIF width and frame rate' : '可调节GIF宽度和帧率' }}</li>
         </ul>
-        <p class="mt-3"><strong>使用提示：</strong></p>
+        <p class="mt-3"><strong>{{ isEn ? 'Tips:' : '使用提示：' }}</strong></p>
         <ul class="list-disc list-inside space-y-1">
-          <li>视频文件建议不超过50MB</li>
-          <li>建议GIF时长控制在5秒以内</li>
+          <li>{{ isEn ? 'Recommended video file size under 50MB' : '视频文件建议不超过50MB' }}</li>
+          <li>{{ isEn ? 'Recommended GIF duration within 5 seconds' : '建议GIF时长控制在5秒以内' }}</li>
         </ul>
       </div>
     </ToolDetail>

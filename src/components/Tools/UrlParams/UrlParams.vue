@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
+import { useLocale } from '@/i18n'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 
-type Row = { key: string; value: string }
+const { isEn } = useLocale()
 
-const info = reactive({
-  title: 'URL 参数解析/构造',
-})
+type Row = { key: string; value: string }
 
 const state = reactive({
   raw: '',
@@ -99,40 +98,40 @@ watch(() => state.autoEncode, build)
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'URL Params Parser & Builder' : 'URL 参数解析/构造'" />
 
     <div class="p-4 rounded-2xl bg-white">
       <div class="mb-2 text-body-sm text-gray-500">
-        输入完整 URL 或查询串（如：?a=1&b=2），点击“解析”即可在下方编辑后重新拼接。
-        <el-link class="ml-2" type="primary" @click="fillExample">填充示例</el-link>
+        {{ isEn ? 'Enter a full URL or query string (e.g. ?a=1&b=2), click Parse to edit and rebuild below.' : '输入完整 URL 或查询串（如：?a=1&b=2），点击“解析”即可在下方编辑后重新拼接。' }}
+        <el-link class="ml-2" type="primary" @click="fillExample">{{ isEn ? 'Fill Example' : '填充示例' }}</el-link>
       </div>
       <el-input
         type="textarea"
         :rows="3"
         v-model="state.raw"
-        placeholder="输入 URL 或 ?a=1&b=2 形式的查询串"
+        :placeholder="isEn ? 'Enter URL or query string like ?a=1&b=2' : '输入 URL 或 ?a=1&b=2 形式的查询串'"
       />
 
       <div class="mt-3 flex flex-wrap items-center gap-2 button-container">
-        <el-button type="primary" @click="parse">解析</el-button>
-        <el-button @click="build">重新拼接</el-button>
+        <el-button type="primary" @click="parse">{{ isEn ? 'Parse' : '解析' }}</el-button>
+        <el-button @click="build">{{ isEn ? 'Rebuild' : '重新拼接' }}</el-button>
         <el-switch
           v-model="state.autoEncode"
-          active-text="自动编码"
-          inactive-text="保持原样"
+          :active-text="isEn ? 'Auto-encode' : '自动编码'"
+          :inactive-text="isEn ? 'Raw' : '保持原样'"
         />
-        <el-button type="danger" @click="clearAll">清空</el-button>
+        <el-button type="danger" @click="clearAll">{{ isEn ? 'Clear' : '清空' }}</el-button>
       </div>
 
       <div class="mt-4">
-        <div class="text-body-sm text-gray-600 mb-2">基础 URL（解析时自动提取，可手动调整）：</div>
-        <el-input v-model="state.base" placeholder="示例：https://example.com/path" />
+        <div class="text-body-sm text-gray-600 mb-2">{{ isEn ? 'Base URL (auto-extracted on parse, editable):' : '基础 URL（解析时自动提取，可手动调整）：' }}</div>
+        <el-input v-model="state.base" :placeholder="isEn ? 'e.g. https://example.com/path' : '示例：https://example.com/path'" />
       </div>
 
       <div class="mt-4">
         <div class="flex items-center justify-between mb-2">
-          <div class="text-body-sm text-gray-600">参数列表</div>
-          <el-button size="small" @click="addRow">添加参数</el-button>
+          <div class="text-body-sm text-gray-600">{{ isEn ? 'Parameters' : '参数列表' }}</div>
+          <el-button size="small" @click="addRow">{{ isEn ? 'Add Param' : '添加参数' }}</el-button>
         </div>
 
         <div class="space-y-2">
@@ -143,31 +142,31 @@ watch(() => state.autoEncode, build)
             <div class="grow basis-0 min-w-0">
               <el-input v-model="r.value" placeholder="value" />
             </div>
-            <el-button type="danger" link @click="removeRow(idx)">删除</el-button>
+            <el-button type="danger" link @click="removeRow(idx)">{{ isEn ? 'Delete' : '删除' }}</el-button>
           </div>
         </div>
       </div>
 
       <div class="mt-4">
-        <div class="text-body-sm text-gray-600 mb-1">拼接结果（仅查询串）：</div>
+        <div class="text-body-sm text-gray-600 mb-1">{{ isEn ? 'Result (Query String Only):' : '拼接结果（仅查询串）：' }}</div>
         <el-input v-model="state.resultQuery" readonly />
         <div class="mt-2">
-          <el-button type="primary" @click="copyQuery">复制查询串</el-button>
+          <el-button type="primary" @click="copyQuery">{{ isEn ? 'Copy Query String' : '复制查询串' }}</el-button>
         </div>
       </div>
 
       <div class="mt-4">
-        <div class="text-body-sm text-gray-600 mb-1">拼接结果（完整 URL）：</div>
+        <div class="text-body-sm text-gray-600 mb-1">{{ isEn ? 'Result (Full URL):' : '拼接结果（完整 URL）：' }}</div>
         <el-input v-model="state.resultFull" readonly />
         <div class="mt-2">
-          <el-button type="primary" @click="copyFull">复制完整 URL</el-button>
+          <el-button type="primary" @click="copyFull">{{ isEn ? 'Copy Full URL' : '复制完整 URL' }}</el-button>
         </div>
       </div>
     </div>
 
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        一键解析 URL 查询参数，支持编辑参数后重新拼接；支持是否自动进行 URL 编码；可复制查询串或完整 URL。
+        {{ isEn ? 'Parse URL query parameters in one click, edit and rebuild them, toggle automatic URL encoding, and copy either the query string or full URL.' : '一键解析 URL 查询参数，支持编辑参数后重新拼接；支持是否自动进行 URL 编码；可复制查询串或完整 URL。' }}
       </el-text>
     </ToolDetail>
   </div>

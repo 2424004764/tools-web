@@ -3,7 +3,9 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/store/modules/user'
 import CreditTransactionsDialog from './CreditTransactionsDialog.vue'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const router = useRouter()
 const userStore = useUserStore()
 
@@ -108,10 +110,14 @@ const openTransactions = () => {
           'bg-amber-50 text-amber-700 ring-1 ring-amber-200 hover:bg-amber-100 hover:ring-amber-300': tone === 'warn',
           'bg-rose-50 text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100 hover:ring-rose-300': tone === 'danger',
         }"
-        :title="`总获得 ${userStore.credits.total_earned} · 总消费 ${userStore.credits.total_spent}（点击打开积分与存储空间菜单）`"
+        :title="
+          isEn
+            ? `Total earned ${userStore.credits.total_earned} · Total spent ${userStore.credits.total_spent} (click to open credits & storage menu)`
+            : `总获得 ${userStore.credits.total_earned} · 总消费 ${userStore.credits.total_spent}（点击打开积分与存储空间菜单）`
+        "
         :aria-haspopup="'menu'"
         :aria-expanded="menuVisible"
-        aria-label="积分菜单"
+        :aria-label="isEn ? 'Credits menu' : '积分菜单'"
       >
         <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 20 20">
           <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z" />
@@ -142,7 +148,7 @@ const openTransactions = () => {
       <div
         v-show="menuVisible"
         role="menu"
-        aria-label="积分菜单"
+        :aria-label="isEn ? 'Credits menu' : '积分菜单'"
         class="absolute top-full right-0 mt-1 bg-surface-1 border border-border-default rounded-lg shadow-lg py-2 min-w-[200px] z-50"
       >
         <div
@@ -156,7 +162,7 @@ const openTransactions = () => {
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          充值
+          {{ isEn ? 'Top Up' : '充值' }}
         </div>
         <div
           role="menuitem"
@@ -169,7 +175,7 @@ const openTransactions = () => {
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
           </svg>
-          积分与存储空间
+          {{ isEn ? 'Credits & Storage' : '积分与存储空间' }}
         </div>
       </div>
 

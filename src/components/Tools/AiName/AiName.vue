@@ -5,6 +5,9 @@ import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { ElMessage } from 'element-plus'
 import { chat } from '@/components/Tools/AiTextToVideo/api'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 type Gender = '男' | '女'
 type SurnameUsage = '父姓' | '母姓'
@@ -228,12 +231,12 @@ const generate = async () => {
   try {
     // 校验所选姓氏是否填写
     if (surnameUsage.value === '母姓' && !motherSurname.value.trim()) {
-      ElMessage.warning('已选择"母姓"，请先填写母姓再生成')
+      ElMessage.warning(isEn.value ? 'Mother\'s surname is selected — please enter it first' : '已选择"母姓"，请先填写母姓再生成')
       isLoading.value = false
       return
     }
     if (surnameUsage.value === '父姓' && !fatherSurname.value.trim()) {
-      ElMessage.warning('已选择"父姓"，请先填写父姓再生成')
+      ElMessage.warning(isEn.value ? 'Father\'s surname is selected — please enter it first' : '已选择"父姓"，请先填写父姓再生成')
       isLoading.value = false
       return
     }
@@ -279,7 +282,7 @@ const generate = async () => {
     results.value = filtered.slice(0, count.value)
   } catch (e) {
     console.error('生成失败:', e)
-    alert('生成失败，请稍后重试')
+    alert(isEn.value ? 'Generation failed, please try again later' : '生成失败，请稍后重试')
   } finally {
     isLoading.value = false
   }
@@ -296,75 +299,75 @@ const copyAll = () => results.value.length && copy(results.value.map(i => `${i.n
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <label class="block text-body-sm text-gray-700">父姓 / 母姓</label>
-            <button class="px-2 py-1 text-caption bg-gray-100 hover:bg-gray-200 rounded" @click="fillExample">示例</button>
+            <label class="block text-body-sm text-gray-700">{{ isEn ? "Father's / Mother's Surname" : '父姓 / 母姓' }}</label>
+            <button class="px-2 py-1 text-caption bg-gray-100 hover:bg-gray-200 rounded" @click="fillExample">{{ isEn ? 'Example' : '示例' }}</button>
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <input v-model="fatherSurname" maxlength="2" placeholder="父姓，如 张" class="w-full p-2 border rounded-lg" />
-            <input v-model="motherSurname" maxlength="2" placeholder="母姓，如 李（可选）" class="w-full p-2 border rounded-lg" />
+            <input v-model="fatherSurname" maxlength="2" :placeholder="isEn ? 'Father surname, e.g. 张' : '父姓，如 张'" class="w-full p-2 border rounded-lg" />
+            <input v-model="motherSurname" maxlength="2" :placeholder="isEn ? 'Mother surname, e.g. 李 (optional)' : '母姓，如 李（可选）'" class="w-full p-2 border rounded-lg" />
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-body-sm text-gray-700 mb-1">姓氏使用</label>
+              <label class="block text-body-sm text-gray-700 mb-1">{{ isEn ? 'Surname to Use' : '姓氏使用' }}</label>
               <select v-model="surnameUsage" class="w-full p-2 border rounded-lg">
-                <option value="父姓">父姓</option>
-                <option value="母姓">母姓</option>
+                <option value="父姓">{{ isEn ? "Father's Surname" : '父姓' }}</option>
+                <option value="母姓">{{ isEn ? "Mother's Surname" : '母姓' }}</option>
               </select>
             </div>
             <div>
-              <label class="block text-body-sm text-gray-700 mb-1">性别</label>
+              <label class="block text-body-sm text-gray-700 mb-1">{{ isEn ? 'Gender' : '性别' }}</label>
               <select v-model="gender" class="w-full p-2 border rounded-lg">
-                <option value="男">男</option>
-                <option value="女">女</option>
+                <option value="男">{{ isEn ? 'Male' : '男' }}</option>
+                <option value="女">{{ isEn ? 'Female' : '女' }}</option>
               </select>
             </div>
           </div>
 
           <div class="grid grid-cols-3 gap-3">
             <div>
-              <label class="block text-body-sm text-gray-700 mb-1">名的长度</label>
+              <label class="block text-body-sm text-gray-700 mb-1">{{ isEn ? 'Given Name Length' : '名的长度' }}</label>
               <select v-model="givenLen" class="w-full p-2 border rounded-lg">
                 <option value="1">1</option>
-                <option value="1-2">1-2（默认）</option>
+                <option value="1-2">{{ isEn ? '1-2 (Default)' : '1-2（默认）' }}</option>
                 <option value="2">2</option>
               </select>
             </div>
             <div>
-              <label class="block text-body-sm text-gray-700 mb-1">风格</label>
+              <label class="block text-body-sm text-gray-700 mb-1">{{ isEn ? 'Style' : '风格' }}</label>
               <select v-model="style" class="w-full p-2 border rounded-lg">
-                <option value="不限">不限</option>
-                <option value="古典">古典</option>
-                <option value="现代">现代</option>
-                <option value="文雅">文雅</option>
-                <option value="阳光">阳光</option>
-                <option value="中性">中性</option>
-                <option value="诗意">诗意</option>
+                <option value="不限">{{ isEn ? 'Any' : '不限' }}</option>
+                <option value="古典">{{ isEn ? 'Classical' : '古典' }}</option>
+                <option value="现代">{{ isEn ? 'Modern' : '现代' }}</option>
+                <option value="文雅">{{ isEn ? 'Elegant' : '文雅' }}</option>
+                <option value="阳光">{{ isEn ? 'Bright' : '阳光' }}</option>
+                <option value="中性">{{ isEn ? 'Neutral' : '中性' }}</option>
+                <option value="诗意">{{ isEn ? 'Poetic' : '诗意' }}</option>
               </select>
             </div>
             <div>
-              <label class="block text-body-sm text-gray-700 mb-1">数量</label>
+              <label class="block text-body-sm text-gray-700 mb-1">{{ isEn ? 'Count' : '数量' }}</label>
               <input v-model.number="count" type="number" min="1" max="50" class="w-full p-2 border rounded-lg" />
             </div>
             <div class="col-span-3 grid grid-cols-3 gap-3" v-if="showFixedChar">
               <div>
-                <label class="block text-body-sm text-gray-700 mb-1">固定字（名）</label>
-                <input v-model="fixedChar" maxlength="1" placeholder="仅 1 个汉字" class="w-full p-2 border rounded-lg" />
+                <label class="block text-body-sm text-gray-700 mb-1">{{ isEn ? 'Fixed Character' : '固定字（名）' }}</label>
+                <input v-model="fixedChar" maxlength="1" :placeholder="isEn ? '1 Chinese char' : '仅 1 个汉字'" class="w-full p-2 border rounded-lg" />
               </div>
               <div>
-                <label class="block text-body-sm text-gray-700 mb-1">固定字位置</label>
+                <label class="block text-body-sm text-gray-700 mb-1">{{ isEn ? 'Position' : '固定字位置' }}</label>
                 <select v-model="fixedPos" class="w-full p-2 border rounded-lg">
-                  <option value="前">前（第1位）</option>
-                  <option value="后">后（第2位）</option>
+                  <option value="前">{{ isEn ? 'First (1st)' : '前（第1位）' }}</option>
+                  <option value="后">{{ isEn ? 'Second (2nd)' : '后（第2位）' }}</option>
                 </select>
               </div>
               <div class="col-span-3">
-                <label class="block text-body-sm text-gray-700 mb-1">出生日期时间</label>
+                <label class="block text-body-sm text-gray-700 mb-1">{{ isEn ? 'Birth Date & Time' : '出生日期时间' }}</label>
                 <input v-model="birthDate" type="datetime-local" step="1" class="w-full p-2 border rounded-lg" />
               </div>
             </div>
             <div class="col-span-3" v-else>
-              <label class="block text-body-sm text-gray-700 mb-1">出生日期时间</label>
+              <label class="block text-body-sm text-gray-700 mb-1">{{ isEn ? 'Birth Date & Time' : '出生日期时间' }}</label>
               <input v-model="birthDate" type="datetime-local" step="1" class="w-full p-2 border rounded-lg min-w-[320px]" />
             </div>
           </div>
@@ -372,7 +375,7 @@ const copyAll = () => results.value.length && copy(results.value.map(i => `${i.n
           <!-- 寓意输入 -->
           <div>
             <div class="flex items-center justify-between mb-2">
-              <label class="block text-body-sm w-40 text-gray-700">寓意（可选）</label>
+              <label class="block text-body-sm w-40 text-gray-700">{{ isEn ? 'Meaning (Optional)' : '寓意（可选）' }}</label>
               <div class="flex flex-wrap gap-2 text-caption">
                 <button
                   v-for="m in meaningExamples"
@@ -382,7 +385,7 @@ const copyAll = () => results.value.length && copy(results.value.map(i => `${i.n
                 >{{ m }}</button>
               </div>
             </div>
-            <textarea v-model="meaning" rows="3" maxlength="200" placeholder="例如：聪慧睿智 / 健康平安 / 自信阳光\n可分行填写多个侧重点" class="w-full p-2 border rounded-lg min-h-[80px]"></textarea>
+            <textarea v-model="meaning" rows="3" maxlength="200" :placeholder="isEn ? 'Desired meaning or traits (optional)' : '例如：聪慧睿智 / 健康平安 / 自信阳光\n可分行填写多个侧重点'" class="w-full p-2 border rounded-lg min-h-[80px]"></textarea>
           </div>
 
           <button
@@ -393,34 +396,34 @@ const copyAll = () => results.value.length && copy(results.value.map(i => `${i.n
               !canGenerate ? 'bg-gray-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white'
             ]"
           >
-            {{ isLoading ? '生成中...' : '生成姓名' }}
+            {{ isLoading ? (isEn ? 'Generating...' : '生成中...') : (isEn ? 'Generate Names' : '生成姓名') }}
           </button>
         </div>
 
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <div class="text-body-sm text-gray-600">生成结果</div>
-            <button class="px-3 py-1 text-body-sm bg-emerald-500 text-white rounded" :disabled="!results.length" @click="copyAll">复制全部</button>
+            <div class="text-body-sm text-gray-600">{{ isEn ? 'Results' : '生成结果' }}</div>
+            <button class="px-3 py-1 text-body-sm bg-emerald-500 text-white rounded" :disabled="!results.length" @click="copyAll">{{ isEn ? 'Copy All' : '复制全部' }}</button>
           </div>
           <div class="min-h-[220px] border rounded-lg p-3 bg-gray-50">
-            <div v-if="isLoading" class="text-gray-500">生成中...</div>
+            <div v-if="isLoading" class="text-gray-500">{{ isEn ? 'Generating...' : '生成中...' }}</div>
             <ul v-else class="space-y-2">
               <li v-for="(r, i) in results" :key="i" class="flex items-start justify-between bg-white p-3 rounded border">
                 <div class="pr-3">
                   <div class="font-medium">{{ r.name }}</div>
                   <div class="text-gray-600 text-body-sm mt-1" v-if="r.reason">{{ r.reason }}</div>
                 </div>
-                <button class="px-2 py-1 text-caption bg-blue-500 text-white rounded h-fit" @click="copyOne(r.name)">复制</button>
+                <button class="px-2 py-1 text-caption bg-blue-500 text-white rounded h-fit" @click="copyOne(r.name)">{{ isEn ? 'Copy' : '复制' }}</button>
               </li>
-              <div v-if="!results.length" class="text-gray-400 text-body-sm">暂无结果</div>
+              <div v-if="!results.length" class="text-gray-400 text-body-sm">{{ isEn ? 'No results yet' : '暂无结果' }}</div>
             </ul>
           </div>
         </div>
       </div>
     </div>
 
-    <ToolDetail title="描述">
-      <el-text>{{ info.desc }}</el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text>{{ isEn ? 'Enter parents\' surnames and choose given-name length, gender, and style to generate Chinese names with explanations.' : info.desc }}</el-text>
     </ToolDetail>
   </div>
   </template>

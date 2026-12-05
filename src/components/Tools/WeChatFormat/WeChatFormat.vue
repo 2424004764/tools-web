@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { useLocale } from '@/i18n'
 import { useRouter } from 'vue-router'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
@@ -69,8 +70,9 @@ interface Draft {
 }
 
 
+const { isEn } = useLocale()
+
 const info = reactive({
-  title: "微信公众号文章排版",
   content: '',
   mode: 'markdown', // markdown | rich
   currentTheme: 'literary',
@@ -169,7 +171,7 @@ const router = useRouter()
 const publishToBlog = () => {
   const content = markdownContent.value.trim()
   if (!content) {
-    ElMessage.warning('请先输入文章内容')
+    ElMessage.warning(isEn.value ? 'Please enter article content first' : '请先输入文章内容')
     return
   }
 
@@ -177,7 +179,7 @@ const publishToBlog = () => {
     sessionStorage.setItem('blog_editor_handoff', JSON.stringify({ content }))
     router.push({ path: '/blog/write', query: { from: 'wechat-format' } })
   } catch {
-    ElMessage.error('无法准备博客内容，请检查浏览器存储设置')
+    ElMessage.error(isEn.value ? 'Unable to prepare blog content; please check browser storage settings' : '无法准备博客内容，请检查浏览器存储设置')
   }
 }
 
@@ -450,7 +452,7 @@ useShortcuts([
     ctrl: DEFAULT_SHORTCUTS.UNDO.ctrl,
     callback: () => {
       if (history.undo()) {
-        ElMessage.success('已撤销')
+        ElMessage.success(isEn.value ? 'Undone' : '已撤销')
       }
     },
     description: DEFAULT_SHORTCUTS.UNDO.description,
@@ -460,7 +462,7 @@ useShortcuts([
     ctrl: DEFAULT_SHORTCUTS.REDO.ctrl,
     callback: () => {
       if (history.redo()) {
-        ElMessage.success('已重做')
+        ElMessage.success(isEn.value ? 'Redone' : '已重做')
       }
     },
     description: DEFAULT_SHORTCUTS.REDO.description,
@@ -471,7 +473,7 @@ useShortcuts([
     shift: DEFAULT_SHORTCUTS.REDO_ALT.shift,
     callback: () => {
       if (history.redo()) {
-        ElMessage.success('已重做')
+        ElMessage.success(isEn.value ? 'Redone' : '已重做')
       }
     },
     description: DEFAULT_SHORTCUTS.REDO_ALT.description,
@@ -562,24 +564,24 @@ onUnmounted(() => {
 // 撤销
 const handleUndo = () => {
   if (history.undo()) {
-    ElMessage.success('已撤销')
+    ElMessage.success(isEn.value ? 'Undone' : '已撤销')
   } else {
-    ElMessage.info('没有可撤销的操作')
+    ElMessage.info(isEn.value ? 'Nothing to undo' : '没有可撤销的操作')
   }
 }
 
 // 重做
 const handleRedo = () => {
   if (history.redo()) {
-    ElMessage.success('已重做')
+    ElMessage.success(isEn.value ? 'Redone' : '已重做')
   } else {
-    ElMessage.info('没有可重做的操作')
+    ElMessage.info(isEn.value ? 'Nothing to redo' : '没有可重做的操作')
   }
 }
 
 // 导出 PDF
 const handleExportPDF = async () => {
-  const title = currentDraftTitle.value || '未命名文档'
+  const title = currentDraftTitle.value || (isEn.value ? 'Untitled Document' : '未命名文档')
   await exportToPDF(previewContent.value, title)
 }
 
@@ -642,7 +644,7 @@ const loadCurrentDraft = () => {
 const createNewDraft = () => {
   const newDraft: Draft = {
     id: `draft_${Date.now()}`,
-    title: `未命名草稿 ${draftList.value.length + 1}`,
+    title: isEn.value ? `Untitled Draft ${draftList.value.length + 1}` : `未命名草稿 ${draftList.value.length + 1}`,
     content: INITIAL_CONTENT,
     currentTheme: info.currentTheme,
     fontSize: fontStyles.fontSize,
@@ -658,7 +660,7 @@ const createNewDraft = () => {
   setCurrentDraft(newDraft.id)
   markdownContent.value = INITIAL_CONTENT
   history.clear()
-  ElMessage.success('已创建新草稿')
+  ElMessage.success(isEn.value ? 'New draft created' : '已创建新草稿')
 }
 
 // 保存当前草稿
@@ -667,7 +669,7 @@ const saveCurrentDraft = () => {
     // 如果没有当前草稿，自动创建一个新草稿并保存当前内容
     const newDraft: Draft = {
       id: `draft_${Date.now()}`,
-      title: `未命名草稿 ${draftList.value.length + 1}`,
+      title: isEn.value ? `Untitled Draft ${draftList.value.length + 1}` : `未命名草稿 ${draftList.value.length + 1}`,
       content: markdownContent.value, // 保存当前编辑区内容
       currentTheme: info.currentTheme,
       fontSize: fontStyles.fontSize,
@@ -680,7 +682,7 @@ const saveCurrentDraft = () => {
     draftList.value.unshift(newDraft)
     saveDraftsList()
     setCurrentDraft(newDraft.id)
-    ElMessage.success('草稿已保存')
+    ElMessage.success(isEn.value ? 'Draft saved' : '草稿已保存')
     return
   }
 
@@ -698,7 +700,7 @@ const saveCurrentDraft = () => {
     // 重新排序
     draftList.value.sort((a, b) => b.updatedAt - a.updatedAt)
     saveDraftsList()
-    ElMessage.success('草稿已保存')
+    ElMessage.success(isEn.value ? 'Draft saved' : '草稿已保存')
   }
 }
 
@@ -709,7 +711,10 @@ const toggleDraftStatus = (draftId: string) => {
     const currentStatus = draftList.value[draftIndex].status
     draftList.value[draftIndex].status = currentStatus === 'completed' ? 'unfinished' : 'completed'
     saveDraftsList()
-    ElMessage.success(`草稿状态已标记为：${draftList.value[draftIndex].status === 'completed' ? '已完结' : '未完成'}`)
+    const statusLabel = draftList.value[draftIndex].status === 'completed'
+      ? (isEn.value ? 'Completed' : '已完结')
+      : (isEn.value ? 'In Progress' : '未完成')
+    ElMessage.success(isEn.value ? `Draft marked as: ${statusLabel}` : `草稿状态已标记为：${statusLabel}`)
   }
 }
 
@@ -722,7 +727,7 @@ const loadDraft = (draft: Draft) => {
   fontStyles.letterSpacing = draft.letterSpacing
   setCurrentDraft(draft.id)
   draftDrawerVisible.value = false
-  ElMessage.success(`已加载草稿：${draft.title}`)
+  ElMessage.success(isEn.value ? `Loaded draft: ${draft.title}` : `已加载草稿：${draft.title}`)
 }
 
 // 设置当前草稿ID
@@ -745,7 +750,7 @@ const deleteDraft = (draftId: string) => {
       localStorage.removeItem(CURRENT_DRAFT_ID_KEY)
     }
 
-    ElMessage.success(`已删除草稿：${draft.title}`)
+    ElMessage.success(isEn.value ? `Deleted draft: ${draft.title}` : `已删除草稿：${draft.title}`)
   }
 }
 
@@ -762,7 +767,7 @@ const confirmEditTitle = (draft: Draft) => {
     draftList.value[draftIndex].title = editingDraftTitle.value.trim()
     draftList.value[draftIndex].updatedAt = Date.now()
     saveDraftsList()
-    ElMessage.success('标题已修改')
+    ElMessage.success(isEn.value ? 'Title updated' : '标题已修改')
   }
   editingDraftId.value = ''
   editingDraftTitle.value = ''
@@ -778,7 +783,7 @@ const cancelEditTitle = () => {
 const copyDraft = (draft: Draft) => {
   const newDraft: Draft = {
     id: `draft_${Date.now()}`,
-    title: `${draft.title} (副本)`,
+    title: isEn.value ? `${draft.title} (Copy)` : `${draft.title} (副本)`,
     content: draft.content,
     currentTheme: draft.currentTheme,
     fontSize: draft.fontSize,
@@ -790,7 +795,7 @@ const copyDraft = (draft: Draft) => {
   }
   draftList.value.unshift(newDraft)
   saveDraftsList()
-  ElMessage.success(`已复制草稿：${draft.title}`)
+  ElMessage.success(isEn.value ? `Duplicated draft: ${draft.title}` : `已复制草稿：${draft.title}`)
 }
 
 // 格式化时间
@@ -799,12 +804,12 @@ const formatTime = (timestamp: number) => {
   const now = new Date()
   const diff = now.getTime() - date.getTime()
 
-  if (diff < 60000) return '刚刚'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}小时前`
-  if (diff < 604800000) return `${Math.floor(diff / 86400000)}天前`
+  if (diff < 60000) return isEn.value ? 'Just now' : '刚刚'
+  if (diff < 3600000) return isEn.value ? `${Math.floor(diff / 60000)}m ago` : `${Math.floor(diff / 60000)}分钟前`
+  if (diff < 86400000) return isEn.value ? `${Math.floor(diff / 3600000)}h ago` : `${Math.floor(diff / 3600000)}小时前`
+  if (diff < 604800000) return isEn.value ? `${Math.floor(diff / 86400000)}d ago` : `${Math.floor(diff / 86400000)}天前`
 
-  return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })
+  return date.toLocaleDateString(isEn.value ? 'en-US' : 'zh-CN', { month: 'short', day: 'numeric' })
 }
 
 // 预览内容 (HTML)
@@ -1328,7 +1333,7 @@ const convertHljsToInlineStyles = (html: string) => {
 // 复制 HTML (带内联样式)
 const copyHTML = () => {
   copy(previewHTML.value)
-  ElMessage.success('HTML 源码已复制！')
+  ElMessage.success(isEn.value ? 'HTML source copied!' : 'HTML 源码已复制！')
 }
 
 // 复制富文本（可粘贴到公众号）
@@ -1345,7 +1350,7 @@ const copyRichText = async () => {
         'text/plain': textBlob
       })
       await navigator.clipboard.write([item])
-      ElMessage.success('富文本已复制！现在可以直接粘贴到微信公众号编辑器')
+      ElMessage.success(isEn.value ? 'Rich text copied! You can paste it directly into the WeChat Official Account editor' : '富文本已复制！现在可以直接粘贴到微信公众号编辑器')
     } else {
       // 降级方案：使用传统方法
       const container = document.createElement('div')
@@ -1377,11 +1382,11 @@ const copyRichText = async () => {
       selection.removeAllRanges()
       document.body.removeChild(container)
 
-      ElMessage.success('富文本已复制！现在可以直接粘贴到微信公众号编辑器')
+      ElMessage.success(isEn.value ? 'Rich text copied! You can paste it directly into the WeChat Official Account editor' : '富文本已复制！现在可以直接粘贴到微信公众号编辑器')
     }
   } catch (err) {
     console.error('复制失败:', err)
-    ElMessage.error('复制失败，请手动复制右侧预览内容')
+    ElMessage.error(isEn.value ? 'Copy failed; please manually copy the preview on the right' : '复制失败，请手动复制右侧预览内容')
   }
 }
 
@@ -1454,22 +1459,22 @@ const scrollToHeading = (id: string) => {
 // 清空内容
 const clearContent = () => {
   markdownContent.value = ''
-  ElMessage.success('内容已清空')
+  ElMessage.success(isEn.value ? 'Content cleared' : '内容已清空')
 }
 
 // 还原到初始内容
 const resetContent = () => {
   ElMessageBox.confirm(
-    '还原将清空当前编辑的内容，恢复到初始示例内容，是否继续？',
-    '确认还原',
+    isEn.value ? 'Resetting will clear your current edits and restore the sample content. Continue?' : '还原将清空当前编辑的内容，恢复到初始示例内容，是否继续？',
+    isEn.value ? 'Confirm Reset' : '确认还原',
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: isEn.value ? 'Confirm' : '确定',
+      cancelButtonText: isEn.value ? 'Cancel' : '取消',
       type: 'warning',
     }
   ).then(() => {
     markdownContent.value = INITIAL_CONTENT
-    ElMessage.success('已还原到初始内容')
+    ElMessage.success(isEn.value ? 'Restored to initial content' : '已还原到初始内容')
   }).catch(() => {
     // 取消操作
   })
@@ -1484,7 +1489,7 @@ const exportMarkdown = () => {
   link.download = `article_${Date.now()}.md`
   link.click()
   URL.revokeObjectURL(url)
-  ElMessage.success('已导出 Markdown 文件')
+  ElMessage.success(isEn.value ? 'Markdown file exported' : '已导出 Markdown 文件')
 }
 
 // 导入 Markdown 文件（带大文件优化）
@@ -1495,14 +1500,14 @@ const importMarkdown = async (uploadFile: UploadFile) => {
   // 文件大小限制（5MB）
   const MAX_FILE_SIZE = 5 * 1024 * 1024
   if (file.size > MAX_FILE_SIZE) {
-    ElMessage.error(`文件过大（超过 5MB），请导入较小的文件`)
+    ElMessage.error(isEn.value ? 'File is too large (over 5MB); please import a smaller file' : `文件过大（超过 5MB），请导入较小的文件`)
     return
   }
 
   // 显示 loading
   isImporting.value = true
   const loadingInstance = ElMessage.info({
-    message: '正在导入...',
+    message: isEn.value ? 'Importing...' : '正在导入...',
     duration: 0,
   })
 
@@ -1524,10 +1529,10 @@ const importMarkdown = async (uploadFile: UploadFile) => {
     history.clear() // 清空历史记录
 
     loadingInstance.close()
-    ElMessage.success(`已导入 Markdown 文件（${(file.size / 1024).toFixed(1)} KB）`)
+    ElMessage.success(isEn.value ? `Imported Markdown file (${(file.size / 1024).toFixed(1)} KB)` : `已导入 Markdown 文件（${(file.size / 1024).toFixed(1)} KB）`)
   } catch (error) {
     loadingInstance.close()
-    ElMessage.error('导入失败，请重试')
+    ElMessage.error(isEn.value ? 'Import failed, please try again' : '导入失败，请重试')
     console.error('导入错误:', error)
   } finally {
     isImporting.value = false
@@ -1748,24 +1753,24 @@ const handlePreviewScroll = (e: Event) => {
 }
 
 // 快捷语法按钮
-const quickSyntaxButtons = [
-  { icon: '𝗕', label: '加粗', syntax: '**粗体文本**' },
-  { icon: '𝑖', label: '斜体', syntax: '*斜体文本*' },
-  { icon: 'H', label: '标题', syntax: '## 标题' },
-  { icon: '❝', label: '引用', syntax: '> 引用内容' },
-  { icon: '< >', label: '代码', syntax: '```\ncode here\n```' },
-  { icon: '☰', label: '无序列表', syntax: '- 列表项\n- 列表项\n- 列表项' },
-  { icon: '1.', label: '有序列表', syntax: '1. 列表项\n2. 列表项\n3. 列表项' },
-  { icon: '🔗', label: '链接', syntax: '[链接文字](https://example.com)' },
-  { icon: '🖼', label: '图片', syntax: '![描述](图片地址)' },
-  { icon: '―', label: '分割线', syntax: '---' },
-]
+const quickSyntaxButtons = computed(() => [
+  { icon: '𝗕', label: isEn.value ? 'Bold' : '加粗', syntax: '**粗体文本**' },
+  { icon: '𝑖', label: isEn.value ? 'Italic' : '斜体', syntax: '*斜体文本*' },
+  { icon: 'H', label: isEn.value ? 'Heading' : '标题', syntax: '## 标题' },
+  { icon: '❝', label: isEn.value ? 'Quote' : '引用', syntax: '> 引用内容' },
+  { icon: '< >', label: isEn.value ? 'Code' : '代码', syntax: '```\ncode here\n```' },
+  { icon: '☰', label: isEn.value ? 'Bullet List' : '无序列表', syntax: '- 列表项\n- 列表项\n- 列表项' },
+  { icon: '1.', label: isEn.value ? 'Numbered List' : '有序列表', syntax: '1. 列表项\n2. 列表项\n3. 列表项' },
+  { icon: '🔗', label: isEn.value ? 'Link' : '链接', syntax: '[链接文字](https://example.com)' },
+  { icon: '🖼', label: isEn.value ? 'Image' : '图片', syntax: '![描述](图片地址)' },
+  { icon: '―', label: isEn.value ? 'Divider' : '分割线', syntax: '---' },
+])
 </script>
 
 <template>
   <div class="flex flex-col">
     <div class="mt-3">
-      <DetailHeader :title="info.title"></DetailHeader>
+      <DetailHeader :title="isEn ? 'WeChat Article Formatter' : '微信公众号文章排版'"></DetailHeader>
     </div>
 
     <!-- 全屏容器：包含操作栏 + 编辑区 + 预览区 -->
@@ -1778,23 +1783,23 @@ const quickSyntaxButtons = [
       <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-3 sm:gap-4">
         <!-- 主题选择 -->
         <div class="flex items-center gap-2">
-          <span class="text-sm font-medium shrink-0">主题:</span>
+          <span class="text-sm font-medium shrink-0">{{ isEn ? 'Theme:' : '主题:' }}</span>
           <ThemeSelector v-model="info.currentTheme" class="flex-1" />
         </div>
 
         <!-- 字体设置 -->
         <div class="flex items-center gap-2">
-          <span class="text-sm font-medium shrink-0">字号:</span>
+          <span class="text-sm font-medium shrink-0">{{ isEn ? 'Font Size:' : '字号:' }}</span>
           <el-input-number v-model="fontStyles.fontSize" :min="12" :max="24" :step="1" size="small" />
         </div>
 
         <div class="flex items-center gap-2">
-          <span class="text-sm font-medium shrink-0">行高:</span>
+          <span class="text-sm font-medium shrink-0">{{ isEn ? 'Line Height:' : '行高:' }}</span>
           <el-input-number v-model="fontStyles.lineHeight" :min="1" :max="3" :step="0.1" size="small" />
         </div>
 
         <div class="flex items-center gap-2">
-          <span class="text-sm font-medium shrink-0">字间距:</span>
+          <span class="text-sm font-medium shrink-0">{{ isEn ? 'Spacing:' : '字间距:' }}</span>
           <el-input-number v-model="fontStyles.letterSpacing" :min="-2" :max="10" :step="0.5" size="small" />
         </div>
 
@@ -1805,7 +1810,7 @@ const quickSyntaxButtons = [
             class="w-full sm:w-auto"
             :disabled="!history.canUndo()"
             @click="handleUndo"
-            title="撤销 (Ctrl+Z)"
+            :title="isEn ? 'Undo (Ctrl+Z)' : '撤销 (Ctrl+Z)'"
           >
             ↩️
           </el-button>
@@ -1813,33 +1818,33 @@ const quickSyntaxButtons = [
             class="w-full sm:w-auto"
             :disabled="!history.canRedo()"
             @click="handleRedo"
-            title="重做 (Ctrl+Y)"
+            :title="isEn ? 'Redo (Ctrl+Y)' : '重做 (Ctrl+Y)'"
           >
             ↪️
           </el-button>
 
           <!-- 主要操作 -->
           <el-button class="w-full sm:w-auto relative" @click="draftDrawerVisible = true">
-            📁 草稿箱
+            {{ isEn ? '📁 Drafts' : '📁 草稿箱' }}
             <span v-if="draftList.length > 0" class="absolute -top-1.5 -right-1.5 bg-blue-500 text-white text-xs rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1 leading-none">{{ draftList.length }}</span>
           </el-button>
-          <el-button class="w-full sm:w-auto" @click="saveCurrentDraft" title="保存草稿 (Ctrl+S)">
-            💾 保存
+          <el-button class="w-full sm:w-auto" @click="saveCurrentDraft" :title="isEn ? 'Save Draft (Ctrl+S)' : '保存草稿 (Ctrl+S)'">
+            {{ isEn ? '💾 Save' : '💾 保存' }}
           </el-button>
 
           <el-button class="w-full sm:w-auto" @click="publishToBlog">
-            发布到博客
+            {{ isEn ? 'Publish to Blog' : '发布到博客' }}
           </el-button>
 
           <!-- 更多操作下拉菜单 -->
           <el-dropdown split-button type="primary" class="w-full sm:w-auto" @click="copyRichText">
-            复制到公众号
+            {{ isEn ? 'Copy for WeChat' : '复制到公众号' }}
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item @click="copyHTML">复制 HTML</el-dropdown-item>
-                <el-dropdown-item @click="handleExportPDF">导出 PDF (Ctrl+P)</el-dropdown-item>
-                <el-dropdown-item @click="handlePrintPreview">打印预览</el-dropdown-item>
-                <el-dropdown-item divided @click="shortcutsDialogRef?.open()">⌨️ 快捷键 (Ctrl+/)</el-dropdown-item>
+                <el-dropdown-item @click="copyHTML">{{ isEn ? 'Copy HTML' : '复制 HTML' }}</el-dropdown-item>
+                <el-dropdown-item @click="handleExportPDF">{{ isEn ? 'Export PDF (Ctrl+P)' : '导出 PDF (Ctrl+P)' }}</el-dropdown-item>
+                <el-dropdown-item @click="handlePrintPreview">{{ isEn ? 'Print Preview' : '打印预览' }}</el-dropdown-item>
+                <el-dropdown-item divided @click="shortcutsDialogRef?.open()">{{ isEn ? '⌨️ Shortcuts (Ctrl+/)' : '⌨️ 快捷键 (Ctrl+/)' }}</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -1849,7 +1854,7 @@ const quickSyntaxButtons = [
             class="w-full sm:w-auto"
             :type="fullscreen.isFullscreen.value ? 'primary' : 'default'"
             @click="fullscreen.toggle()"
-            :title="fullscreen.isFullscreen.value ? '退出全屏 (Esc)' : '全屏模式 (F11)'"
+            :title="fullscreen.isFullscreen.value ? (isEn ? 'Exit Fullscreen (Esc)' : '退出全屏 (Esc)') : (isEn ? 'Fullscreen (F11)' : '全屏模式 (F11)')"
           >
             {{ fullscreen.isFullscreen.value ? '⛶' : '⛶' }}
           </el-button>
@@ -1864,7 +1869,7 @@ const quickSyntaxButtons = [
               @mouseenter="showMoreDropdown"
               @mouseleave="scheduleHideMoreDropdown"
             >
-              更多
+              {{ isEn ? 'More' : '更多' }}
             </el-button>
           </span>
           <Teleport to="body">
@@ -1887,33 +1892,33 @@ const quickSyntaxButtons = [
                 @mouseenter="showImageHosts"
                 @mouseleave="scheduleHideImageHosts"
               >
-                <span>🖼️ 图床</span>
+                <span>{{ isEn ? '🖼️ Image Hosts' : '🖼️ 图床' }}</span>
                 <span class="ml-6 text-gray-400">›</span>
               </div>
               <div
                 class="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer"
                 @click="triggerImport"
               >
-                📥 导入 MD
+                {{ isEn ? '📥 Import MD' : '📥 导入 MD' }}
               </div>
               <div
                 class="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer"
                 @click="exportMarkdown"
               >
-                📤 导出 MD
+                {{ isEn ? '📤 Export MD' : '📤 导出 MD' }}
               </div>
               <div class="border-t border-gray-100 my-1"></div>
               <div
                 class="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 cursor-pointer"
                 @click="resetContent"
               >
-                🔄 还原
+                {{ isEn ? '🔄 Reset' : '🔄 还原' }}
               </div>
               <div
                 class="px-4 py-2 text-sm text-red-500 hover:bg-gray-100 cursor-pointer"
                 @click="clearContent"
               >
-                🗑️ 清空
+                {{ isEn ? '🗑️ Clear' : '🗑️ 清空' }}
               </div>
             </div>
           </Teleport>
@@ -1987,7 +1992,7 @@ const quickSyntaxButtons = [
         <div class="flex-1 overflow-y-auto flex flex-col">
           <textarea
             v-model="markdownContent"
-            placeholder="在这里输入 Markdown 内容..."
+            :placeholder="isEn ? 'Enter Markdown content here...' : '在这里输入 Markdown 内容...'"
             class="markdown-editor-textarea w-full flex-1 min-h-[300px] resize-none box-border"
             @scroll="handleEditorScroll"
           ></textarea>
@@ -1998,13 +2003,13 @@ const quickSyntaxButtons = [
       <div class="w-full lg:flex-1 flex flex-col rounded-2xl bg-white overflow-hidden">
         <!-- 预览头部 -->
         <div class="p-3 border-b flex items-center justify-between flex-shrink-0">
-          <span class="font-medium">预览</span>
-          <el-switch v-model="info.showToc" active-text="显示目录" size="small" />
+          <span class="font-medium">{{ isEn ? 'Preview' : '预览' }}</span>
+          <el-switch v-model="info.showToc" :active-text="isEn ? 'Show TOC' : '显示目录'" size="small" />
         </div>
 
         <!-- 目录 -->
         <div v-if="info.showToc && tocList.length > 0" class="p-3 border-b bg-gray-50 max-h-48 overflow-y-auto flex-shrink-0">
-          <div class="text-sm font-medium mb-2">目录</div>
+          <div class="text-sm font-medium mb-2">{{ isEn ? 'Table of Contents' : '目录' }}</div>
           <div
             v-for="(item, index) in tocList"
             :key="index"
@@ -2026,74 +2031,73 @@ const quickSyntaxButtons = [
     </div><!-- 关闭全屏容器 -->
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <div class="space-y-2 text-sm text-gray-600">
-        <p><strong>编辑方式：</strong>使用 Markdown 语法在左侧编辑器中输入内容，右侧实时预览效果。</p>
-        <p><strong>主题切换：</strong>选择不同的主题风格，一键应用完整的视觉方案（包含字体、颜色、阴影、圆角、装饰等）。</p>
-        <p><strong>主题说明：</strong></p>
+        <p><strong>{{ isEn ? 'How to edit: ' : '编辑方式：' }}</strong>{{ isEn ? 'Write Markdown in the left editor and preview the formatted result in real time on the right.' : '使用 Markdown 语法在左侧编辑器中输入内容，右侧实时预览效果。' }}</p>
+        <p><strong>{{ isEn ? 'Theme switching: ' : '主题切换：' }}</strong>{{ isEn ? 'Choose a theme to apply a complete visual style (fonts, colors, shadows, corners, decorations) in one click.' : '选择不同的主题风格，一键应用完整的视觉方案（包含字体、颜色、阴影、圆角、装饰等）。' }}</p>
+        <p><strong>{{ isEn ? 'Themes:' : '主题说明：' }}</strong></p>
         <ul class="list-disc list-inside ml-4 space-y-1">
-          <li><strong>简约风格</strong> - 干净清爽，适合日常文章</li>
-          <li><strong>商务风格</strong> - 专业严谨，适合商业文档</li>
-          <li><strong>文艺风格</strong> - 楷体古韵，适合文化内容</li>
-          <li><strong>深色模式</strong> - 护眼舒适，适合技术文章</li>
-          <li><strong>优雅风格</strong> - 渐变背景，适合时尚内容</li>
-          <li><strong>活力风格</strong> - 橙色系配色，适合活力主题</li>
+          <li><strong>{{ isEn ? 'Simple' : '简约风格' }}</strong> - {{ isEn ? 'Clean and crisp, ideal for everyday articles' : '干净清爽，适合日常文章' }}</li>
+          <li><strong>{{ isEn ? 'Business' : '商务风格' }}</strong> - {{ isEn ? 'Professional and formal, ideal for business documents' : '专业严谨，适合商业文档' }}</li>
+          <li><strong>{{ isEn ? 'Literary' : '文艺风格' }}</strong> - {{ isEn ? 'Classic serif feel, ideal for cultural content' : '楷体古韵，适合文化内容' }}</li>
+          <li><strong>{{ isEn ? 'Dark Mode' : '深色模式' }}</strong> - {{ isEn ? 'Comfortable on the eyes, ideal for tech articles' : '护眼舒适，适合技术文章' }}</li>
+          <li><strong>{{ isEn ? 'Elegant' : '优雅风格' }}</strong> - {{ isEn ? 'Gradient accents, ideal for lifestyle content' : '渐变背景，适合时尚内容' }}</li>
+          <li><strong>{{ isEn ? 'Vibrant' : '活力风格' }}</strong> - {{ isEn ? 'Warm orange palette, ideal for energetic topics' : '橙色系配色，适合活力主题' }}</li>
         </ul>
-        <p><strong>字体设置：</strong>可调整字号、行高、对齐方式、字间距等。</p>
-        <p><strong>边框样式：</strong>开启边框后可设置边框颜色、圆角和内边距。</p>
-        <p class="text-blue-600 font-medium"><strong>复制到公众号：</strong></p>
+        <p><strong>{{ isEn ? 'Typography: ' : '字体设置：' }}</strong>{{ isEn ? 'Customize font size, line height, and letter spacing.' : '可调整字号、行高、对齐方式、字间距等。' }}</p>
+        <p class="text-blue-600 font-medium"><strong>{{ isEn ? 'Copy to WeChat Official Account:' : '复制到公众号：' }}</strong></p>
         <ol class="list-decimal list-inside space-y-1 ml-4">
-          <li>点击<strong>"复制富文本"</strong>按钮</li>
-          <li>打开微信公众号文章编辑页面</li>
-          <li>直接按 Ctrl+V 粘贴即可</li>
+          <li>{{ isEn ? 'Click the Copy for WeChat button' : '点击“复制富文本”按钮' }}</li>
+          <li>{{ isEn ? 'Open the WeChat Official Account article editor' : '打开微信公众号文章编辑页面' }}</li>
+          <li>{{ isEn ? 'Press Ctrl+V to paste directly' : '直接按 Ctrl+V 粘贴即可' }}</li>
         </ol>
-        <p class="text-gray-500 text-xs mt-2">注意：请使用"复制富文本"功能，不要使用"复制HTML源码"</p>
-        <p class="text-orange-600 font-medium mt-3"><strong>⚠️ 图片提示：</strong></p>
-        <p class="text-xs text-gray-600 ml-4">微信公众号不支持外部图片链接。如需使用图片，建议先在公众号素材库上传，然后使用微信CDN链接。复制后图片可能需要重新上传。</p>
+        <p class="text-gray-500 text-xs mt-2">{{ isEn ? 'Note: Use Copy for WeChat (rich text) rather than Copy HTML.' : '注意：请使用"复制富文本"功能，不要使用"复制HTML源码"' }}</p>
+        <p class="text-orange-600 font-medium mt-3"><strong>{{ isEn ? '⚠️ Image Tip:' : '⚠️ 图片提示：' }}</strong></p>
+        <p class="text-xs text-gray-600 ml-4">{{ isEn ? 'WeChat Official Account does not support external image URLs. Upload images to your WeChat media library first or re-upload after pasting.' : '微信公众号不支持外部图片链接。如需使用图片，建议先在公众号素材库上传，然后使用微信CDN链接。复制后图片可能需要重新上传。' }}</p>
       </div>
     </ToolDetail>
 
-    <ToolDetail title="Markdown 语法参考">
+    <ToolDetail :title="isEn ? 'Markdown Syntax Reference' : 'Markdown 语法参考'">
       <div class="text-sm text-gray-600 space-y-3">
         <div class="border-b pb-2">
-          <p class="font-medium text-gray-700 mb-1">标题</p>
-          <p class="text-xs text-gray-500"># 一级标题    ## 二级标题    ### 三级标题</p>
-          <p class="text-xs text-gray-400 mt-1">示例：<code class="bg-gray-100 px-1 rounded"># 这是主标题</code></p>
+          <p class="font-medium text-gray-700 mb-1">{{ isEn ? 'Headings' : '标题' }}</p>
+          <p class="text-xs text-gray-500">{{ isEn ? '# H1    ## H2    ### H3' : '# 一级标题    ## 二级标题    ### 三级标题' }}</p>
+          <p class="text-xs text-gray-400 mt-1">{{ isEn ? 'Example: ' : '示例：' }}<code class="bg-gray-100 px-1 rounded">{{ isEn ? '# Main Heading' : '# 这是主标题' }}</code></p>
         </div>
         <div class="border-b pb-2">
-          <p class="font-medium text-gray-700 mb-1">文本样式</p>
-          <p class="text-xs text-gray-500">**粗体**    *斜体*    `行内代码`</p>
-          <p class="text-xs text-gray-400 mt-1">示例：<code class="bg-gray-100 px-1 rounded">**重要内容**</code></p>
+          <p class="font-medium text-gray-700 mb-1">{{ isEn ? 'Text Styles' : '文本样式' }}</p>
+          <p class="text-xs text-gray-500">{{ isEn ? '**Bold**    *Italic*    `Inline Code`' : '**粗体**    *斜体*    `行内代码`' }}</p>
+          <p class="text-xs text-gray-400 mt-1">{{ isEn ? 'Example: ' : '示例：' }}<code class="bg-gray-100 px-1 rounded">{{ isEn ? '**Important**' : '**重要内容**' }}</code></p>
         </div>
         <div class="border-b pb-2">
-          <p class="font-medium text-gray-700 mb-1">引用</p>
-          <p class="text-xs text-gray-500">&gt; 引用内容</p>
-          <p class="text-xs text-gray-400 mt-1">示例：<code class="bg-gray-100 px-1 rounded">&gt; 这是一段引用</code></p>
+          <p class="font-medium text-gray-700 mb-1">{{ isEn ? 'Blockquote' : '引用' }}</p>
+          <p class="text-xs text-gray-500">{{ isEn ? '> Quoted text' : '> 引用内容' }}</p>
+          <p class="text-xs text-gray-400 mt-1">{{ isEn ? 'Example: ' : '示例：' }}<code class="bg-gray-100 px-1 rounded">{{ isEn ? '> A blockquote' : '> 这是一段引用' }}</code></p>
         </div>
         <div class="border-b pb-2">
-          <p class="font-medium text-gray-700 mb-1">列表</p>
-          <p class="text-xs text-gray-500">- 无序列表    1. 有序列表</p>
-          <p class="text-xs text-gray-400 mt-1">示例：<code class="bg-gray-100 px-1 rounded">- 第一项</code> 或 <code class="bg-gray-100 px-1 rounded">1. 第一项</code></p>
+          <p class="font-medium text-gray-700 mb-1">{{ isEn ? 'Lists' : '列表' }}</p>
+          <p class="text-xs text-gray-500">{{ isEn ? '- Bullet list    1. Numbered list' : '- 无序列表    1. 有序列表' }}</p>
+          <p class="text-xs text-gray-400 mt-1">{{ isEn ? 'Example: ' : '示例：' }}<code class="bg-gray-100 px-1 rounded">{{ isEn ? '- Item 1' : '- 第一项' }}</code> {{ isEn ? 'or' : '或' }} <code class="bg-gray-100 px-1 rounded">{{ isEn ? '1. Item 1' : '1. 第一项' }}</code></p>
         </div>
         <div class="border-b pb-2">
-          <p class="font-medium text-gray-700 mb-1">表格</p>
-          <p class="text-xs text-gray-500">\| 列1 \| 列2 \| 列3 \|</p>
-          <p class="text-xs text-gray-400 mt-1">示例：<code class="bg-gray-100 px-1 rounded">\| 标题1 \| 标题2 \|\|&#10;\| --- \| --- \|\|&#10;\| 内容 \| 内容 \|</code></p>
+          <p class="font-medium text-gray-700 mb-1">{{ isEn ? 'Table' : '表格' }}</p>
+          <p class="text-xs text-gray-500">{{ isEn ? '| Col 1 | Col 2 | Col 3 |' : '\| 列1 \| 列2 \| 列3 \|' }}</p>
+          <p class="text-xs text-gray-400 mt-1">{{ isEn ? 'Example: ' : '示例：' }}<code class="bg-gray-100 px-1 rounded">\| 标题1 \| 标题2 \|\|&#10;\| --- \| --- \|\|&#10;\| 内容 \| 内容 \|</code></p>
         </div>
         <div class="border-b pb-2">
-          <p class="font-medium text-gray-700 mb-1">代码块</p>
-          <p class="text-xs text-gray-500">```语言    代码内容    ```</p>
-          <p class="text-xs text-gray-400 mt-1">示例：<code class="bg-gray-100 px-1 rounded">```javascript</code></p>
+          <p class="font-medium text-gray-700 mb-1">{{ isEn ? 'Code Block' : '代码块' }}</p>
+          <p class="text-xs text-gray-500">{{ isEn ? '```lang    code    ```' : '```语言    代码内容    ```' }}</p>
+          <p class="text-xs text-gray-400 mt-1">{{ isEn ? 'Example: ' : '示例：' }}<code class="bg-gray-100 px-1 rounded">```javascript</code></p>
         </div>
         <div class="border-b pb-2">
-          <p class="font-medium text-gray-700 mb-1">链接与图片</p>
-          <p class="text-xs text-gray-500">[链接](URL)    ![图片](URL)</p>
-          <p class="text-xs text-gray-400 mt-1">示例：<code class="bg-gray-100 px-1 rounded">[百度](https://baidu.com)</code></p>
+          <p class="font-medium text-gray-700 mb-1">{{ isEn ? 'Links & Images' : '链接与图片' }}</p>
+          <p class="text-xs text-gray-500">{{ isEn ? '[Link](URL)    ![Image](URL)' : '[链接](URL)    ![图片](URL)' }}</p>
+          <p class="text-xs text-gray-400 mt-1">{{ isEn ? 'Example: ' : '示例：' }}<code class="bg-gray-100 px-1 rounded">[Example](https://example.com)</code></p>
         </div>
         <div>
-          <p class="font-medium text-gray-700 mb-1">分割线</p>
+          <p class="font-medium text-gray-700 mb-1">{{ isEn ? 'Divider' : '分割线' }}</p>
           <p class="text-xs text-gray-500">---</p>
-          <p class="text-xs text-gray-400 mt-1">示例：<code class="bg-gray-100 px-1 rounded">---</code></p>
+          <p class="text-xs text-gray-400 mt-1">{{ isEn ? 'Example: ' : '示例：' }}<code class="bg-gray-100 px-1 rounded">---</code></p>
         </div>
       </div>
     </ToolDetail>
@@ -2101,29 +2105,29 @@ const quickSyntaxButtons = [
     <!-- 草稿列表抽屉 -->
     <el-drawer
       v-model="draftDrawerVisible"
-      title="草稿箱"
+      :title="isEn ? 'Drafts' : '草稿箱'"
       direction="rtl"
       size="360px"
       :with-header="true"
     >
       <template #header>
         <div class="flex items-center justify-between">
-          <span class="text-lg font-semibold">📁 草稿箱 <span v-if="draftList.length > 0" class="text-sm text-gray-400 font-normal">({{ draftList.length }})</span></span>
+          <span class="text-lg font-semibold">{{ isEn ? '📁 Drafts' : '📁 草稿箱' }} <span v-if="draftList.length > 0" class="text-sm text-gray-400 font-normal">({{ draftList.length }})</span></span>
           <el-button
             type="primary"
             size="small"
             @click="createNewDraft"
             class="!ml-2"
           >
-            + 新建草稿
+            {{ isEn ? '+ New Draft' : '+ 新建草稿' }}
           </el-button>
         </div>
       </template>
 
       <div v-if="draftList.length === 0" class="text-center text-gray-400 py-12">
         <p class="text-4xl mb-3">📝</p>
-        <p>暂无草稿</p>
-        <p class="text-xs mt-2">点击上方"新建草稿"创建第一个草稿</p>
+        <p>{{ isEn ? 'No drafts yet' : '暂无草稿' }}</p>
+        <p class="text-xs mt-2">{{ isEn ? 'Click New Draft above to create your first draft' : '点击上方"新建草稿"创建第一个草稿' }}</p>
       </div>
 
       <div v-else class="space-y-3">
@@ -2139,14 +2143,14 @@ const quickSyntaxButtons = [
             <el-input
               v-model="editingDraftTitle"
               size="small"
-              placeholder="请输入标题"
+              :placeholder="isEn ? 'Enter title' : '请输入标题'"
               @keyup.enter="confirmEditTitle(draft)"
               @keyup.esc="cancelEditTitle"
               class="mb-2"
             />
             <div class="flex gap-2">
-              <el-button type="primary" size="small" @click="confirmEditTitle(draft)">确认</el-button>
-              <el-button size="small" @click="cancelEditTitle">取消</el-button>
+              <el-button type="primary" size="small" @click="confirmEditTitle(draft)">{{ isEn ? 'Confirm' : '确认' }}</el-button>
+              <el-button size="small" @click="cancelEditTitle">{{ isEn ? 'Cancel' : '取消' }}</el-button>
             </div>
           </div>
 
@@ -2159,9 +2163,9 @@ const quickSyntaxButtons = [
                   <span>{{ formatTime(draft.updatedAt) }}</span>
                   <span class="px-1.5 py-0.5 rounded text-xs bg-gray-100 text-gray-600">{{ getThemeName(draft.currentTheme) }}</span>
                   <span :class="draft.status === 'completed' ? 'bg-green-100 text-green-600' : 'bg-yellow-100 text-yellow-600'" class="px-1.5 py-0.5 rounded text-xs">
-                    {{ draft.status === 'completed' ? '已完结' : '未完成' }}
+                    {{ draft.status === 'completed' ? (isEn ? 'Completed' : '已完结') : (isEn ? 'In Progress' : '未完成') }}
                   </span>
-                  <span v-if="draft.id === currentDraftId" class="text-blue-500">当前</span>
+                  <span v-if="draft.id === currentDraftId" class="text-blue-500">{{ isEn ? 'Current' : '当前' }}</span>
                 </p>
                 <p class="text-xs text-gray-400 mt-0.5">
                   {{ draft.content.slice(0, 50) }}{{ draft.content.length > 50 ? '...' : '' }}
@@ -2178,7 +2182,7 @@ const quickSyntaxButtons = [
                 @click.stop="copyDraft(draft)"
                 class="!text-xs"
               >
-                复制
+                {{ isEn ? 'Duplicate' : '复制' }}
               </el-button>
               <el-button
                 size="small"
@@ -2187,7 +2191,7 @@ const quickSyntaxButtons = [
                 @click.stop="toggleDraftStatus(draft.id)"
                 class="!text-xs"
               >
-                {{ draft.status === 'completed' ? '标记为未完成' : '标记为已完结' }}
+                {{ draft.status === 'completed' ? (isEn ? 'Mark In Progress' : '标记为未完成') : (isEn ? 'Mark Completed' : '标记为已完结') }}
               </el-button>
               <el-button
                 size="small"
@@ -2196,7 +2200,7 @@ const quickSyntaxButtons = [
                 @click.stop="startEditTitle(draft)"
                 class="!text-xs"
               >
-                重命名
+                {{ isEn ? 'Rename' : '重命名' }}
               </el-button>
               <el-button
                 size="small"
@@ -2205,7 +2209,7 @@ const quickSyntaxButtons = [
                 @click.stop="deleteDraft(draft.id)"
                 class="!text-xs"
               >
-                删除
+                {{ isEn ? 'Delete' : '删除' }}
               </el-button>
             </div>
           </div>

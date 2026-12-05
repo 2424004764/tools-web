@@ -2,6 +2,31 @@
 import { ref, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
+
+const categoryNameEnMap: Record<string, string> = {
+  nature: 'Nature & Geography',
+  country: 'Countries & Cities',
+  building: 'Architecture',
+  animal: 'Animals',
+  plant: 'Plants',
+  human: 'Human Body',
+  tech: 'Science & Tech',
+  culture: 'Culture & History',
+}
+
+const categoryDescEnMap: Record<string, string> = {
+  nature: 'Natural extremes and wonders of Earth',
+  country: 'World extremes of nations, cities, and populations',
+  building: 'Landmark engineering and architectural feats',
+  animal: 'Extreme records from the animal kingdom',
+  plant: 'Extreme records from the plant kingdom',
+  human: 'Limits of the human body and longevity',
+  tech: 'Breakthroughs in modern science and technology',
+  culture: 'Epic milestones of human civilization',
+}
 
 interface RecordItem {
   title: string       // 纪录名称
@@ -491,15 +516,20 @@ const resetFilter = () => {
 
 <template>
   <div class="world-records-page flex flex-col mt-3 flex-1 min-w-0">
-    <DetailHeader :title="'世界之最'"></DetailHeader>
+    <DetailHeader :title="isEn ? 'World Records' : '世界之最'"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white dark:bg-surface-0 border border-transparent dark:border-border-default">
       <!-- 顶部说明 + 统计 -->
       <div class="hero">
         <div class="hero-icon">🌏</div>
         <div class="hero-content">
-          <h2 class="hero-title">世界之最大全</h2>
-          <p class="hero-sub">
+          <h2 class="hero-title">{{ isEn ? 'World Records Almanac' : '世界之最大全' }}</h2>
+          <p v-if="isEn" class="hero-sub">
+            Featuring <strong>{{ totalCount }}</strong> world records across
+            <strong>{{ categories.length }}</strong> categories:
+            Nature, Countries, Architecture, Animals, Plants, Human Body, Tech, and Culture.
+          </p>
+          <p v-else class="hero-sub">
             收录 <strong>{{ totalCount }}</strong> 条世界纪录，覆盖
             <strong>{{ categories.length }}</strong> 个分类：
             自然地理、国家、建筑、动物、植物、人体、科技、文化。
@@ -511,7 +541,7 @@ const resetFilter = () => {
       <div class="mb-4">
         <el-input
           v-model="searchKeyword"
-          placeholder="搜索纪录名称、数值、位置或描述..."
+          :placeholder="isEn ? 'Search record title, value, location, or description...' : '搜索纪录名称、数值、位置或描述...'"
           clearable
           size="large"
         >
@@ -529,7 +559,7 @@ const resetFilter = () => {
           @click="activeCategory = 'all'"
         >
           <span class="tab-emoji">🌐</span>
-          <span>全部</span>
+          <span>{{ isEn ? 'All' : '全部' }}</span>
           <span class="tab-count">{{ totalCount }}</span>
         </button>
         <button
@@ -540,15 +570,15 @@ const resetFilter = () => {
           @click="activeCategory = cat.key"
         >
           <span class="tab-emoji">{{ cat.emoji }}</span>
-          <span>{{ cat.name }}</span>
+          <span>{{ isEn ? (categoryNameEnMap[cat.key] || cat.name) : cat.name }}</span>
           <span class="tab-count">{{ cat.items.length }}</span>
         </button>
       </div>
 
       <!-- 结果 -->
       <div v-if="filteredCategories.length === 0" class="empty">
-        <el-empty description="未找到匹配的世界纪录">
-          <el-button type="primary" @click="resetFilter">重置筛选</el-button>
+        <el-empty :description="isEn ? 'No matching world records found' : '未找到匹配的世界纪录'">
+          <el-button type="primary" @click="resetFilter">{{ isEn ? 'Reset Filter' : '重置筛选' }}</el-button>
         </el-empty>
       </div>
 
@@ -561,10 +591,10 @@ const resetFilter = () => {
           <div class="cat-header">
             <span class="cat-emoji">{{ cat.emoji }}</span>
             <div class="cat-info">
-              <h3 class="cat-title">{{ cat.name }}</h3>
-              <p class="cat-desc">{{ cat.desc }}</p>
+              <h3 class="cat-title">{{ isEn ? (categoryNameEnMap[cat.key] || cat.name) : cat.name }}</h3>
+              <p class="cat-desc">{{ isEn ? (categoryDescEnMap[cat.key] || cat.desc) : cat.desc }}</p>
             </div>
-            <span class="cat-num">{{ cat.items.length }} 条</span>
+            <span class="cat-num">{{ isEn ? `${cat.items.length} items` : `${cat.items.length} 条` }}</span>
           </div>
 
           <div class="card-grid">
@@ -585,8 +615,14 @@ const resetFilter = () => {
     </div>
 
     <!-- 使用说明 -->
-    <ToolDetail title="工具简介">
-      <el-text>
+    <ToolDetail :title="isEn ? 'About' : '工具简介'">
+      <el-text v-if="isEn">
+        A curated World Records encyclopedia organizing {{ totalCount }} representative records across eight categories:
+        Nature, Countries, Architecture, Animals, Plants, Human Body, Tech, and Culture.
+        Each entry includes the <strong>record value</strong>, <strong>location/holder</strong>, and
+        <strong>background notes</strong> for quick reference and trivia.
+      </el-text>
+      <el-text v-else>
         这是一份"世界之最"百科图鉴，按自然地理、国家、建筑、动物、植物、人体、科技、文化
         八个维度整理了 {{ totalCount }} 条代表性世界纪录。
         每条记录包含<strong>纪录数值</strong>、<strong>所在地/持有者</strong>以及
@@ -594,8 +630,14 @@ const resetFilter = () => {
       </el-text>
     </ToolDetail>
 
-    <ToolDetail title="使用说明">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
+      <el-text v-if="isEn">
+        1. Enter keywords in the search box to filter records in real time<br/>
+        2. Click category tabs at the top to view records in a specific category<br/>
+        3. Each card shows the record title, value with unit, location/holder, and summary<br/>
+        4. Data is compiled from public sources and some figures may change with new measurements
+      </el-text>
+      <el-text v-else>
         1. 在搜索框输入关键词（如"最高"、"最快"、"中国"）即可实时筛选<br/>
         2. 点击顶部分类标签可切换只查看某一类别的世界之最<br/>
         3. 卡片左上显示纪录名称，下方数字为纪录具体数值与单位<br/>

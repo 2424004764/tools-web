@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info: {
   [key: string]: string|number
@@ -41,11 +44,11 @@ const onInput = (key: string) => {
 <template>
     <div>
       <div>
-        <el-divider content-position="left">国际温度单位</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Temperature Units' : '国际温度单位' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">摄氏度(℃)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Celsius (℃)' : '摄氏度(℃)' }}</el-text>
             <el-input
               v-model="info.c"
               placeholder=""
@@ -54,7 +57,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">华氏度(℉)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Fahrenheit (℉)' : '华氏度(℉)' }}</el-text>
             <el-input
               v-model="info.f"
               placeholder=""
@@ -67,7 +70,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">开氏度(K)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Kelvin (K)' : '开氏度(K)' }}</el-text>
             <el-input
               v-model="info.k"
               placeholder=""
@@ -76,7 +79,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">列氏度(°Re)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Réaumur (°Re)' : '列氏度(°Re)' }}</el-text>
             <el-input
               v-model="info.re"
               placeholder=""
@@ -89,7 +92,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">兰氏度(°R)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Rankine (°R)' : '兰氏度(°R)' }}</el-text>
             <el-input
               v-model="info.r"
               placeholder=""
@@ -102,7 +105,7 @@ const onInput = (key: string) => {
       </div>
 
       <div class="w-full text-center">
-        <el-button type="primary" @click="clear">清除全部</el-button>
+        <el-button type="primary" @click="clear">{{ isEn ? 'Clear All' : '清除全部' }}</el-button>
       </div>
     </div>
 </template>

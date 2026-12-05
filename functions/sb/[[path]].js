@@ -27,8 +27,8 @@ import { getClientIp, hitLimit } from '../utils/rate-limit.js'
 // 前端实际使用的表 → 允许的 HTTP 方法（PostgREST：GET/HEAD 查询、POST 插入、PATCH 更新、DELETE 删除）。
 // 维护原则：前端 db 模块新增用法时同步补这里；没列出的默认拒绝。
 const REST_TABLE_METHODS = {
-  chat_messages: ['GET', 'HEAD', 'POST', 'PATCH'],
-  chat_rooms: ['GET', 'HEAD', 'POST', 'PATCH'],
+  chat_messages: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
+  chat_rooms: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
   gomoku_games: ['GET', 'HEAD', 'POST', 'PATCH'],
   gomoku_undo_requests: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
   confession_groups: ['GET', 'HEAD'],

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 // Props定义
 interface TechDocChapterChild {
@@ -297,7 +300,7 @@ const backToTop = () => {
           <div v-if="isMobile" class="sticky top-0 bg-white border-b border-gray-200 p-4 z-10">
             <el-button @click="leftDrawerVisible = !leftDrawerVisible" type="text" class="p-2">
               <el-icon><Menu /></el-icon>
-              <span class="ml-2">目录</span>
+              <span class="ml-2">{{ isEn ? 'Contents' : '目录' }}</span>
             </el-button>
           </div>
 
@@ -305,7 +308,7 @@ const backToTop = () => {
           <div class="p-6 pb-0">
             <el-button @click="goBack" type="text" class="p-0 text-gray-600 hover:text-gray-800">
               <el-icon class="mr-2"><ArrowLeft /></el-icon>
-              返回技术栈列表
+              {{ isEn ? 'Back to Tech Stacks' : '返回技术栈列表' }}
             </el-button>
           </div>
 
@@ -390,7 +393,7 @@ const backToTop = () => {
 
             <!-- 空状态 -->
             <div v-else class="flex items-center justify-center text-gray-400 h-64">
-              加载中...
+              {{ isEn ? 'Loading...' : '加载中...' }}
             </div>
           </div>
         </div>
@@ -403,7 +406,7 @@ const backToTop = () => {
         v-if="showBackToTop"
         @click="backToTop"
         class="fixed bottom-8 right-8 w-12 h-12 bg-green-500 hover:bg-green-600 text-white rounded-full shadow-lg flex items-center justify-center hover:scale-110 z-50"
-        aria-label="返回顶部"
+        :aria-label="isEn ? 'Back to top' : '返回顶部'"
         style="transition: all 0.3s ease;"
       >
         <el-icon :size="20"><CaretTop /></el-icon>

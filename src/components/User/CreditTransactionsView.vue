@@ -4,6 +4,10 @@ import { storeToRefs } from 'pinia'
 import { useUserStore } from '@/store/modules/user'
 import { fetchMyTransactions, type CreditTransaction } from '@/api/me'
 import { ElMessage } from 'element-plus'
+import { useLocale } from '@/i18n'
+import { localizeToolTitle } from '@/i18n/tools'
+
+const { isEn } = useLocale()
 
 /**
  * 公共：积分流水视图（无 dialog 包装，可被弹窗或独立页面复用）
@@ -59,7 +63,7 @@ const updateIsMobile = () => {
 // 进入时拉取
 const load = async () => {
   if (!isLoggedIn.value) {
-    ElMessage.warning('请先登录')
+    ElMessage.warning(isEn.value ? 'Please sign in first' : '请先登录')
     return
   }
   loading.value = true
@@ -68,7 +72,7 @@ const load = async () => {
     allList.value = list
   } catch (err: any) {
     console.warn('[CreditTransactionsView] load failed', err)
-    ElMessage.error(err?.response?.data?.error || '加载流水失败')
+    ElMessage.error(err?.response?.data?.error || (isEn.value ? 'Failed to load transactions' : '加载流水失败'))
   } finally {
     loading.value = false
   }
@@ -100,22 +104,22 @@ onUnmounted(() => {
 // ======== 展示 helpers ========
 const typeMeta = (t: string) => {
   switch (t) {
-    case 'grant':   return { label: '获得', bg: 'bg-emerald-100', text: 'text-emerald-700', amount: 'text-emerald-600', sign: '+' }
-    case 'deduct':  return { label: '消费', bg: 'bg-rose-100',    text: 'text-rose-700',    amount: 'text-rose-600',    sign: '' }
+    case 'grant':   return { label: isEn.value ? 'Earned' : '获得', bg: 'bg-emerald-100', text: 'text-emerald-700', amount: 'text-emerald-600', sign: '+' }
+    case 'deduct':  return { label: isEn.value ? 'Spent' : '消费', bg: 'bg-rose-100',    text: 'text-rose-700',    amount: 'text-rose-600',    sign: '' }
     case 'reverse':
-    case 'refund':  return { label: '退还', bg: 'bg-amber-100',   text: 'text-amber-700',   amount: 'text-amber-600',   sign: '+' }
+    case 'refund':  return { label: isEn.value ? 'Refund' : '退还', bg: 'bg-amber-100',   text: 'text-amber-700',   amount: 'text-amber-600',   sign: '+' }
     default:        return { label: t,    bg: 'bg-gray-100',    text: 'text-gray-700',    amount: 'text-gray-600',    sign: '' }
   }
 }
 
 const sourceMeta = (s: 'system' | 'admin' | 'tool' | 'recharge' | 'oauth' | null | undefined) => {
   switch (s) {
-    case 'system':   return { label: '系统',   bg: 'bg-slate-100',   text: 'text-slate-700' }
-    case 'admin':    return { label: '管理员', bg: 'bg-indigo-100',  text: 'text-indigo-700' }
-    case 'tool':     return { label: '工具',   bg: 'bg-emerald-100', text: 'text-emerald-700' }
-    case 'recharge': return { label: '兑换码', bg: 'bg-amber-100',   text: 'text-amber-700' }
-    case 'oauth':    return { label: '子站应用', bg: 'bg-sky-100',   text: 'text-sky-700' }
-    default:         return { label: '未知',   bg: 'bg-gray-50',     text: 'text-gray-400' }
+    case 'system':   return { label: isEn.value ? 'System' : '系统',   bg: 'bg-slate-100',   text: 'text-slate-700' }
+    case 'admin':    return { label: isEn.value ? 'Admin' : '管理员', bg: 'bg-indigo-100',  text: 'text-indigo-700' }
+    case 'tool':     return { label: isEn.value ? 'Tool' : '工具',   bg: 'bg-emerald-100', text: 'text-emerald-700' }
+    case 'recharge': return { label: isEn.value ? 'Redeem' : '兑换码', bg: 'bg-amber-100',   text: 'text-amber-700' }
+    case 'oauth':    return { label: isEn.value ? 'App' : '子站应用', bg: 'bg-sky-100',   text: 'text-sky-700' }
+    default:         return { label: isEn.value ? 'Unknown' : '未知',   bg: 'bg-gray-50',     text: 'text-gray-400' }
   }
 }
 
@@ -192,20 +196,20 @@ const handlePageChange = (p: number) => {
       :class="isMobile ? 'flex-col items-start' : 'items-center justify-between'"
     >
       <div class="flex items-baseline gap-2">
-        <span class="text-caption text-ink-500">当前余额</span>
+        <span class="text-caption text-ink-500">{{ isEn ? 'Current Balance' : '当前余额' }}</span>
         <span
           class="font-bold tabular-nums text-emerald-700"
           :class="isMobile ? 'text-body-lg' : 'text-h3'"
         >
           {{ credits.balance.toLocaleString('zh-CN') }}
         </span>
-        <span class="text-body-sm text-ink-500">积分</span>
+        <span class="text-body-sm text-ink-500">{{ isEn ? 'credits' : '积分' }}</span>
       </div>
       <div v-if="props.toolUrl" class="text-caption text-ink-500">
-        仅显示本工具流水 · 共 <strong class="tabular-nums">{{ total }}</strong> 条
+        {{ isEn ? 'This tool only · ' : '仅显示本工具流水 · 共 ' }}<strong class="tabular-nums">{{ total }}</strong>{{ isEn ? ' records' : ' 条' }}
       </div>
       <div v-else class="text-caption text-ink-500">
-        共 <strong class="tabular-nums">{{ total }}</strong> 条
+        {{ isEn ? 'Total ' : '共 ' }}<strong class="tabular-nums">{{ total }}</strong>{{ isEn ? ' records' : ' 条' }}
       </div>
     </div>
 
@@ -215,12 +219,12 @@ const handlePageChange = (p: number) => {
       :data="pagedList"
       v-loading="loading"
       size="small"
-      :empty-text="loading ? '加载中…' : (props.toolUrl ? '本工具暂无消耗记录' : '暂无流水记录')"
+      :empty-text="loading ? (isEn ? 'Loading…' : '加载中…') : (props.toolUrl ? (isEn ? 'No records for this tool' : '本工具暂无消耗记录') : (isEn ? 'No transactions yet' : '暂无流水记录'))"
       stripe
       :max-height="420"
       class="rounded-lg"
     >
-      <el-table-column label="时间" width="150">
+      <el-table-column :label="isEn ? 'Time' : '时间'" width="150">
         <template #default="{ row }">
           <span class="tabular-nums text-body-sm text-ink-700">
             {{ formatTime(row.created_at) }}
@@ -228,7 +232,7 @@ const handlePageChange = (p: number) => {
         </template>
       </el-table-column>
 
-      <el-table-column label="类型" width="80" align="center">
+      <el-table-column :label="isEn ? 'Type' : '类型'" width="80" align="center">
         <template #default="{ row }">
           <span
             class="inline-block px-1.5 py-0.5 rounded text-caption font-medium"
@@ -237,7 +241,7 @@ const handlePageChange = (p: number) => {
         </template>
       </el-table-column>
 
-      <el-table-column label="积分变动" width="100" align="right">
+      <el-table-column :label="isEn ? 'Change' : '积分变动'" width="100" align="right">
         <template #default="{ row }">
           <span
             class="tabular-nums font-semibold"
@@ -248,13 +252,13 @@ const handlePageChange = (p: number) => {
         </template>
       </el-table-column>
 
-      <el-table-column label="余额" width="80" align="right">
+      <el-table-column :label="isEn ? 'Balance' : '余额'" width="80" align="right">
         <template #default="{ row }">
           <span class="tabular-nums text-ink-700">{{ row.balance_after }}</span>
         </template>
       </el-table-column>
 
-      <el-table-column label="来源" width="160">
+      <el-table-column :label="isEn ? 'Source' : '来源'" width="160">
         <template #default="{ row }">
           <div class="flex flex-col items-start gap-0.5">
             <span
@@ -267,13 +271,13 @@ const handlePageChange = (p: number) => {
               class="text-caption text-accent-600 hover:underline"
               target="_blank"
             >
-              {{ row.tool_title || row.tool_url }}
+              {{ row.tool_title ? localizeToolTitle(row.tool_url, row.tool_title) : row.tool_url }}
             </a>
           </div>
         </template>
       </el-table-column>
 
-      <el-table-column label="说明" min-width="220">
+      <el-table-column :label="isEn ? 'Details' : '说明'" min-width="220">
         <template #default="{ row }">
           <span class="text-body-sm text-ink-600">
             {{ humanReason(row) }}
@@ -288,7 +292,7 @@ const handlePageChange = (p: number) => {
         v-if="!loading && pagedList.length === 0"
         class="py-10 text-center text-caption text-ink-400"
       >
-        {{ props.toolUrl ? '本工具暂无消耗记录' : '暂无流水记录' }}
+        {{ props.toolUrl ? (isEn ? 'No records for this tool' : '本工具暂无消耗记录') : (isEn ? 'No transactions yet' : '暂无流水记录') }}
       </div>
 
       <div
@@ -316,7 +320,7 @@ const handlePageChange = (p: number) => {
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-ink-500">
           <span class="tabular-nums">{{ formatTime(row.created_at) }}</span>
           <span class="text-ink-300">·</span>
-          <span>余额 <span class="tabular-nums text-ink-700">{{ row.balance_after }}</span></span>
+          <span>{{ isEn ? 'Balance' : '余额' }} <span class="tabular-nums text-ink-700">{{ row.balance_after }}</span></span>
           <span class="text-ink-300">·</span>
           <span
             class="inline-block px-1.5 py-0.5 rounded text-caption font-medium"
@@ -327,9 +331,9 @@ const handlePageChange = (p: number) => {
             :href="row.tool_url"
             class="text-accent-600 hover:underline truncate max-w-[140px]"
             target="_blank"
-            :title="row.tool_title || row.tool_url"
+            :title="row.tool_title ? localizeToolTitle(row.tool_url, row.tool_title) : row.tool_url"
           >
-            {{ row.tool_title || row.tool_url }}
+            {{ row.tool_title ? localizeToolTitle(row.tool_url, row.tool_title) : row.tool_url }}
           </a>
         </div>
       </div>
@@ -350,6 +354,6 @@ const handlePageChange = (p: number) => {
   </div>
 
   <div v-else class="py-12 text-center text-ink-500">
-    请先登录后查看积分明细
+    {{ isEn ? 'Please sign in to view credit transactions' : '请先登录后查看积分明细' }}
   </div>
 </template>

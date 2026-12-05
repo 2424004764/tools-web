@@ -18,6 +18,12 @@ import { useSpriteLogo } from '@/components/Tools/useSpriteLogo'
 import { useHotSort } from '@/composables/useHotSort'
 import { getCateIcon } from './cateIcons'
 import HotList from './HotList.vue'
+import { useI18n } from 'vue-i18n'
+import { useLocale } from '@/i18n'
+import { localizeCategoryName, localizeToolTitle, localizeToolDesc } from '@/i18n/tools'
+
+const { t } = useI18n()
+const { isEn } = useLocale()
 import { fetchRecentUsedTools } from '@/utils/tool-usage'
 import type { RecentTool } from '@/utils/tool-usage'
 import {
@@ -102,10 +108,10 @@ const ensureRecentLoaded = async () => {
 const formatRelativeTime = (sec: number): string => {
   if (!sec || Number.isNaN(sec)) return ''
   const diff = Math.floor(Date.now() / 1000 - sec)
-  if (diff < 60) return '刚刚'
-  if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`
-  if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前`
-  if (diff < 86400 * 30) return `${Math.floor(diff / 86400)} 天前`
+  if (diff < 60) return isEn.value ? 'just now' : '刚刚'
+  if (diff < 3600) return isEn.value ? `${Math.floor(diff / 60)}m ago` : `${Math.floor(diff / 60)} 分钟前`
+  if (diff < 86400) return isEn.value ? `${Math.floor(diff / 3600)}h ago` : `${Math.floor(diff / 3600)} 小时前`
+  if (diff < 86400 * 30) return isEn.value ? `${Math.floor(diff / 86400)}d ago` : `${Math.floor(diff / 86400)} 天前`
   // 超过 30 天显示具体日期
   const d = new Date(sec * 1000)
   return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
@@ -665,10 +671,10 @@ watch(totalTools, () => {
     <!-- 站点介绍：Google OAuth 应用验证要求首页无需登录即可看清「应用是什么、做什么、
          Google 登录用来干什么」，并给出隐私政策/服务条款入口（footer 亦有全站链接）。
          描述默认最多显示两行，超出部分收起：全文始终在 DOM 里（爬虫 / 读屏可读），只是视觉上折叠 -->
-    <section class="mt-4" :aria-label="`关于${appTitle}`">
+    <section class="mt-4" :aria-label="isEn ? `About ${t('common.siteName')}` : `关于${appTitle}`">
       <div class="rounded-2xl bg-white dark:bg-surface-0 p-5 md:p-6 shadow-sm shadow-ink-950/5">
         <h1 class="text-h3 font-bold text-ink-900">
-          {{ appTitle }} — 免费开源的在线工具箱
+          {{ isEn ? `${t('common.siteName')} — Free Open-Source Online Toolbox` : `${appTitle} — 免费开源的在线工具箱` }}
         </h1>
         <div
           id="site-intro-desc"
@@ -676,33 +682,61 @@ watch(totalTools, () => {
           class="text-body-sm leading-relaxed text-ink-500"
           :class="{ [INTRO_CLAMP_CLASS]: !introExpanded }"
         >
-          <p class="mt-2.5">
-            {{ appTitle }}（tool.fologde.com）是一个完全免费、无需安装的在线工具站，<template v-if="totalTools > 0">共收录
-            <span class="font-semibold text-accent-600">{{ totalTools }}</span>
-            个实用工具，</template>覆盖开发运维、文本处理、图片处理、数据图表、生活查询、学习教育与
-            AI 等分类。所有工具在浏览器中开箱即用，绝大部分无需注册即可直接使用；登录后可使用收藏夹、最近使用、笔记等跨设备同步功能。
-          </p>
-          <p class="mt-2">
-            本站的「使用 Google 登录」仅用于创建或匹配您的本站账号（只获取您的邮箱、昵称与头像），以实现收藏夹与最近使用等数据同步。我们不会读取您的 Gmail
-            邮件、云端硬盘等其他 Google 服务数据，不会将您的信息用于广告投放，也不会出售或提供给第三方。详细说明见
-            <router-link
-              to="/privacy"
-              class="text-accent-600 hover:text-accent-700 font-medium"
-              :tabindex="introExpanded ? undefined : -1"
-            >隐私政策</router-link>、<router-link
-              to="/terms"
-              class="text-accent-600 hover:text-accent-700 font-medium"
-              :tabindex="introExpanded ? undefined : -1"
-            >服务条款</router-link>与<router-link
-              to="/about"
-              class="text-accent-600 hover:text-accent-700 font-medium"
-              :tabindex="introExpanded ? undefined : -1"
-            >关于本站</router-link>。
-          </p>
-          <p class="mt-2">
-            本站的 AI 类工具（AI 绘画、AI 穿搭建议、证件照制作等）仅面向正常创作与生活场景，严禁用于生成或处理任何未经当事人同意的私密、裸露图像（AI
-            NCII），违规账号将被封禁处理。
-          </p>
+          <template v-if="isEn">
+            <p class="mt-2.5">
+              {{ t('common.siteName') }} (tool.fologde.com) is a completely free, no-install online toolbox<template v-if="totalTools > 0"> featuring
+              <span class="font-semibold text-accent-600">{{ totalTools }}</span>
+              practical utilities</template> across Dev &amp; Ops, Text, Image, Data &amp; Charts, Utilities, Education, and AI. All tools run right in your browser with no sign-up required; sign in to sync favorites, recent history, and cloud notes across devices.
+            </p>
+            <p class="mt-2">
+              "Sign in with Google" is only used to create or match your account (accessing only your email, display name, and avatar) for syncing favorites and recent tools. We never access Gmail, Drive, or other Google services, nor sell or share your data. See our
+              <router-link
+                to="/privacy"
+                class="text-accent-600 hover:text-accent-700 font-medium"
+                :tabindex="introExpanded ? undefined : -1"
+              >Privacy Policy</router-link>, <router-link
+                to="/terms"
+                class="text-accent-600 hover:text-accent-700 font-medium"
+                :tabindex="introExpanded ? undefined : -1"
+              >Terms of Service</router-link>, and <router-link
+                to="/about"
+                class="text-accent-600 hover:text-accent-700 font-medium"
+                :tabindex="introExpanded ? undefined : -1"
+              >About</router-link>.
+            </p>
+            <p class="mt-2">
+              Our AI tools (AI drawing, outfit advisor, ID photo maker, etc.) are strictly for lawful creative and everyday use. Generating or processing non-consensual intimate imagery (AI NCII) is strictly prohibited and will result in account suspension.
+            </p>
+          </template>
+          <template v-else>
+            <p class="mt-2.5">
+              {{ appTitle }}（tool.fologde.com）是一个完全免费、无需安装的在线工具站，<template v-if="totalTools > 0">共收录
+              <span class="font-semibold text-accent-600">{{ totalTools }}</span>
+              个实用工具，</template>覆盖开发运维、文本处理、图片处理、数据图表、生活查询、学习教育与
+              AI 等分类。所有工具在浏览器中开箱即用，绝大部分无需注册即可直接使用；登录后可使用收藏夹、最近使用、笔记等跨设备同步功能。
+            </p>
+            <p class="mt-2">
+              本站的「使用 Google 登录」仅用于创建或匹配您的本站账号（只获取您的邮箱、昵称与头像），以实现收藏夹与最近使用等数据同步。我们不会读取您的 Gmail
+              邮件、云端硬盘等其他 Google 服务数据，不会将您的信息用于广告投放，也不会出售或提供给第三方。详细说明见
+              <router-link
+                to="/privacy"
+                class="text-accent-600 hover:text-accent-700 font-medium"
+                :tabindex="introExpanded ? undefined : -1"
+              >隐私政策</router-link>、<router-link
+                to="/terms"
+                class="text-accent-600 hover:text-accent-700 font-medium"
+                :tabindex="introExpanded ? undefined : -1"
+              >服务条款</router-link>与<router-link
+                to="/about"
+                class="text-accent-600 hover:text-accent-700 font-medium"
+                :tabindex="introExpanded ? undefined : -1"
+              >关于本站</router-link>。
+            </p>
+            <p class="mt-2">
+              本站的 AI 类工具（AI 绘画、AI 穿搭建议、证件照制作等）仅面向正常创作与生活场景，严禁用于生成或处理任何未经当事人同意的私密、裸露图像（AI
+              NCII），违规账号将被封禁处理。
+            </p>
+          </template>
         </div>
         <!-- 折叠时描述里的链接看不见，键盘 Tab 不应停进去（见上方 tabindex） -->
         <div v-if="introOverflowing" class="mt-1.5 text-right">
@@ -713,7 +747,7 @@ watch(totalTools, () => {
             aria-controls="site-intro-desc"
             @click="introExpanded = !introExpanded"
           >
-            {{ introExpanded ? '收起' : '查看更多' }}
+            {{ introExpanded ? t('common.collapse') : (isEn ? 'Read more' : '查看更多') }}
             <IconArrowDown
               class="w-3.5 h-3.5 transition-transform duration-200"
               :class="{ 'rotate-180': introExpanded }"
@@ -733,17 +767,15 @@ watch(totalTools, () => {
       class="mt-8"
       aria-label="最近使用的工具"
     >
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2.5">
-          <span
-            class="w-7 h-7 rounded-full bg-brand-gradient text-white flex items-center justify-center shadow-sm shadow-accent-500/30"
-            aria-hidden="true"
-          >
-            <IconClock class="w-4 h-4" />
-          </span>
-          <h2 class="text-h3 font-bold m-0 text-ink-900">最近使用</h2>
-        </div>
-        <span class="text-xs text-ink-400">最近 {{ recentTools.length }} 个</span>
+      <div class="flex items-center gap-2.5 mb-4">
+        <span
+          class="w-7 h-7 rounded-full bg-brand-gradient text-white flex items-center justify-center shadow-sm shadow-accent-500/30"
+          aria-hidden="true"
+        >
+          <IconClock class="w-4 h-4" />
+        </span>
+        <h2 class="text-h3 font-bold m-0 text-ink-900">{{ t('nav.recent') }}</h2>
+        <span class="text-xs text-ink-400">{{ isEn ? `${recentTools.length} recent` : `最近 ${recentTools.length} 个` }}</span>
       </div>
       <div class="flex overflow-x-auto gap-4 pb-2 -mx-1 px-1 snap-x recent-scroll">
         <router-link
@@ -785,12 +817,12 @@ watch(totalTools, () => {
               {{ (item.tool_title || '?').charAt(0) }}
             </div>
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-medium text-ink-900 truncate">{{ item.tool_title }}</div>
+              <div class="text-sm font-medium text-ink-900 truncate">{{ localizeToolTitle(item.tool_url, item.tool_title) }}</div>
               <div class="text-[11px] text-ink-400 mt-0.5 flex items-center gap-1">
                 <span>{{ formatRelativeTime(item.last_used_at) }}</span>
                 <template v-if="item.use_count > 1">
                   <span aria-hidden="true">·</span>
-                  <span class="text-accent-600">使用 {{ item.use_count }} 次</span>
+                  <span class="text-accent-600">{{ isEn ? `${item.use_count} uses` : `使用 ${item.use_count} 次` }}</span>
                 </template>
               </div>
             </div>
@@ -805,17 +837,15 @@ watch(totalTools, () => {
       class="mt-8"
       aria-label="我收藏的工具"
     >
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2.5">
-          <span
-            class="w-7 h-7 rounded-full bg-brand-gradient text-white flex items-center justify-center shadow-sm shadow-accent-500/30"
-            aria-hidden="true"
-          >
-            <IconStarFilled class="w-4 h-4" />
-          </span>
-          <h2 class="text-h3 font-bold m-0 text-ink-900">我的收藏</h2>
-        </div>
-        <span class="text-xs text-ink-400">收藏 {{ favoriteList.length }} 个</span>
+      <div class="flex items-center gap-2.5 mb-4">
+        <span
+          class="w-7 h-7 rounded-full bg-brand-gradient text-white flex items-center justify-center shadow-sm shadow-accent-500/30"
+          aria-hidden="true"
+        >
+          <IconStarFilled class="w-4 h-4" />
+        </span>
+        <h2 class="text-h3 font-bold m-0 text-ink-900">{{ t('nav.favorites') }}</h2>
+        <span class="text-xs text-ink-400">{{ isEn ? `${favoriteList.length} saved` : `收藏 ${favoriteList.length} 个` }}</span>
       </div>
       <div class="flex overflow-x-auto gap-4 pb-2 -mx-1 px-1 snap-x recent-scroll">
         <router-link
@@ -868,11 +898,11 @@ watch(totalTools, () => {
             </div>
             <div class="flex-1 min-w-0 pr-4">
               <div class="text-sm font-medium text-ink-900 truncate">
-                {{ lookupToolInfo(toolUrl)?.title || '已下线工具' }}
+                {{ lookupToolInfo(toolUrl) ? localizeToolTitle(toolUrl, lookupToolInfo(toolUrl)!.title) : (isEn ? 'Unavailable tool' : '已下线工具') }}
               </div>
               <div class="text-[11px] text-ink-400 mt-0.5 flex items-center gap-1">
                 <IconStarFilled class="w-3 h-3 text-accent-500" aria-hidden="true" />
-                <span>已收藏</span>
+                <span>{{ t('home.collected') }}</span>
               </div>
             </div>
           </div>
@@ -910,7 +940,7 @@ watch(totalTools, () => {
         >
           <component :is="getCateIcon(cate.title)" class="w-4 h-4" />
         </span>
-        <h2 class="text-h3 font-bold m-0 text-ink-900">{{ cate.title }}</h2>
+        <h2 class="text-h3 font-bold m-0 text-ink-900">{{ localizeCategoryName(cate.id, cate.title) }}</h2>
         <!-- 按使用热度排序：点击切换 热度序 / 默认序（接口返回序） -->
         <button
           type="button"
@@ -921,15 +951,15 @@ watch(totalTools, () => {
               : 'text-ink-500 border-border-default hover:text-accent-600 hover:border-accent-300'
           "
           :disabled="hotLoading && !isHot(cate.id)"
-          :title="isHot(cate.id) ? '已按使用次数从多到少排序，点击恢复默认排序' : '按使用次数从多到少排序'"
+          :title="isHot(cate.id) ? (isEn ? 'Sorted by popularity, click to reset' : '已按使用次数从多到少排序，点击恢复默认排序') : (isEn ? 'Sort by popularity' : '按使用次数从多到少排序')"
           :aria-pressed="isHot(cate.id)"
           @click="toggleHot(cate.id)"
         >
           <IconLoading v-if="hotLoading && !isHot(cate.id)" class="w-3.5 h-3.5 animate-spin" />
           <IconRank v-else class="w-3.5 h-3.5" aria-hidden="true" />
-          {{ isHot(cate.id) ? '默认排序' : '按使用热度排序' }}
+          {{ isHot(cate.id) ? (isEn ? 'Default order' : '默认排序') : (isEn ? 'Sort by popularity' : '按使用热度排序') }}
         </button>
-        <span class="text-xs text-ink-400 ml-auto">{{ cate.list?.length || 0 }} 个工具</span>
+        <span class="text-xs text-ink-400">{{ t('common.toolsCount', { count: cate.list?.length || 0 }) }}</span>
       </div>
       <!-- 工具卡片 -->
       <div class="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
@@ -1007,13 +1037,13 @@ watch(totalTools, () => {
             ></div>
             <div class="min-w-0 pr-8">
               <div class="font-semibold text-base text-ink-900 truncate">
-                {{ item.title }}
+                {{ localizeToolTitle(item.url, item.title) }}
               </div>
-              <div class="text-xs text-ink-400 mt-0.5">{{ item.cate }}</div>
+              <div class="text-xs text-ink-400 mt-0.5">{{ localizeCategoryName(item.cateId ?? item.cate, item.cate) }}</div>
             </div>
           </div>
           <p class="mt-3 mb-0 text-[13px] leading-relaxed text-ink-500 line-clamp-2 min-h-[2.6em]">
-            {{ item.desc }}
+            {{ localizeToolDesc(item.url, item.desc) }}
           </p>
           </div>
         </router-link>
@@ -1025,8 +1055,8 @@ watch(totalTools, () => {
       <button
         v-show="showBackTop"
         type="button"
-        aria-label="回到顶部"
-        title="回到顶部"
+        :aria-label="t('common.backTop')"
+        :title="t('common.backTop')"
         class="fixed right-[30px] bottom-[60px] z-50 cursor-pointer w-12 h-12 rounded-full bg-white dark:bg-surface-0 shadow-lg shadow-ink-950/10 border border-border-subtle flex items-center justify-center text-ink-500 hover:text-accent-600 hover:border-accent-300 transition-colors"
         @click="scrollToTop"
       >

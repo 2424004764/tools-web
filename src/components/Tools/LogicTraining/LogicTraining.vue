@@ -2,6 +2,9 @@
 import { ref, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 // 题型类型
 type QuestionType = 'truth-lie' | 'logic' | 'math' | 'sequence'
@@ -557,6 +560,27 @@ const getDifficultyColor = (difficulty: string) => {
   }
 }
 
+const getDifficultyText = (difficulty: string, fallback: string) => {
+  if (!isEn.value) return fallback
+  switch (difficulty) {
+    case 'easy': return 'Easy'
+    case 'medium': return 'Medium'
+    case 'hard': return 'Hard'
+    default: return fallback
+  }
+}
+
+const getTypeText = (type: QuestionType, fallback: string) => {
+  if (!isEn.value) return fallback
+  switch (type) {
+    case 'truth-lie': return 'Truth & Lie'
+    case 'logic': return 'Logic'
+    case 'math': return 'Math'
+    case 'sequence': return 'Sequence'
+    default: return fallback
+  }
+}
+
 // 初始化
 startNewQuestion()
 </script>
@@ -569,42 +593,42 @@ startNewQuestion()
     <div class="p-4 rounded-2xl bg-white">
       <!-- 筛选器 -->
       <div class="flex flex-wrap gap-3 mb-6">
-        <el-select v-model="currentType" placeholder="选择题型" style="width: 140px" @change="startNewQuestion">
-          <el-option label="全部题型" value="all"></el-option>
-          <el-option label="真话谎话题" value="truth-lie"></el-option>
-          <el-option label="逻辑推理" value="logic"></el-option>
-          <el-option label="数学思维" value="math"></el-option>
-          <el-option label="序列推理" value="sequence"></el-option>
+        <el-select v-model="currentType" :placeholder="isEn ? 'Question Type' : '选择题型'" style="width: 140px" @change="startNewQuestion">
+          <el-option :label="isEn ? 'All Types' : '全部题型'" value="all"></el-option>
+          <el-option :label="isEn ? 'Truth & Lie' : '真话谎话题'" value="truth-lie"></el-option>
+          <el-option :label="isEn ? 'Logic' : '逻辑推理'" value="logic"></el-option>
+          <el-option :label="isEn ? 'Math' : '数学思维'" value="math"></el-option>
+          <el-option :label="isEn ? 'Sequence' : '序列推理'" value="sequence"></el-option>
         </el-select>
 
-        <el-select v-model="currentDifficulty" placeholder="选择难度" style="width: 120px" @change="startNewQuestion">
-          <el-option label="全部难度" value="all"></el-option>
-          <el-option label="简单" value="easy"></el-option>
-          <el-option label="中等" value="medium"></el-option>
-          <el-option label="困难" value="hard"></el-option>
+        <el-select v-model="currentDifficulty" :placeholder="isEn ? 'Difficulty' : '选择难度'" style="width: 120px" @change="startNewQuestion">
+          <el-option :label="isEn ? 'All Levels' : '全部难度'" value="all"></el-option>
+          <el-option :label="isEn ? 'Easy' : '简单'" value="easy"></el-option>
+          <el-option :label="isEn ? 'Medium' : '中等'" value="medium"></el-option>
+          <el-option :label="isEn ? 'Hard' : '困难'" value="hard"></el-option>
         </el-select>
 
         <div class="ml-auto flex gap-4 text-sm">
           <div class="flex items-center gap-1">
-            <span class="text-gray-500">已答:</span>
+            <span class="text-gray-500">{{ isEn ? 'Answered:' : '已答:' }}</span>
             <span class="font-bold text-gray-800">{{ stats.total }}</span>
           </div>
           <div class="flex items-center gap-1">
-            <span class="text-gray-500">正确:</span>
+            <span class="text-gray-500">{{ isEn ? 'Correct:' : '正确:' }}</span>
             <span class="font-bold text-green-600">{{ stats.correct }}</span>
           </div>
           <div class="flex items-center gap-1">
-            <span class="text-gray-500">正确率:</span>
+            <span class="text-gray-500">{{ isEn ? 'Accuracy:' : '正确率:' }}</span>
             <span class="font-bold" :class="stats.total > 0 ? (stats.correct / stats.total >= 0.6 ? 'text-green-600' : 'text-red-500') : 'text-gray-800'">
               {{ stats.total > 0 ? Math.round(stats.correct / stats.total * 100) : 0 }}%
             </span>
           </div>
           <div class="flex items-center gap-1">
-            <span class="text-gray-500">连胜:</span>
+            <span class="text-gray-500">{{ isEn ? 'Streak:' : '连胜:' }}</span>
             <span class="font-bold text-blue-600">{{ stats.streak }}</span>
           </div>
           <div class="flex items-center gap-1">
-            <span class="text-gray-500">跳过:</span>
+            <span class="text-gray-500">{{ isEn ? 'Skipped:' : '跳过:' }}</span>
             <span class="font-bold text-gray-600">{{ stats.skipped }}</span>
           </div>
         </div>
@@ -615,9 +639,9 @@ startNewQuestion()
         <!-- 题目标签 -->
         <div class="flex gap-2 mb-4">
           <el-tag :type="getDifficultyColor(currentQuestion.difficulty)" size="small">
-            {{ currentQuestion.difficultyLabel }}
+            {{ getDifficultyText(currentQuestion.difficulty, currentQuestion.difficultyLabel) }}
           </el-tag>
-          <el-tag type="info" size="small">{{ currentQuestion.typeLabel }}</el-tag>
+          <el-tag type="info" size="small">{{ getTypeText(currentQuestion.type, currentQuestion.typeLabel) }}</el-tag>
         </div>
 
         <!-- 题目内容 -->
@@ -654,14 +678,14 @@ startNewQuestion()
             <div class="flex items-center gap-3 mb-2">
               <span class="text-2xl">{{ isCorrect ? '🎉' : '😔' }}</span>
               <span class="text-lg font-bold" :class="isCorrect ? 'text-green-700' : 'text-red-700'">
-                {{ isCorrect ? '回答正确！' : '回答错误' }}
+                {{ isCorrect ? (isEn ? 'Correct!' : '回答正确！') : (isEn ? 'Incorrect' : '回答错误') }}
               </span>
             </div>
             <p class="text-gray-600" v-if="!isCorrect">
-              你的选择：<span class="font-bold text-red-600">{{ selectedAnswer }}</span>
+              {{ isEn ? 'Your answer: ' : '你的选择：' }}<span class="font-bold text-red-600">{{ selectedAnswer }}</span>
             </p>
             <p class="text-gray-600 mt-1">
-              正确答案：<span class="font-bold" :class="isCorrect ? 'text-green-700' : 'text-gray-800'">{{ currentQuestion.answer }}</span>
+              {{ isEn ? 'Correct answer: ' : '正确答案：' }}<span class="font-bold" :class="isCorrect ? 'text-green-700' : 'text-gray-800'">{{ currentQuestion.answer }}</span>
             </p>
           </div>
 
@@ -669,7 +693,7 @@ startNewQuestion()
           <div class="bg-amber-50 rounded-xl p-5 border border-amber-200">
             <div class="flex items-center gap-2 mb-3">
               <span class="text-lg">💡</span>
-              <span class="font-bold text-amber-800">答案解析</span>
+              <span class="font-bold text-amber-800">{{ isEn ? 'Explanation' : '答案解析' }}</span>
             </div>
             <p class="text-gray-700 leading-relaxed">{{ currentQuestion.explanation }}</p>
           </div>
@@ -679,7 +703,7 @@ startNewQuestion()
         <div class="flex justify-center gap-4">
           <template v-if="!showResult">
             <el-button size="large" @click="skipQuestion">
-              换一题
+              {{ isEn ? 'Skip' : '换一题' }}
             </el-button>
             <el-button
               type="primary"
@@ -687,7 +711,7 @@ startNewQuestion()
               :disabled="!selectedAnswer"
               @click="submitAnswer"
             >
-              提交答案
+              {{ isEn ? 'Submit Answer' : '提交答案' }}
             </el-button>
           </template>
           <el-button
@@ -696,7 +720,7 @@ startNewQuestion()
             size="large"
             @click="startNewQuestion"
           >
-            下一题 →
+            {{ isEn ? 'Next Question →' : '下一题 →' }}
           </el-button>
         </div>
       </div>
@@ -704,33 +728,33 @@ startNewQuestion()
       <!-- 无题目提示 -->
       <div v-else class="text-center py-12 text-gray-500">
         <span class="text-4xl mb-4 block">🔍</span>
-        <p>没有符合条件的题目，请调整筛选条件</p>
+        <p>{{ isEn ? 'No matching questions found. Please adjust the filters.' : '没有符合条件的题目，请调整筛选条件' }}</p>
       </div>
     </div>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'How to Use' : '使用说明'">
       <div class="space-y-4">
         <div>
-          <h4 class="font-bold text-gray-800 mb-2">🎯 工具介绍</h4>
-          <p class="text-gray-600">逻辑思维训练工具提供多种类型的思维题目，帮助锻炼逻辑推理能力、数学思维能力和严谨性。题目包含真话谎话题、逻辑推理题、数学思维题和序列推理题。</p>
+          <h4 class="font-bold text-gray-800 mb-2">{{ isEn ? '🎯 About This Tool' : '🎯 工具介绍' }}</h4>
+          <p class="text-gray-600">{{ isEn ? 'Logic Training provides various brain teasers to sharpen logical reasoning, mathematical thinking, and rigor, including Truth & Lie, Logic, Math, and Sequence puzzles.' : '逻辑思维训练工具提供多种类型的思维题目，帮助锻炼逻辑推理能力、数学思维能力和严谨性。题目包含真话谎话题、逻辑推理题、数学思维题和序列推理题。' }}</p>
         </div>
         <div>
-          <h4 class="font-bold text-gray-800 mb-2">📚 题型说明</h4>
+          <h4 class="font-bold text-gray-800 mb-2">{{ isEn ? '📚 Question Types' : '📚 题型说明' }}</h4>
           <ul class="text-gray-600 space-y-1">
-            <li><strong>真话谎话题：</strong>通过分析说话者的真话与谎话关系，推理出正确结论。经典的"骑士与无赖"问题。</li>
-            <li><strong>逻辑推理：</strong>根据已知条件，运用演绎推理找出答案。锻炼严谨的逻辑思维。</li>
-            <li><strong>数学思维：</strong>需要运用数学知识和逻辑分析解决的实际问题。</li>
-            <li><strong>序列推理：</strong>找出数列或序列的规律，推导出下一个元素。</li>
+            <li><strong>{{ isEn ? 'Truth & Lie: ' : '真话谎话题：' }}</strong>{{ isEn ? 'Deduce the truth by analyzing who tells the truth and who lies (e.g., Knights and Knaves).' : '通过分析说话者的真话与谎话关系，推理出正确结论。经典的"骑士与无赖"问题。' }}</li>
+            <li><strong>{{ isEn ? 'Logic: ' : '逻辑推理：' }}</strong>{{ isEn ? 'Use deductive reasoning from given conditions to find the answer.' : '根据已知条件，运用演绎推理找出答案。锻炼严谨的逻辑思维。' }}</li>
+            <li><strong>{{ isEn ? 'Math: ' : '数学思维：' }}</strong>{{ isEn ? 'Practical problems requiring mathematical knowledge and logical analysis.' : '需要运用数学知识和逻辑分析解决的实际问题。' }}</li>
+            <li><strong>{{ isEn ? 'Sequence: ' : '序列推理：' }}</strong>{{ isEn ? 'Find the pattern in a number or letter sequence to deduce the next element.' : '找出数列或序列的规律，推导出下一个元素。' }}</li>
           </ul>
         </div>
         <div>
-          <h4 class="font-bold text-gray-800 mb-2">💡 使用技巧</h4>
+          <h4 class="font-bold text-gray-800 mb-2">{{ isEn ? '💡 Tips' : '💡 使用技巧' }}</h4>
           <ul class="text-gray-600 space-y-1">
-            <li>• 仔细阅读题目，理解所有条件和约束</li>
-            <li>• 可以用草稿纸画图或列出可能性</li>
-            <li>• 不要急于下结论，验证你的推理是否严密</li>
-            <li>• 答错后认真阅读解析，理解正确的解题思路</li>
+            <li>• {{ isEn ? 'Read each question carefully and note all constraints' : '仔细阅读题目，理解所有条件和约束' }}</li>
+            <li>• {{ isEn ? 'Use scratch paper to sketch diagrams or list possibilities' : '可以用草稿纸画图或列出可能性' }}</li>
+            <li>• {{ isEn ? 'Verify your deduction before jumping to conclusions' : '不要急于下结论，验证你的推理是否严密' }}</li>
+            <li>• {{ isEn ? 'Review the explanation after an incorrect answer to learn the method' : '答错后认真阅读解析，理解正确的解题思路' }}</li>
           </ul>
         </div>
       </div>

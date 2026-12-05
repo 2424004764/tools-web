@@ -10,12 +10,15 @@ import { useRoute } from 'vue-router'
 import { useTheme } from '@/composables/useTheme'
 import { fetchCommentSystem, fetchGiscusConfig } from '@/api/site-config'
 import CustomComments from './CustomComments.vue'
+import { useLocale } from '@/i18n'
 
 const route = useRoute()
 const giscusLoaded = ref(false)
 // giscus 主题跟随站点暗色模式（transparent_dark 让 iframe 底色融入卡片）
 const { isDark } = useTheme()
+const { isEn, locale } = useLocale()
 const giscusTheme = () => (isDark.value ? 'transparent_dark' : 'light')
+const giscusLang = () => (isEn.value ? 'en' : 'zh-CN')
 
 /** loading = 配置拉取中；giscus / custom = 后台配置的评论系统；disabled = 后台已关闭评论 */
 const mode = ref<'loading' | 'giscus' | 'custom' | 'disabled'>('loading')
@@ -48,7 +51,7 @@ const buildGiscusAttrs = (cfg: {
   'data-emit-metadata': '0',
   'data-input-position': 'bottom',
   'data-theme': giscusTheme(),
-  'data-lang': 'zh-CN',
+  'data-lang': giscusLang(),
   'data-loading': 'lazy',
   crossorigin: 'anonymous',
   async: true,
@@ -105,12 +108,12 @@ onMounted(async () => {
   loadGiscus()
 })
 
-// 主题切换时通知 giscus iframe 热更新，避免整块重载
-watch(isDark, () => {
+// 主题或语言切换时通知 giscus iframe 热更新，避免整块重载
+watch([isDark, locale], () => {
   if (mode.value !== 'giscus') return
   const iframe = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame')
   iframe?.contentWindow?.postMessage(
-    { giscus: { setConfig: { theme: giscusTheme() } } },
+    { giscus: { setConfig: { theme: giscusTheme(), lang: giscusLang() } } },
     'https://giscus.app',
   )
 })
@@ -132,7 +135,7 @@ watch(() => route.path, () => {
           <path d="M1.5 2.5A1.5 1.5 0 0 1 3 1h10a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 13 15H3a1.5 1.5 0 0 1-1.5-1.5v-11zM3 2a.5.5 0 0 0-.5.5v11a.5.5 0 0 0 .5.5h10a.5.5 0 0 0 .5-.5v-11A.5.5 0 0 0 13 2H3z"/>
           <path d="M5 5.5A.5.5 0 0 1 5.5 5h5a.5.5 0 0 1 0 1h-5A.5.5 0 0 1 5 5.5zm0 3A.5.5 0 0 1 5.5 8h5a.5.5 0 0 1 0 1h-5A.5.5 0 0 1 5 8.5zm0 3A.5.5 0 0 1 5.5 11.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5z"/>
         </svg>
-        评论交流
+        {{ isEn ? 'Comments' : '评论交流' }}
       </h3>
 
       <!-- 自建评论系统 -->
@@ -143,8 +146,14 @@ watch(() => route.path, () => {
       <!-- giscus（默认） -->
       <template v-else>
         <p class="text-body-sm text-ink-500 mb-4">
-          欢迎在下方留言讨论，如有问题或建议请提交
-          <a :href="gitUrl + '/issues'" target="_blank" class="text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300">GitHub Issue</a>
+          <template v-if="isEn">
+            Feel free to leave a comment below. For bugs or suggestions, please open a
+            <a :href="gitUrl + '/issues'" target="_blank" class="text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300">GitHub Issue</a>
+          </template>
+          <template v-else>
+            欢迎在下方留言讨论，如有问题或建议请提交
+            <a :href="gitUrl + '/issues'" target="_blank" class="text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300">GitHub Issue</a>
+          </template>
         </p>
         <div v-show="mode === 'giscus'" id="giscus-container"></div>
       </template>

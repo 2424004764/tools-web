@@ -3,6 +3,9 @@ import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const title = 'CSS 渐变生成器'
 
@@ -34,7 +37,7 @@ const addStop = () => {
 
 const removeStop = (index: number) => {
   if (stops.value.length <= 2) {
-    ElMessage.warning('渐变至少需要两个颜色')
+    ElMessage.warning(isEn.value ? 'A gradient requires at least 2 color stops' : '渐变至少需要两个颜色')
     return
   }
   stops.value.splice(index, 1)
@@ -66,9 +69,9 @@ const randomize = () => {
 const copyCss = async () => {
   try {
     await navigator.clipboard.writeText(cssCode.value)
-    ElMessage.success('CSS 已复制')
+    ElMessage.success(isEn.value ? 'CSS copied' : 'CSS 已复制')
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(isEn.value ? 'Copy failed' : '复制失败')
   }
 }
 </script>
@@ -79,34 +82,34 @@ const copyCss = async () => {
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">CSS 渐变生成器</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'CSS Gradient Generator' : 'CSS 渐变生成器' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          可视化调节线性、径向、锥形渐变，实时预览并生成可直接粘贴的 CSS 代码。
+          {{ isEn ? 'Visually customize linear, radial, and conic gradients with live preview and ready-to-use CSS.' : '可视化调节线性、径向、锥形渐变，实时预览并生成可直接粘贴的 CSS 代码。' }}
         </p>
       </header>
 
       <div class="grad-layout">
         <div class="grad-controls">
           <div class="grad-field">
-            <label>渐变类型</label>
+            <label>{{ isEn ? 'Gradient Type' : '渐变类型' }}</label>
             <el-radio-group v-model="gradType">
-              <el-radio-button value="linear">线性</el-radio-button>
-              <el-radio-button value="radial">径向</el-radio-button>
-              <el-radio-button value="conic">锥形</el-radio-button>
+              <el-radio-button value="linear">{{ isEn ? 'Linear' : '线性' }}</el-radio-button>
+              <el-radio-button value="radial">{{ isEn ? 'Radial' : '径向' }}</el-radio-button>
+              <el-radio-button value="conic">{{ isEn ? 'Conic' : '锥形' }}</el-radio-button>
             </el-radio-group>
           </div>
 
           <div v-if="gradType === 'linear' || gradType === 'conic'" class="grad-field">
-            <label>角度 {{ angle }}°</label>
+            <label>{{ isEn ? 'Angle' : '角度' }} {{ angle }}°</label>
             <el-slider v-model="angle" :min="0" :max="360" :step="1" />
           </div>
 
           <div v-if="gradType === 'radial'" class="grad-field">
-            <label>形状与位置</label>
+            <label>{{ isEn ? 'Shape & Position' : '形状与位置' }}</label>
             <div class="flex gap-2">
               <el-select v-model="radialShape" class="w-32">
-                <el-option label="椭圆 ellipse" value="ellipse" />
-                <el-option label="圆形 circle" value="circle" />
+                <el-option :label="isEn ? 'Ellipse' : '椭圆 ellipse'" value="ellipse" />
+                <el-option :label="isEn ? 'Circle' : '圆形 circle'" value="circle" />
               </el-select>
               <el-select v-model="radialPos" class="flex-1">
                 <el-option v-for="p in posOptions" :key="p" :label="p" :value="p" />
@@ -115,14 +118,14 @@ const copyCss = async () => {
           </div>
 
           <div v-if="gradType === 'conic'" class="grad-field">
-            <label>圆心位置</label>
+            <label>{{ isEn ? 'Center Position' : '圆心位置' }}</label>
             <el-select v-model="conicPos">
               <el-option v-for="p in posOptions" :key="p" :label="p" :value="p" />
             </el-select>
           </div>
 
           <div class="grad-field">
-            <label>颜色节点</label>
+            <label>{{ isEn ? 'Color Stops' : '颜色节点' }}</label>
             <div class="grad-stops">
               <div v-for="(stop, i) in stops" :key="i" class="grad-stop">
                 <el-color-picker v-model="stop.color" show-alpha />
@@ -131,17 +134,17 @@ const copyCss = async () => {
                 <el-button size="small" text type="danger" @click="removeStop(i)">✕</el-button>
               </div>
             </div>
-            <el-button size="small" @click="addStop">+ 添加颜色节点</el-button>
+            <el-button size="small" @click="addStop">{{ isEn ? '+ Add Color Stop' : '+ 添加颜色节点' }}</el-button>
           </div>
 
           <div class="flex gap-2">
-            <el-button @click="randomize">🎲 随机搭配</el-button>
+            <el-button @click="randomize">{{ isEn ? '🎲 Randomize' : '🎲 随机搭配' }}</el-button>
           </div>
 
           <div class="grad-code">
             <div class="grad-code-head">
               <span>CSS</span>
-              <el-button size="small" text type="primary" @click="copyCss">复制</el-button>
+              <el-button size="small" text type="primary" @click="copyCss">{{ isEn ? 'Copy' : '复制' }}</el-button>
             </div>
             <pre class="grad-code-body">{{ cssCode }}</pre>
           </div>
@@ -149,14 +152,17 @@ const copyCss = async () => {
 
         <div class="grad-preview-wrap">
           <div class="grad-preview" :style="{ background: cssValue }" />
-          <p class="text-body-sm text-slate-500 mt-2 text-center">实时预览</p>
+          <p class="text-body-sm text-slate-500 mt-2 text-center">{{ isEn ? 'Live Preview' : '实时预览' }}</p>
         </div>
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        支持三种渐变：线性（linear-gradient，按角度铺开）、径向（radial-gradient，从中心向外扩散）与锥形（conic-gradient，围绕圆心旋转）。添加多个颜色节点并拖动位置滑块可制作多彩渐变；「随机搭配」快速获得配色灵感。预览区域实时反映效果，点击「复制」即可把 background 一行 CSS 粘贴到项目中。
+        {{ isEn
+          ? 'Supports linear, radial, and conic CSS gradients. Add color stops, adjust positions and angles, or click Randomize for inspiration, then copy the generated CSS.'
+          : '支持三种渐变：线性（linear-gradient，按角度铺开）、径向（radial-gradient，从中心向外扩散）与锥形（conic-gradient，围绕圆心旋转）。添加多个颜色节点并拖动位置滑块可制作多彩渐变；「随机搭配」快速获得配色灵感。预览区域实时反映效果，点击「复制」即可把 background 一行 CSS 粘贴到项目中。'
+        }}
       </el-text>
     </ToolDetail>
   </div>

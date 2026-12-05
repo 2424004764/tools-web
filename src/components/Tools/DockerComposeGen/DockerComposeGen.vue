@@ -5,6 +5,9 @@ import JSZip from 'jszip'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: 'Docker Compose 生成器',
@@ -55,15 +58,16 @@ const cfg = reactive({
 const customServices = ref<CustomService[]>([])
 const activeOutputTab = ref<'compose' | 'env' | 'commands'>('compose')
 
-const MIRROR_OPTIONS = [
-  { label: '官方默认 (Docker Hub)', value: '' },
+const MIRROR_OPTIONS = computed(() => [
+  { label: isEn.value ? 'Official Default (Docker Hub)' : '官方默认 (Docker Hub)', value: '' },
   { label: 'DaoCloud (docker.m.daocloud.io/)', value: 'docker.m.daocloud.io/' },
   { label: '1Panel (docker.1panel.live/)', value: 'docker.1panel.live/' },
-]
+])
 
 const PRESETS = [
   {
     name: 'Web + MySQL + Redis',
+    enName: 'Web + MySQL + Redis',
     apply: () => {
       disableAll()
       cfg.services.nginx.enabled = true
@@ -73,6 +77,7 @@ const PRESETS = [
   },
   {
     name: 'PG + Redis + MinIO',
+    enName: 'PG + Redis + MinIO',
     apply: () => {
       disableAll()
       cfg.services.nginx.enabled = true
@@ -83,6 +88,7 @@ const PRESETS = [
   },
   {
     name: '微服务中间件全家桶',
+    enName: 'Microservices Stack',
     apply: () => {
       disableAll()
       cfg.services.mysql.enabled = true
@@ -93,6 +99,7 @@ const PRESETS = [
   },
   {
     name: '监控栈 (Prom + Grafana)',
+    enName: 'Monitoring (Prom + Grafana)',
     apply: () => {
       disableAll()
       cfg.services.prometheus.enabled = true
@@ -101,6 +108,7 @@ const PRESETS = [
   },
   {
     name: '全部清空',
+    enName: 'Clear All',
     apply: () => {
       disableAll()
       customServices.value = []
@@ -116,7 +124,7 @@ function disableAll() {
 
 const applyPreset = (preset: (typeof PRESETS)[number]) => {
   preset.apply()
-  ElMessage.success(`已切换场景模板：${preset.name}`)
+  ElMessage.success(isEn.value ? `Switched preset: ${preset.enName}` : `已切换场景模板：${preset.name}`)
 }
 
 const enabledBuiltinNames = computed(() =>
@@ -219,7 +227,9 @@ const envPairs = computed(() => {
 
 const envFileOutput = computed(() => {
   const lines = [
-    `# ${cfg.projectName || 'myapp'} 环境变量配置（请勿将生产密码提交到公开 Git 仓库）`,
+    isEn.value
+      ? `# ${cfg.projectName || 'myapp'} environment variables (do not commit production secrets to public repos)`
+      : `# ${cfg.projectName || 'myapp'} 环境变量配置（请勿将生产密码提交到公开 Git 仓库）`,
     ...envPairs.value.map(([k, v]) => `${k}=${v}`),
   ]
   return lines.join('\n')
@@ -552,7 +562,7 @@ const yamlOutput = computed(() => {
     lines.push(...commonTailLines(), '')
   }
 
-  if (!hasAny) return '# 请在左侧勾选内置服务或添加自定义服务'
+  if (!hasAny) return isEn.value ? '# Select built-in services or add custom services on the left' : '# 请在左侧勾选内置服务或添加自定义服务'
 
   if (volumes.length) {
     lines.push('volumes:')
@@ -565,12 +575,12 @@ const yamlOutput = computed(() => {
 })
 
 const quickCommands = computed(() => [
-  { label: '后台启动全部服务', cmd: 'docker compose up -d' },
-  { label: '重新构建并启动', cmd: 'docker compose up -d --build' },
-  { label: '查看服务运行与健康状态', cmd: 'docker compose ps' },
-  { label: '实时查看日志（最近 100 行）', cmd: 'docker compose logs -f --tail=100' },
-  { label: '停止并移除容器（保留数据卷）', cmd: 'docker compose down' },
-  { label: '拉取最新镜像并滚动更新', cmd: 'docker compose pull && docker compose up -d' },
+  { label: isEn.value ? 'Start all services in background' : '后台启动全部服务', cmd: 'docker compose up -d' },
+  { label: isEn.value ? 'Rebuild and start' : '重新构建并启动', cmd: 'docker compose up -d --build' },
+  { label: isEn.value ? 'Check service status & health' : '查看服务运行与健康状态', cmd: 'docker compose ps' },
+  { label: isEn.value ? 'Stream logs (last 100 lines)' : '实时查看日志（最近 100 行）', cmd: 'docker compose logs -f --tail=100' },
+  { label: isEn.value ? 'Stop and remove containers (keep volumes)' : '停止并移除容器（保留数据卷）', cmd: 'docker compose down' },
+  { label: isEn.value ? 'Pull latest images & update' : '拉取最新镜像并滚动更新', cmd: 'docker compose pull && docker compose up -d' },
 ])
 
 const downloadSingle = (content: string, filename: string) => {
@@ -599,7 +609,7 @@ const downloadZipBundle = async () => {
   a.download = `${cfg.projectName || 'myapp'}-compose-bundle.zip`
   a.click()
   URL.revokeObjectURL(url)
-  ElMessage.success('已打包下载 docker-compose.yml 及配套文件')
+  ElMessage.success(isEn.value ? 'Downloaded docker-compose.yml bundle ZIP' : '已打包下载 docker-compose.yml 及配套文件')
 }
 </script>
 
@@ -611,14 +621,14 @@ const downloadZipBundle = async () => {
       <!-- 顶部场景模板栏 -->
       <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-100 dark:border-slate-800">
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs text-gray-500 mr-1">快捷场景：</span>
+          <span class="text-xs text-gray-500 mr-1">{{ isEn ? 'Presets:' : '快捷场景：' }}</span>
           <el-button v-for="p in PRESETS" :key="p.name" size="small" @click="applyPreset(p)">
-            {{ p.name }}
+            {{ isEn ? p.enName : p.name }}
           </el-button>
         </div>
         <div class="flex flex-wrap gap-2">
-          <el-button size="small" type="primary" plain @click="addCustomService">+ 添加自定义服务</el-button>
-          <el-button size="small" type="success" @click="downloadZipBundle">打包下载 ZIP</el-button>
+          <el-button size="small" type="primary" plain @click="addCustomService">{{ isEn ? '+ Add Custom Service' : '+ 添加自定义服务' }}</el-button>
+          <el-button size="small" type="success" @click="downloadZipBundle">{{ isEn ? 'Download ZIP' : '打包下载 ZIP' }}</el-button>
         </div>
       </div>
 
@@ -627,18 +637,18 @@ const downloadZipBundle = async () => {
         <div class="lg:col-span-5 space-y-3 text-xs max-h-[760px] overflow-y-auto pr-1">
           <!-- 全局参数 -->
           <div class="p-3 rounded-xl bg-gray-50 dark:bg-slate-800 space-y-2.5">
-            <div class="font-semibold text-gray-700 dark:text-gray-200">全局编排设置</div>
+            <div class="font-semibold text-gray-700 dark:text-gray-200">{{ isEn ? 'Global Settings' : '全局编排设置' }}</div>
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <div class="text-gray-500 mb-1">项目名称 (name)</div>
+                <div class="text-gray-500 mb-1">{{ isEn ? 'Project Name (name)' : '项目名称 (name)' }}</div>
                 <el-input v-model="cfg.projectName" size="small" />
               </div>
               <div>
-                <div class="text-gray-500 mb-1">网络名称</div>
+                <div class="text-gray-500 mb-1">{{ isEn ? 'Network Name' : '网络名称' }}</div>
                 <el-input v-model="cfg.networkName" size="small" />
               </div>
               <div>
-                <div class="text-gray-500 mb-1">重启策略</div>
+                <div class="text-gray-500 mb-1">{{ isEn ? 'Restart Policy' : '重启策略' }}</div>
                 <el-select v-model="cfg.restartPolicy" size="small" class="w-full">
                   <el-option label="unless-stopped" value="unless-stopped" />
                   <el-option label="always" value="always" />
@@ -647,7 +657,7 @@ const downloadZipBundle = async () => {
                 </el-select>
               </div>
               <div>
-                <div class="text-gray-500 mb-1">镜像加速源</div>
+                <div class="text-gray-500 mb-1">{{ isEn ? 'Registry Mirror' : '镜像加速源' }}</div>
                 <el-select v-model="cfg.imageMirror" size="small" class="w-full" filterable allow-create>
                   <el-option v-for="m in MIRROR_OPTIONS" :key="m.label" :label="m.label" :value="m.value" />
                 </el-select>
@@ -655,24 +665,24 @@ const downloadZipBundle = async () => {
             </div>
 
             <div class="flex flex-wrap gap-x-4 gap-y-1 pt-1">
-              <el-checkbox v-model="cfg.useEnvFile" size="small">分离 .env 变量文件</el-checkbox>
-              <el-checkbox v-model="cfg.enableHealthcheck" size="small">自动生成健康检查</el-checkbox>
-              <el-checkbox v-model="cfg.enableLogging" size="small">日志轮转 (防打满磁盘)</el-checkbox>
-              <el-checkbox v-model="cfg.enableResourceLimits" size="small">CPU / 内存资源限制</el-checkbox>
+              <el-checkbox v-model="cfg.useEnvFile" size="small">{{ isEn ? 'Separate .env file' : '分离 .env 变量文件' }}</el-checkbox>
+              <el-checkbox v-model="cfg.enableHealthcheck" size="small">{{ isEn ? 'Auto healthcheck' : '自动生成健康检查' }}</el-checkbox>
+              <el-checkbox v-model="cfg.enableLogging" size="small">{{ isEn ? 'Log rotation' : '日志轮转 (防打满磁盘)' }}</el-checkbox>
+              <el-checkbox v-model="cfg.enableResourceLimits" size="small">{{ isEn ? 'CPU / Memory limits' : 'CPU / 内存资源限制' }}</el-checkbox>
             </div>
 
             <div v-if="cfg.enableLogging || cfg.enableResourceLimits" class="grid grid-cols-2 gap-2 pt-1">
               <el-input v-if="cfg.enableLogging" v-model="cfg.logMaxSize" size="small">
-                <template #prepend>单日志</template>
+                <template #prepend>{{ isEn ? 'Max Size' : '单日志' }}</template>
               </el-input>
               <el-input v-if="cfg.enableLogging" v-model="cfg.logMaxFile" size="small">
-                <template #prepend>保留份</template>
+                <template #prepend>{{ isEn ? 'Max Files' : '保留份' }}</template>
               </el-input>
               <el-input v-if="cfg.enableResourceLimits" v-model="cfg.defaultCpuLimit" size="small">
                 <template #prepend>CPU</template>
               </el-input>
               <el-input v-if="cfg.enableResourceLimits" v-model="cfg.defaultMemLimit" size="small">
-                <template #prepend>内存</template>
+                <template #prepend>{{ isEn ? 'Memory' : '内存' }}</template>
               </el-input>
             </div>
           </div>
@@ -680,14 +690,14 @@ const downloadZipBundle = async () => {
           <!-- 内置服务卡片 -->
           <div class="space-y-2">
             <div class="font-semibold text-gray-700 dark:text-gray-200 px-1">
-              常用中间件与服务（已启用 {{ enabledBuiltinNames.length }} 项）
+              {{ isEn ? `Built-in Services (${enabledBuiltinNames.length} enabled)` : `常用中间件与服务（已启用 ${enabledBuiltinNames.length} 项）` }}
             </div>
 
             <!-- Nginx -->
             <div class="p-3 rounded-xl border border-gray-200 dark:border-slate-700 space-y-2">
-              <el-checkbox v-model="cfg.services.nginx.enabled"><strong>Nginx</strong> · 反向代理 / 静态站点</el-checkbox>
+              <el-checkbox v-model="cfg.services.nginx.enabled"><strong>Nginx</strong> · {{ isEn ? 'Reverse Proxy / Static' : '反向代理 / 静态站点' }}</el-checkbox>
               <div v-if="cfg.services.nginx.enabled" class="grid grid-cols-2 gap-2 pl-5">
-                <el-input v-model="cfg.services.nginx.image" size="small" class="col-span-2"><template #prepend>镜像</template></el-input>
+                <el-input v-model="cfg.services.nginx.image" size="small" class="col-span-2"><template #prepend>{{ isEn ? 'Image' : '镜像' }}</template></el-input>
                 <el-input v-model="cfg.services.nginx.port" size="small"><template #prepend>HTTP</template></el-input>
                 <el-input v-model="cfg.services.nginx.httpsPort" size="small"><template #prepend>HTTPS</template></el-input>
               </div>
@@ -695,7 +705,7 @@ const downloadZipBundle = async () => {
 
             <!-- Caddy -->
             <div class="p-3 rounded-xl border border-gray-200 dark:border-slate-700 space-y-2">
-              <el-checkbox v-model="cfg.services.caddy.enabled"><strong>Caddy 2</strong> · 自动申请 HTTPS 证书</el-checkbox>
+              <el-checkbox v-model="cfg.services.caddy.enabled"><strong>Caddy 2</strong> · {{ isEn ? 'Automatic HTTPS' : '自动申请 HTTPS 证书' }}</el-checkbox>
               <div v-if="cfg.services.caddy.enabled" class="grid grid-cols-2 gap-2 pl-5">
                 <el-input v-model="cfg.services.caddy.port" size="small"><template #prepend>HTTP</template></el-input>
                 <el-input v-model="cfg.services.caddy.httpsPort" size="small"><template #prepend>HTTPS</template></el-input>
@@ -704,117 +714,117 @@ const downloadZipBundle = async () => {
 
             <!-- MySQL -->
             <div class="p-3 rounded-xl border border-gray-200 dark:border-slate-700 space-y-2">
-              <el-checkbox v-model="cfg.services.mysql.enabled"><strong>MySQL</strong> · 关系型数据库</el-checkbox>
+              <el-checkbox v-model="cfg.services.mysql.enabled"><strong>MySQL</strong> · {{ isEn ? 'Relational DB' : '关系型数据库' }}</el-checkbox>
               <div v-if="cfg.services.mysql.enabled" class="grid grid-cols-2 gap-2 pl-5">
-                <el-input v-model="cfg.services.mysql.image" size="small" class="col-span-2"><template #prepend>镜像</template></el-input>
-                <el-input v-model="cfg.services.mysql.port" size="small"><template #prepend>端口</template></el-input>
-                <el-input v-model="cfg.services.mysql.database" size="small"><template #prepend>库名</template></el-input>
-                <el-input v-model="cfg.services.mysql.rootPassword" size="small" class="col-span-2"><template #prepend>Root密码</template></el-input>
+                <el-input v-model="cfg.services.mysql.image" size="small" class="col-span-2"><template #prepend>{{ isEn ? 'Image' : '镜像' }}</template></el-input>
+                <el-input v-model="cfg.services.mysql.port" size="small"><template #prepend>{{ isEn ? 'Port' : '端口' }}</template></el-input>
+                <el-input v-model="cfg.services.mysql.database" size="small"><template #prepend>{{ isEn ? 'DB' : '库名' }}</template></el-input>
+                <el-input v-model="cfg.services.mysql.rootPassword" size="small" class="col-span-2"><template #prepend>{{ isEn ? 'Root Pass' : 'Root密码' }}</template></el-input>
               </div>
             </div>
 
             <!-- PostgreSQL -->
             <div class="p-3 rounded-xl border border-gray-200 dark:border-slate-700 space-y-2">
-              <el-checkbox v-model="cfg.services.postgres.enabled"><strong>PostgreSQL</strong> · 关系型数据库</el-checkbox>
+              <el-checkbox v-model="cfg.services.postgres.enabled"><strong>PostgreSQL</strong> · {{ isEn ? 'Relational DB' : '关系型数据库' }}</el-checkbox>
               <div v-if="cfg.services.postgres.enabled" class="grid grid-cols-2 gap-2 pl-5">
-                <el-input v-model="cfg.services.postgres.image" size="small" class="col-span-2"><template #prepend>镜像</template></el-input>
-                <el-input v-model="cfg.services.postgres.port" size="small"><template #prepend>端口</template></el-input>
-                <el-input v-model="cfg.services.postgres.database" size="small"><template #prepend>库名</template></el-input>
-                <el-input v-model="cfg.services.postgres.password" size="small" class="col-span-2"><template #prepend>密码</template></el-input>
+                <el-input v-model="cfg.services.postgres.image" size="small" class="col-span-2"><template #prepend>{{ isEn ? 'Image' : '镜像' }}</template></el-input>
+                <el-input v-model="cfg.services.postgres.port" size="small"><template #prepend>{{ isEn ? 'Port' : '端口' }}</template></el-input>
+                <el-input v-model="cfg.services.postgres.database" size="small"><template #prepend>{{ isEn ? 'DB' : '库名' }}</template></el-input>
+                <el-input v-model="cfg.services.postgres.password" size="small" class="col-span-2"><template #prepend>{{ isEn ? 'Password' : '密码' }}</template></el-input>
               </div>
             </div>
 
             <!-- Redis -->
             <div class="p-3 rounded-xl border border-gray-200 dark:border-slate-700 space-y-2">
-              <el-checkbox v-model="cfg.services.redis.enabled"><strong>Redis 7</strong> · 内存缓存 / 队列</el-checkbox>
+              <el-checkbox v-model="cfg.services.redis.enabled"><strong>Redis 7</strong> · {{ isEn ? 'Cache / Queue' : '内存缓存 / 队列' }}</el-checkbox>
               <div v-if="cfg.services.redis.enabled" class="grid grid-cols-2 gap-2 pl-5">
-                <el-input v-model="cfg.services.redis.port" size="small"><template #prepend>端口</template></el-input>
-                <el-input v-model="cfg.services.redis.password" size="small" placeholder="留空无密码"><template #prepend>密码</template></el-input>
-                <el-checkbox v-model="cfg.services.redis.appendOnly" size="small" class="col-span-2">开启 AOF 持久化</el-checkbox>
+                <el-input v-model="cfg.services.redis.port" size="small"><template #prepend>{{ isEn ? 'Port' : '端口' }}</template></el-input>
+                <el-input v-model="cfg.services.redis.password" size="small" :placeholder="isEn ? 'Empty = no auth' : '留空无密码'"><template #prepend>{{ isEn ? 'Password' : '密码' }}</template></el-input>
+                <el-checkbox v-model="cfg.services.redis.appendOnly" size="small" class="col-span-2">{{ isEn ? 'Enable AOF Persistence' : '开启 AOF 持久化' }}</el-checkbox>
               </div>
             </div>
 
             <!-- MongoDB -->
             <div class="p-3 rounded-xl border border-gray-200 dark:border-slate-700 space-y-2">
-              <el-checkbox v-model="cfg.services.mongo.enabled"><strong>MongoDB 7</strong> · 文档数据库</el-checkbox>
+              <el-checkbox v-model="cfg.services.mongo.enabled"><strong>MongoDB 7</strong> · {{ isEn ? 'Document DB' : '文档数据库' }}</el-checkbox>
               <div v-if="cfg.services.mongo.enabled" class="grid grid-cols-2 gap-2 pl-5">
-                <el-input v-model="cfg.services.mongo.port" size="small"><template #prepend>端口</template></el-input>
-                <el-input v-model="cfg.services.mongo.password" size="small"><template #prepend>密码</template></el-input>
+                <el-input v-model="cfg.services.mongo.port" size="small"><template #prepend>{{ isEn ? 'Port' : '端口' }}</template></el-input>
+                <el-input v-model="cfg.services.mongo.password" size="small"><template #prepend>{{ isEn ? 'Password' : '密码' }}</template></el-input>
               </div>
             </div>
 
             <!-- RabbitMQ -->
             <div class="p-3 rounded-xl border border-gray-200 dark:border-slate-700 space-y-2">
-              <el-checkbox v-model="cfg.services.rabbitmq.enabled"><strong>RabbitMQ</strong> · 消息队列（含 Web 管理台）</el-checkbox>
+              <el-checkbox v-model="cfg.services.rabbitmq.enabled"><strong>RabbitMQ</strong> · {{ isEn ? 'Message Queue (with Web UI)' : '消息队列（含 Web 管理台）' }}</el-checkbox>
               <div v-if="cfg.services.rabbitmq.enabled" class="grid grid-cols-2 gap-2 pl-5">
                 <el-input v-model="cfg.services.rabbitmq.port" size="small"><template #prepend>AMQP</template></el-input>
                 <el-input v-model="cfg.services.rabbitmq.uiPort" size="small"><template #prepend>Web</template></el-input>
-                <el-input v-model="cfg.services.rabbitmq.user" size="small"><template #prepend>用户</template></el-input>
-                <el-input v-model="cfg.services.rabbitmq.password" size="small"><template #prepend>密码</template></el-input>
+                <el-input v-model="cfg.services.rabbitmq.user" size="small"><template #prepend>{{ isEn ? 'User' : '用户' }}</template></el-input>
+                <el-input v-model="cfg.services.rabbitmq.password" size="small"><template #prepend>{{ isEn ? 'Password' : '密码' }}</template></el-input>
               </div>
             </div>
 
             <!-- MinIO -->
             <div class="p-3 rounded-xl border border-gray-200 dark:border-slate-700 space-y-2">
-              <el-checkbox v-model="cfg.services.minio.enabled"><strong>MinIO</strong> · S3 兼容对象存储</el-checkbox>
+              <el-checkbox v-model="cfg.services.minio.enabled"><strong>MinIO</strong> · {{ isEn ? 'S3 Object Storage' : 'S3 兼容对象存储' }}</el-checkbox>
               <div v-if="cfg.services.minio.enabled" class="grid grid-cols-2 gap-2 pl-5">
                 <el-input v-model="cfg.services.minio.apiPort" size="small"><template #prepend>API</template></el-input>
-                <el-input v-model="cfg.services.minio.consolePort" size="small"><template #prepend>控制台</template></el-input>
-                <el-input v-model="cfg.services.minio.rootUser" size="small"><template #prepend>账号</template></el-input>
-                <el-input v-model="cfg.services.minio.rootPassword" size="small"><template #prepend>密码</template></el-input>
+                <el-input v-model="cfg.services.minio.consolePort" size="small"><template #prepend>{{ isEn ? 'Console' : '控制台' }}</template></el-input>
+                <el-input v-model="cfg.services.minio.rootUser" size="small"><template #prepend>{{ isEn ? 'User' : '账号' }}</template></el-input>
+                <el-input v-model="cfg.services.minio.rootPassword" size="small"><template #prepend>{{ isEn ? 'Password' : '密码' }}</template></el-input>
               </div>
             </div>
 
             <!-- Elasticsearch -->
             <div class="p-3 rounded-xl border border-gray-200 dark:border-slate-700 space-y-2">
-              <el-checkbox v-model="cfg.services.elasticsearch.enabled"><strong>Elasticsearch 8</strong> · 全文搜索引擎</el-checkbox>
+              <el-checkbox v-model="cfg.services.elasticsearch.enabled"><strong>Elasticsearch 8</strong> · {{ isEn ? 'Search Engine' : '全文搜索引擎' }}</el-checkbox>
               <div v-if="cfg.services.elasticsearch.enabled" class="grid grid-cols-2 gap-2 pl-5">
-                <el-input v-model="cfg.services.elasticsearch.port" size="small"><template #prepend>端口</template></el-input>
-                <el-input v-model="cfg.services.elasticsearch.heapMem" size="small"><template #prepend>JVM堆</template></el-input>
+                <el-input v-model="cfg.services.elasticsearch.port" size="small"><template #prepend>{{ isEn ? 'Port' : '端口' }}</template></el-input>
+                <el-input v-model="cfg.services.elasticsearch.heapMem" size="small"><template #prepend>{{ isEn ? 'JVM Heap' : 'JVM堆' }}</template></el-input>
               </div>
             </div>
 
             <!-- Prometheus -->
             <div class="p-3 rounded-xl border border-gray-200 dark:border-slate-700 space-y-2">
-              <el-checkbox v-model="cfg.services.prometheus.enabled"><strong>Prometheus</strong> · 指标采集监控</el-checkbox>
+              <el-checkbox v-model="cfg.services.prometheus.enabled"><strong>Prometheus</strong> · {{ isEn ? 'Metrics Monitoring' : '指标采集监控' }}</el-checkbox>
               <div v-if="cfg.services.prometheus.enabled" class="grid grid-cols-2 gap-2 pl-5">
-                <el-input v-model="cfg.services.prometheus.port" size="small"><template #prepend>端口</template></el-input>
-                <el-input v-model="cfg.services.prometheus.configPath" size="small"><template #prepend>配置</template></el-input>
+                <el-input v-model="cfg.services.prometheus.port" size="small"><template #prepend>{{ isEn ? 'Port' : '端口' }}</template></el-input>
+                <el-input v-model="cfg.services.prometheus.configPath" size="small"><template #prepend>{{ isEn ? 'Config' : '配置' }}</template></el-input>
               </div>
             </div>
 
             <!-- Grafana -->
             <div class="p-3 rounded-xl border border-gray-200 dark:border-slate-700 space-y-2">
-              <el-checkbox v-model="cfg.services.grafana.enabled"><strong>Grafana</strong> · 监控可视化面板</el-checkbox>
+              <el-checkbox v-model="cfg.services.grafana.enabled"><strong>Grafana</strong> · {{ isEn ? 'Dashboards' : '监控可视化面板' }}</el-checkbox>
               <div v-if="cfg.services.grafana.enabled" class="grid grid-cols-2 gap-2 pl-5">
-                <el-input v-model="cfg.services.grafana.port" size="small"><template #prepend>端口</template></el-input>
-                <el-input v-model="cfg.services.grafana.adminPassword" size="small"><template #prepend>密码</template></el-input>
+                <el-input v-model="cfg.services.grafana.port" size="small"><template #prepend>{{ isEn ? 'Port' : '端口' }}</template></el-input>
+                <el-input v-model="cfg.services.grafana.adminPassword" size="small"><template #prepend>{{ isEn ? 'Password' : '密码' }}</template></el-input>
               </div>
             </div>
           </div>
 
           <!-- 自定义服务区 -->
           <div v-if="customServices.length" class="space-y-2 pt-2">
-            <div class="font-semibold text-blue-600 dark:text-blue-400 px-1">自定义业务服务</div>
+            <div class="font-semibold text-blue-600 dark:text-blue-400 px-1">{{ isEn ? 'Custom Services' : '自定义业务服务' }}</div>
             <div
               v-for="cs in customServices"
               :key="cs.id"
               class="p-3 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/20 space-y-2"
             >
               <div class="flex items-center justify-between gap-2">
-                <el-input v-model="cs.name" size="small" style="width: 150px"><template #prepend>名称</template></el-input>
-                <el-button link type="danger" size="small" @click="removeCustomService(cs.id)">删除</el-button>
+                <el-input v-model="cs.name" size="small" style="width: 150px"><template #prepend>{{ isEn ? 'Name' : '名称' }}</template></el-input>
+                <el-button link type="danger" size="small" @click="removeCustomService(cs.id)">{{ isEn ? 'Delete' : '删除' }}</el-button>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <el-input v-model="cs.image" size="small" placeholder="node:20-alpine"><template #prepend>镜像</template></el-input>
-                <el-input v-model="cs.buildContext" size="small" placeholder="如 ./server (优先于镜像)"><template #prepend>Build</template></el-input>
+                <el-input v-model="cs.image" size="small" placeholder="node:20-alpine"><template #prepend>{{ isEn ? 'Image' : '镜像' }}</template></el-input>
+                <el-input v-model="cs.buildContext" size="small" :placeholder="isEn ? 'e.g. ./server (overrides image)' : '如 ./server (优先于镜像)'"><template #prepend>Build</template></el-input>
               </div>
-              <el-input v-model="cs.ports" type="textarea" :rows="2" size="small" placeholder="端口映射，每行一条，如 8080:8080" />
-              <el-input v-model="cs.envs" type="textarea" :rows="2" size="small" placeholder="环境变量，每行 KEY=VALUE" />
-              <el-input v-model="cs.volumes" type="textarea" :rows="2" size="small" placeholder="数据卷挂载，每行一条，如 ./app:/app" />
-              <el-input v-model="cs.command" size="small" placeholder="可选启动命令，如 npm run start"><template #prepend>CMD</template></el-input>
+              <el-input v-model="cs.ports" type="textarea" :rows="2" size="small" :placeholder="isEn ? 'Port mappings, one per line, e.g. 8080:8080' : '端口映射，每行一条，如 8080:8080'" />
+              <el-input v-model="cs.envs" type="textarea" :rows="2" size="small" :placeholder="isEn ? 'Environment variables, KEY=VALUE per line' : '环境变量，每行 KEY=VALUE'" />
+              <el-input v-model="cs.volumes" type="textarea" :rows="2" size="small" :placeholder="isEn ? 'Volume mounts, one per line, e.g. ./app:/app' : '数据卷挂载，每行一条，如 ./app:/app'" />
+              <el-input v-model="cs.command" size="small" :placeholder="isEn ? 'Optional command, e.g. npm run start' : '可选启动命令，如 npm run start'"><template #prepend>CMD</template></el-input>
               <div v-if="enabledBuiltinNames.length" class="flex flex-wrap items-center gap-1.5">
-                <span class="text-gray-500">依赖 (depends_on)：</span>
+                <span class="text-gray-500">{{ isEn ? 'Depends on:' : '依赖 (depends_on)：' }}</span>
                 <el-checkbox-group v-model="cs.dependsOn" size="small">
                   <el-checkbox v-for="bn in enabledBuiltinNames" :key="bn" :label="bn" />
                 </el-checkbox-group>
@@ -829,29 +839,32 @@ const downloadZipBundle = async () => {
             <el-tab-pane label="docker-compose.yml" name="compose">
               <div class="space-y-2">
                 <div class="flex justify-end gap-2">
-                  <el-button size="small" type="primary" @click="copy(yamlOutput)">复制 YAML</el-button>
-                  <el-button size="small" @click="downloadSingle(yamlOutput, 'docker-compose.yml')">下载 YAML</el-button>
+                  <el-button size="small" type="primary" @click="copy(yamlOutput)">{{ isEn ? 'Copy YAML' : '复制 YAML' }}</el-button>
+                  <el-button size="small" @click="downloadSingle(yamlOutput, 'docker-compose.yml')">{{ isEn ? 'Download YAML' : '下载 YAML' }}</el-button>
                 </div>
                 <el-input :model-value="yamlOutput" type="textarea" :rows="28" readonly class="font-mono text-xs" />
               </div>
             </el-tab-pane>
 
-            <el-tab-pane label=".env 环境变量文件" name="env">
+            <el-tab-pane :label="isEn ? '.env File' : '.env 环境变量文件'" name="env">
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
                   <span class="text-xs text-gray-500">
-                    {{ cfg.useEnvFile ? '已启用 .env 分离模式，YAML 中已自动引用以下变量' : '提示：勾选左侧「分离 .env 变量文件」可在 YAML 中使用 ${VAR} 引用' }}
+                    {{ cfg.useEnvFile
+                      ? (isEn ? 'Separate .env mode enabled; YAML references these variables.' : '已启用 .env 分离模式，YAML 中已自动引用以下变量')
+                      : (isEn ? 'Tip: Check "Separate .env file" on the left to use ${VAR} in YAML.' : '提示：勾选左侧「分离 .env 变量文件」可在 YAML 中使用 ${VAR} 引用')
+                    }}
                   </span>
                   <div class="flex gap-2">
-                    <el-button size="small" type="primary" @click="copy(envFileOutput)">复制 .env</el-button>
-                    <el-button size="small" @click="downloadSingle(envFileOutput, '.env')">下载 .env</el-button>
+                    <el-button size="small" type="primary" @click="copy(envFileOutput)">{{ isEn ? 'Copy .env' : '复制 .env' }}</el-button>
+                    <el-button size="small" @click="downloadSingle(envFileOutput, '.env')">{{ isEn ? 'Download .env' : '下载 .env' }}</el-button>
                   </div>
                 </div>
                 <el-input :model-value="envFileOutput" type="textarea" :rows="20" readonly class="font-mono text-xs" />
               </div>
             </el-tab-pane>
 
-            <el-tab-pane label="常用运维命令" name="commands">
+            <el-tab-pane :label="isEn ? 'Quick Commands' : '常用运维命令'" name="commands">
               <div class="space-y-2">
                 <div
                   v-for="item in quickCommands"
@@ -862,7 +875,7 @@ const downloadZipBundle = async () => {
                     <div class="text-xs text-gray-500">{{ item.label }}</div>
                     <code class="text-sm font-mono text-gray-800 dark:text-gray-100">{{ item.cmd }}</code>
                   </div>
-                  <el-button size="small" @click="copy(item.cmd)">复制</el-button>
+                  <el-button size="small" @click="copy(item.cmd)">{{ isEn ? 'Copy' : '复制' }}</el-button>
                 </div>
               </div>
             </el-tab-pane>
@@ -871,9 +884,12 @@ const downloadZipBundle = async () => {
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <el-text>
-        生产级 Docker Compose v2 可视化编排工具：内置 11 种常用服务（Nginx、Caddy、MySQL、PostgreSQL、Redis、MongoDB、RabbitMQ、MinIO、Elasticsearch、Prometheus、Grafana）及自定义业务服务，支持快捷场景模板、国内镜像加速源、健康检查 healthcheck、日志轮转、CPU/内存资源限制、.env 变量分离与一键打包 ZIP 下载。
+        {{ isEn
+          ? 'Production-ready Docker Compose v2 visual generator with 11 built-in services (Nginx, Caddy, MySQL, PostgreSQL, Redis, MongoDB, RabbitMQ, MinIO, Elasticsearch, Prometheus, Grafana), custom services, presets, registry mirrors, healthchecks, log rotation, resource limits, .env separation, and ZIP bundle export.'
+          : '生产级 Docker Compose v2 可视化编排工具：内置 11 种常用服务（Nginx、Caddy、MySQL、PostgreSQL、Redis、MongoDB、RabbitMQ、MinIO、Elasticsearch、Prometheus、Grafana）及自定义业务服务，支持快捷场景模板、国内镜像加速源、健康检查 healthcheck、日志轮转、CPU/内存资源限制、.env 变量分离与一键打包 ZIP 下载。'
+        }}
       </el-text>
     </ToolDetail>
   </div>

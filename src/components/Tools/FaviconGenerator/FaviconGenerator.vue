@@ -4,6 +4,9 @@ import { ElMessage } from 'element-plus'
 import JSZip from 'jszip'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const title = 'Favicon 生成器'
 
@@ -28,7 +31,7 @@ const onFileChange = (e: Event) => {
 
 const loadImage = (file: File) => {
   if (!file.type.startsWith('image/')) {
-    ElMessage.warning('请选择图片文件（PNG/JPG/SVG 等）')
+    ElMessage.warning(isEn.value ? 'Please select an image file (PNG/JPG/SVG, etc.)' : '请选择图片文件（PNG/JPG/SVG 等）')
     return
   }
   const reader = new FileReader()
@@ -111,7 +114,7 @@ const downloadBlob = (blob: Blob, filename: string) => {
 
 const downloadOne = async (size: number) => {
   const blob = await renderSize(size)
-  if (!blob) return ElMessage.error('生成失败，请重试')
+  if (!blob) return ElMessage.error(isEn.value ? 'Generation failed, please try again' : '生成失败，请重试')
   downloadBlob(blob, `favicon-${size}x${size}.png`)
 }
 
@@ -121,14 +124,14 @@ const downloadIco = async () => {
     const blob = await renderSize(size)
     if (blob) pngs.push({ size, blob })
   }
-  if (!pngs.length) return ElMessage.error('生成失败，请重试')
+  if (!pngs.length) return ElMessage.error(isEn.value ? 'Generation failed, please try again' : '生成失败，请重试')
   const ico = await packIco(pngs)
   downloadBlob(ico, 'favicon.ico')
 }
 
 const downloadAll = async () => {
   if (!sourceImage.value) {
-    ElMessage.warning('请先上传图片')
+    ElMessage.warning(isEn.value ? 'Please upload an image first' : '请先上传图片')
     return
   }
   isGenerating.value = true
@@ -159,7 +162,7 @@ const downloadAll = async () => {
     )
     const blob = await zip.generateAsync({ type: 'blob' })
     downloadBlob(blob, `${sourceName.value || 'favicon'}-icons.zip`)
-    ElMessage.success('打包完成')
+    ElMessage.success(isEn.value ? 'ZIP package ready' : '打包完成')
   } finally {
     isGenerating.value = false
   }
@@ -172,9 +175,11 @@ const downloadAll = async () => {
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">Favicon 生成器</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'Favicon Generator' : 'Favicon 生成器' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          上传图片一键生成全尺寸网站图标：16~512px PNG、苹果触屏图标与多尺寸合一的 favicon.ico。
+          {{ isEn
+            ? 'Upload an image to generate all website icon sizes: 16–512px PNGs, Apple Touch Icon, and multi-size favicon.ico.'
+            : '上传图片一键生成全尺寸网站图标：16~512px PNG、苹果触屏图标与多尺寸合一的 favicon.ico。' }}
         </p>
       </header>
 
@@ -187,20 +192,20 @@ const downloadAll = async () => {
             @dragover.prevent
             @drop.prevent="onDrop"
           >
-            <img v-if="sourceImage" :src="sourceImage" alt="源图片预览" class="fav-source-preview" />
+            <img v-if="sourceImage" :src="sourceImage" :alt="isEn ? 'Source image preview' : '源图片预览'" class="fav-source-preview" />
             <template v-else>
-              <p class="fav-dropzone-title">点击或拖拽图片到此处</p>
-              <p class="text-body-sm text-slate-500">支持 PNG / JPG / SVG，建议使用正方形图片</p>
+              <p class="fav-dropzone-title">{{ isEn ? 'Click or drag an image here' : '点击或拖拽图片到此处' }}</p>
+              <p class="text-body-sm text-slate-500">{{ isEn ? 'Supports PNG / JPG / SVG; square image recommended' : '支持 PNG / JPG / SVG，建议使用正方形图片' }}</p>
             </template>
           </div>
           <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileChange" />
 
           <div class="fav-options">
-            <el-checkbox v-model="bgTransparent">非正方形图片保持透明背景</el-checkbox>
+            <el-checkbox v-model="bgTransparent">{{ isEn ? 'Keep transparent background' : '非正方形图片保持透明背景' }}</el-checkbox>
           </div>
 
           <el-button type="primary" class="w-full" :loading="isGenerating" :disabled="!sourceImage" @click="downloadAll">
-            打包下载全部尺寸（ZIP）
+            {{ isEn ? 'Download All Sizes (ZIP)' : '打包下载全部尺寸（ZIP）' }}
           </el-button>
         </div>
 
@@ -210,19 +215,19 @@ const downloadAll = async () => {
               <div class="fav-cell-preview">
                 <img :src="sourceImage" :style="{ width: Math.min(size, 64) + 'px', height: Math.min(size, 64) + 'px' }" alt="" />
               </div>
-              <span class="fav-cell-size">{{ size }}×{{ size }}{{ size === 180 ? ' 苹果' : size >= 192 ? ' PWA' : '' }}</span>
-              <el-button size="small" text type="primary" @click="downloadOne(size)">下载</el-button>
+              <span class="fav-cell-size">{{ size }}×{{ size }}{{ size === 180 ? (isEn ? ' Apple' : ' 苹果') : size >= 192 ? ' PWA' : '' }}</span>
+              <el-button size="small" text type="primary" @click="downloadOne(size)">{{ isEn ? 'Download' : '下载' }}</el-button>
             </div>
             <div class="fav-cell">
               <div class="fav-cell-preview">
                 <span class="fav-ico-badge">.ico</span>
               </div>
-              <span class="fav-cell-size">favicon.ico（16+32+48）</span>
-              <el-button size="small" text type="primary" @click="downloadIco">下载</el-button>
+              <span class="fav-cell-size">favicon.ico (16+32+48)</span>
+              <el-button size="small" text type="primary" @click="downloadIco">{{ isEn ? 'Download' : '下载' }}</el-button>
             </div>
           </div>
           <div v-else class="fav-empty">
-            <p>上传图片后在此预览各尺寸效果</p>
+            <p>{{ isEn ? 'Upload an image to preview all sizes here' : '上传图片后在此预览各尺寸效果' }}</p>
             <div class="fav-empty-demo">
               <span v-for="s in [16, 32, 48, 64]" :key="s" class="fav-empty-demo-box" :style="{ width: s + 'px', height: s + 'px' }" />
             </div>
@@ -231,9 +236,11 @@ const downloadAll = async () => {
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        上传任意图片（建议正方形），工具自动居中裁剪并缩放出 16、32、48、64、96、128、180（苹果触屏图标）、192 与 512（PWA 图标）九种尺寸的 PNG，以及把 16+32+48 三种尺寸打包进单个 favicon.ico 文件。可单独下载某个尺寸，或一键打包全部并附 HTML 引用说明。所有转换通过 Canvas 在浏览器本地完成。
+        {{ isEn
+          ? 'Upload any image (square recommended) to automatically center-crop and resize into 9 PNG sizes: 16, 32, 48, 64, 96, 128, 180 (Apple Touch Icon), 192 and 512 (PWA), plus a multi-size favicon.ico (16+32+48). Download individually or as a single ZIP with HTML usage instructions. All processing happens locally in your browser via Canvas.'
+          : '上传任意图片（建议正方形），工具自动居中裁剪并缩放出 16、32、48、64、96、128、180（苹果触屏图标）、192 与 512（PWA 图标）九种尺寸的 PNG，以及把 16+32+48 三种尺寸打包进单个 favicon.ico 文件。可单独下载某个尺寸，或一键打包全部并附 HTML 引用说明。所有转换通过 Canvas 在浏览器本地完成。' }}
       </el-text>
     </ToolDetail>
   </div>

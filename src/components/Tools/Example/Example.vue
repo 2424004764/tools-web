@@ -2,6 +2,9 @@
 import { reactive } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 // import { copy } from '@/utils/string'
 const info = reactive({
   title: "tool name",
@@ -22,9 +25,9 @@ const info = reactive({
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        示例...
+        {{ isEn ? 'Example...' : '示例...' }}
       </el-text> 
     </ToolDetail>
 

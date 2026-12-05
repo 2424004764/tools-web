@@ -11,6 +11,9 @@ import {
   getCategory, formatDistance, formatElevation,
 } from './constants'
 import type { SharedMapDetail, MapPoint, PointCategory, TravelMapDay } from './types'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const route = useRoute()
 const router = useRouter()
@@ -48,7 +51,7 @@ const usedCategories = computed(() => {
 const load = async () => {
   const slug = route.params.slug as string
   if (!slug) {
-    errorMsg.value = '无效的分享链接'
+    errorMsg.value = isEn.value ? 'Invalid share link' : '无效的分享链接'
     loading.value = false
     return
   }
@@ -73,27 +76,27 @@ const locatePoint = (p: MapPoint) => {
 const copyLink = async () => {
   try {
     await navigator.clipboard.writeText(window.location.href)
-    ElMessage.success('链接已复制')
+    ElMessage.success(isEn.value ? 'Link copied' : '链接已复制')
   } catch {
-    ElMessage.warning('复制失败，请手动复制地址栏链接')
+    ElMessage.warning(isEn.value ? 'Copy failed, please copy the URL from the address bar' : '复制失败，请手动复制地址栏链接')
   }
 }
 
 const formatTime = (iso: string) => {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('zh-CN')
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(isEn.value ? 'en-US' : 'zh-CN')
 }
 
 // ---------- 周边搜索（只读页只支持搜，结果点击只能定位，不能加点） ----------
 
-const POI_CATEGORIES = [
-  { keyword: '露营地', emoji: '⛺', label: '露营地' },
-  { keyword: '超市', emoji: '🛒', label: '超市' },
-  { keyword: '加油站', emoji: '⛽', label: '加油站' },
-  { keyword: '餐厅', emoji: '🍜', label: '餐厅' },
-  { keyword: '卫生间', emoji: '🚻', label: '卫生间' },
-  { keyword: '停车场', emoji: '🅿️', label: '停车场' },
-]
+const POI_CATEGORIES = computed(() => [
+  { keyword: '露营地', emoji: '⛺', label: isEn.value ? 'Campsite' : '露营地' },
+  { keyword: '超市', emoji: '🛒', label: isEn.value ? 'Supermarket' : '超市' },
+  { keyword: '加油站', emoji: '⛽', label: isEn.value ? 'Gas Station' : '加油站' },
+  { keyword: '餐厅', emoji: '🍜', label: isEn.value ? 'Restaurant' : '餐厅' },
+  { keyword: '卫生间', emoji: '🚻', label: isEn.value ? 'Restroom' : '卫生间' },
+  { keyword: '停车场', emoji: '🅿️', label: isEn.value ? 'Parking' : '停车场' },
+])
 
 const poiQuery = ref('')
 const poiResults = ref<PoiItem[]>([])
@@ -103,12 +106,12 @@ const poiVisible = ref(false)
 async function runPoiSearch() {
   const kw = poiQuery.value.trim()
   if (!kw) {
-    ElMessage.warning('请输入关键词')
+    ElMessage.warning(isEn.value ? 'Please enter a keyword' : '请输入关键词')
     return
   }
   const bounds = mapRef.value?.getBounds()
   if (!bounds) {
-    ElMessage.warning('地图还没准备好')
+    ElMessage.warning(isEn.value ? 'Map is not ready yet' : '地图还没准备好')
     return
   }
   poiLoading.value = true
@@ -117,10 +120,10 @@ async function runPoiSearch() {
     const res = await searchPoi(kw, bounds, { count: 20 })
     poiResults.value = res.pois
     if (!res.pois.length) {
-      ElMessage.info('当前视野内没搜到结果')
+      ElMessage.info(isEn.value ? 'No results found in current view' : '当前视野内没搜到结果')
     }
   } catch (error: any) {
-    ElMessage.error(error?.message || 'POI 搜索失败')
+    ElMessage.error(error?.message || (isEn.value ? 'POI search failed' : 'POI 搜索失败'))
     poiResults.value = []
   } finally {
     poiLoading.value = false
@@ -135,7 +138,7 @@ function flyToPoi(p: PoiItem) {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="detail?.title || '旅游地图'">
+    <DetailHeader :title="detail?.title || (isEn ? 'Travel Map' : '旅游地图')">
       <template #right>
         <div class="flex items-center gap-2">
           <button
@@ -143,28 +146,28 @@ function flyToPoi(p: PoiItem) {
             class="px-3 py-1.5 text-sm rounded-lg border border-border-subtle text-ink-700 hover:bg-gray-50 transition-colors"
             @click="router.push('/travel-map/plaza')"
           >
-            地图广场
+            {{ isEn ? 'Map Plaza' : '地图广场' }}
           </button>
           <button
             type="button"
             class="px-3 py-1.5 text-sm rounded-lg border border-accent-300 text-accent-700 hover:bg-accent-50 transition-colors"
             @click="router.push('/travel-map/')"
           >
-            做一张我的
+            {{ isEn ? 'Create Mine' : '做一张我的' }}
           </button>
         </div>
       </template>
     </DetailHeader>
 
     <div v-if="loading" class="p-4 mx-4 mt-3 rounded-2xl bg-white">
-      <div class="py-20 text-center text-body-sm text-ink-500">加载中…</div>
+      <div class="py-20 text-center text-body-sm text-ink-500">{{ isEn ? 'Loading…' : '加载中…' }}</div>
     </div>
 
     <div v-else-if="errorMsg" class="p-4 mx-4 mt-3 rounded-2xl bg-white">
       <div class="py-20 text-center space-y-3">
         <div class="text-4xl">🧭</div>
         <p class="text-body-sm text-ink-700">{{ errorMsg }}</p>
-        <el-button type="primary" @click="router.push('/travel-map/plaza')">去地图广场看看</el-button>
+        <el-button type="primary" @click="router.push('/travel-map/plaza')">{{ isEn ? 'Browse Map Plaza' : '去地图广场看看' }}</el-button>
       </div>
     </div>
 
@@ -182,13 +185,13 @@ function flyToPoi(p: PoiItem) {
             <div class="min-w-0">
               <div class="text-body-sm text-ink-900 truncate">{{ detail.author.name }}</div>
               <div class="text-xs text-ink-500">
-                更新于 {{ formatTime(detail.updatedAt) }} · 👁 {{ detail.viewCount }}
+                {{ isEn ? 'Updated ' : '更新于 ' }}{{ formatTime(detail.updatedAt) }} · 👁 {{ detail.viewCount }}
               </div>
             </div>
           </div>
           <div class="flex items-center gap-2">
-            <el-button size="small" @click="copyLink">复制链接</el-button>
-            <el-button size="small" @click="mapRef?.fitAll()">看全</el-button>
+            <el-button size="small" @click="copyLink">{{ isEn ? 'Copy Link' : '复制链接' }}</el-button>
+            <el-button size="small" @click="mapRef?.fitAll()">{{ isEn ? 'Fit All' : '看全' }}</el-button>
           </div>
         </div>
 
@@ -199,15 +202,15 @@ function flyToPoi(p: PoiItem) {
         <div class="mt-3 grid grid-cols-3 gap-2 text-center">
           <div class="p-2 rounded-xl bg-gray-50">
             <div class="text-lg font-semibold text-ink-900">{{ detail.points.length }}</div>
-            <div class="text-xs text-ink-500">点位</div>
+            <div class="text-xs text-ink-500">{{ isEn ? 'Points' : '点位' }}</div>
           </div>
           <div class="p-2 rounded-xl bg-gray-50">
             <div class="text-lg font-semibold text-ink-900">{{ detail.routes.length }}</div>
-            <div class="text-xs text-ink-500">路线</div>
+            <div class="text-xs text-ink-500">{{ isEn ? 'Routes' : '路线' }}</div>
           </div>
           <div class="p-2 rounded-xl bg-gray-50">
             <div class="text-lg font-semibold text-ink-900">{{ formatDistance(detail.totalDistance) }}</div>
-            <div class="text-xs text-ink-500">总里程</div>
+            <div class="text-xs text-ink-500">{{ isEn ? 'Total Distance' : '总里程' }}</div>
           </div>
         </div>
       </div>
@@ -215,13 +218,13 @@ function flyToPoi(p: PoiItem) {
       <!-- 行程日程 -->
       <div class="p-3 rounded-2xl bg-white">
         <div class="flex items-center gap-2 overflow-x-auto">
-          <button type="button" class="shrink-0 px-3 py-1.5 rounded-lg text-sm border" :class="activeDayId === 'all' ? 'bg-accent-600 text-white border-accent-600' : 'border-border-subtle'" @click="activeDayId = 'all'">全部天数</button>
+          <button type="button" class="shrink-0 px-3 py-1.5 rounded-lg text-sm border" :class="activeDayId === 'all' ? 'bg-accent-600 text-white border-accent-600' : 'border-border-subtle'" @click="activeDayId = 'all'">{{ isEn ? 'All Days' : '全部天数' }}</button>
           <button v-for="day in days" :key="day.id" type="button" class="shrink-0 px-3 py-1.5 rounded-lg text-sm border" :class="activeDayId === day.id ? 'bg-accent-600 text-white border-accent-600' : 'border-border-subtle'" @click="activeDayId = day.id">{{ day.title }}</button>
         </div>
         <div v-if="activeDay" class="mt-3 text-sm text-ink-700 grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <span>出发：{{ activeDay.startTime || '未设置' }} · {{ activeDay.startLocation || '未设置地点' }}</span>
-          <span>住宿：{{ activeDay.lodgingName || '未设置' }}</span>
-          <span>{{ activeDay.note || '当天暂无备注' }}</span>
+          <span>{{ isEn ? 'Departure: ' : '出发：' }}{{ activeDay.startTime || (isEn ? 'Not set' : '未设置') }} · {{ activeDay.startLocation || (isEn ? 'No location' : '未设置地点') }}</span>
+          <span>{{ isEn ? 'Lodging: ' : '住宿：' }}{{ activeDay.lodgingName || (isEn ? 'Not set' : '未设置') }}</span>
+          <span>{{ activeDay.note || (isEn ? 'No notes for this day' : '当天暂无备注') }}</span>
         </div>
       </div>
 
@@ -230,13 +233,13 @@ function flyToPoi(p: PoiItem) {
           <div class="relative flex-1">
             <el-input
               v-model="poiQuery"
-              placeholder="搜当前视野周边：露营地/超市/加油站/卫生间…"
+              :placeholder="isEn ? 'Search nearby in current view: campsite / supermarket / gas / restroom…' : '搜当前视野周边：露营地/超市/加油站/卫生间…'"
               size="default"
               @keyup.enter="runPoiSearch"
             >
               <template #prefix>📌</template>
               <template #append>
-                <el-button size="default" :loading="poiLoading" @click="runPoiSearch">搜周边</el-button>
+                <el-button size="default" :loading="poiLoading" @click="runPoiSearch">{{ isEn ? 'Search Nearby' : '搜周边' }}</el-button>
               </template>
             </el-input>
             <div
@@ -252,11 +255,11 @@ function flyToPoi(p: PoiItem) {
                   @click="poiQuery = c.keyword; runPoiSearch()"
                 >{{ c.emoji }} {{ c.label }}</button>
               </div>
-              <div v-if="poiLoading" class="p-3 text-center text-xs text-ink-500">搜索中…</div>
+              <div v-if="poiLoading" class="p-3 text-center text-xs text-ink-500">{{ isEn ? 'Searching…' : '搜索中…' }}</div>
               <div
                 v-else-if="!poiResults.length"
                 class="p-3 text-center text-xs text-ink-500"
-              >无结果</div>
+              >{{ isEn ? 'No results' : '无结果' }}</div>
               <button
                 v-for="p in poiResults"
                 :key="`${p.lng}-${p.lat}-${p.name}`"
@@ -276,14 +279,14 @@ function flyToPoi(p: PoiItem) {
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div class="p-3 rounded-2xl bg-white">
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-body-sm font-semibold text-ink-900">点位</h3>
+            <h3 class="text-body-sm font-semibold text-ink-900">{{ isEn ? 'Points' : '点位' }}</h3>
             <el-select
               v-if="usedCategories.length > 1"
               v-model="categoryFilter"
               size="small"
               style="width: 128px"
             >
-              <el-option value="all" label="全部分类" />
+              <el-option value="all" :label="isEn ? 'All Categories' : '全部分类'" />
               <el-option
                 v-for="c in usedCategories"
                 :key="c.value"
@@ -294,7 +297,7 @@ function flyToPoi(p: PoiItem) {
           </div>
 
           <p v-if="!filteredPoints.length" class="py-6 text-center text-xs text-ink-500">
-            该分类下暂无点位
+            {{ isEn ? 'No points in this category' : '该分类下暂无点位' }}
           </p>
 
           <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
@@ -310,13 +313,13 @@ function flyToPoi(p: PoiItem) {
                 <span class="flex-1 min-w-0 truncate text-body-sm text-ink-900">{{ p.name }}</span>
                 <span class="shrink-0 text-xs text-ink-500">{{ formatElevation(p.elevation) }}</span>
               </div>
-              <div v-if="p.stayMinutes" class="mt-1 text-xs text-ink-500">停留 {{ p.stayMinutes }} 分钟</div>
+              <div v-if="p.stayMinutes" class="mt-1 text-xs text-ink-500">{{ isEn ? `Stay ${p.stayMinutes} min` : `停留 ${p.stayMinutes} 分钟` }}</div>
             </button>
           </div>
         </div>
 
         <div v-if="visibleRoutes.length" class="p-3 rounded-2xl bg-white">
-          <h3 class="text-body-sm font-semibold text-ink-900 mb-2">路线</h3>
+          <h3 class="text-body-sm font-semibold text-ink-900 mb-2">{{ isEn ? 'Routes' : '路线' }}</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
             <div
               v-for="r in visibleRoutes"
@@ -328,7 +331,7 @@ function flyToPoi(p: PoiItem) {
                 :style="{ backgroundColor: r.color }"
               ></span>
               <span class="flex-1 min-w-0 truncate text-body-sm text-ink-900">{{ r.name }}</span>
-              <span class="shrink-0 text-xs text-ink-500">{{ formatDistance(r.distance) }}<span v-if="r.durationSeconds"> · 约 {{ Math.round(r.durationSeconds / 60) }} 分钟</span></span>
+              <span class="shrink-0 text-xs text-ink-500">{{ formatDistance(r.distance) }}<span v-if="r.durationSeconds">{{ isEn ? ` · ~${Math.round(r.durationSeconds / 60)} min` : ` · 约 ${Math.round(r.durationSeconds / 60)} 分钟` }}</span></span>
             </div>
           </div>
         </div>

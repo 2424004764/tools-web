@@ -16,7 +16,9 @@ import { functionsRequest } from '@/utils/functionsRequest'
 import { fetchToolModels, type PublicToolModel } from '@/api/tool-models'
 import { fetchMyGenerationRecordImage } from '@/api/me'
 import { useUserStore } from '@/store/modules/user'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const info = reactive({
   title: 'AI 穿搭建议',
   desc: '上传一张或多张人物照片（必填），再选择是否上传衣物照片（可多件），即可一键生成穿搭建议图：未传衣物时 AI 自动设计穿搭，传了衣物时把人物身上衣物替换为指定衣物。',
@@ -42,10 +44,10 @@ const currentModel = computed(
 const currentModelCost = computed(() => currentModel.value?.credit_cost ?? 0)
 
 const sizeOptions = [
-  { value: 'auto', label: '自动（推荐）' },
-  { value: '1024x1024', label: '1:1 正方形' },
-  { value: '1024x1792', label: '9:16 竖版' },
-  { value: '1792x1024', label: '16:9 横版' },
+  { value: 'auto', label: '自动（推荐）', labelEn: 'Auto (Recommended)' },
+  { value: '1024x1024', label: '1:1 正方形', labelEn: '1:1 Square' },
+  { value: '1024x1792', label: '9:16 竖版', labelEn: '9:16 Portrait' },
+  { value: '1792x1024', label: '16:9 横版', labelEn: '16:9 Landscape' },
 ]
 const selectedSize = ref(sizeOptions[0].value)
 
@@ -140,7 +142,7 @@ const handlePersonChange: UploadProps['onChange'] = (uploadFile) => {
   personUploadRef.value?.clearFiles()
 }
 const handlePersonExceed: UploadProps['onExceed'] = () => {
-  ElMessage.warning(`人物照已达 ${MAX_TOTAL_IMAGES} 张上限`)
+  ElMessage.warning(isEn.value ? `Person photos reached limit (${MAX_TOTAL_IMAGES})` : `人物照已达 ${MAX_TOTAL_IMAGES} 张上限`)
 }
 const handlePersonUpload = (_options: any): Promise<void> => Promise.resolve()
 
@@ -148,11 +150,11 @@ const addPersonFiles = (files: File[]) => {
   let added = 0
   for (const file of files) {
     if (!personCanAddMore.value) {
-      ElMessage.warning(`人物照已达上限（共 ${MAX_TOTAL_IMAGES} 张）`)
+      ElMessage.warning(isEn.value ? `Reached limit (${MAX_TOTAL_IMAGES} images total)` : `人物照已达上限（共 ${MAX_TOTAL_IMAGES} 张）`)
       break
     }
     if (!isImageFile(file)) {
-      ElMessage.error(`已跳过非图片文件：${file.name || '未知'}`)
+      ElMessage.error(isEn.value ? `Skipped non-image file: ${file.name || 'unknown'}` : `已跳过非图片文件：${file.name || '未知'}`)
       continue
     }
     const id = genUuid()
@@ -169,7 +171,9 @@ const addPersonFiles = (files: File[]) => {
     added++
   }
   if (added > 0) {
-    ElMessage.success(added === 1 ? '人物照已就绪' : `已添加 ${added} 张人物照（${totalImageCount.value}/${MAX_TOTAL_IMAGES}）`)
+    ElMessage.success(added === 1
+      ? (isEn.value ? 'Person photo ready' : '人物照已就绪')
+      : (isEn.value ? `Added ${added} person photos (${totalImageCount.value}/${MAX_TOTAL_IMAGES})` : `已添加 ${added} 张人物照（${totalImageCount.value}/${MAX_TOTAL_IMAGES}）`))
     // 缩略图数量变化后重新挂 Sortable
     nextTick(() => initPersonSortable())
   }
@@ -191,7 +195,7 @@ const handleClothingChange: UploadProps['onChange'] = (uploadFile) => {
   clothingUploadRef.value?.clearFiles()
 }
 const handleClothingExceed: UploadProps['onExceed'] = () => {
-  ElMessage.warning(`衣物照已达 ${MAX_TOTAL_IMAGES} 张上限`)
+  ElMessage.warning(isEn.value ? `Clothing photos reached limit (${MAX_TOTAL_IMAGES})` : `衣物照已达 ${MAX_TOTAL_IMAGES} 张上限`)
 }
 const handleClothingUpload = (_options: any): Promise<void> => Promise.resolve()
 
@@ -199,11 +203,11 @@ const addClothingFiles = (files: File[]) => {
   let added = 0
   for (const file of files) {
     if (!clothingCanAddMore.value) {
-      ElMessage.warning(`衣物照已达上限（共 ${MAX_TOTAL_IMAGES} 张）`)
+      ElMessage.warning(isEn.value ? `Reached limit (${MAX_TOTAL_IMAGES} images total)` : `衣物照已达上限（共 ${MAX_TOTAL_IMAGES} 张）`)
       break
     }
     if (!isImageFile(file)) {
-      ElMessage.error(`已跳过非图片文件：${file.name || '未知'}`)
+      ElMessage.error(isEn.value ? `Skipped non-image file: ${file.name || 'unknown'}` : `已跳过非图片文件：${file.name || '未知'}`)
       continue
     }
     const id = genUuid()
@@ -220,7 +224,9 @@ const addClothingFiles = (files: File[]) => {
     added++
   }
   if (added > 0) {
-    ElMessage.success(added === 1 ? '衣物照已就绪' : `已添加 ${added} 张衣物照（${totalImageCount.value}/${MAX_TOTAL_IMAGES}）`)
+    ElMessage.success(added === 1
+      ? (isEn.value ? 'Clothing photo ready' : '衣物照已就绪')
+      : (isEn.value ? `Added ${added} clothing photos (${totalImageCount.value}/${MAX_TOTAL_IMAGES})` : `已添加 ${added} 张衣物照（${totalImageCount.value}/${MAX_TOTAL_IMAGES}）`))
     nextTick(() => initClothingSortable())
   }
 }
@@ -459,6 +465,7 @@ watch(isLoading, (val) => {
 const formatElapsed = (s: number) => {
   const m = Math.floor(s / 60)
   const sec = s % 60
+  if (isEn.value) return m > 0 ? `${m}m ${sec}s` : `${sec}s`
   return m > 0 ? `${m}分${sec}秒` : `${sec}秒`
 }
 
@@ -808,13 +815,13 @@ onUnmounted(() => {
 const generateImage = async () => {
   if (!canGenerate.value) {
     if (!modelLoaded.value) {
-      ElMessage.warning('模型列表加载中，请稍候')
+      ElMessage.warning(isEn.value ? 'Loading models, please wait' : '模型列表加载中，请稍候')
     } else if (modelList.value.length === 0 || !selectedModel.value) {
-      ElMessage.error('暂无可用模型，请联系管理员配置')
+      ElMessage.error(isEn.value ? 'No available models, please contact administrator' : '暂无可用模型，请联系管理员配置')
     } else if (personFiles.value.length === 0) {
-      ElMessage.warning('请先上传人物照')
+      ElMessage.warning(isEn.value ? 'Please upload a person photo first' : '请先上传人物照')
     } else {
-      ElMessage.warning('请检查输入后重试')
+      ElMessage.warning(isEn.value ? 'Please check your input and try again' : '请检查输入后重试')
     }
     return
   }
@@ -859,7 +866,7 @@ const generateImage = async () => {
     const data = res.data
 
     if (!data.ok) {
-      ElMessage.error(data.error || '生成失败')
+      ElMessage.error(data.error || (isEn.value ? 'Generation failed' : '生成失败'))
       revertOptimistic()
       if (typeof data.balance === 'number') {
         userStore.setBalance(data.balance)
@@ -875,9 +882,9 @@ const generateImage = async () => {
       userStore.setBalance(data.data.balanceAfter)
     }
     if (resultImageUrl.value) {
-      ElMessage.success('穿搭建议图生成成功')
+      ElMessage.success(isEn.value ? 'Outfit image generated successfully' : '穿搭建议图生成成功')
     } else {
-      ElMessage.warning('生成完成但未获取到图片URL')
+      ElMessage.warning(isEn.value ? 'Generation finished but no image URL returned' : '生成完成但未获取到图片URL')
     }
   } catch (error: any) {
     console.error('生成穿搭建议失败:', error)
@@ -888,7 +895,7 @@ const generateImage = async () => {
     } else {
       userStore.fetchCredits(true)
     }
-    const msg = error?.response?.data?.error || error?.message || '网络请求失败，请稍后重试'
+    const msg = error?.response?.data?.error || error?.message || (isEn.value ? 'Network request failed, please try again later' : '网络请求失败，请稍后重试')
     ElMessage.error(msg)
   } finally {
     isLoading.value = false
@@ -933,13 +940,15 @@ const clearStyle = () => { stylePrompt.value = '' }
 const promptLibraryRef = ref<InstanceType<typeof UserPromptLibraryDialog> | null>(null)
 const onPromptSelect = (payload: { id: string; title: string; content: string }) => {
   stylePrompt.value = payload.content
-  ElMessage.success(payload.title ? `已填入「${payload.title}」` : '已填入提示词')
+  ElMessage.success(payload.title
+    ? (isEn.value ? `Filled "${payload.title}"` : `已填入「${payload.title}」`)
+    : (isEn.value ? 'Prompt filled' : '已填入提示词'))
 }
 
 // ============ 模板渲染辅助 ============
 const modeBadge = computed(() => clothingFiles.value.length > 0
-  ? { icon: '🔁', label: '衣物替换', gradient: 'from-blue-500 to-cyan-500' }
-  : { icon: '✨', label: 'AI 自动穿搭', gradient: 'from-pink-500 to-rose-500' })
+  ? { icon: '🔁', label: isEn.value ? 'Outfit Swap' : '衣物替换', gradient: 'from-blue-500 to-cyan-500' }
+  : { icon: '✨', label: isEn.value ? 'AI Auto Styling' : 'AI 自动穿搭', gradient: 'from-pink-500 to-rose-500' })
 </script>
 
 <template>
@@ -955,7 +964,7 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          我的历史
+          {{ isEn ? 'My History' : '我的历史' }}
         </button>
       </template>
     </DetailHeader>
@@ -965,10 +974,10 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
       <div class="rounded-2xl bg-gradient-to-r from-pink-50 via-rose-50 to-purple-50 p-4 border border-pink-100">
         <div class="flex items-center gap-2 mb-1">
           <span class="text-2xl">👗</span>
-          <h2 class="text-base font-semibold text-gray-800">AI 穿搭建议</h2>
+          <h2 class="text-base font-semibold text-gray-800">{{ isEn ? 'AI Outfit Stylist' : 'AI 穿搭建议' }}</h2>
         </div>
         <p class="text-sm text-gray-600 leading-relaxed">
-          上传一张清晰的人物照片（必填），再选择是否上传衣物照片：不上传衣物时 AI 自动设计一套完整穿搭，上传衣物时把人物身上的衣物替换为指定衣物。
+          {{ isEn ? 'Upload a clear photo of a person (required), and optionally upload clothing photos. Without clothing photos, AI designs a complete outfit; with clothing photos, AI dresses the person in those items.' : '上传一张清晰的人物照片（必填），再选择是否上传衣物照片：不上传衣物时 AI 自动设计一套完整穿搭，上传衣物时把人物身上的衣物替换为指定衣物。' }}
         </p>
       </div>
     </div>
@@ -983,10 +992,10 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
           <div>
             <label class="block text-body-sm font-medium text-gray-700 mb-2 flex items-center justify-between">
               <span>
-                人物照 <span class="text-red-500">*</span>
-                <span class="text-caption text-red-400 ml-1">必填 · 可上传多张</span>
+                {{ isEn ? 'Person Photo' : '人物照' }} <span class="text-red-500">*</span>
+                <span class="text-caption text-red-400 ml-1">{{ isEn ? 'Required · Multiple allowed' : '必填 · 可上传多张' }}</span>
               </span>
-              <span class="text-caption text-gray-500 tabular-nums">{{ personFiles.length }} 张</span>
+              <span class="text-caption text-gray-500 tabular-nums">{{ isEn ? `${personFiles.length} photo(s)` : `${personFiles.length} 张` }}</span>
             </label>
             <div
               class="upload-dropzone"
@@ -1024,9 +1033,9 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
                   <svg class="w-8 h-8 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
-                  <span class="text-body-sm text-gray-500">上传人物正面照 或 Ctrl+V 粘贴</span>
-                  <span class="text-caption text-gray-400 mt-0.5">要求人物清晰、姿态自然、面部可见；光线充足</span>
-                  <span v-if="isDragOverPerson" class="text-caption text-pink-500 mt-1">松手即可添加</span>
+                  <span class="text-body-sm text-gray-500">{{ isEn ? 'Upload front-facing person photo or paste with Ctrl+V' : '上传人物正面照 或 Ctrl+V 粘贴' }}</span>
+                  <span class="text-caption text-gray-400 mt-0.5">{{ isEn ? 'Clear subject, natural pose, visible face, and good lighting' : '要求人物清晰、姿态自然、面部可见；光线充足' }}</span>
+                  <span v-if="isDragOverPerson" class="text-caption text-pink-500 mt-1">{{ isEn ? 'Drop to add' : '松手即可添加' }}</span>
                 </div>
                 <div v-else class="upload-grid-wrapper">
                   <div ref="personGridRef" class="upload-grid">
@@ -1094,7 +1103,7 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
               <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
                 <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a2 2 0 00-2-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
               </svg>
-              清空人物照
+              {{ isEn ? 'Clear Person Photos' : '清空人物照' }}
             </button>
           </div>
 
@@ -1102,10 +1111,10 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
           <div>
             <label class="block text-body-sm font-medium text-gray-700 mb-2 flex items-center justify-between">
               <span>
-                衣物照
-                <span class="text-caption text-gray-400 ml-1">可选 · 多件单品一起传</span>
+                {{ isEn ? 'Clothing Photos' : '衣物照' }}
+                <span class="text-caption text-gray-400 ml-1">{{ isEn ? 'Optional · Multiple items supported' : '可选 · 多件单品一起传' }}</span>
               </span>
-              <span class="text-caption text-gray-500 tabular-nums">{{ clothingFiles.length }} 张</span>
+              <span class="text-caption text-gray-500 tabular-nums">{{ isEn ? `${clothingFiles.length} photo(s)` : `${clothingFiles.length} 张` }}</span>
             </label>
             <div
               class="upload-dropzone"
@@ -1141,9 +1150,9 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
                   <svg class="w-8 h-8 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
                   </svg>
-                  <span class="text-body-sm text-gray-500">上传衣物照（可选，可多张）</span>
-                  <span class="text-caption text-gray-400 mt-0.5">建议单品清晰、背景干净；多件单品（上下装+配饰）也能识别</span>
-                  <span v-if="isDragOverClothing" class="text-caption text-pink-500 mt-1">松手即可添加</span>
+                  <span class="text-body-sm text-gray-500">{{ isEn ? 'Upload clothing photos (optional, multiple allowed)' : '上传衣物照（可选，可多张）' }}</span>
+                  <span class="text-caption text-gray-400 mt-0.5">{{ isEn ? 'Clear garments on clean background; tops, bottoms & accessories supported' : '建议单品清晰、背景干净；多件单品（上下装+配饰）也能识别' }}</span>
+                  <span v-if="isDragOverClothing" class="text-caption text-pink-500 mt-1">{{ isEn ? 'Drop to add' : '松手即可添加' }}</span>
                 </div>
                 <div v-else class="upload-grid-wrapper">
                   <div ref="clothingGridRef" class="upload-grid">
@@ -1211,44 +1220,44 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
               <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
                 <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a2 2 0 00-2-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
               </svg>
-              清空衣物照（退回「自动设计穿搭」模式）
+              {{ isEn ? 'Clear Clothing Photos (back to Auto Styling)' : '清空衣物照（退回「自动设计穿搭」模式）' }}
             </button>
           </div>
 
           <!-- 风格 / 场景（可选） -->
           <div>
             <label class="block text-body-sm font-medium text-gray-700 mb-2">
-              风格 / 场景
-              <span class="text-caption text-gray-400 ml-1">（可选，留空走默认）</span>
+              {{ isEn ? 'Style / Scene' : '风格 / 场景' }}
+              <span class="text-caption text-gray-400 ml-1">{{ isEn ? '(Optional)' : '（可选，留空走默认）' }}</span>
               <button
                 type="button"
                 @click="randomStyle"
                 :disabled="isLoading"
-                title="随机一个场景提示词"
+                :title="isEn ? 'Random scene prompt' : '随机一个场景提示词'"
                 class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-caption font-medium border border-pink-300 text-pink-700 hover:bg-pink-50 active:bg-pink-100 active:rotate-180 transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20l5-5M21 16v5h-5M15 15l6 6M4 4l5 5" />
                 </svg>
-                随机
+                {{ isEn ? 'Random' : '随机' }}
               </button>
               <button
                 type="button"
                 @click="promptLibraryRef?.open()"
                 :disabled="isLoading"
-                title="从提示词库选择（需要登录）"
+                :title="isEn ? 'Choose from Prompt Library (login required)' : '从提示词库选择（需要登录）'"
                 class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-caption font-medium border border-blue-300 text-blue-700 hover:bg-blue-50 active:bg-blue-100 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h10M4 18h10" />
                 </svg>
-                从提示词库选择
+                {{ isEn ? 'Prompt Library' : '从提示词库选择' }}
               </button>
             </label>
             <div class="relative">
               <textarea
                 v-model="stylePrompt"
-                placeholder="例如：商务休闲 / 夏日海边 / 约会 / 街头潮流 / 学院风 / 晚宴礼服 / 居家舒适…"
+                :placeholder="isEn ? 'e.g. Smart casual / Summer beach / Date night / Streetwear / Preppy / Formal gown / Cozy home...' : '例如：商务休闲 / 夏日海边 / 约会 / 街头潮流 / 学院风 / 晚宴礼服 / 居家舒适…'"
                 maxlength="5000"
                 class="w-full p-4 pr-10 pb-7 border rounded-lg focus:ring-2 focus:ring-pink-500 min-h-[80px] resize-y"
                 :disabled="isLoading"
@@ -1258,7 +1267,7 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
                 type="button"
                 @click="clearStyle"
                 :disabled="isLoading"
-                title="清空风格"
+                :title="isEn ? 'Clear style' : '清空风格'"
                 class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-full text-gray-400 hover:text-white hover:bg-red-500 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1275,7 +1284,7 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
           <!-- 模型 + 尺寸 -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-body-sm font-medium text-gray-700 mb-2">模型</label>
+              <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Model' : '模型' }}</label>
               <select
                 v-model="selectedModel"
                 class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-pink-500"
@@ -1287,13 +1296,13 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
               </select>
             </div>
             <div>
-              <label class="block text-body-sm font-medium text-gray-700 mb-2">输出尺寸</label>
+              <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Output Size' : '输出尺寸' }}</label>
               <select
                 v-model="selectedSize"
                 class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-pink-500"
                 :disabled="isLoading"
               >
-                <option v-for="s in sizeOptions" :key="s.value" :value="s.value">{{ s.label }}</option>
+                <option v-for="s in sizeOptions" :key="s.value" :value="s.value">{{ isEn ? s.labelEn : s.label }}</option>
               </select>
             </div>
           </div>
@@ -1340,14 +1349,14 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
                     <span class="w-2.5 h-2.5 rounded-full bg-white" />
                     <span class="w-2.5 h-2.5 rounded-full bg-white" />
                   </span>
-                  <span class="text-body-lg tracking-wider">{{ clothingFiles.length > 0 ? '替换衣物中' : '设计穿搭中' }}</span>
+                  <span class="text-body-lg tracking-wider">{{ clothingFiles.length > 0 ? (isEn ? 'Swapping Outfit...' : '替换衣物中') : (isEn ? 'Styling Outfit...' : '设计穿搭中') }}</span>
                 </span>
               </template>
               <template v-else>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
                 </svg>
-                <span>{{ currentModelCost > 0 ? `开始生成（${currentModelCost} 积分）` : '开始生成' }}</span>
+                <span>{{ currentModelCost > 0 ? (isEn ? `Generate (${currentModelCost} credits)` : `开始生成（${currentModelCost} 积分）`) : (isEn ? 'Generate' : '开始生成') }}</span>
               </template>
             </button>
           </div>
@@ -1360,15 +1369,15 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
               <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
             </svg>
             <span>
-              <strong>请勿关闭浏览器或刷新页面</strong>，否则请求将提前终止，已扣积分不会返还
-              <span v-if="currentModelCost === 0" class="text-amber-700">（当前为免费）</span>
+              <strong>{{ isEn ? 'Do not close or refresh this page' : '请勿关闭浏览器或刷新页面' }}</strong>{{ isEn ? ', otherwise requests will be aborted and credits will not be refunded' : '，否则请求将提前终止，已扣积分不会返还' }}
+              <span v-if="currentModelCost === 0" class="text-amber-700">{{ isEn ? ' (Currently Free)' : '（当前为免费）' }}</span>
             </span>
           </div>
         </div>
 
         <!-- 右：结果区 -->
         <div class="space-y-4">
-          <label class="block text-body-sm font-medium text-gray-700">生成结果</label>
+          <label class="block text-body-sm font-medium text-gray-700">{{ isEn ? 'Result' : '生成结果' }}</label>
 
           <div
             v-if="!resultImageUrl && !isLoading"
@@ -1377,7 +1386,7 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
             <svg class="w-16 h-16 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
             </svg>
-            <span class="text-body-sm">点击「开始生成」查看结果</span>
+            <span class="text-body-sm">{{ isEn ? 'Click "Generate" to see the result' : '点击「开始生成」查看结果' }}</span>
           </div>
 
           <div
@@ -1393,11 +1402,11 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
                 </svg>
               </div>
-              <span class="text-white/90 font-semibold text-h4 tracking-wide">{{ clothingFiles.length > 0 ? '衣物替换中' : '设计穿搭中' }}</span>
+              <span class="text-white/90 font-semibold text-h4 tracking-wide">{{ clothingFiles.length > 0 ? (isEn ? 'Swapping Outfit' : '衣物替换中') : (isEn ? 'Styling Outfit' : '设计穿搭中') }}</span>
               <div class="flex items-center gap-2 text-pink-300/80 text-body-sm">
                 <span class="font-mono tabular-nums min-w-[3ch] text-right">{{ formatElapsed(elapsedSeconds) }}</span>
                 <span>·</span>
-                <span>{{ elapsedSeconds < 10 ? '解析构图' : elapsedSeconds < 25 ? '设计服装' : '即将完成' }}</span>
+                <span>{{ elapsedSeconds < 10 ? (isEn ? 'Analyzing pose' : '解析构图') : elapsedSeconds < 25 ? (isEn ? 'Designing outfit' : '设计服装') : (isEn ? 'Almost done' : '即将完成') }}</span>
                 <span class="animate-bounce ml-0.5">...</span>
               </div>
               <div
@@ -1406,7 +1415,7 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
                 <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
                 </svg>
-                <span>请勿关闭浏览器或刷新页面，否则请求将提前终止，已扣积分不会返还</span>
+                <span>{{ isEn ? 'Do not close or refresh this page, otherwise the request will be aborted and credits will not be refunded' : '请勿关闭浏览器或刷新页面，否则请求将提前终止，已扣积分不会返还' }}</span>
               </div>
             </div>
           </div>
@@ -1424,10 +1433,10 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
                 fit="contain"
                 class="block w-full"
                 style="cursor: zoom-in;"
-                alt="生成结果"
+                :alt="isEn ? 'Generated result' : '生成结果'"
               />
               <p class="text-caption text-gray-400 text-center mt-1 select-none">
-                拖拽此图片到上方「人物照」或「衣物照」位即可继续编辑
+                {{ isEn ? 'Drag this image into Person or Clothing photos above to continue editing' : '拖拽此图片到上方「人物照」或「衣物照」位即可继续编辑' }}
               </p>
             </div>
             <div class="flex gap-3">
@@ -1438,7 +1447,7 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                   <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
                 </svg>
-                下载图片
+                {{ isEn ? 'Download' : '下载图片' }}
               </button>
               <button
                 @click="openInNewTab"
@@ -1447,7 +1456,7 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                 </svg>
-                新标签页查看
+                {{ isEn ? 'Open in New Tab' : '新标签页查看' }}
               </button>
             </div>
           </div>
@@ -1455,8 +1464,24 @@ const modeBadge = computed(() => clothingFiles.value.length > 0
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
-      <div class="space-y-3 text-body-sm text-ink-800">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
+      <div v-if="isEn" class="space-y-3 text-body-sm text-ink-800">
+        <p><strong>Two Modes:</strong></p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li><strong>AI Auto Styling:</strong> Upload person photo(s) only and AI designs a complete, coordinated outfit.</li>
+          <li><strong>Outfit Swap:</strong> Upload both person and clothing photos to dress the person in your specified garments.</li>
+        </ul>
+        <p><strong>Style / Scene:</strong> Describe a scene (smart casual, beach, streetwear, formal, etc.) or leave blank for default styling.</p>
+        <p><strong>Models:</strong></p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li v-for="m in modelList" :key="m.id">
+            <strong>{{ m.model_label }}</strong>
+            <span class="text-ink-500"> ({{ m.credit_cost > 0 ? `${m.credit_cost} credits/run` : 'Free' }})</span><span v-if="m.description">: {{ m.description }}</span>
+          </li>
+        </ul>
+        <p class="text-ink-500">Tip: Use clear, front-facing photos with good lighting for best results.</p>
+      </div>
+      <div v-else class="space-y-3 text-body-sm text-ink-800">
         <p><strong>两种使用模式：</strong></p>
         <ul class="list-disc pl-5 space-y-2">
           <li><strong>AI 自动穿搭：</strong>只上传人物照，AI 根据人物的年龄、气质、姿态自动设计一套完整、风格协调的穿搭（含上衣、下装、鞋子、外套、配饰）。</li>

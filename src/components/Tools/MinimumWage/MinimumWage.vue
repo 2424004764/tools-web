@@ -3,9 +3,12 @@ import { reactive, ref, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import Search from '~icons/ep/search'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
-  title: "最低工资标准查询",
+  title: computed(() => isEn.value ? 'China Minimum Wage Standards' : '最低工资标准查询'),
 })
 
 // 搜索关键词
@@ -78,16 +81,16 @@ const clearSearch = () => {
           </div>
           <div class="ml-3">
             <p class="text-body-sm text-blue-700">
-              <strong>数据更新时间：</strong>截至2025年7月1日
+              <strong>{{ isEn ? 'Last Updated:' : '数据更新时间：' }}</strong>{{ isEn ? 'As of July 1, 2025' : '截至2025年7月1日' }}
             </p>
             <p class="text-caption text-blue-600 mt-1">
-              数据来源：<a 
+              {{ isEn ? 'Source:' : '数据来源：' }}<a 
                 href="https://www.mohrss.gov.cn/SYrlzyhshbzb/laodongguanxi_/fwyd/202507/t20250715_549132.html" 
                 target="_blank" 
                 rel="noopener noreferrer"
                 class="hover:underline"
               >
-                人力资源和社会保障部
+                {{ isEn ? 'Ministry of Human Resources and Social Security (China)' : '人力资源和社会保障部' }}
               </a>
             </p>
           </div>
@@ -98,7 +101,7 @@ const clearSearch = () => {
       <div class="mb-4">
         <el-input
           v-model="searchKeyword"
-          placeholder="请输入地区名称进行搜索"
+          :placeholder="isEn ? 'Search by region name' : '请输入地区名称进行搜索'"
           :prefix-icon="Search"
           clearable
           @clear="clearSearch"
@@ -108,29 +111,29 @@ const clearSearch = () => {
 
       <!-- 数据表格 -->
       <el-table :data="filteredData" class="w-full" border stripe>
-        <el-table-column prop="region" label="地区" width="100" align="center" fixed />
+        <el-table-column prop="region" :label="isEn ? 'Region' : '地区'" width="100" align="center" fixed />
         
         <!-- 月最低工资标准 -->
-        <el-table-column label="月最低工资标准（元）" align="center">
-          <el-table-column prop="monthly1" label="第一档" width="80" align="center">
+        <el-table-column :label="isEn ? 'Monthly Minimum Wage (CNY)' : '月最低工资标准（元）'" align="center">
+          <el-table-column prop="monthly1" :label="isEn ? 'Tier 1' : '第一档'" width="80" align="center">
             <template #default="{ row }">
               <span v-if="row.monthly1" class="font-medium text-blue-600">{{ row.monthly1 }}</span>
               <span v-else class="text-gray-400">-</span>
             </template>
           </el-table-column>
-          <el-table-column prop="monthly2" label="第二档" width="80" align="center">
+          <el-table-column prop="monthly2" :label="isEn ? 'Tier 2' : '第二档'" width="80" align="center">
             <template #default="{ row }">
               <span v-if="row.monthly2" class="font-medium text-green-600">{{ row.monthly2 }}</span>
               <span v-else class="text-gray-400">-</span>
             </template>
           </el-table-column>
-          <el-table-column prop="monthly3" label="第三档" width="80" align="center">
+          <el-table-column prop="monthly3" :label="isEn ? 'Tier 3' : '第三档'" width="80" align="center">
             <template #default="{ row }">
               <span v-if="row.monthly3" class="font-medium text-orange-600">{{ row.monthly3 }}</span>
               <span v-else class="text-gray-400">-</span>
             </template>
           </el-table-column>
-          <el-table-column prop="monthly4" label="第四档" width="80" align="center">
+          <el-table-column prop="monthly4" :label="isEn ? 'Tier 4' : '第四档'" width="80" align="center">
             <template #default="{ row }">
               <span v-if="row.monthly4" class="font-medium text-red-600">{{ row.monthly4 }}</span>
               <span v-else class="text-gray-400">-</span>
@@ -139,26 +142,26 @@ const clearSearch = () => {
         </el-table-column>
 
         <!-- 小时最低工资标准 -->
-        <el-table-column label="小时最低工资标准（元）" align="center">
-          <el-table-column prop="hourly1" label="第一档" width="80" align="center">
+        <el-table-column :label="isEn ? 'Hourly Minimum Wage (CNY)' : '小时最低工资标准（元）'" align="center">
+          <el-table-column prop="hourly1" :label="isEn ? 'Tier 1' : '第一档'" width="80" align="center">
             <template #default="{ row }">
               <span v-if="row.hourly1" class="font-medium text-blue-600">{{ row.hourly1 }}</span>
               <span v-else class="text-gray-400">-</span>
             </template>
           </el-table-column>
-          <el-table-column prop="hourly2" label="第二档" width="80" align="center">
+          <el-table-column prop="hourly2" :label="isEn ? 'Tier 2' : '第二档'" width="80" align="center">
             <template #default="{ row }">
               <span v-if="row.hourly2" class="font-medium text-green-600">{{ row.hourly2 }}</span>
               <span v-else class="text-gray-400">-</span>
             </template>
           </el-table-column>
-          <el-table-column prop="hourly3" label="第三档" width="80" align="center">
+          <el-table-column prop="hourly3" :label="isEn ? 'Tier 3' : '第三档'" width="80" align="center">
             <template #default="{ row }">
               <span v-if="row.hourly3" class="font-medium text-orange-600">{{ row.hourly3 }}</span>
               <span v-else class="text-gray-400">-</span>
             </template>
           </el-table-column>
-          <el-table-column prop="hourly4" label="第四档" width="80" align="center">
+          <el-table-column prop="hourly4" :label="isEn ? 'Tier 4' : '第四档'" width="80" align="center">
             <template #default="{ row }">
               <span v-if="row.hourly4" class="font-medium text-red-600">{{ row.hourly4 }}</span>
               <span v-else class="text-gray-400">-</span>
@@ -170,18 +173,18 @@ const clearSearch = () => {
       <!-- 统计信息 -->
       <div class="mt-4 p-3 bg-gray-50 rounded-lg">
         <div class="text-body-sm text-gray-600">
-          <p class="mb-2"><strong>数据说明：</strong></p>
+          <p class="mb-2"><strong>{{ isEn ? 'Notes:' : '数据说明：' }}</strong></p>
           <ul class="list-disc list-inside space-y-1">
-            <li>本表数据时间截至2025年7月1日</li>
-            <li>数据为最新全国各地区最低工资标准</li>
-            <li>月最低工资标准适用于全日制就业劳动者</li>
-            <li>小时最低工资标准适用于非全日制就业劳动者</li>
-            <li>不同档次适用于不同经济发展水平的地区</li>
-            <li>"-" 表示该地区未设置该档次标准</li>
+            <li>{{ isEn ? 'Data is current as of July 1, 2025' : '本表数据时间截至2025年7月1日' }}</li>
+            <li>{{ isEn ? 'Shows the latest minimum wage standards across regions in China' : '数据为最新全国各地区最低工资标准' }}</li>
+            <li>{{ isEn ? 'Monthly minimum wage applies to full-time employees' : '月最低工资标准适用于全日制就业劳动者' }}</li>
+            <li>{{ isEn ? 'Hourly minimum wage applies to part-time employees' : '小时最低工资标准适用于非全日制就业劳动者' }}</li>
+            <li>{{ isEn ? 'Different tiers apply to areas with different levels of economic development' : '不同档次适用于不同经济发展水平的地区' }}</li>
+            <li>{{ isEn ? '“-” indicates no standard is set for that tier in the region' : '"-" 表示该地区未设置该档次标准' }}</li>
           </ul>
           
           <div class="mt-3 pt-3 border-t border-gray-200">
-            <p class="mb-2"><strong>数据来源：</strong></p>
+            <p class="mb-2"><strong>{{ isEn ? 'Source:' : '数据来源：' }}</strong></p>
             <p class="text-caption text-gray-500 break-all">
               <a 
                 href="https://www.mohrss.gov.cn/SYrlzyhshbzb/laodongguanxi_/fwyd/202507/t20250715_549132.html" 
@@ -189,7 +192,7 @@ const clearSearch = () => {
                 rel="noopener noreferrer"
                 class="text-blue-600 hover:text-blue-800 hover:underline"
               >
-                人力资源和社会保障部 - 全国各地区最低工资标准情况
+                {{ isEn ? 'MOHRSS - Minimum Wage Standards Across Regions in China' : '人力资源和社会保障部 - 全国各地区最低工资标准情况' }}
               </a>
             </p>
           </div>
@@ -198,9 +201,11 @@ const clearSearch = () => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        全国各省市最低工资标准查询工具，提供最新的月最低工资标准和小时最低工资标准数据。支持按地区搜索，帮助了解各地区劳动者最低工资保障水平。数据包含全国31个省、自治区、直辖市的最低工资标准信息，按不同档次分类显示。
+        {{ isEn
+          ? 'Lookup tool for minimum wage standards across provinces and municipalities in China, providing the latest monthly and hourly minimum wage figures by tier with region search.'
+          : '全国各省市最低工资标准查询工具，提供最新的月最低工资标准和小时最低工资标准数据。支持按地区搜索，帮助了解各地区劳动者最低工资保障水平。数据包含全国31个省、自治区、直辖市的最低工资标准信息，按不同档次分类显示。' }}
       </el-text> 
     </ToolDetail>
 

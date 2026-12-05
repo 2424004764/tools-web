@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: '电子木鱼（赛博积功德）',
-})
+const { isEn } = useLocale()
+
+const title = computed(() => (isEn.value ? 'Cyber Wooden Fish (Merit Clicker)' : '电子木鱼（赛博积功德）'))
 
 const STORAGE_KEY = 'tools_web_wooden_fish_v1'
 
@@ -17,13 +18,17 @@ interface FloatText {
   crit: boolean
 }
 
-const PRESET_TEXTS = ['功德 +1', 'Bug -1', '财运 +1', '烦恼 -1', '需求 -1', '暴富 +1', '水逆退散', '心静自然凉']
+const presetTexts = computed(() =>
+  isEn.value
+    ? ['Merit +1', 'Bug -1', 'Wealth +1', 'Stress -1', 'Scope -1', 'Luck +1', 'No Retrograde', 'Stay Calm']
+    : ['功德 +1', 'Bug -1', '财运 +1', '烦恼 -1', '需求 -1', '暴富 +1', '水逆退散', '心静自然凉']
+)
 
 const totalCount = ref(0)
 const todayCount = ref(0)
 const combo = ref(0)
 const soundType = ref<'wood' | 'bell' | 'mute'>('wood')
-const customText = ref('功德 +1')
+const customText = ref(isEn.value ? 'Merit +1' : '功德 +1')
 const autoMode = ref(false)
 const autoIntervalMs = ref(600)
 const isKnocking = ref(false)
@@ -163,7 +168,12 @@ const knock = () => {
   playSound(isCrit)
 
   const id = ++floatSeq
-  const text = isCrit ? `✨ 暴击！${customText.value.replace(/\+1$/, '+10')} ✨` : customText.value || '功德 +1'
+  const fallback = isEn.value ? 'Merit +1' : '功德 +1'
+  const text = isCrit
+    ? isEn.value
+      ? `✨ CRIT! ${(customText.value || fallback).replace(/\+1$/, '+10')} ✨`
+      : `✨ 暴击！${(customText.value || fallback).replace(/\+1$/, '+10')} ✨`
+    : customText.value || fallback
   floats.value.push({
     id,
     text,
@@ -219,21 +229,21 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="title" />
 
     <div class="p-4 rounded-2xl bg-white space-y-5">
       <!-- 顶部统计 -->
       <div class="grid grid-cols-3 gap-3">
         <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-center">
-          <div class="text-xs text-amber-700">今日功德</div>
+          <div class="text-xs text-amber-700">{{ isEn ? 'Today' : '今日功德' }}</div>
           <div class="text-2xl font-bold text-amber-600 tabular-nums mt-0.5">{{ todayCount }}</div>
         </div>
         <div class="rounded-xl bg-orange-50 border border-orange-200 p-3 text-center">
-          <div class="text-xs text-orange-700">累计功德</div>
+          <div class="text-xs text-orange-700">{{ isEn ? 'Total Merit' : '累计功德' }}</div>
           <div class="text-2xl font-bold text-orange-600 tabular-nums mt-0.5">{{ totalCount }}</div>
         </div>
         <div class="rounded-xl bg-purple-50 border border-purple-200 p-3 text-center">
-          <div class="text-xs text-purple-700">当前连击</div>
+          <div class="text-xs text-purple-700">{{ isEn ? 'Combo' : '当前连击' }}</div>
           <div class="text-2xl font-bold text-purple-600 tabular-nums mt-0.5">{{ combo }}x</div>
         </div>
       </div>
@@ -316,17 +326,19 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <p class="mt-4 text-xs text-slate-400">点击木鱼或按 <kbd class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-200">Space</kbd> 积攒功德（8% 概率触发 10 倍暴击）</p>
+        <p class="mt-4 text-xs text-slate-400">
+          {{ isEn ? 'Click the wooden fish or press ' : '点击木鱼或按 ' }}<kbd class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-200">Space</kbd>{{ isEn ? ' to gain merit (8% chance for 10x crit)' : ' 积攒功德（8% 概率触发 10 倍暴击）' }}
+        </p>
       </div>
 
       <!-- 控制区 -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
         <div class="space-y-2">
-          <div class="text-sm font-medium text-gray-700">自定义飘字</div>
-          <el-input v-model="customText" maxlength="16" placeholder="如：功德 +1 / Bug -1" />
+          <div class="text-sm font-medium text-gray-700">{{ isEn ? 'Floating Text' : '自定义飘字' }}</div>
+          <el-input v-model="customText" maxlength="16" :placeholder="isEn ? 'e.g., Merit +1 / Bug -1' : '如：功德 +1 / Bug -1'" />
           <div class="flex flex-wrap gap-1.5">
             <el-tag
-              v-for="t in PRESET_TEXTS"
+              v-for="t in presetTexts"
               :key="t"
               size="small"
               class="cursor-pointer"
@@ -340,16 +352,16 @@ onBeforeUnmount(() => {
 
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700">音效模式</span>
+            <span class="text-sm font-medium text-gray-700">{{ isEn ? 'Sound Mode' : '音效模式' }}</span>
             <el-radio-group v-model="soundType" size="small">
-              <el-radio-button label="wood">木鱼声</el-radio-button>
-              <el-radio-button label="bell">颂钵声</el-radio-button>
-              <el-radio-button label="mute">静音</el-radio-button>
+              <el-radio-button label="wood">{{ isEn ? 'Wooden Fish' : '木鱼声' }}</el-radio-button>
+              <el-radio-button label="bell">{{ isEn ? 'Singing Bowl' : '颂钵声' }}</el-radio-button>
+              <el-radio-button label="mute">{{ isEn ? 'Mute' : '静音' }}</el-radio-button>
             </el-radio-group>
           </div>
 
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700">自动挂机敲击</span>
+            <span class="text-sm font-medium text-gray-700">{{ isEn ? 'Auto Knock' : '自动挂机敲击' }}</span>
             <div class="flex items-center gap-3">
               <el-slider v-model="autoIntervalMs" :min="150" :max="1500" :step="50" style="width: 120px" :disabled="!autoMode" />
               <el-switch v-model="autoMode" />
@@ -357,15 +369,15 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="flex justify-end">
-            <el-button size="small" type="danger" plain @click="resetCount">清零功德</el-button>
+            <el-button size="small" type="danger" plain @click="resetCount">{{ isEn ? 'Reset Count' : '清零功德' }}</el-button>
           </div>
         </div>
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        赛博电子木鱼解压工具，基于中空木腔双共振 + 木槌瞬态噪声建模实时合成清脆木鱼声与颂钵声，支持自定义飘字、空格键敲击、自动挂机与本地进度保存。
+        {{ isEn ? 'A stress-relief cyber wooden fish tool with synthesized wooden fish and singing bowl sounds. Supports custom floating text, Spacebar knocking, auto-knock mode, and local progress saving.' : '赛博电子木鱼解压工具，基于中空木腔双共振 + 木槌瞬态噪声建模实时合成清脆木鱼声与颂钵声，支持自定义飘字、空格键敲击、自动挂机与本地进度保存。' }}
       </el-text>
     </ToolDetail>
   </div>

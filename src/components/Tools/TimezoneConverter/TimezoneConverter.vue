@@ -3,6 +3,9 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '世界时区转换器',
@@ -15,26 +18,26 @@ interface CityZone {
   tz: string
 }
 
-const ALL_ZONES: CityZone[] = [
-  { id: 'shanghai', city: '北京 / 上海', region: '中国', tz: 'Asia/Shanghai' },
-  { id: 'tokyo', city: '东京', region: '日本', tz: 'Asia/Tokyo' },
-  { id: 'singapore', city: '新加坡', region: '新加坡', tz: 'Asia/Singapore' },
-  { id: 'hongkong', city: '香港 / 台北', region: '中国', tz: 'Asia/Hong_Kong' },
-  { id: 'seoul', city: '首尔', region: '韩国', tz: 'Asia/Seoul' },
-  { id: 'sydney', city: '悉尼', region: '澳大利亚', tz: 'Australia/Sydney' },
-  { id: 'dubai', city: '迪拜', region: '阿联酋', tz: 'Asia/Dubai' },
-  { id: 'moscow', city: '莫斯科', region: '俄罗斯', tz: 'Europe/Moscow' },
-  { id: 'berlin', city: '柏林 / 法兰克福', region: '德国', tz: 'Europe/Berlin' },
-  { id: 'paris', city: '巴黎', region: '法国', tz: 'Europe/Paris' },
-  { id: 'london', city: '伦敦', region: '英国', tz: 'Europe/London' },
-  { id: 'utc', city: 'UTC 标准时间', region: '国际', tz: 'UTC' },
-  { id: 'newyork', city: '纽约 / 华盛顿', region: '美东', tz: 'America/New_York' },
-  { id: 'chicago', city: '芝加哥', region: '美中', tz: 'America/Chicago' },
-  { id: 'losangeles', city: '旧金山 / 洛杉矶', region: '美西', tz: 'America/Los_Angeles' },
-  { id: 'vancouver', city: '温哥华', region: '加拿大', tz: 'America/Vancouver' },
-  { id: 'saopaulo', city: '圣保罗', region: '巴西', tz: 'America/Sao_Paulo' },
-  { id: 'kolkata', city: '孟买 / 新德里', region: '印度', tz: 'Asia/Kolkata' },
-]
+const ALL_ZONES = computed<CityZone[]>(() => [
+  { id: 'shanghai', city: isEn.value ? 'Beijing / Shanghai' : '北京 / 上海', region: isEn.value ? 'China' : '中国', tz: 'Asia/Shanghai' },
+  { id: 'tokyo', city: isEn.value ? 'Tokyo' : '东京', region: isEn.value ? 'Japan' : '日本', tz: 'Asia/Tokyo' },
+  { id: 'singapore', city: isEn.value ? 'Singapore' : '新加坡', region: isEn.value ? 'Singapore' : '新加坡', tz: 'Asia/Singapore' },
+  { id: 'hongkong', city: isEn.value ? 'Hong Kong / Taipei' : '香港 / 台北', region: isEn.value ? 'China' : '中国', tz: 'Asia/Hong_Kong' },
+  { id: 'seoul', city: isEn.value ? 'Seoul' : '首尔', region: isEn.value ? 'South Korea' : '韩国', tz: 'Asia/Seoul' },
+  { id: 'sydney', city: isEn.value ? 'Sydney' : '悉尼', region: isEn.value ? 'Australia' : '澳大利亚', tz: 'Australia/Sydney' },
+  { id: 'dubai', city: isEn.value ? 'Dubai' : '迪拜', region: isEn.value ? 'UAE' : '阿联酋', tz: 'Asia/Dubai' },
+  { id: 'moscow', city: isEn.value ? 'Moscow' : '莫斯科', region: isEn.value ? 'Russia' : '俄罗斯', tz: 'Europe/Moscow' },
+  { id: 'berlin', city: isEn.value ? 'Berlin / Frankfurt' : '柏林 / 法兰克福', region: isEn.value ? 'Germany' : '德国', tz: 'Europe/Berlin' },
+  { id: 'paris', city: isEn.value ? 'Paris' : '巴黎', region: isEn.value ? 'France' : '法国', tz: 'Europe/Paris' },
+  { id: 'london', city: isEn.value ? 'London' : '伦敦', region: isEn.value ? 'UK' : '英国', tz: 'Europe/London' },
+  { id: 'utc', city: isEn.value ? 'UTC Standard Time' : 'UTC 标准时间', region: isEn.value ? 'Global' : '国际', tz: 'UTC' },
+  { id: 'newyork', city: isEn.value ? 'New York / Washington' : '纽约 / 华盛顿', region: isEn.value ? 'US East' : '美东', tz: 'America/New_York' },
+  { id: 'chicago', city: isEn.value ? 'Chicago' : '芝加哥', region: isEn.value ? 'US Central' : '美中', tz: 'America/Chicago' },
+  { id: 'losangeles', city: isEn.value ? 'San Francisco / LA' : '旧金山 / 洛杉矶', region: isEn.value ? 'US West' : '美西', tz: 'America/Los_Angeles' },
+  { id: 'vancouver', city: isEn.value ? 'Vancouver' : '温哥华', region: isEn.value ? 'Canada' : '加拿大', tz: 'America/Vancouver' },
+  { id: 'saopaulo', city: isEn.value ? 'São Paulo' : '圣保罗', region: isEn.value ? 'Brazil' : '巴西', tz: 'America/Sao_Paulo' },
+  { id: 'kolkata', city: isEn.value ? 'Mumbai / New Delhi' : '孟买 / 新德里', region: isEn.value ? 'India' : '印度', tz: 'Asia/Kolkata' },
+])
 
 const selectedIds = ref<string[]>([
   'shanghai',
@@ -75,7 +78,8 @@ const activeDate = computed(() => {
 })
 
 function formatInZone(date: Date, tz: string) {
-  const timeStr = new Intl.DateTimeFormat('zh-CN', {
+  const locale = isEn.value ? 'en-US' : 'zh-CN'
+  const timeStr = new Intl.DateTimeFormat(locale, {
     timeZone: tz,
     hour: '2-digit',
     minute: '2-digit',
@@ -83,7 +87,7 @@ function formatInZone(date: Date, tz: string) {
     hour12: !use24Hour.value,
   }).format(date)
 
-  const dateStr = new Intl.DateTimeFormat('zh-CN', {
+  const dateStr = new Intl.DateTimeFormat(locale, {
     timeZone: tz,
     year: 'numeric',
     month: '2-digit',
@@ -110,8 +114,8 @@ function formatInZone(date: Date, tz: string) {
   const baseDay = new Intl.DateTimeFormat('en-CA', { timeZone: baseTz.value }).format(date)
   const targetDay = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(date)
   let dayDiff = ''
-  if (targetDay > baseDay) dayDiff = '次日 (+1天)'
-  else if (targetDay < baseDay) dayDiff = '昨日 (-1天)'
+  if (targetDay > baseDay) dayDiff = isEn.value ? 'Next day (+1d)' : '次日 (+1天)'
+  else if (targetDay < baseDay) dayDiff = isEn.value ? 'Prev day (-1d)' : '昨日 (-1天)'
 
   const isDaytime = hour24 >= 6 && hour24 < 19
   const isWorkHour = hour24 >= 9 && hour24 < 18
@@ -121,7 +125,7 @@ function formatInZone(date: Date, tz: string) {
 
 const displayedZones = computed(() =>
   selectedIds.value
-    .map((id) => ALL_ZONES.find((z) => z.id === id))
+    .map((id) => ALL_ZONES.value.find((z) => z.id === id))
     .filter((z): z is CityZone => Boolean(z))
     .map((z) => ({
       ...z,
@@ -130,7 +134,7 @@ const displayedZones = computed(() =>
 )
 
 const availableToAdd = computed(() =>
-  ALL_ZONES.filter((z) => !selectedIds.value.includes(z.id))
+  ALL_ZONES.value.filter((z) => !selectedIds.value.includes(z.id))
 )
 
 const addZone = () => {
@@ -186,7 +190,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'World Timezone Converter' : '世界时区转换器'" />
 
     <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 space-y-4">
       <!-- 控制栏 -->
@@ -197,18 +201,18 @@ onBeforeUnmount(() => {
             size="small"
             @update:model-value="(v: string | number | boolean | undefined) => (v === 'live' ? (liveMode = true) : switchToManual())"
           >
-            <el-radio-button label="live">实时时钟</el-radio-button>
-            <el-radio-button label="manual">指定时间换算</el-radio-button>
+            <el-radio-button label="live">{{ isEn ? 'Live Clock' : '实时时钟' }}</el-radio-button>
+            <el-radio-button label="manual">{{ isEn ? 'Custom Time' : '指定时间换算' }}</el-radio-button>
           </el-radio-group>
 
-          <el-switch v-model="use24Hour" active-text="24小时制" inactive-text="12小时制" size="small" />
+          <el-switch v-model="use24Hour" :active-text="isEn ? '24h' : '24小时制'" :inactive-text="isEn ? '12h' : '12小时制'" size="small" />
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <el-select
             v-model="addZoneId"
             size="small"
-            placeholder="添加城市/时区"
+            :placeholder="isEn ? 'Add city / timezone' : '添加城市/时区'"
             style="width: 170px"
             filterable
             @change="addZone"
@@ -220,7 +224,7 @@ onBeforeUnmount(() => {
               :value="z.id"
             />
           </el-select>
-          <el-button size="small" type="primary" @click="copySummary">复制对照表</el-button>
+          <el-button size="small" type="primary" @click="copySummary">{{ isEn ? 'Copy Summary' : '复制对照表' }}</el-button>
         </div>
       </div>
 
@@ -230,7 +234,7 @@ onBeforeUnmount(() => {
         class="p-4 rounded-xl bg-gray-50 dark:bg-slate-800 space-y-3"
       >
         <div class="flex flex-wrap items-center gap-3">
-          <span class="text-sm text-gray-600 dark:text-gray-300">基准时区：</span>
+          <span class="text-sm text-gray-600 dark:text-gray-300">{{ isEn ? 'Base Timezone:' : '基准时区：' }}</span>
           <el-select v-model="baseTz" size="small" style="width: 200px" filterable>
             <el-option
               v-for="z in ALL_ZONES"
@@ -278,11 +282,11 @@ onBeforeUnmount(() => {
           <div class="flex items-start justify-between gap-2">
             <div>
               <div class="flex items-center gap-1.5">
-                <span class="text-base" :title="item.info.isDaytime ? '白天' : '夜晚'">
+                <span class="text-base" :title="item.info.isDaytime ? (isEn ? 'Daytime' : '白天') : (isEn ? 'Nighttime' : '夜晚')">
                   {{ item.info.isDaytime ? '☀️' : '🌙' }}
                 </span>
                 <span class="font-semibold text-gray-800 dark:text-gray-100">{{ item.city }}</span>
-                <el-tag v-if="item.info.isWorkHour" size="small" type="success">工作时段</el-tag>
+                <el-tag v-if="item.info.isWorkHour" size="small" type="success">{{ isEn ? 'Work Hours' : '工作时段' }}</el-tag>
               </div>
               <div class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 {{ item.region }} · {{ item.info.utcLabel }}
@@ -295,7 +299,7 @@ onBeforeUnmount(() => {
               size="small"
               @click="removeZone(item.id)"
             >
-              移除
+              {{ isEn ? 'Remove' : '移除' }}
             </el-button>
           </div>
 
@@ -314,9 +318,9 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Feature Description' : '功能说明'">
       <el-text>
-        基于浏览器原生 Intl 时区数据库，自动处理全球各地区夏令时（DST）。支持实时多城市世界时钟、滑动时间轴快速换算跨国会议时间，并可一键复制多时区对照表。
+        {{ isEn ? 'Powered by the native browser Intl timezone database with automatic Daylight Saving Time (DST) handling. Features live world clocks, a time slider for scheduling cross-timezone meetings, and one-click summary copy.' : '基于浏览器原生 Intl 时区数据库，自动处理全球各地区夏令时（DST）。支持实时多城市世界时钟、滑动时间轴快速换算跨国会议时间，并可一键复制多时区对照表。' }}
       </el-text>
     </ToolDetail>
   </div>

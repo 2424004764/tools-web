@@ -11,9 +11,14 @@ import { rtrim } from '@/utils/string'
 import { useToolsStore } from '@/store/modules/tools'
 import { useComponentStore } from '@/store/modules/component'
 import { getCateIcon } from '@/components/Home/cateIcons'
+import { useI18n } from 'vue-i18n'
+import { useLocale } from '@/i18n'
+import { localizeCategoryName } from '@/i18n/tools'
 
-const appName = import.meta.env.VITE_APP_TITLE || '一方工具箱'
-const appNet = import.meta.env.VITE_APP_DESC || ''
+const { t } = useI18n()
+const { isEn } = useLocale()
+const appName = computed(() => (isEn.value ? t('common.siteName') : (import.meta.env.VITE_APP_TITLE || '一方工具箱')))
+const appNet = computed(() => (isEn.value ? t('common.siteSubtitle') : (import.meta.env.VITE_APP_DESC || '')))
 
 // 左下角波浪装饰的渐变 id：组件会在侧栏和抽屉中各渲染一份，需保证 id 唯一
 const waveId = `wave${Math.random().toString(36).slice(2, 8)}`
@@ -256,7 +261,7 @@ onMounted(async () => {
           >
             <IconGrid class="w-3.5 h-3.5" />
           </span>
-          <span class="font-semibold text-sm text-ink-900">分类</span>
+          <span class="font-semibold text-sm text-ink-900">{{ t('nav.categories') }}</span>
           <IconArrowUp
             class="w-4 h-4 ml-auto text-ink-400 transition-transform duration-200"
             :class="cateCollapsed ? 'rotate-180' : ''"
@@ -285,7 +290,7 @@ onMounted(async () => {
               :class="isActiveCate(c.id) ? 'text-white' : 'text-ink-500 group-hover:text-accent-600'"
               aria-hidden="true"
             />
-            <span class="truncate">{{ c.title }}</span>
+            <span class="truncate">{{ localizeCategoryName(c.id, c.title) }}</span>
           </button>
         </nav>
       </div>
@@ -308,7 +313,7 @@ onMounted(async () => {
           :class="isBlogActive ? 'text-white' : 'text-ink-500 group-hover:text-accent-600'"
           aria-hidden="true"
         />
-        <span>博客</span>
+        <span>{{ t('nav.blog') }}</span>
       </button>
       <button
         type="button"
@@ -325,7 +330,7 @@ onMounted(async () => {
           :class="isAboutActive ? 'text-white' : 'text-ink-500 group-hover:text-accent-600'"
           aria-hidden="true"
         />
-        <span>关于本站</span>
+        <span>{{ t('nav.about') }}</span>
       </button>
     </div>
   </div>

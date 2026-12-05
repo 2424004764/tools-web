@@ -12,8 +12,10 @@ import type { WeightMember, WeightRecord, WeightStatistics, ChartDataPoint, Time
 import { NOTE_TAGS } from './types'
 import { useUserStore } from '@/store/modules/user'
 import { useTheme } from '@/composables/useTheme'
+import { useLocale } from '@/i18n'
 
-const info = { title: '体重记录' }
+const { isEn } = useLocale()
+const info = computed(() => ({ title: isEn.value ? 'Weight Tracker' : '体重记录' }))
 // 图表轴/网格颜色跟随主题（ECharts 默认配色为白底设计）
 const { isDark } = useTheme()
 
@@ -127,10 +129,10 @@ const bmi = computed(() => {
 const bmiStatus = computed((): { text: string; color: string } | null => {
   if (!bmi.value) return null
   const bmiNum = parseFloat(bmi.value)
-  if (bmiNum < 18.5) return { text: '偏瘦', color: '#409EFF' }
-  if (bmiNum < 24) return { text: '正常', color: '#67C23A' }
-  if (bmiNum < 28) return { text: '偏胖', color: '#E6A23C' }
-  return { text: '肥胖', color: '#F56C6C' }
+  if (bmiNum < 18.5) return { text: isEn.value ? 'Underweight' : '偏瘦', color: '#409EFF' }
+  if (bmiNum < 24) return { text: isEn.value ? 'Normal' : '正常', color: '#67C23A' }
+  if (bmiNum < 28) return { text: isEn.value ? 'Overweight' : '偏胖', color: '#E6A23C' }
+  return { text: isEn.value ? 'Obese' : '肥胖', color: '#F56C6C' }
 })
 
 // 健康体重区间
@@ -187,7 +189,7 @@ const displayWeight = computed(() => {
   return (statistics.value.currentWeight / 2).toFixed(1)
 })
 
-const weightUnitText = computed(() => weightUnit.value === 'jin' ? '斤' : 'kg')
+const weightUnitText = computed(() => weightUnit.value === 'jin' ? (isEn.value ? 'jin' : '斤') : 'kg')
 
 const formattedRecords = computed(() => {
   if (!Array.isArray(records.value)) return []
@@ -229,22 +231,22 @@ const achievements = computed((): Achievement[] => {
   // 连续记录成就
   if (stats.consecutiveDays >= 3) achievements.push({
     id: 'streak-3',
-    title: '坚持3天',
-    description: '连续记录3天',
+    title: isEn.value ? '3-Day Streak' : '坚持3天',
+    description: isEn.value ? 'Logged 3 days in a row' : '连续记录3天',
     icon: '🔥',
     unlocked: true
   })
   if (stats.consecutiveDays >= 7) achievements.push({
     id: 'streak-7',
-    title: '坚持一周',
-    description: '连续记录7天',
+    title: isEn.value ? '7-Day Streak' : '坚持一周',
+    description: isEn.value ? 'Logged 7 days in a row' : '连续记录7天',
     icon: '⭐',
     unlocked: true
   })
   if (stats.consecutiveDays >= 30) achievements.push({
     id: 'streak-30',
-    title: '坚持一月',
-    description: '连续记录30天',
+    title: isEn.value ? '30-Day Streak' : '坚持一月',
+    description: isEn.value ? 'Logged 30 days in a row' : '连续记录30天',
     icon: '🏆',
     unlocked: true
   })
@@ -252,22 +254,22 @@ const achievements = computed((): Achievement[] => {
   // 累计天数成就
   if (stats.totalDays >= 10) achievements.push({
     id: 'days-10',
-    title: '初见成效',
-    description: '累计记录10天',
+    title: isEn.value ? 'Getting Started' : '初见成效',
+    description: isEn.value ? 'Logged 10 total days' : '累计记录10天',
     icon: '🌱',
     unlocked: true
   })
   if (stats.totalDays >= 30) achievements.push({
     id: 'days-30',
-    title: '月度习惯',
-    description: '累计记录30天',
+    title: isEn.value ? 'Monthly Habit' : '月度习惯',
+    description: isEn.value ? 'Logged 30 total days' : '累计记录30天',
     icon: '📅',
     unlocked: true
   })
   if (stats.totalDays >= 100) achievements.push({
     id: 'days-100',
-    title: '百日筑基',
-    description: '累计记录100天',
+    title: isEn.value ? '100-Day Milestone' : '百日筑基',
+    description: isEn.value ? 'Logged 100 total days' : '累计记录100天',
     icon: '💎',
     unlocked: true
   })
@@ -275,8 +277,8 @@ const achievements = computed((): Achievement[] => {
   // 目标达成
   if (goalProgress.value && goalProgress.value.progress >= 100) achievements.push({
     id: 'goal-reached',
-    title: '目标达成',
-    description: '已达目标体重',
+    title: isEn.value ? 'Goal Reached' : '目标达成',
+    description: isEn.value ? 'Reached target weight' : '已达目标体重',
     icon: '🎯',
     unlocked: true
   })
@@ -284,8 +286,8 @@ const achievements = computed((): Achievement[] => {
   // 首次记录
   if (stats.totalRecords >= 1) achievements.push({
     id: 'first-record',
-    title: '首次记录',
-    description: '完成第一次体重记录',
+    title: isEn.value ? 'First Record' : '首次记录',
+    description: isEn.value ? 'Completed your first weight record' : '完成第一次体重记录',
     icon: '🎉',
     unlocked: true
   })
@@ -296,12 +298,12 @@ const achievements = computed((): Achievement[] => {
 // 变化速度评价
 const changeSpeedRating = computed(() => {
   const rate = statistics.value.weeklyChangeRate
-  if (rate === 0) return { text: '保持稳定', color: '#67C23A' }
+  if (rate === 0) return { text: isEn.value ? 'Stable' : '保持稳定', color: '#67C23A' }
   const absRate = Math.abs(rate)
-  if (absRate < 0.5) return { text: '变化平缓', color: '#67C23A' }
-  if (absRate < 1) return { text: '正常变化', color: '#409EFF' }
-  if (absRate < 2) return { text: '变化较快', color: '#E6A23C' }
-  return { text: '变化剧烈', color: '#F56C6C' }
+  if (absRate < 0.5) return { text: isEn.value ? 'Gradual' : '变化平缓', color: '#67C23A' }
+  if (absRate < 1) return { text: isEn.value ? 'Normal' : '正常变化', color: '#409EFF' }
+  if (absRate < 2) return { text: isEn.value ? 'Fast' : '变化较快', color: '#E6A23C' }
+  return { text: isEn.value ? 'Rapid' : '变化剧烈', color: '#F56C6C' }
 })
 
 // ===== API 调用 =====
@@ -321,7 +323,7 @@ const fetchMembers = async () => {
     if (error?.response?.status === 401) {
       notLoggedIn.value = true
     } else {
-      ElMessage.error('获取成员列表失败')
+      ElMessage.error(isEn.value ? 'Failed to fetch members' : '获取成员列表失败')
     }
   }
 }
@@ -339,7 +341,7 @@ const fetchRecords = async () => {
     const data = await weightApi.getRecords(params)
     records.value = Array.isArray(data) ? data : []
   } catch (error) {
-    ElMessage.error('获取记录列表失败')
+    ElMessage.error(isEn.value ? 'Failed to fetch records' : '获取记录列表失败')
     records.value = []
   } finally {
     loading.value = false
@@ -375,7 +377,7 @@ const refreshData = async () => {
 // ===== 操作方法 =====
 const openRecordDialog = () => {
   if (members.value.length === 0) {
-    ElMessage.warning('请先添加成员')
+    ElMessage.warning(isEn.value ? 'Please add a member first' : '请先添加成员')
     showMemberDialog.value = true
     return
   }
@@ -397,7 +399,7 @@ const handleShare = async () => {
     // 使用 html2canvas 导出图表
     const chartEl = document.querySelector('.chart-export-container')
     if (!chartEl) {
-      ElMessage.warning('请先生成图表')
+      ElMessage.warning(isEn.value ? 'Please generate a chart first' : '请先生成图表')
       return
     }
     const canvas = await html2canvas(chartEl as HTMLElement)
@@ -406,14 +408,14 @@ const handleShare = async () => {
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
-        a.download = `体重记录_${currentMember.value?.name || '我'}_${new Date().toISOString().split('T')[0]}.png`
+        a.download = `${isEn.value ? 'weight_record' : '体重记录'}_${currentMember.value?.name || (isEn.value ? 'me' : '我')}_${new Date().toISOString().split('T')[0]}.png`
         a.click()
         URL.revokeObjectURL(url)
-        ElMessage.success('图片已保存')
+        ElMessage.success(isEn.value ? 'Image saved' : '图片已保存')
       }
     })
   } catch (error) {
-    ElMessage.error('分享失败')
+    ElMessage.error(isEn.value ? 'Failed to share' : '分享失败')
   } finally {
     shareLoading.value = false
   }
@@ -421,16 +423,16 @@ const handleShare = async () => {
 
 const handleAddRecord = async () => {
   if (!recordForm.value.memberId) {
-    ElMessage.warning('请选择成员')
+    ElMessage.warning(isEn.value ? 'Please select a member' : '请选择成员')
     return
   }
   if (!recordForm.value.weight) {
-    ElMessage.warning('请输入体重')
+    ElMessage.warning(isEn.value ? 'Please enter weight' : '请输入体重')
     return
   }
   const weight = parseFloat(recordForm.value.weight)
   if (isNaN(weight) || weight <= 0 || weight > 500) {
-    ElMessage.warning('请输入有效的体重值（0-500斤）')
+    ElMessage.warning(isEn.value ? 'Please enter a valid weight (0-500 jin)' : '请输入有效的体重值（0-500斤）')
     return
   }
   recordLoading.value = true
@@ -449,7 +451,7 @@ const handleAddRecord = async () => {
       recordTime: recordForm.value.recordTime
     }
     await weightApi.createRecord(data)
-    ElMessage.success('记录成功')
+    ElMessage.success(isEn.value ? 'Recorded successfully' : '记录成功')
     showRecordDialog.value = false
     // 重置表单
     recordForm.value.noteTag = ''
@@ -462,7 +464,7 @@ const handleAddRecord = async () => {
       await fetchChartData()
     }
   } catch (error) {
-    ElMessage.error('记录失败')
+    ElMessage.error(isEn.value ? 'Failed to record' : '记录失败')
   } finally {
     recordLoading.value = false
   }
@@ -470,25 +472,29 @@ const handleAddRecord = async () => {
 
 const handleDeleteRecord = async (record: WeightRecord) => {
   try {
-    await ElMessageBox.confirm('确定要删除这条记录吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? 'Are you sure you want to delete this record?' : '确定要删除这条记录吗？',
+      isEn.value ? 'Confirm' : '提示',
+      {
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning'
+      }
+    )
   } catch (error) {
     return
   }
   deleteRecordLoading.value = true
   try {
     await weightApi.deleteRecord(record.id)
-    ElMessage.success('删除成功')
+    ElMessage.success(isEn.value ? 'Deleted successfully' : '删除成功')
     await refreshData()
     // 强制重新渲染图表
     if (chartInstance) {
       await fetchChartData()
     }
   } catch (error) {
-    ElMessage.error('删除失败')
+    ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
   } finally {
     deleteRecordLoading.value = false
   }
@@ -509,7 +515,7 @@ const handleUpdateRecord = async () => {
       recordDate: editingRecord.value.recordDate,
       recordTime: editingRecord.value.recordTime
     })
-    ElMessage.success('更新成功')
+    ElMessage.success(isEn.value ? 'Updated successfully' : '更新成功')
     showEditDialog.value = false
     await refreshData()
     // 强制重新渲染图表
@@ -517,7 +523,7 @@ const handleUpdateRecord = async () => {
       await fetchChartData()
     }
   } catch (error) {
-    ElMessage.error('更新失败')
+    ElMessage.error(isEn.value ? 'Failed to update' : '更新失败')
   } finally {
     editRecordLoading.value = false
   }
@@ -525,7 +531,7 @@ const handleUpdateRecord = async () => {
 
 const handleAddMember = async () => {
   if (!memberForm.value.name) {
-    ElMessage.warning('请输入成员名称')
+    ElMessage.warning(isEn.value ? 'Please enter member name' : '请输入成员名称')
     return
   }
   memberLoading.value = true
@@ -539,9 +545,9 @@ const handleAddMember = async () => {
       isDefault: members.value.length === 0 ? 1 : 0
     })
     if (result.updated) {
-      ElMessage.success('成员已存在，信息已更新')
+      ElMessage.success(isEn.value ? 'Member already exists, info updated' : '成员已存在，信息已更新')
     } else {
-      ElMessage.success('添加成功')
+      ElMessage.success(isEn.value ? 'Added successfully' : '添加成功')
     }
     memberForm.value = { name: '', height: '', goalWeight: '', avatarColor: '#409EFF', avatarEmoji: '' }
     showMemberDialog.value = false
@@ -553,7 +559,7 @@ const handleAddMember = async () => {
       initChart()
     }
   } catch (error) {
-    ElMessage.error('操作失败')
+    ElMessage.error(isEn.value ? 'Operation failed' : '操作失败')
   } finally {
     memberLoading.value = false
   }
@@ -561,25 +567,31 @@ const handleAddMember = async () => {
 
 const handleDeleteMember = async (member: WeightMember) => {
   try {
-    await ElMessageBox.confirm(`确定要删除成员"${member.name}"吗？这将同时删除该成员的所有体重记录。`, '警告', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
+    await ElMessageBox.confirm(
+      isEn.value
+        ? `Are you sure you want to delete member "${member.name}"? This will also delete all weight records for this member.`
+        : `确定要删除成员"${member.name}"吗？这将同时删除该成员的所有体重记录。`,
+      isEn.value ? 'Warning' : '警告',
+      {
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning'
+      }
+    )
   } catch (error) {
     return
   }
   deleteMemberLoading.value = true
   try {
     await weightApi.deleteMember(member.id)
-    ElMessage.success('删除成功')
+    ElMessage.success(isEn.value ? 'Deleted successfully' : '删除成功')
     if (currentMemberId.value === member.id) {
       currentMemberId.value = members.value.find(m => m.id !== member.id)?.id || ''
     }
     await fetchMembers()
     await refreshData()
   } catch (error) {
-    ElMessage.error('删除失败')
+    ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
   } finally {
     deleteMemberLoading.value = false
   }
@@ -600,7 +612,7 @@ const handleEditMember = (member: WeightMember) => {
 const handleUpdateMember = async () => {
   if (!editingMember.value) return
   if (!memberForm.value.name) {
-    ElMessage.warning('请输入成员名称')
+    ElMessage.warning(isEn.value ? 'Please enter member name' : '请输入成员名称')
     return
   }
   editMemberLoading.value = true
@@ -612,13 +624,13 @@ const handleUpdateMember = async () => {
       avatarColor: memberForm.value.avatarColor,
       avatarEmoji: memberForm.value.avatarEmoji || undefined
     })
-    ElMessage.success('更新成功')
+    ElMessage.success(isEn.value ? 'Updated successfully' : '更新成功')
     showEditMemberDialog.value = false
     editingMember.value = null
     await fetchMembers()
     await refreshData()
   } catch (error) {
-    ElMessage.error('更新失败')
+    ElMessage.error(isEn.value ? 'Failed to update' : '更新失败')
   } finally {
     editMemberLoading.value = false
   }
@@ -644,7 +656,7 @@ const renderChart = () => {
 
   // 添加目标线
   const series: any[] = [{
-    name: currentMember.value?.name || '体重',
+    name: currentMember.value?.name || (isEn.value ? 'Weight' : '体重'),
     type: 'line',
     smooth: true,
     data: chartData.value.map(d => [d.date, d.weight]),
@@ -656,7 +668,7 @@ const renderChart = () => {
   // 目标体重线
   if (currentMember.value?.goalWeight) {
     series.push({
-      name: '目标',
+      name: isEn.value ? 'Goal' : '目标',
       type: 'line',
       data: chartData.value.map(d => [d.date, currentMember.value!.goalWeight]),
       itemStyle: { color: '#E6A23C' },
@@ -677,7 +689,7 @@ const renderChart = () => {
       formatter: (params: any) => {
         let result = params[0].axisValue + '<br/>'
         params.forEach((param: any) => {
-          result += `${param.marker} ${param.seriesName}: ${param.value[1].toFixed(1)} 斤<br/>`
+          result += `${param.marker} ${param.seriesName}: ${param.value[1].toFixed(1)} ${isEn.value ? 'jin' : '斤'}<br/>`
         })
         return result
       }
@@ -703,7 +715,7 @@ const renderChart = () => {
     },
     yAxis: {
       type: 'value',
-      name: '体重（斤）',
+      name: isEn.value ? 'Weight (jin)' : '体重（斤）',
       scale: true,
       nameTextStyle: { color: axisLabelColor },
       axisLabel: { color: axisLabelColor },
@@ -740,7 +752,7 @@ watch(timeRange, () => {
 })
 
 // 主题切换后重绘图表，让轴/网格/图例颜色跟随
-watch(isDark, () => {
+watch([isDark, isEn], () => {
   renderChart()
 })
 
@@ -780,20 +792,20 @@ onUnmounted(() => {
     <!-- 未登录提示 -->
     <div v-if="notLoggedIn" class="mx-3 sm:mx-0 p-8 rounded-3xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 mb-6 text-center shadow-xl">
       <div class="text-6xl mb-4">🔒</div>
-      <h3 class="text-h3 font-bold text-white mb-3">请先登录</h3>
-      <p class="text-white/90 mb-6 max-w-md mx-auto">体重记录需要登录后使用，数据将同步到您的账户</p>
+      <h3 class="text-h3 font-bold text-white mb-3">{{ isEn ? 'Please Sign In' : '请先登录' }}</h3>
+      <p class="text-white/90 mb-6 max-w-md mx-auto">{{ isEn ? 'Sign in to use Weight Tracker. Your data will sync to your account.' : '体重记录需要登录后使用，数据将同步到您的账户' }}</p>
       <el-button size="large" class="!bg-white !text-purple-600 !border-none hover:!bg-gray-100" @click="goToLogin">
-        <el-icon class="mr-1"><Promotion /></el-icon> 前往登录
+        <el-icon class="mr-1"><Promotion /></el-icon> {{ isEn ? 'Sign In' : '前往登录' }}
       </el-button>
     </div>
 
     <!-- 首次使用引导 -->
     <div v-else-if="isFirstTime" class="mx-3 sm:mx-0 p-8 rounded-3xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 mb-6 text-center shadow-xl">
       <div class="text-6xl mb-4 animate-bounce">⚖️</div>
-      <h3 class="text-h3 font-bold text-white mb-3">欢迎使用体重记录</h3>
-      <p class="text-white/90 mb-6 max-w-md mx-auto">添加您的第一个成员，开启健康体重管理之旅</p>
+      <h3 class="text-h3 font-bold text-white mb-3">{{ isEn ? 'Welcome to Weight Tracker' : '欢迎使用体重记录' }}</h3>
+      <p class="text-white/90 mb-6 max-w-md mx-auto">{{ isEn ? 'Add your first member to start tracking healthy weight.' : '添加您的第一个成员，开启健康体重管理之旅' }}</p>
       <el-button size="large" class="!bg-white !text-purple-600 !border-none hover:!bg-gray-100" @click="showMemberDialog = true">
-        <el-icon class="mr-1"><Plus /></el-icon> 添加成员
+        <el-icon class="mr-1"><Plus /></el-icon> {{ isEn ? 'Add Member' : '添加成员' }}
       </el-button>
     </div>
 
@@ -803,8 +815,8 @@ onUnmounted(() => {
         <!-- 成员选择栏 -->
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-gray-100">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-body-sm font-medium text-gray-500">成员</span>
-            <el-select v-model="currentMemberId" placeholder="选择成员" class="!w-32">
+            <span class="text-body-sm font-medium text-gray-500">{{ isEn ? 'Member' : '成员' }}</span>
+            <el-select v-model="currentMemberId" :placeholder="isEn ? 'Select Member' : '选择成员'" class="!w-32">
               <el-option v-for="member in members" :key="member.id" :label="member.name" :value="member.id" />
             </el-select>
             <div v-if="currentMember" class="avatar-circle flex items-center justify-center w-9 h-9 rounded-full text-body-lg" :style="{ backgroundColor: currentMember.avatarColor }">
@@ -821,11 +833,11 @@ onUnmounted(() => {
             </template>
             <el-divider direction="vertical" class="!mx-1" />
             <el-button type="primary" @click="showMemberDialog = true">
-              <el-icon><Plus /></el-icon> 添加成员
+              <el-icon><Plus /></el-icon> {{ isEn ? 'Add Member' : '添加成员' }}
             </el-button>
           </div>
           <el-button link @click="showReportDialog = true" class="!text-indigo-500 !font-medium">
-            <el-icon class="mr-1"><DataAnalysis /></el-icon> 数据报告
+            <el-icon class="mr-1"><DataAnalysis /></el-icon> {{ isEn ? 'Report' : '数据报告' }}
           </el-button>
         </div>
 
@@ -835,9 +847,9 @@ onUnmounted(() => {
           <div class="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2"></div>
           <div class="relative">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-white/80 text-body-sm">当前体重</span>
+              <span class="text-white/80 text-body-sm">{{ isEn ? 'Current Weight' : '当前体重' }}</span>
               <span class="tag-capsule bg-white/20 text-white">
-                {{ currentMember?.name || '我' }}
+                {{ currentMember?.name || (isEn ? 'Me' : '我') }}
               </span>
             </div>
             <div class="flex items-end gap-3 mb-3">
@@ -847,11 +859,11 @@ onUnmounted(() => {
             <div class="flex items-center gap-4 text-body-sm">
               <span v-if="goalProgress" class="flex items-center gap-1">
                 <el-icon><TrendCharts /></el-icon>
-                距目标 {{ Math.abs(goalProgress.diff).toFixed(1) }} 斤
+                {{ isEn ? `${Math.abs(goalProgress.diff).toFixed(1)} jin to goal` : `距目标 ${Math.abs(goalProgress.diff).toFixed(1)} 斤` }}
               </span>
               <span class="flex items-center gap-1">
                 <el-icon><Calendar /></el-icon>
-                已记录 {{ statistics.totalDays }} 天
+                {{ isEn ? `${statistics.totalDays} days logged` : `已记录 ${statistics.totalDays} 天` }}
               </span>
             </div>
           </div>
@@ -865,12 +877,12 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center">
                 <span class="text-emerald-600">📊</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">较昨日</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'vs Yesterday' : '较昨日' }}</span>
             </div>
             <div class="text-h3 font-bold" :class="statistics.changeFromYesterday >= 0 ? 'text-rose-500' : 'text-emerald-500'">
               {{ statistics.changeFromYesterday >= 0 ? '+' : '' }}{{ statistics.changeFromYesterday.toFixed(1) }}
             </div>
-            <div class="text-caption text-gray-400 mt-1">斤</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'jin' : '斤' }}</div>
           </div>
 
           <!-- BMI -->
@@ -895,7 +907,7 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center">
                 <span class="text-amber-600">⚡</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">周变化</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Weekly Change' : '周变化' }}</span>
             </div>
             <div class="text-body-lg font-bold" :class="statistics.weeklyChangeRate >= 0 ? 'text-rose-500' : 'text-emerald-500'">
               {{ statistics.weeklyChangeRate >= 0 ? '+' : '' }}{{ statistics.weeklyChangeRate.toFixed(2) }}
@@ -911,12 +923,12 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center">
                 <span class="text-rose-600">🔥</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">基础代谢</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'BMR' : '基础代谢' }}</span>
             </div>
             <div class="text-body-lg font-bold text-rose-600">
               {{ statistics.bmr }}
             </div>
-            <div class="text-caption text-gray-400 mt-1">kcal/天</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'kcal/day' : 'kcal/天' }}</div>
           </div>
 
           <!-- 健康区间 -->
@@ -925,12 +937,12 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-cyan-100 flex items-center justify-center">
                 <span class="text-cyan-600">💪</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">健康区间</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Healthy Range' : '健康区间' }}</span>
             </div>
             <div class="text-body font-bold text-cyan-600">
               {{ healthyRange.minWeight }}-{{ healthyRange.maxWeight }}
             </div>
-            <div class="text-caption text-gray-400 mt-1">斤</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'jin' : '斤' }}</div>
           </div>
 
           <!-- 记录统计 -->
@@ -939,17 +951,17 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-indigo-100 flex items-center justify-center">
                 <span class="text-indigo-600">📝</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">记录天数</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Days Logged' : '记录天数' }}</span>
             </div>
             <div class="flex gap-3">
               <div>
                 <div class="text-body-lg font-bold text-indigo-600">{{ statistics.consecutiveDays }}</div>
-                <div class="text-caption text-gray-400">连续</div>
+                <div class="text-caption text-gray-400">{{ isEn ? 'Streak' : '连续' }}</div>
               </div>
               <div class="text-gray-300">|</div>
               <div>
                 <div class="text-body-lg font-bold text-indigo-700">{{ statistics.totalDays }}</div>
-                <div class="text-caption text-gray-400">累计</div>
+                <div class="text-caption text-gray-400">{{ isEn ? 'Total' : '累计' }}</div>
               </div>
             </div>
           </div>
@@ -960,12 +972,12 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-yellow-200 flex items-center justify-center">
                 <span class="text-yellow-600">🏆</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">我的成就</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Achievements' : '我的成就' }}</span>
             </div>
             <div class="text-body-lg font-bold text-yellow-600">
               {{ achievements.filter(a => a.unlocked).length }}/{{ achievements.length }}
             </div>
-            <div class="text-caption text-gray-400 mt-1">已解锁</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'Unlocked' : '已解锁' }}</div>
           </div>
 
           <!-- 总记录数 -->
@@ -974,12 +986,12 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-slate-200 flex items-center justify-center">
                 <span class="text-slate-600">📋</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">总记录</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Total Records' : '总记录' }}</span>
             </div>
             <div class="text-h3 font-bold text-slate-600">
               {{ statistics.totalRecords }}
             </div>
-            <div class="text-caption text-gray-400 mt-1">条记录</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'records' : '条记录' }}</div>
           </div>
         </div>
 
@@ -989,10 +1001,10 @@ onUnmounted(() => {
           <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-2">
               <span class="text-body-lg">🎯</span>
-              <span class="text-body-sm font-medium text-gray-700">目标进度</span>
+              <span class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Goal Progress' : '目标进度' }}</span>
             </div>
             <span class="text-body-lg font-bold" :class="goalProgress.isLosing ? 'text-emerald-500' : 'text-orange-500'">
-              {{ currentMember.goalWeight }} 斤
+              {{ currentMember.goalWeight }} {{ isEn ? 'jin' : '斤' }}
             </span>
           </div>
           <el-progress
@@ -1002,7 +1014,7 @@ onUnmounted(() => {
             :show-text="true"
           />
           <div class="text-caption text-gray-500 mt-2 text-center">
-            {{ goalProgress.progress >= 100 ? '🎉 已达成目标！' : `还差 ${Math.abs(goalProgress.diff).toFixed(1)} 斤` }}
+            {{ goalProgress.progress >= 100 ? (isEn ? '🎉 Goal Reached!' : '🎉 已达成目标！') : (isEn ? `${Math.abs(goalProgress.diff).toFixed(1)} jin remaining` : `还差 ${Math.abs(goalProgress.diff).toFixed(1)} 斤`) }}
           </div>
         </div>
 
@@ -1011,11 +1023,11 @@ onUnmounted(() => {
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
             <button class="main-record-btn text-white px-6 py-3 rounded-xl font-medium flex items-center justify-center gap-2" @click="openRecordDialog">
               <el-icon><Plus /></el-icon>
-              <span>记录体重</span>
+              <span>{{ isEn ? 'Log Weight' : '记录体重' }}</span>
             </button>
             <div class="flex gap-2">
               <el-button link @click="showReportDialog = true" class="!text-body-sm">
-                <el-icon><DataAnalysis /></el-icon> 数据报告
+                <el-icon><DataAnalysis /></el-icon> {{ isEn ? 'Data Report' : '数据报告' }}
               </el-button>
             </div>
           </div>
@@ -1027,17 +1039,17 @@ onUnmounted(() => {
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
           <div class="flex items-center gap-2">
             <span class="text-h3">📈</span>
-            <span class="font-semibold text-gray-700">体重趋势</span>
+            <span class="font-semibold text-gray-700">{{ isEn ? 'Weight Trend' : '体重趋势' }}</span>
           </div>
           <div class="flex items-center gap-2">
             <el-button link class="!text-indigo-500 !font-medium" :loading="shareLoading" @click="handleShare">
-              <el-icon><Share /></el-icon> 分享
+              <el-icon><Share /></el-icon> {{ isEn ? 'Share' : '分享' }}
             </el-button>
             <el-radio-group v-model="timeRange" size="small">
-              <el-radio-button label="7">7天</el-radio-button>
-              <el-radio-button label="30">30天</el-radio-button>
-              <el-radio-button label="90">3月</el-radio-button>
-              <el-radio-button label="all">全部</el-radio-button>
+              <el-radio-button label="7">{{ isEn ? '7D' : '7天' }}</el-radio-button>
+              <el-radio-button label="30">{{ isEn ? '30D' : '30天' }}</el-radio-button>
+              <el-radio-button label="90">{{ isEn ? '3M' : '3月' }}</el-radio-button>
+              <el-radio-button label="all">{{ isEn ? 'All' : '全部' }}</el-radio-button>
             </el-radio-group>
           </div>
         </div>
@@ -1049,15 +1061,15 @@ onUnmounted(() => {
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
           <div class="flex items-center gap-2">
             <span class="text-h3">📋</span>
-            <span class="font-semibold text-gray-700">历史记录</span>
-            <span class="text-caption text-gray-400">共 {{ formattedRecords.length }} 条</span>
+            <span class="font-semibold text-gray-700">{{ isEn ? 'History' : '历史记录' }}</span>
+            <span class="text-caption text-gray-400">{{ isEn ? `${formattedRecords.length} records` : `共 ${formattedRecords.length} 条` }}</span>
           </div>
           <el-date-picker
             v-model="dateFilter"
             type="daterange"
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
+            :range-separator="isEn ? 'to' : '至'"
+            :start-placeholder="isEn ? 'Start Date' : '开始日期'"
+            :end-placeholder="isEn ? 'End Date' : '结束日期'"
             value-format="YYYY-MM-DD"
             size="small"
             class="!w-auto"
@@ -1066,11 +1078,11 @@ onUnmounted(() => {
         </div>
         <div v-if="loading" class="text-center py-12">
           <el-icon class="is-loading text-4xl text-indigo-500"><Loading /></el-icon>
-          <p class="text-gray-400 text-body-sm mt-2">加载中...</p>
+          <p class="text-gray-400 text-body-sm mt-2">{{ isEn ? 'Loading...' : '加载中...' }}</p>
         </div>
         <div v-else-if="formattedRecords.length === 0" class="text-center py-12">
           <div class="text-6xl mb-4">📝</div>
-          <p class="text-gray-400">暂无记录，点击"记录体重"开始记录吧~</p>
+          <p class="text-gray-400">{{ isEn ? 'No records yet. Click Log Weight to get started!' : '暂无记录，点击"记录体重"开始记录吧~' }}</p>
         </div>
         <div v-else class="space-y-2 max-h-96 overflow-y-auto pr-1">
           <div
@@ -1085,7 +1097,7 @@ onUnmounted(() => {
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-body-lg font-bold text-gray-800">{{ record.weight.toFixed(1) }}</span>
-                <span class="text-caption text-gray-400">斤</span>
+                <span class="text-caption text-gray-400">{{ isEn ? 'jin' : '斤' }}</span>
               </div>
               <div v-if="record.change !== 0" class="flex-shrink-0 px-2 py-0.5 rounded-lg text-caption font-medium"
                 :class="record.change > 0 ? 'bg-rose-50 text-rose-500' : 'bg-emerald-50 text-emerald-500'">
@@ -1111,25 +1123,25 @@ onUnmounted(() => {
     </div>
 
     <!-- 添加成员对话框 -->
-    <el-dialog v-model="showMemberDialog" title="添加成员" width="90%" :style="{ maxWidth: '420px' }" :close-on-click-modal="false">
+    <el-dialog v-model="showMemberDialog" :title="isEn ? 'Add Member' : '添加成员'" width="90%" :style="{ maxWidth: '420px' }" :close-on-click-modal="false">
       <el-form label-width="80px">
-        <el-form-item label="成员名称">
-          <el-input v-model="memberForm.name" placeholder="如：我、老婆、孩子" clearable :disabled="memberLoading" />
+        <el-form-item :label="isEn ? 'Name' : '成员名称'">
+          <el-input v-model="memberForm.name" :placeholder="isEn ? 'e.g. Me, Spouse, Child' : '如：我、老婆、孩子'" clearable :disabled="memberLoading" />
         </el-form-item>
-        <el-form-item label="身高">
-          <el-input v-model="memberForm.height" type="number" placeholder="用于计算BMI" :disabled="memberLoading">
+        <el-form-item :label="isEn ? 'Height' : '身高'">
+          <el-input v-model="memberForm.height" type="number" :placeholder="isEn ? 'For BMI calculation' : '用于计算BMI'" :disabled="memberLoading">
             <template #append>cm</template>
           </el-input>
         </el-form-item>
-        <el-form-item label="目标体重">
-          <el-input v-model="memberForm.goalWeight" type="number" placeholder="可选" :disabled="memberLoading">
-            <template #append>斤</template>
+        <el-form-item :label="isEn ? 'Goal' : '目标体重'">
+          <el-input v-model="memberForm.goalWeight" type="number" :placeholder="isEn ? 'Optional' : '可选'" :disabled="memberLoading">
+            <template #append>{{ isEn ? 'jin' : '斤' }}</template>
           </el-input>
         </el-form-item>
-        <el-form-item label="头像样式">
+        <el-form-item :label="isEn ? 'Avatar' : '头像样式'">
           <div class="flex items-center gap-4">
             <el-color-picker v-model="memberForm.avatarColor" :disabled="memberLoading" />
-            <el-select v-model="memberForm.avatarEmoji" placeholder="选Emoji" style="width: 140px" clearable filterable :disabled="memberLoading">
+            <el-select v-model="memberForm.avatarEmoji" :placeholder="isEn ? 'Emoji' : '选Emoji'" style="width: 140px" clearable filterable :disabled="memberLoading">
               <el-option v-for="emoji in AVATAR_EMOJIS" :key="emoji" :label="emoji" :value="emoji" />
             </el-select>
             <div v-if="memberForm.avatarEmoji" class="avatar-circle flex items-center justify-center w-10 h-10 rounded-full text-h2" :style="{ backgroundColor: memberForm.avatarColor }">
@@ -1139,31 +1151,31 @@ onUnmounted(() => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showMemberDialog = false" :disabled="memberLoading">取消</el-button>
-        <el-button type="primary" :loading="memberLoading" @click="handleAddMember">确定</el-button>
+        <el-button @click="showMemberDialog = false" :disabled="memberLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="memberLoading" @click="handleAddMember">{{ isEn ? 'Confirm' : '确定' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 编辑成员对话框 -->
-    <el-dialog v-model="showEditMemberDialog" title="编辑成员" width="90%" :style="{ maxWidth: '420px' }" :close-on-click-modal="false">
+    <el-dialog v-model="showEditMemberDialog" :title="isEn ? 'Edit Member' : '编辑成员'" width="90%" :style="{ maxWidth: '420px' }" :close-on-click-modal="false">
       <el-form label-width="80px">
-        <el-form-item label="成员名称">
-          <el-input v-model="memberForm.name" placeholder="如：我、老婆、孩子" clearable :disabled="editMemberLoading" />
+        <el-form-item :label="isEn ? 'Name' : '成员名称'">
+          <el-input v-model="memberForm.name" :placeholder="isEn ? 'e.g. Me, Spouse, Child' : '如：我、老婆、孩子'" clearable :disabled="editMemberLoading" />
         </el-form-item>
-        <el-form-item label="身高">
-          <el-input v-model="memberForm.height" type="number" placeholder="用于计算BMI" :disabled="editMemberLoading">
+        <el-form-item :label="isEn ? 'Height' : '身高'">
+          <el-input v-model="memberForm.height" type="number" :placeholder="isEn ? 'For BMI calculation' : '用于计算BMI'" :disabled="editMemberLoading">
             <template #append>cm</template>
           </el-input>
         </el-form-item>
-        <el-form-item label="目标体重">
-          <el-input v-model="memberForm.goalWeight" type="number" placeholder="可选" :disabled="editMemberLoading">
-            <template #append>斤</template>
+        <el-form-item :label="isEn ? 'Goal' : '目标体重'">
+          <el-input v-model="memberForm.goalWeight" type="number" :placeholder="isEn ? 'Optional' : '可选'" :disabled="editMemberLoading">
+            <template #append>{{ isEn ? 'jin' : '斤' }}</template>
           </el-input>
         </el-form-item>
-        <el-form-item label="头像样式">
+        <el-form-item :label="isEn ? 'Avatar' : '头像样式'">
           <div class="flex items-center gap-4">
             <el-color-picker v-model="memberForm.avatarColor" :disabled="editMemberLoading" />
-            <el-select v-model="memberForm.avatarEmoji" placeholder="选Emoji" style="width: 140px" clearable filterable :disabled="editMemberLoading">
+            <el-select v-model="memberForm.avatarEmoji" :placeholder="isEn ? 'Emoji' : '选Emoji'" style="width: 140px" clearable filterable :disabled="editMemberLoading">
               <el-option v-for="emoji in AVATAR_EMOJIS" :key="emoji" :label="emoji" :value="emoji" />
             </el-select>
             <div v-if="memberForm.avatarEmoji" class="avatar-circle flex items-center justify-center w-10 h-10 rounded-full text-h2" :style="{ backgroundColor: memberForm.avatarColor }">
@@ -1173,107 +1185,107 @@ onUnmounted(() => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showEditMemberDialog = false" :disabled="editMemberLoading">取消</el-button>
-        <el-button type="primary" :loading="editMemberLoading" @click="handleUpdateMember">保存</el-button>
+        <el-button @click="showEditMemberDialog = false" :disabled="editMemberLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="editMemberLoading" @click="handleUpdateMember">{{ isEn ? 'Save' : '保存' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 记录体重对话框 -->
-    <el-dialog v-model="showRecordDialog" title="记录体重" width="90%" :style="{ maxWidth: '420px' }" :close-on-click-modal="false">
+    <el-dialog v-model="showRecordDialog" :title="isEn ? 'Log Weight' : '记录体重'" width="90%" :style="{ maxWidth: '420px' }" :close-on-click-modal="false">
       <el-form label-width="70px">
-        <el-form-item label="成员">
-          <el-select v-if="members.length > 1" v-model="recordForm.memberId" placeholder="选择成员" style="width: 100%" :disabled="recordLoading">
+        <el-form-item :label="isEn ? 'Member' : '成员'">
+          <el-select v-if="members.length > 1" v-model="recordForm.memberId" :placeholder="isEn ? 'Select Member' : '选择成员'" style="width: 100%" :disabled="recordLoading">
             <el-option v-for="member in members" :key="member.id" :label="member.name" :value="member.id" />
           </el-select>
-          <el-text v-else class="text-gray-600">{{ currentMember?.name || '我' }}</el-text>
+          <el-text v-else class="text-gray-600">{{ currentMember?.name || (isEn ? 'Me' : '我') }}</el-text>
         </el-form-item>
-        <el-form-item label="体重">
-          <el-input v-model.number="recordForm.weight" type="number" placeholder="请输入体重" clearable :disabled="recordLoading">
-            <template #append>斤</template>
+        <el-form-item :label="isEn ? 'Weight' : '体重'">
+          <el-input v-model.number="recordForm.weight" type="number" :placeholder="isEn ? 'Enter weight' : '请输入体重'" clearable :disabled="recordLoading">
+            <template #append>{{ isEn ? 'jin' : '斤' }}</template>
           </el-input>
         </el-form-item>
-        <el-form-item label="日期">
-          <el-date-picker v-model="recordForm.recordDate" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" style="width: 100%" :disabled="recordLoading" />
+        <el-form-item :label="isEn ? 'Date' : '日期'">
+          <el-date-picker v-model="recordForm.recordDate" type="date" :placeholder="isEn ? 'Select date' : '选择日期'" value-format="YYYY-MM-DD" style="width: 100%" :disabled="recordLoading" />
         </el-form-item>
-        <el-form-item label="时间">
-          <el-time-picker v-model="recordForm.recordTime" placeholder="选择时间" value-format="HH:mm" format="HH:mm" style="width: 100%" :disabled="recordLoading" />
+        <el-form-item :label="isEn ? 'Time' : '时间'">
+          <el-time-picker v-model="recordForm.recordTime" :placeholder="isEn ? 'Select time' : '选择时间'" value-format="HH:mm" format="HH:mm" style="width: 100%" :disabled="recordLoading" />
         </el-form-item>
-        <el-form-item label="标签">
-          <el-select v-model="recordForm.noteTag" placeholder="选择标签（可选）" style="width: 100%" clearable :disabled="recordLoading">
+        <el-form-item :label="isEn ? 'Tag' : '标签'">
+          <el-select v-model="recordForm.noteTag" :placeholder="isEn ? 'Select tag (optional)' : '选择标签（可选）'" style="width: 100%" clearable :disabled="recordLoading">
             <el-option v-for="tag in NOTE_TAGS" :key="tag.value" :label="tag.label" :value="tag.value">
               <span :style="{ color: tag.color }">{{ tag.label }}</span>
             </el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="recordForm.note" type="textarea" :rows="2" placeholder="备注（可选）" :disabled="recordLoading" />
+        <el-form-item :label="isEn ? 'Note' : '备注'">
+          <el-input v-model="recordForm.note" type="textarea" :rows="2" :placeholder="isEn ? 'Note (optional)' : '备注（可选）'" :disabled="recordLoading" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showRecordDialog = false" :disabled="recordLoading">取消</el-button>
-        <el-button type="primary" :loading="recordLoading" @click="handleAddRecord">记录</el-button>
+        <el-button @click="showRecordDialog = false" :disabled="recordLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="recordLoading" @click="handleAddRecord">{{ isEn ? 'Record' : '记录' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 编辑记录对话框 -->
-    <el-dialog v-model="showEditDialog" title="编辑记录" width="90%" :style="{ maxWidth: '400px' }" :close-on-click-modal="false">
+    <el-dialog v-model="showEditDialog" :title="isEn ? 'Edit Record' : '编辑记录'" width="90%" :style="{ maxWidth: '400px' }" :close-on-click-modal="false">
       <el-form v-if="editingRecord" label-width="70px">
-        <el-form-item label="体重">
+        <el-form-item :label="isEn ? 'Weight' : '体重'">
           <el-input v-model.number="editingRecord.weight" type="number" :disabled="editRecordLoading">
-            <template #append>斤</template>
+            <template #append>{{ isEn ? 'jin' : '斤' }}</template>
           </el-input>
         </el-form-item>
-        <el-form-item label="日期">
+        <el-form-item :label="isEn ? 'Date' : '日期'">
           <el-date-picker v-model="editingRecord.recordDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" :disabled="editRecordLoading" />
         </el-form-item>
-        <el-form-item label="时间">
+        <el-form-item :label="isEn ? 'Time' : '时间'">
           <el-time-picker v-model="editingRecord.recordTime" value-format="HH:mm" format="HH:mm" style="width: 100%" :disabled="editRecordLoading" />
         </el-form-item>
-        <el-form-item label="备注">
+        <el-form-item :label="isEn ? 'Note' : '备注'">
           <el-input v-model="editingRecord.note" type="textarea" :rows="2" :disabled="editRecordLoading" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showEditDialog = false" :disabled="editRecordLoading">取消</el-button>
-        <el-button type="primary" :loading="editRecordLoading" @click="handleUpdateRecord">保存</el-button>
+        <el-button @click="showEditDialog = false" :disabled="editRecordLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="editRecordLoading" @click="handleUpdateRecord">{{ isEn ? 'Save' : '保存' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 数据报告对话框 -->
-    <el-dialog v-model="showReportDialog" title="数据报告" width="90%" :style="{ maxWidth: '520px' }">
+    <el-dialog v-model="showReportDialog" :title="isEn ? 'Data Report' : '数据报告'" width="90%" :style="{ maxWidth: '520px' }">
       <div v-if="statistics" class="space-y-4">
         <!-- 周报 -->
         <div v-if="statistics.weeklyReport" class="p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl border border-blue-100">
           <div class="flex items-center gap-2 mb-3">
             <span class="text-h2">📊</span>
-            <h4 class="font-semibold text-blue-700">本周报告</h4>
+            <h4 class="font-semibold text-blue-700">{{ isEn ? 'Weekly Report' : '本周报告' }}</h4>
           </div>
           <div class="grid grid-cols-2 gap-3 text-body-sm">
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">起始体重</div>
-              <div class="font-bold text-gray-700">{{ statistics.weeklyReport.startWeight.toFixed(1) }}斤</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Start Weight' : '起始体重' }}</div>
+              <div class="font-bold text-gray-700">{{ statistics.weeklyReport.startWeight.toFixed(1) }}{{ isEn ? ' jin' : '斤' }}</div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">结束体重</div>
-              <div class="font-bold text-gray-700">{{ statistics.weeklyReport.endWeight.toFixed(1) }}斤</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'End Weight' : '结束体重' }}</div>
+              <div class="font-bold text-gray-700">{{ statistics.weeklyReport.endWeight.toFixed(1) }}{{ isEn ? ' jin' : '斤' }}</div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">变化</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Change' : '变化' }}</div>
               <div class="font-bold" :class="statistics.weeklyReport.change >= 0 ? 'text-rose-500' : 'text-emerald-500'">
-                {{ statistics.weeklyReport.change >= 0 ? '+' : '' }}{{ statistics.weeklyReport.change.toFixed(1) }}斤
+                {{ statistics.weeklyReport.change >= 0 ? '+' : '' }}{{ statistics.weeklyReport.change.toFixed(1) }}{{ isEn ? ' jin' : '斤' }}
               </div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">记录天数</div>
-              <div class="font-bold text-gray-700">{{ statistics.weeklyReport.recordDays }}天</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Days Logged' : '记录天数' }}</div>
+              <div class="font-bold text-gray-700">{{ statistics.weeklyReport.recordDays }}{{ isEn ? ' days' : '天' }}</div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">最高</div>
-              <div class="font-bold text-gray-700">{{ statistics.weeklyReport.maxWeight.toFixed(1) }}斤</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Max' : '最高' }}</div>
+              <div class="font-bold text-gray-700">{{ statistics.weeklyReport.maxWeight.toFixed(1) }}{{ isEn ? ' jin' : '斤' }}</div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">最低</div>
-              <div class="font-bold text-gray-700">{{ statistics.weeklyReport.minWeight.toFixed(1) }}斤</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Min' : '最低' }}</div>
+              <div class="font-bold text-gray-700">{{ statistics.weeklyReport.minWeight.toFixed(1) }}{{ isEn ? ' jin' : '斤' }}</div>
             </div>
           </div>
         </div>
@@ -1282,34 +1294,34 @@ onUnmounted(() => {
         <div v-if="statistics.monthlyReport" class="p-4 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl border border-emerald-100">
           <div class="flex items-center gap-2 mb-3">
             <span class="text-h2">📈</span>
-            <h4 class="font-semibold text-emerald-700">本月报告</h4>
+            <h4 class="font-semibold text-emerald-700">{{ isEn ? 'Monthly Report' : '本月报告' }}</h4>
           </div>
           <div class="grid grid-cols-2 gap-3 text-body-sm">
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">起始体重</div>
-              <div class="font-bold text-gray-700">{{ statistics.monthlyReport.startWeight.toFixed(1) }}斤</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Start Weight' : '起始体重' }}</div>
+              <div class="font-bold text-gray-700">{{ statistics.monthlyReport.startWeight.toFixed(1) }}{{ isEn ? ' jin' : '斤' }}</div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">结束体重</div>
-              <div class="font-bold text-gray-700">{{ statistics.monthlyReport.endWeight.toFixed(1) }}斤</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'End Weight' : '结束体重' }}</div>
+              <div class="font-bold text-gray-700">{{ statistics.monthlyReport.endWeight.toFixed(1) }}{{ isEn ? ' jin' : '斤' }}</div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">变化</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Change' : '变化' }}</div>
               <div class="font-bold" :class="statistics.monthlyReport.change >= 0 ? 'text-rose-500' : 'text-emerald-500'">
-                {{ statistics.monthlyReport.change >= 0 ? '+' : '' }}{{ statistics.monthlyReport.change.toFixed(1) }}斤
+                {{ statistics.monthlyReport.change >= 0 ? '+' : '' }}{{ statistics.monthlyReport.change.toFixed(1) }}{{ isEn ? ' jin' : '斤' }}
               </div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">记录天数</div>
-              <div class="font-bold text-gray-700">{{ statistics.monthlyReport.recordDays }}天</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Days Logged' : '记录天数' }}</div>
+              <div class="font-bold text-gray-700">{{ statistics.monthlyReport.recordDays }}{{ isEn ? ' days' : '天' }}</div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">最高</div>
-              <div class="font-bold text-gray-700">{{ statistics.monthlyReport.maxWeight.toFixed(1) }}斤</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Max' : '最高' }}</div>
+              <div class="font-bold text-gray-700">{{ statistics.monthlyReport.maxWeight.toFixed(1) }}{{ isEn ? ' jin' : '斤' }}</div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">最低</div>
-              <div class="font-bold text-gray-700">{{ statistics.monthlyReport.minWeight.toFixed(1) }}斤</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Min' : '最低' }}</div>
+              <div class="font-bold text-gray-700">{{ statistics.monthlyReport.minWeight.toFixed(1) }}{{ isEn ? ' jin' : '斤' }}</div>
             </div>
           </div>
         </div>
@@ -1318,17 +1330,17 @@ onUnmounted(() => {
         <div class="p-4 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl border border-amber-100">
           <div class="flex items-center gap-2 mb-3">
             <span class="text-h2">⚡</span>
-            <h4 class="font-semibold text-amber-700">变化速度分析</h4>
+            <h4 class="font-semibold text-amber-700">{{ isEn ? 'Rate of Change' : '变化速度分析' }}</h4>
           </div>
           <div class="grid grid-cols-2 gap-3 text-body-sm">
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">周平均变化</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Weekly Avg Change' : '周平均变化' }}</div>
               <div class="font-bold" :class="statistics.weeklyChangeRate >= 0 ? 'text-rose-500' : 'text-emerald-500'">
-                {{ statistics.weeklyChangeRate >= 0 ? '+' : '' }}{{ statistics.weeklyChangeRate.toFixed(2) }} 斤/周
+                {{ statistics.weeklyChangeRate >= 0 ? '+' : '' }}{{ statistics.weeklyChangeRate.toFixed(2) }} {{ isEn ? 'jin/wk' : '斤/周' }}
               </div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">速度评价</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Rating' : '速度评价' }}</div>
               <div class="tag-capsule mt-0.5" :style="{ backgroundColor: changeSpeedRating.color + '20', color: changeSpeedRating.color }">
                 {{ changeSpeedRating.text }}
               </div>
@@ -1340,13 +1352,13 @@ onUnmounted(() => {
         <div v-if="statistics.bmr" class="p-4 bg-gradient-to-br from-rose-50 to-pink-50 rounded-2xl border border-rose-100">
           <div class="flex items-center gap-2 mb-3">
             <span class="text-h2">🔥</span>
-            <h4 class="font-semibold text-rose-700">基础代谢率 (BMR)</h4>
+            <h4 class="font-semibold text-rose-700">{{ isEn ? 'Basal Metabolic Rate (BMR)' : '基础代谢率 (BMR)' }}</h4>
           </div>
           <p class="text-body-sm text-gray-600">
-            您的基础代谢率为 <span class="font-bold text-rose-600">{{ statistics.bmr }} kcal/天</span>
+            {{ isEn ? 'Your BMR is ' : '您的基础代谢率为 ' }}<span class="font-bold text-rose-600">{{ statistics.bmr }} {{ isEn ? 'kcal/day' : 'kcal/天' }}</span>
           </p>
           <p class="text-caption text-gray-500 mt-2">
-            这是您身体在静息状态下每天消耗的热量，实际消耗会因活动量而增加
+            {{ isEn ? 'This is the calories your body burns daily at rest. Actual expenditure increases with activity.' : '这是您身体在静息状态下每天消耗的热量，实际消耗会因活动量而增加' }}
           </p>
         </div>
 
@@ -1354,27 +1366,27 @@ onUnmounted(() => {
         <div v-if="healthyRange" class="p-4 bg-gradient-to-br from-violet-50 to-purple-50 rounded-2xl border border-violet-100">
           <div class="flex items-center gap-2 mb-3">
             <span class="text-h2">💪</span>
-            <h4 class="font-semibold text-violet-700">健康体重区间（BMI 18.5-24）</h4>
+            <h4 class="font-semibold text-violet-700">{{ isEn ? 'Healthy Weight Range (BMI 18.5-24)' : '健康体重区间（BMI 18.5-24）' }}</h4>
           </div>
           <p class="text-body-sm text-gray-600">
-            根据身高（{{ currentMember?.height }}cm），健康体重范围为：
-            <span class="font-semibold text-violet-600">{{ healthyRange.minWeight }} - {{ healthyRange.maxWeight }} 斤</span>
+            {{ isEn ? `Based on height (${currentMember?.height}cm), healthy weight range is: ` : `根据身高（${currentMember?.height}cm），健康体重范围为：` }}
+            <span class="font-semibold text-violet-600">{{ healthyRange.minWeight }} - {{ healthyRange.maxWeight }} {{ isEn ? 'jin' : '斤' }}</span>
           </p>
           <p v-if="statistics.currentWeight" class="text-body-sm mt-2 flex items-center gap-2">
-            当前体重 <span class="font-medium">{{ statistics.currentWeight.toFixed(1) }}斤</span>
-            <span v-if="statistics.currentWeight < healthyRange.minWeight" class="tag-capsule bg-blue-100 text-blue-600">低于健康区间</span>
-            <span v-else-if="statistics.currentWeight > healthyRange.maxWeight" class="tag-capsule bg-orange-100 text-orange-600">高于健康区间</span>
-            <span v-else class="tag-capsule bg-emerald-100 text-emerald-600">在健康区间内 ✅</span>
+            {{ isEn ? 'Current Weight ' : '当前体重 ' }}<span class="font-medium">{{ statistics.currentWeight.toFixed(1) }}{{ isEn ? ' jin' : '斤' }}</span>
+            <span v-if="statistics.currentWeight < healthyRange.minWeight" class="tag-capsule bg-blue-100 text-blue-600">{{ isEn ? 'Below Healthy Range' : '低于健康区间' }}</span>
+            <span v-else-if="statistics.currentWeight > healthyRange.maxWeight" class="tag-capsule bg-orange-100 text-orange-600">{{ isEn ? 'Above Healthy Range' : '高于健康区间' }}</span>
+            <span v-else class="tag-capsule bg-emerald-100 text-emerald-600">{{ isEn ? 'Within Healthy Range ✅' : '在健康区间内 ✅' }}</span>
           </p>
         </div>
       </div>
       <template #footer>
-        <el-button type="primary" @click="showReportDialog = false">关闭</el-button>
+        <el-button type="primary" @click="showReportDialog = false">{{ isEn ? 'Close' : '关闭' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 成就对话框 -->
-    <el-dialog v-model="showAchievementDialog" title="我的成就" width="90%" :style="{ maxWidth: '440px' }">
+    <el-dialog v-model="showAchievementDialog" :title="isEn ? 'My Achievements' : '我的成就'" width="90%" :style="{ maxWidth: '440px' }">
       <div v-if="achievements.length > 0" class="grid grid-cols-3 gap-3">
         <div
           v-for="achievement in achievements"
@@ -1389,59 +1401,66 @@ onUnmounted(() => {
       </div>
       <div v-else class="text-center py-8">
         <div class="text-5xl mb-3">🏆</div>
-        <p class="text-gray-400">暂无成就，开始记录吧！</p>
+        <p class="text-gray-400">{{ isEn ? 'No achievements yet. Start logging!' : '暂无成就，开始记录吧！' }}</p>
       </div>
       <template #footer>
-        <el-button type="primary" @click="showAchievementDialog = false">关闭</el-button>
+        <el-button type="primary" @click="showAchievementDialog = false">{{ isEn ? 'Close' : '关闭' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <div class="space-y-4 text-gray-600">
-        <p class="text-gray-700">体重记录是一款简洁实用的体重追踪工具，帮助您记录和分析体重变化趋势。</p>
+        <p class="text-gray-700">{{ isEn ? 'Weight Tracker is a clean, practical tool to record and analyze your weight trends.' : '体重记录是一款简洁实用的体重追踪工具，帮助您记录和分析体重变化趋势。' }}</p>
 
         <div>
           <h4 class="font-semibold text-gray-800 mb-2 flex items-center gap-2">
-            <span class="text-body-lg">✨</span> 主要功能
+            <span class="text-body-lg">✨</span> {{ isEn ? 'Key Features' : '主要功能' }}
           </h4>
           <div class="grid sm:grid-cols-2 gap-2 ml-6">
             <div class="flex items-start gap-2">
               <span class="text-indigo-500">•</span>
-              <span><strong>目标设定</strong>：可设置目标体重，实时显示进度</span>
+              <span v-if="isEn"><strong>Goal Setting</strong>: Set a target weight and track real-time progress</span>
+              <span v-else><strong>目标设定</strong>：可设置目标体重，实时显示进度</span>
             </div>
             <div class="flex items-start gap-2">
               <span class="text-indigo-500">•</span>
-              <span><strong>成员管理</strong>：支持添加多个家庭成员，自定义头像</span>
+              <span v-if="isEn"><strong>Members</strong>: Support multiple family members with custom avatars</span>
+              <span v-else><strong>成员管理</strong>：支持添加多个家庭成员，自定义头像</span>
             </div>
             <div class="flex items-start gap-2">
               <span class="text-indigo-500">•</span>
-              <span><strong>趋势图表</strong>：折线图直观展示体重变化趋势</span>
+              <span v-if="isEn"><strong>Trend Charts</strong>: Line charts visualize weight changes over time</span>
+              <span v-else><strong>趋势图表</strong>：折线图直观展示体重变化趋势</span>
             </div>
             <div class="flex items-start gap-2">
               <span class="text-indigo-500">•</span>
-              <span><strong>BMI & BMR</strong>：自动计算BMI指数和基础代谢率</span>
+              <span v-if="isEn"><strong>BMI & BMR</strong>: Automatically calculate BMI and basal metabolic rate</span>
+              <span v-else><strong>BMI & BMR</strong>：自动计算BMI指数和基础代谢率</span>
             </div>
             <div class="flex items-start gap-2">
               <span class="text-indigo-500">•</span>
-              <span><strong>数据报告</strong>：提供周报、月报，分析变化速度</span>
+              <span v-if="isEn"><strong>Data Reports</strong>: Weekly and monthly reports with rate-of-change analysis</span>
+              <span v-else><strong>数据报告</strong>：提供周报、月报，分析变化速度</span>
             </div>
             <div class="flex items-start gap-2">
               <span class="text-indigo-500">•</span>
-              <span><strong>成就系统</strong>：记录坚持，解锁成就徽章</span>
+              <span v-if="isEn"><strong>Achievements</strong>: Stay consistent and unlock achievement badges</span>
+              <span v-else><strong>成就系统</strong>：记录坚持，解锁成就徽章</span>
             </div>
             <div class="flex items-start gap-2">
               <span class="text-indigo-500">•</span>
-              <span><strong>分享功能</strong>：导出图表图片，分享进度</span>
+              <span v-if="isEn"><strong>Share</strong>: Export chart images to share your progress</span>
+              <span v-else><strong>分享功能</strong>：导出图表图片，分享进度</span>
             </div>
           </div>
         </div>
 
         <div class="p-3 bg-indigo-50 rounded-xl">
           <h4 class="font-semibold text-gray-800 mb-1 flex items-center gap-2">
-            <span class="text-body-lg">💡</span> 健康提示
+            <span class="text-body-lg">💡</span> {{ isEn ? 'Health Tip' : '健康提示' }}
           </h4>
-          <p class="text-body-sm">建议每天在固定时间（如晨起空腹时）测量体重，数据更具参考价值。保持规律的运动和健康的饮食习惯，配合体重追踪，更好地管理身体健康。</p>
+          <p class="text-body-sm">{{ isEn ? 'Weigh yourself at a consistent time each day (e.g. morning before eating) for more reliable data. Combine regular exercise and a balanced diet with weight tracking for better health management.' : '建议每天在固定时间（如晨起空腹时）测量体重，数据更具参考价值。保持规律的运动和健康的饮食习惯，配合体重追踪，更好地管理身体健康。' }}</p>
         </div>
       </div>
     </ToolDetail>

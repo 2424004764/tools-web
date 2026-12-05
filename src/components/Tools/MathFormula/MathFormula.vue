@@ -2,6 +2,20 @@
 import { reactive, ref, computed, nextTick } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
+
+const categoryEnTitles: Record<string, string> = {
+  algebra: 'Algebra',
+  trigonometry: 'Trigonometry',
+  geometry: 'Geometry',
+  calculus: 'Calculus',
+  'linear-algebra': 'Linear Algebra',
+  probability: 'Probability & Statistics',
+  complex: 'Complex Numbers',
+  'number-theory': 'Number Theory',
+}
 
 const searchQuery = ref('')
 
@@ -245,14 +259,14 @@ const scrollToCategory = (catId: string) => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader title="数学公式查询"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Math Formula Reference' : '数学公式查询'"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white space-y-4">
       <!-- 搜索 -->
       <div class="relative">
         <el-input
           v-model="searchQuery"
-          placeholder="搜索公式名称或关键词..."
+          :placeholder="isEn ? 'Search formula name or keyword...' : '搜索公式名称或关键词...'"
           size="large"
           clearable
         >
@@ -270,7 +284,7 @@ const scrollToCategory = (catId: string) => {
           class="cursor-pointer hover:bg-orange-100"
           @click="scrollToCategory('all')"
         >
-          全部
+          {{ isEn ? 'All' : '全部' }}
         </el-tag>
         <el-tag
           v-for="cat in categories"
@@ -280,7 +294,7 @@ const scrollToCategory = (catId: string) => {
           class="cursor-pointer hover:bg-orange-100"
           @click="scrollToCategory(cat.id)"
         >
-          {{ cat.icon }} {{ cat.title }}
+          {{ cat.icon }} {{ isEn ? (categoryEnTitles[cat.id] || cat.title) : cat.title }}
         </el-tag>
       </div>
 
@@ -288,7 +302,7 @@ const scrollToCategory = (catId: string) => {
       <div class="space-y-6">
         <div v-for="cat in filteredCategories" :key="cat.id" :id="cat.id" class="border rounded-lg p-4">
           <h3 class="text-body-lg font-bold text-gray-800 mb-3">
-            {{ cat.icon }} {{ cat.title }}
+            {{ cat.icon }} {{ isEn ? (categoryEnTitles[cat.id] || cat.title) : cat.title }}
           </h3>
 
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
@@ -314,13 +328,30 @@ const scrollToCategory = (catId: string) => {
 
       <!-- 无结果 -->
       <div v-if="filteredCategories.length === 0" class="text-center py-10 text-gray-400">
-        未找到相关公式
+        {{ isEn ? 'No matching formulas found' : '未找到相关公式' }}
       </div>
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="描述">
-      <div class="text-body-sm leading-7 space-y-2">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <div v-if="isEn" class="text-body-sm leading-7 space-y-2">
+        <p class="font-bold">Overview</p>
+        <p>Quick reference for common mathematical formulas from school to university level.</p>
+        <ul class="list-disc ml-5">
+          <li><strong>Algebra</strong>: Factoring, quadratic formula, sequences, permutations &amp; combinations, binomial theorem</li>
+          <li><strong>Trigonometry</strong>: Definitions, identities, sum/difference &amp; double-angle formulas, laws of sines &amp; cosines</li>
+          <li><strong>Geometry</strong>: 2D areas, 3D volumes, analytic geometry distance &amp; slope</li>
+          <li><strong>Calculus</strong>: Derivatives, indefinite &amp; definite integrals, limits, L&apos;Hôpital&apos;s rule</li>
+          <li><strong>Linear Algebra</strong>: Determinants, matrix &amp; vector operations, matrix rank</li>
+          <li><strong>Probability &amp; Statistics</strong>: Probability rules, expectation &amp; variance, binomial &amp; normal distributions, law of large numbers</li>
+          <li><strong>Complex Numbers</strong>: Arithmetic, Euler&apos;s formula, De Moivre&apos;s theorem</li>
+          <li><strong>Number Theory</strong>: Divisibility, congruence, Fermat&apos;s little theorem, Euler&apos;s totient, fundamental theorem of arithmetic</li>
+        </ul>
+        <br>
+        <p class="font-bold">Usage</p>
+        <p>Use the search box to find formulas quickly or browse by category tags.</p>
+      </div>
+      <div v-else class="text-body-sm leading-7 space-y-2">
         <p class="font-bold">功能说明</p>
         <p>常用数学公式速查工具，涵盖中小学至大学水平的主要数学公式。</p>
         <ul class="list-disc ml-5">

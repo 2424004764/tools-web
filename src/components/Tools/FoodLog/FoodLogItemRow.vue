@@ -1,6 +1,9 @@
 <script setup lang="ts">
 // 食物记录列表行（今日列表 / 历史记录共用）
 import { CATEGORY_LABELS, type FoodLogItem } from '@/api/food-log'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 defineProps<{ item: FoodLogItem }>()
 const emit = defineEmits<{
@@ -32,18 +35,18 @@ function formatTime(sec: number) {
     <button
       type="button"
       class="text-caption text-ink-400 hover:text-accent-600 px-2 py-1 rounded hover:bg-accent-50 transition-colors shrink-0"
-      :aria-label="`编辑 ${item.name}`"
+      :aria-label="isEn ? `Edit ${item.name}` : `编辑 ${item.name}`"
       @click="emit('edit', item)"
     >
-      编辑
+      {{ isEn ? 'Edit' : '编辑' }}
     </button>
     <button
       type="button"
       class="text-caption text-ink-400 hover:text-danger-600 px-2 py-1 rounded hover:bg-danger-50 transition-colors shrink-0"
-      :aria-label="`删除 ${item.name}`"
+      :aria-label="isEn ? `Delete ${item.name}` : `删除 ${item.name}`"
       @click="emit('delete', item)"
     >
-      删除
+      {{ isEn ? 'Delete' : '删除' }}
     </button>
   </li>
 </template>

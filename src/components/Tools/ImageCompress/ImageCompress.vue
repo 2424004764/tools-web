@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref, reactive, onUnmounted, onMounted } from 'vue'
+import { ref, reactive, computed, onUnmounted, onMounted } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 // 先尝试动态导入Compressor.js，避免导入问题
 let Compressor: any = null
@@ -14,7 +17,7 @@ const loadCompressor = async () => {
     console.log('Compressor.js 加载成功:', Compressor)
   } catch (error) {
     console.error('Compressor.js 加载失败:', error)
-    alert('图片压缩库加载失败，请刷新页面重试')
+    alert(isEn.value ? 'Failed to load image compression library, please refresh and retry' : '图片压缩库加载失败，请刷新页面重试')
   }
 }
 
@@ -48,12 +51,12 @@ const handleFileSelect = (files: FileList | null) => {
   )
   
   if (imageFiles.length === 0) {
-    alert('请选择图片文件')
+    alert(isEn.value ? 'Please select image files' : '请选择图片文件')
     return
   }
   
   originalImages.value = [...originalImages.value, ...imageFiles]
-  addDebugInfo(`添加了 ${imageFiles.length} 张图片`)
+  addDebugInfo(isEn.value ? `Added ${imageFiles.length} image(s)` : `添加了 ${imageFiles.length} 张图片`)
 }
 
 const handleDrop = (e: DragEvent) => {
@@ -88,7 +91,7 @@ const compressImages = async () => {
   if (originalImages.value.length === 0) return
   
   if (!Compressor) {
-    alert('图片压缩库未加载，请刷新页面重试')
+    alert(isEn.value ? 'Compression library not loaded, please refresh and retry' : '图片压缩库未加载，请刷新页面重试')
     return
   }
   
@@ -97,7 +100,7 @@ const compressImages = async () => {
     URL.revokeObjectURL(image.url)
   })
   compressedImages.value = []
-  addDebugInfo('开始压缩图片...')
+  addDebugInfo(isEn.value ? 'Starting image compression...' : '开始压缩图片...')
   
   try {
     for (const file of originalImages.value) {
@@ -105,25 +108,25 @@ const compressImages = async () => {
     }
   } catch (error) {
     console.error('压缩失败:', error)
-    addDebugInfo(`压缩失败: ${error}`)
-    alert('压缩过程中出现错误，请重试')
+    addDebugInfo(isEn.value ? `Compression failed: ${error}` : `压缩失败: ${error}`)
+    alert(isEn.value ? 'An error occurred during compression, please retry' : '压缩过程中出现错误，请重试')
   } finally {
     isCompressing.value = false
-    addDebugInfo('压缩完成')
+    addDebugInfo(isEn.value ? 'Compression finished' : '压缩完成')
   }
 }
 
 // 修改压缩函数，移除尺寸调整逻辑
 const compressSingleImage = (file: File): Promise<void> => {
   return new Promise((resolve, reject) => {
-    addDebugInfo(`开始压缩: ${file.name} (${formatFileSize(file.size)})`)
+    addDebugInfo(isEn.value ? `Compressing: ${file.name} (${formatFileSize(file.size)})` : `开始压缩: ${file.name} (${formatFileSize(file.size)})`)
     
     // 获取图片原始尺寸
     const img = new Image()
     const previewUrl = URL.createObjectURL(file)
     img.onload = () => {
       URL.revokeObjectURL(previewUrl)
-      addDebugInfo(`原图尺寸: ${img.width}×${img.height}`)
+      addDebugInfo(isEn.value ? `Original dimensions: ${img.width}×${img.height}` : `原图尺寸: ${img.width}×${img.height}`)
       
       // 智能压缩参数调整
       let quality = compressionConfig.quality
@@ -136,10 +139,10 @@ const compressSingleImage = (file: File): Promise<void> => {
         } else if (sizeMB > 2) {
           quality = Math.min(quality, 0.6)
         }
-        addDebugInfo(`调整后质量: ${Math.round(quality * 100)}%`)
+        addDebugInfo(isEn.value ? `Adjusted quality: ${Math.round(quality * 100)}%` : `调整后质量: ${Math.round(quality * 100)}%`)
       }
       
-      addDebugInfo(`压缩参数: 质量=${Math.round(quality * 100)}%, 保持原尺寸`)
+      addDebugInfo(isEn.value ? `Params: quality=${Math.round(quality * 100)}%, keep original dimensions` : `压缩参数: 质量=${Math.round(quality * 100)}%, 保持原尺寸`)
       
       // 执行压缩，不设置尺寸限制
       new Compressor(file, {
@@ -149,7 +152,7 @@ const compressSingleImage = (file: File): Promise<void> => {
         retainExif: compressionConfig.retainExif,
         success: (result: File) => {
           const compressionRatio = ((file.size - result.size) / file.size * 100)
-          addDebugInfo(`压缩完成: ${file.name} -> ${formatFileSize(result.size)} (压缩率: ${compressionRatio.toFixed(1)}%)`)
+          addDebugInfo(isEn.value ? `Done: ${file.name} -> ${formatFileSize(result.size)} (saved: ${compressionRatio.toFixed(1)}%)` : `压缩完成: ${file.name} -> ${formatFileSize(result.size)} (压缩率: ${compressionRatio.toFixed(1)}%)`)
           
           const compressedImage: CompressedImage = {
             id: Date.now().toString() + Math.random(),
@@ -168,7 +171,7 @@ const compressSingleImage = (file: File): Promise<void> => {
           resolve()
         },
         error: (error: any) => {
-          addDebugInfo(`压缩失败: ${file.name} - ${error.message || error}`)
+          addDebugInfo(isEn.value ? `Failed: ${file.name} - ${error.message || error}` : `压缩失败: ${file.name} - ${error.message || error}`)
           console.error('压缩失败:', error)
           reject(error)
         }
@@ -177,8 +180,8 @@ const compressSingleImage = (file: File): Promise<void> => {
     
     img.onerror = () => {
       URL.revokeObjectURL(previewUrl)
-      addDebugInfo(`无法读取图片: ${file.name}`)
-      reject(new Error('无法读取图片'))
+      addDebugInfo(isEn.value ? `Cannot read image: ${file.name}` : `无法读取图片: ${file.name}`)
+      reject(new Error(isEn.value ? 'Cannot read image' : '无法读取图片'))
     }
     
     img.src = previewUrl
@@ -199,9 +202,9 @@ interface CompressedImage {
   actualMaxHeight?: number
 }
 
-const info = reactive({
-  title: "图片压缩",
-})
+const info = computed(() => ({
+  title: isEn.value ? 'Image Compressor' : '图片压缩',
+}))
 
 // 下载压缩后的图片
 const downloadImage = (image: CompressedImage) => {
@@ -264,13 +267,13 @@ const formatFileSize = (bytes: number) => {
 const getCompressionSuggestion = (file: File) => {
   const sizeMB = file.size / (1024 * 1024)
   if (sizeMB > 5) {
-    return '建议：大文件推荐质量0.5以下，最大尺寸1200×800'
+    return isEn.value ? 'Tip: For large files, quality ≤ 0.5 and max 1200×800 is recommended' : '建议：大文件推荐质量0.5以下，最大尺寸1200×800'
   } else if (sizeMB > 2) {
-    return '建议：中等文件推荐质量0.6以下，最大尺寸1200×800'
+    return isEn.value ? 'Tip: For medium files, quality ≤ 0.6 and max 1200×800 is recommended' : '建议：中等文件推荐质量0.6以下，最大尺寸1200×800'
   } else if (sizeMB > 1) {
-    return '建议：小文件推荐质量0.7以下，最大尺寸1200×800'
+    return isEn.value ? 'Tip: For small files, quality ≤ 0.7 and max 1200×800 is recommended' : '建议：小文件推荐质量0.7以下，最大尺寸1200×800'
   } else {
-    return '建议：小文件可以保持较高质量，但建议关闭EXIF保留'
+    return isEn.value ? 'Tip: Small files can keep higher quality; disabling EXIF retention is recommended' : '建议：小文件可以保持较高质量，但建议关闭EXIF保留'
   }
 }
 
@@ -289,7 +292,7 @@ onUnmounted(() => {
     <div class="p-4 rounded-2xl bg-white">
       <!-- 压缩配置 -->
       <div class="mb-6">
-        <h3 class="text-body-lg font-semibold mb-4">压缩设置</h3>
+        <h3 class="text-body-lg font-semibold mb-4">{{ isEn ? 'Compression Settings' : '压缩设置' }}</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <!-- 智能压缩开关 -->
           <div class="flex items-center col-span-full">
@@ -300,12 +303,12 @@ onUnmounted(() => {
               class="mr-2"
             />
             <label for="smartCompression" class="text-body-sm font-medium text-gray-700">
-              智能压缩（根据文件大小自动优化质量参数）
+              {{ isEn ? 'Smart compression (auto-optimize quality based on file size)' : '智能压缩（根据文件大小自动优化质量参数）' }}
             </label>
           </div>
           
           <div>
-            <label class="block text-body-sm font-medium text-gray-700 mb-2">压缩质量</label>
+            <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Quality' : '压缩质量' }}</label>
             <div class="flex items-center space-x-2">
               <input
                 v-model="compressionConfig.quality"
@@ -318,7 +321,7 @@ onUnmounted(() => {
               <span class="text-body-sm text-gray-600 w-12">{{ Math.round(compressionConfig.quality * 100) }}%</span>
             </div>
             <p class="text-caption text-gray-600 mt-1">
-              图片将保持原始尺寸，仅调整压缩质量
+              {{ isEn ? 'Original dimensions are preserved; only quality is adjusted' : '图片将保持原始尺寸，仅调整压缩质量' }}
             </p>
           </div>
           
@@ -326,8 +329,8 @@ onUnmounted(() => {
           
           <div>
             <label class="block text-body-sm font-medium text-gray-700 mb-2">
-              转换阈值
-              <span class="text-caption text-gray-500 ml-1">(超过此大小的图片自动转换为WebP格式)</span>
+              {{ isEn ? 'Convert Threshold' : '转换阈值' }}
+              <span class="text-caption text-gray-500 ml-1">{{ isEn ? '(Auto-convert to WebP above this size)' : '(超过此大小的图片自动转换为WebP格式)' }}</span>
             </label>
             <div class="space-y-2">
               <input
@@ -344,7 +347,7 @@ onUnmounted(() => {
                 <span>10MB</span>
               </div>
               <p class="text-caption text-gray-600">
-                当前设置：当图片超过 {{ formatFileSize(compressionConfig.convertSize) }} 时，自动转换为WebP格式以获得更好的压缩效果
+                {{ isEn ? `Current: images over ${formatFileSize(compressionConfig.convertSize)} will auto-convert to WebP for better compression` : `当前设置：当图片超过 ${formatFileSize(compressionConfig.convertSize)} 时，自动转换为WebP格式以获得更好的压缩效果` }}
               </p>
             </div>
           </div>
@@ -356,7 +359,7 @@ onUnmounted(() => {
               id="convertToWebP"
               class="mr-2"
             />
-            <label for="convertToWebP" class="text-body-sm font-medium text-gray-700">转换为WebP格式</label>
+            <label for="convertToWebP" class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Convert to WebP' : '转换为WebP格式' }}</label>
           </div>
           
           <div class="flex items-center">
@@ -366,14 +369,14 @@ onUnmounted(() => {
               id="retainExif"
               class="mr-2"
             />
-            <label for="retainExif" class="text-body-sm font-medium text-gray-700">保留EXIF信息</label>
+            <label for="retainExif" class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Retain EXIF metadata' : '保留EXIF信息' }}</label>
           </div>
         </div>
       </div>
 
       <!-- 调试信息 -->
       <div v-if="debugInfo.length > 0" class="mb-6 p-4 bg-gray-100 rounded-lg">
-        <h4 class="font-medium mb-2">调试信息:</h4>
+        <h4 class="font-medium mb-2">{{ isEn ? 'Debug Log:' : '调试信息:' }}</h4>
         <div class="text-caption text-gray-600 max-h-32 overflow-y-auto">
           <div v-for="(info, index) in debugInfo" :key="index" class="mb-1">
             {{ info }}
@@ -393,8 +396,8 @@ onUnmounted(() => {
           ]"
         >
           <div class="text-4xl mb-4">️</div>
-          <p class="text-body-lg font-medium text-gray-700 mb-2">拖拽图片到此处或点击选择</p>
-          <p class="text-body-sm text-gray-500 mb-4">支持 JPG、PNG、WebP、GIF 等格式</p>
+          <p class="text-body-lg font-medium text-gray-700 mb-2">{{ isEn ? 'Drop images here or click to select' : '拖拽图片到此处或点击选择' }}</p>
+          <p class="text-body-sm text-gray-500 mb-4">{{ isEn ? 'Supports JPG, PNG, WebP, GIF and more' : '支持 JPG、PNG、WebP、GIF 等格式' }}</p>
           <input
             type="file"
             multiple
@@ -407,7 +410,7 @@ onUnmounted(() => {
             for="fileInput"
             class="inline-block px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 cursor-pointer transition-colors"
           >
-            选择图片
+            {{ isEn ? 'Select Images' : '选择图片' }}
           </label>
         </div>
       </div>
@@ -415,16 +418,16 @@ onUnmounted(() => {
       <!-- 原始图片列表 -->
       <div v-if="originalImages.length > 0" class="mb-6">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-body-lg font-semibold">待压缩图片 ({{ originalImages.length }})</h3>
+          <h3 class="text-body-lg font-semibold">{{ isEn ? 'Queued Images' : '待压缩图片' }} ({{ originalImages.length }})</h3>
           <button
             @click="compressImages"
             :disabled="isCompressing || !Compressor"
             class="px-6 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            <span v-if="!isCompressing">开始压缩</span>
+            <span v-if="!isCompressing">{{ isEn ? 'Start Compression' : '开始压缩' }}</span>
             <span v-else class="flex items-center">
               <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-              压缩中...
+              {{ isEn ? 'Compressing...' : '压缩中...' }}
             </span>
           </button>
         </div>
@@ -457,12 +460,12 @@ onUnmounted(() => {
       <!-- 压缩结果 -->
       <div v-if="compressedImages.length > 0" class="mb-6">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-body-lg font-semibold">压缩结果 ({{ compressedImages.length }})</h3>
+          <h3 class="text-body-lg font-semibold">{{ isEn ? 'Compressed Results' : '压缩结果' }} ({{ compressedImages.length }})</h3>
           <button
             @click="downloadAll"
             class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
           >
-            批量下载
+            {{ isEn ? 'Download All' : '批量下载' }}
           </button>
         </div>
         
@@ -482,30 +485,30 @@ onUnmounted(() => {
             
             <div class="space-y-2 text-body-sm">
               <div class="flex justify-between">
-                <span class="text-gray-600">原始大小:</span>
+                <span class="text-gray-600">{{ isEn ? 'Original:' : '原始大小:' }}</span>
                 <span class="font-medium">{{ formatFileSize(image.originalSize) }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gray-600">压缩后:</span>
+                <span class="text-gray-600">{{ isEn ? 'Compressed:' : '压缩后:' }}</span>
                 <span class="font-medium">{{ formatFileSize(image.compressedSize) }}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-gray-600">压缩率:</span>
+                <span class="text-gray-600">{{ isEn ? 'Saved:' : '压缩率:' }}</span>
                 <span class="font-medium text-green-600">{{ image.compressionRatio.toFixed(1) }}%</span>
               </div>
             </div>
             
             <!-- 显示实际使用的压缩参数 -->
             <div v-if="image.actualQuality" class="text-caption text-gray-500 border-t pt-2 mt-2">
-              <div>实际质量: {{ Math.round(image.actualQuality * 100) }}%</div>
-              <div>图片尺寸: {{ image.actualMaxWidth }}×{{ image.actualMaxHeight }}</div>
+              <div>{{ isEn ? 'Actual quality:' : '实际质量:' }} {{ Math.round(image.actualQuality * 100) }}%</div>
+              <div>{{ isEn ? 'Dimensions:' : '图片尺寸:' }} {{ image.actualMaxWidth }}×{{ image.actualMaxHeight }}</div>
             </div>
             
             <button
               @click="downloadImage(image)"
               class="w-full mt-3 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
             >
-              下载
+              {{ isEn ? 'Download' : '下载' }}
             </button>
           </div>
         </div>
@@ -517,22 +520,37 @@ onUnmounted(() => {
           @click="clearAll"
           class="px-4 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
         >
-          清空所有
+          {{ isEn ? 'Clear All' : '清空所有' }}
         </button>
       </div>
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        图片压缩工具使用先进的Compressor.js库，支持多种图片格式的在线压缩。
-        可以调节压缩质量、最大尺寸等参数，在保持图片质量的同时有效减小文件大小。
-        支持批量处理，适合网站优化、邮件发送等场景。
+        <template v-if="isEn">
+          This online image compressor powered by Compressor.js supports multiple image formats. Adjust compression quality and options to reduce file size while preserving visual quality. Supports batch processing for web optimization, email attachments, and more.
+        </template>
+        <template v-else>
+          图片压缩工具使用先进的Compressor.js库，支持多种图片格式的在线压缩。
+          可以调节压缩质量、最大尺寸等参数，在保持图片质量的同时有效减小文件大小。
+          支持批量处理，适合网站优化、邮件发送等场景。
+        </template>
       </el-text> 
     </ToolDetail>
 
-    <ToolDetail title="功能特点">
-      <ul class="list-disc list-inside space-y-2 text-gray-700">
+    <ToolDetail :title="isEn ? 'Features' : '功能特点'">
+      <ul v-if="isEn" class="list-disc list-inside space-y-2 text-gray-700">
+        <li>Multiple formats: JPG, PNG, WebP, GIF, etc.</li>
+        <li>Adjustable quality: 0.1–1.0 to balance file size and clarity</li>
+        <li>Smart conversion: auto-convert large files to WebP</li>
+        <li>EXIF option: choose whether to keep image metadata</li>
+        <li>Batch processing: compress multiple images at once</li>
+        <li>Live comparison: view before/after sizes and compression ratio</li>
+        <li>Drag and drop upload support</li>
+        <li>Preserves original width and height</li>
+      </ul>
+      <ul v-else class="list-disc list-inside space-y-2 text-gray-700">
         <li>支持多种格式：JPG、PNG、WebP、GIF等</li>
         <li>可调节压缩质量：0.1-1.0，平衡文件大小和质量</li>
         <li>智能转换：大文件自动转换为WebP格式</li>
@@ -544,8 +562,15 @@ onUnmounted(() => {
       </ul>
     </ToolDetail>
 
-    <ToolDetail title="使用说明">
-      <ol class="list-decimal list-inside space-y-2 text-gray-700">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
+      <ol v-if="isEn" class="list-decimal list-inside space-y-2 text-gray-700">
+        <li>Configure quality and conversion settings</li>
+        <li>Drag and drop or click to select image files</li>
+        <li>Click Start Compression</li>
+        <li>Review compressed sizes and savings ratio</li>
+        <li>Download individual images or download all at once</li>
+      </ol>
+      <ol v-else class="list-decimal list-inside space-y-2 text-gray-700">
         <li>调整压缩参数：设置质量、尺寸等参数</li>
         <li>上传图片：拖拽或点击选择图片文件</li>
         <li>开始压缩：点击"开始压缩"按钮</li>
@@ -554,8 +579,52 @@ onUnmounted(() => {
       </ol>
     </ToolDetail>
 
-    <ToolDetail title="为什么有的图片越压缩越大？">
-      <div class="space-y-3 text-gray-700">
+    <ToolDetail :title="isEn ? 'Why do some images get larger after compression?' : '为什么有的图片越压缩越大？'">
+      <div v-if="isEn" class="space-y-3 text-gray-700">
+        <p class="text-body-sm leading-relaxed">
+          It is common for a compressed image to occasionally become larger. Main reasons include:
+        </p>
+        <div class="space-y-2">
+          <h4 class="font-medium text-gray-800">1. Quality set too high</h4>
+          <p class="text-body-sm text-gray-600 pl-4">
+            Setting quality to 1.0 (100%) performs virtually no compression and may increase size due to re-encoding.
+          </p>
+          <h4 class="font-medium text-gray-800">2. Improper dimension settings</h4>
+          <p class="text-body-sm text-gray-600 pl-4">
+            If target dimensions exceed the original size, re-encoding without downscaling can increase file size.
+          </p>
+          <h4 class="font-medium text-gray-800">3. Format conversion</h4>
+          <p class="text-body-sm text-gray-600 pl-4">
+            Converting certain formats (e.g., PNG with flat graphics to JPG) may produce a larger file.
+          </p>
+          <h4 class="font-medium text-gray-800">4. Retaining EXIF metadata</h4>
+          <p class="text-body-sm text-gray-600 pl-4">
+            Keeping camera/GPS EXIF data adds overhead; turn it off for smaller files.
+          </p>
+          <h4 class="font-medium text-gray-800">5. Already heavily compressed</h4>
+          <p class="text-body-sm text-gray-600 pl-4">
+            Images already saved as low-quality JPGs have little room for further compression.
+          </p>
+        </div>
+        <div class="bg-blue-50 p-3 rounded-lg">
+          <h4 class="font-medium text-blue-800 mb-2">💡 Tips</h4>
+          <ul class="text-body-sm text-blue-700 space-y-1">
+            <li>• Large files (&gt;5MB): quality ≤ 0.5</li>
+            <li>• Medium files (2–5MB): quality ≤ 0.6</li>
+            <li>• Small files (&lt;2MB): quality ≤ 0.7, disable EXIF retention</li>
+            <li>• Enable Smart Compression for automatic optimization</li>
+            <li>• Convert PNG images to WebP for better savings</li>
+          </ul>
+        </div>
+        <div class="bg-yellow-50 p-3 rounded-lg">
+          <h4 class="font-medium text-yellow-800 mb-2">⚠️ Notes</h4>
+          <ul class="text-body-sm text-yellow-700 space-y-1">
+            <li>• Lower quality means smaller files but reduced visual fidelity</li>
+            <li>• Test with a few images first before batch processing</li>
+          </ul>
+        </div>
+      </div>
+      <div v-else class="space-y-3 text-gray-700">
         <p class="text-body-sm leading-relaxed">
           图片压缩后文件变大是一个常见现象，主要原因如下：
         </p>

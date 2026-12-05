@@ -4,6 +4,9 @@ import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const ipText = ref('192.168.1.100')
 const maskText = ref('255.255.255.0')
@@ -79,9 +82,15 @@ const parsedIp = computed(() => parseIp(ipText.value))
 const parsedPrefix = computed(() => maskFromText(maskText.value))
 
 const error = computed(() => {
-  if (parsedIp.value === null) return 'IP 地址格式不正确，应为点分十进制，如 192.168.1.100'
+  if (parsedIp.value === null) {
+    return isEn.value
+      ? 'Invalid IP address format. Use dotted-decimal notation, e.g. 192.168.1.100'
+      : 'IP 地址格式不正确，应为点分十进制，如 192.168.1.100'
+  }
   if (parsedPrefix.value === null) {
-    return '子网掩码不正确：支持 CIDR（如 /24）或连续 1 的点分掩码（如 255.255.255.0）'
+    return isEn.value
+      ? 'Invalid subnet mask: use CIDR (e.g. /24) or a contiguous dotted mask (e.g. 255.255.255.0)'
+      : '子网掩码不正确：支持 CIDR（如 /24）或连续 1 的点分掩码（如 255.255.255.0）'
   }
   return ''
 })
@@ -90,18 +99,18 @@ const classify = (ip: number) => {
   const o1 = (ip >>> 24) & 255
   const o2 = (ip >>> 16) & 255
   const tags: string[] = []
-  if (o1 === 0) tags.push('保留 0.0.0.0/8')
-  else if (o1 === 10) tags.push('A 类 · 私网 10.0.0.0/8')
-  else if (o1 === 127) tags.push('A 类 · 环回 127.0.0.0/8')
-  else if (o1 === 169 && o2 === 254) tags.push('B 类 · 链路本地 169.254.0.0/16')
-  else if (o1 === 172 && o2 >= 16 && o2 <= 31) tags.push('B 类 · 私网 172.16.0.0/12')
-  else if (o1 === 192 && o2 === 168) tags.push('C 类 · 私网 192.168.0.0/16')
-  else if (o1 === 100 && o2 >= 64 && o2 <= 127) tags.push('A 类 · CGNAT 100.64.0.0/10')
-  else if (o1 < 128) tags.push('A 类 · 公网')
-  else if (o1 < 192) tags.push('B 类 · 公网')
-  else if (o1 < 224) tags.push('C 类 · 公网')
-  else if (o1 < 240) tags.push('D 类 · 组播')
-  else tags.push('E 类 · 保留')
+  if (o1 === 0) tags.push(isEn.value ? 'Reserved 0.0.0.0/8' : '保留 0.0.0.0/8')
+  else if (o1 === 10) tags.push(isEn.value ? 'Class A · Private 10.0.0.0/8' : 'A 类 · 私网 10.0.0.0/8')
+  else if (o1 === 127) tags.push(isEn.value ? 'Class A · Loopback 127.0.0.0/8' : 'A 类 · 环回 127.0.0.0/8')
+  else if (o1 === 169 && o2 === 254) tags.push(isEn.value ? 'Class B · Link-Local 169.254.0.0/16' : 'B 类 · 链路本地 169.254.0.0/16')
+  else if (o1 === 172 && o2 >= 16 && o2 <= 31) tags.push(isEn.value ? 'Class B · Private 172.16.0.0/12' : 'B 类 · 私网 172.16.0.0/12')
+  else if (o1 === 192 && o2 === 168) tags.push(isEn.value ? 'Class C · Private 192.168.0.0/16' : 'C 类 · 私网 192.168.0.0/16')
+  else if (o1 === 100 && o2 >= 64 && o2 <= 127) tags.push(isEn.value ? 'Class A · CGNAT 100.64.0.0/10' : 'A 类 · CGNAT 100.64.0.0/10')
+  else if (o1 < 128) tags.push(isEn.value ? 'Class A · Public' : 'A 类 · 公网')
+  else if (o1 < 192) tags.push(isEn.value ? 'Class B · Public' : 'B 类 · 公网')
+  else if (o1 < 224) tags.push(isEn.value ? 'Class C · Public' : 'C 类 · 公网')
+  else if (o1 < 240) tags.push(isEn.value ? 'Class D · Multicast' : 'D 类 · 组播')
+  else tags.push(isEn.value ? 'Class E · Reserved' : 'E 类 · 保留')
   return tags
 }
 
@@ -120,20 +129,24 @@ const info = computed(() => {
   const usable = hostBits === 0 ? 1 : hostBits === 1 ? 2 : total - 2
   const firstIp = hostBits <= 1 ? network : network + 1
   const lastIp = hostBits === 0 ? network : hostBits === 1 ? broadcast : broadcast - 1
-  const usableNote = hostBits === 0 ? '（单个主机）' : hostBits === 1 ? '（RFC 3021 点对点）' : ''
+  const usableNote = hostBits === 0
+    ? (isEn.value ? ' (Single host)' : '（单个主机）')
+    : hostBits === 1
+      ? (isEn.value ? ' (RFC 3021 P2P)' : '（RFC 3021 点对点）')
+      : ''
 
   const items = [
-    { key: 'mask', label: '子网掩码', value: `${numToIp(mask)}（/${p}）` },
-    { key: 'wildcard', label: '反掩码（通配符）', value: numToIp(~mask >>> 0) },
-    { key: 'network', label: '网络地址', value: numToIp(network) },
-    { key: 'broadcast', label: '广播地址', value: numToIp(broadcast) },
-    { key: 'range', label: '可用主机范围', value: `${numToIp(firstIp)} ~ ${numToIp(lastIp)}` },
-    { key: 'usable', label: '可用主机数', value: `${formatCount(usable)}${usableNote}` },
-    { key: 'total', label: '地址总数', value: formatCount(total) },
-    { key: 'cidr', label: 'CIDR 表示', value: `${numToIp(network)}/${p}` },
-    { key: 'binary', label: '掩码二进制', value: numToBinary(mask) },
-    { key: 'bits', label: '网络位 / 主机位', value: `${p} 位 / ${hostBits} 位` },
-    { key: 'class', label: '地址类别', value: classify(network).join('，') },
+    { key: 'mask', label: isEn.value ? 'Subnet Mask' : '子网掩码', value: isEn.value ? `${numToIp(mask)} (/${p})` : `${numToIp(mask)}（/${p}）` },
+    { key: 'wildcard', label: isEn.value ? 'Wildcard Mask' : '反掩码（通配符）', value: numToIp(~mask >>> 0) },
+    { key: 'network', label: isEn.value ? 'Network Address' : '网络地址', value: numToIp(network) },
+    { key: 'broadcast', label: isEn.value ? 'Broadcast Address' : '广播地址', value: numToIp(broadcast) },
+    { key: 'range', label: isEn.value ? 'Usable Host Range' : '可用主机范围', value: `${numToIp(firstIp)} ~ ${numToIp(lastIp)}` },
+    { key: 'usable', label: isEn.value ? 'Usable Hosts' : '可用主机数', value: `${formatCount(usable)}${usableNote}` },
+    { key: 'total', label: isEn.value ? 'Total Addresses' : '地址总数', value: formatCount(total) },
+    { key: 'cidr', label: isEn.value ? 'CIDR Notation' : 'CIDR 表示', value: `${numToIp(network)}/${p}` },
+    { key: 'binary', label: isEn.value ? 'Binary Mask' : '掩码二进制', value: numToBinary(mask) },
+    { key: 'bits', label: isEn.value ? 'Network / Host Bits' : '网络位 / 主机位', value: isEn.value ? `${p} bits / ${hostBits} bits` : `${p} 位 / ${hostBits} 位` },
+    { key: 'class', label: isEn.value ? 'Address Class' : '地址类别', value: classify(network).join(isEn.value ? ', ' : '，') },
   ]
 
   return { ip, p, network, hostBits, items }
@@ -170,31 +183,31 @@ const fillExample = () => {
 
 const copyResult = async (value: string, label: string) => {
   await copy(value)
-  ElMessage.success(`${label}已复制`)
+  ElMessage.success(isEn.value ? `${label} copied` : `${label}已复制`)
 }
 </script>
 
 <template>
   <div class="subnet-page flex flex-col mt-3 flex-1">
-    <DetailHeader title="子网掩码/IP 计算器" />
+    <DetailHeader :title="isEn ? 'Subnet / IP Calculator' : '子网掩码/IP 计算器'" />
 
     <section class="subnet-workspace">
       <div class="workspace-toolbar">
         <label class="control-field">
-          <span>IP 地址</span>
-          <el-input v-model="ipText" class="ip-input" placeholder="如 192.168.1.100" />
+          <span>{{ isEn ? 'IP Address' : 'IP 地址' }}</span>
+          <el-input v-model="ipText" class="ip-input" :placeholder="isEn ? 'e.g. 192.168.1.100' : '如 192.168.1.100'" />
         </label>
         <label class="control-field">
-          <span>子网掩码</span>
-          <el-input v-model="maskText" class="mask-input" placeholder="如 255.255.255.0 或 /24" />
+          <span>{{ isEn ? 'Subnet Mask' : '子网掩码' }}</span>
+          <el-input v-model="maskText" class="mask-input" :placeholder="isEn ? 'e.g. 255.255.255.0 or /24' : '如 255.255.255.0 或 /24'" />
         </label>
         <div class="action-group">
-          <el-button text type="primary" @click="fillExample">填充示例</el-button>
+          <el-button text type="primary" @click="fillExample">{{ isEn ? 'Fill Sample' : '填充示例' }}</el-button>
         </div>
       </div>
 
       <div class="prefix-row">
-        <span class="prefix-label">CIDR 前缀</span>
+        <span class="prefix-label">{{ isEn ? 'CIDR Prefix' : 'CIDR 前缀' }}</span>
         <span class="prefix-value">/{{ prefix }}</span>
         <el-slider
           v-model="prefix"
@@ -208,7 +221,7 @@ const copyResult = async (value: string, label: string) => {
       </div>
 
       <div class="preset-row">
-        <span class="preset-label">常用前缀</span>
+        <span class="preset-label">{{ isEn ? 'Presets' : '常用前缀' }}</span>
         <el-button
           v-for="p in prefixPresets"
           :key="p"
@@ -224,7 +237,7 @@ const copyResult = async (value: string, label: string) => {
       <p v-if="error" class="subnet-error" role="alert">{{ error }}</p>
 
       <template v-if="info">
-        <div class="bit-visual" aria-label="IP 地址 32 位二进制分布">
+        <div class="bit-visual" :aria-label="isEn ? '32-bit binary IP layout' : 'IP 地址 32 位二进制分布'">
           <div v-for="(octet, k) in octets" :key="k" class="bit-octet">
             <span v-for="(cell, i) in octet.bits" :key="i" class="bit-cell" :class="{ 'is-network': cell.isNetwork }">
               {{ cell.bit }}
@@ -233,8 +246,8 @@ const copyResult = async (value: string, label: string) => {
             <span v-if="k < 3" class="bit-dot">.</span>
           </div>
           <div class="bit-legend">
-            <span><i class="legend-swatch is-network" />网络位 {{ info.p }} 位</span>
-            <span><i class="legend-swatch" />主机位 {{ info.hostBits }} 位</span>
+            <span><i class="legend-swatch is-network" />{{ isEn ? `Network ${info.p} bits` : `网络位 ${info.p} 位` }}</span>
+            <span><i class="legend-swatch" />{{ isEn ? `Host ${info.hostBits} bits` : `主机位 ${info.hostBits} 位` }}</span>
           </div>
         </div>
 
@@ -243,7 +256,7 @@ const copyResult = async (value: string, label: string) => {
             <span class="result-label">{{ item.label }}</span>
             <span class="result-value">{{ item.value }}</span>
             <el-button text type="primary" size="small" @click="copyResult(item.value, item.label)">
-              复制
+              {{ isEn ? 'Copy' : '复制' }}
             </el-button>
           </div>
         </div>
@@ -253,16 +266,16 @@ const copyResult = async (value: string, label: string) => {
     <el-collapse class="cidr-collapse">
       <el-collapse-item name="table">
         <template #title>
-          <span class="cidr-title">CIDR 对照表（/0 - /32）</span>
+          <span class="cidr-title">{{ isEn ? 'CIDR Reference Table (/0 - /32)' : 'CIDR 对照表（/0 - /32）' }}</span>
         </template>
         <div class="cidr-scroll">
           <table class="cidr-table">
             <thead>
               <tr>
                 <th>CIDR</th>
-                <th>子网掩码</th>
-                <th>可用主机数</th>
-                <th>地址总数</th>
+                <th>{{ isEn ? 'Subnet Mask' : '子网掩码' }}</th>
+                <th>{{ isEn ? 'Usable Hosts' : '可用主机数' }}</th>
+                <th>{{ isEn ? 'Total Addresses' : '地址总数' }}</th>
               </tr>
             </thead>
             <tbody>
@@ -278,8 +291,13 @@ const copyResult = async (value: string, label: string) => {
       </el-collapse-item>
     </el-collapse>
 
-    <ToolDetail title="说明">
-      <div class="subnet-description">
+    <ToolDetail :title="isEn ? 'About' : '说明'">
+      <div v-if="isEn" class="subnet-description">
+        <p>Enter an IP address and subnet mask (supports CIDR like <code>/24</code> or dotted notation like <code>255.255.255.0</code>) to calculate network address, broadcast address, usable host range, wildcard mask, and binary mask in real time.</p>
+        <p class="mt-2">The mask must consist of contiguous 1-bits. A wildcard mask is the bitwise inverse of the subnet mask, commonly used in ACL and OSPF configurations. Usable hosts equal total addresses minus network and broadcast; <code>/31</code> allows both addresses for point-to-point links per RFC 3021, and <code>/32</code> represents a single host route.</p>
+        <p class="mt-2">Address classes are determined by the first octet: 1–126 Class A, 128–191 Class B, 192–223 Class C, 224–239 Class D multicast, 240–255 Class E reserved. Also identifies private (10/8, 172.16/12, 192.168/16), loopback, link-local, and CGNAT ranges.</p>
+      </div>
+      <div v-else class="subnet-description">
         <p>输入 IP 地址与子网掩码（支持 <code>/24</code> 这类 CIDR 写法或 <code>255.255.255.0</code> 点分掩码），实时计算网络地址、广播地址、可用主机范围、反掩码与二进制掩码。</p>
         <p class="mt-2">掩码必须为连续的 1；反掩码（通配符掩码）是掩码按位取反，常用于 ACL 与 OSPF 配置。可用主机数为地址总数减去网络地址与广播地址；<code>/31</code> 按 RFC 3021 两个地址均可用于点对点链路，<code>/32</code> 表示单个主机路由。</p>
         <p class="mt-2">地址类别按首个八位组划分：1-126 为 A 类、128-191 为 B 类、192-223 为 C 类、224-239 为 D 类组播、240-255 为 E 类保留；同时识别私网（10/8、172.16/12、192.168/16）、环回、链路本地与 CGNAT 等特殊网段。</p>

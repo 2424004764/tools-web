@@ -3,6 +3,9 @@ import { ref, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { POINT_CATEGORIES } from './constants'
 import type { MapPoint, PointCategory, TravelMapDay } from './types'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const props = defineProps<{
   modelValue: boolean
@@ -65,7 +68,7 @@ const coord = computed(() => {
 const handleSubmit = () => {
   const name = form.value.name.trim()
   if (!name) {
-    ElMessage.warning('请填写点位名称')
+    ElMessage.warning(isEn.value ? 'Please enter a point name' : '请填写点位名称')
     return
   }
 
@@ -74,7 +77,7 @@ const handleSubmit = () => {
   if (raw) {
     const n = Number(raw)
     if (!Number.isFinite(n)) {
-      ElMessage.warning('海拔请填写数字（单位：米）')
+      ElMessage.warning(isEn.value ? 'Elevation must be a number (in meters)' : '海拔请填写数字（单位：米）')
       return
     }
     elevation = n
@@ -105,25 +108,25 @@ const handleDelete = () => {
 <template>
   <el-dialog
     v-model="visible"
-    :title="isEdit ? '编辑点位' : '新增点位'"
+    :title="isEdit ? (isEn ? 'Edit Point' : '编辑点位') : (isEn ? 'Add Point' : '新增点位')"
     width="440px"
     append-to-body
     :lock-scroll="false"
   >
     <div class="space-y-4">
       <div>
-        <label class="block text-body-sm font-medium text-gray-700 mb-1.5">名称</label>
+        <label class="block text-body-sm font-medium text-gray-700 mb-1.5">{{ isEn ? 'Name' : '名称' }}</label>
         <el-input
           v-model="form.name"
           maxlength="60"
           show-word-limit
-          placeholder="例如：老虎嘴营地"
+          :placeholder="isEn ? 'e.g. Tiger Mouth Camp' : '例如：老虎嘴营地'"
           @keyup.enter="handleSubmit"
         />
       </div>
 
       <div>
-        <label class="block text-body-sm font-medium text-gray-700 mb-1.5">分类</label>
+        <label class="block text-body-sm font-medium text-gray-700 mb-1.5">{{ isEn ? 'Category' : '分类' }}</label>
         <el-select v-model="form.category" class="w-full">
           <el-option
             v-for="c in POINT_CATEGORIES"
@@ -135,7 +138,7 @@ const handleDelete = () => {
       </div>
 
       <div>
-        <label class="block text-body-sm font-medium text-gray-700 mb-1.5">所属日程</label>
+        <label class="block text-body-sm font-medium text-gray-700 mb-1.5">{{ isEn ? 'Day' : '所属日程' }}</label>
         <el-select v-model="form.dayId" class="w-full">
           <el-option v-for="day in days" :key="day.id" :value="day.id" :label="day.title" />
         </el-select>
@@ -143,22 +146,22 @@ const handleDelete = () => {
 
       <div>
         <label class="block text-body-sm font-medium text-gray-700 mb-1.5">
-          海拔（米） <span class="font-normal text-ink-500">选填</span>
+          {{ isEn ? 'Elevation (m)' : '海拔（米）' }} <span class="font-normal text-ink-500">{{ isEn ? 'Optional' : '选填' }}</span>
         </label>
-        <el-input v-model="form.elevation" placeholder="例如：1580" />
+        <el-input v-model="form.elevation" :placeholder="isEn ? 'e.g. 1580' : '例如：1580'" />
         <p class="mt-1 text-xs text-ink-500">
-          天地图未提供经纬度查海拔的接口，这里请手动填写（可参考户外 App 或等高线）。
+          {{ isEn ? 'Tianditu does not provide an elevation lookup API; please enter manually.' : '天地图未提供经纬度查海拔的接口，这里请手动填写（可参考户外 App 或等高线）。' }}
         </p>
       </div>
 
       <div>
-        <label class="block text-body-sm font-medium text-gray-700 mb-1.5">停留时间（分钟）</label>
-        <el-input v-model="form.stayMinutes" type="number" min="0" max="1440" placeholder="例如：90" />
+        <label class="block text-body-sm font-medium text-gray-700 mb-1.5">{{ isEn ? 'Stay Duration (min)' : '停留时间（分钟）' }}</label>
+        <el-input v-model="form.stayMinutes" type="number" min="0" max="1440" :placeholder="isEn ? 'e.g. 90' : '例如：90'" />
       </div>
 
       <div>
         <label class="block text-body-sm font-medium text-gray-700 mb-1.5">
-          备注 <span class="font-normal text-ink-500">选填</span>
+          {{ isEn ? 'Notes' : '备注' }} <span class="font-normal text-ink-500">{{ isEn ? 'Optional' : '选填' }}</span>
         </label>
         <el-input
           v-model="form.note"
@@ -166,20 +169,20 @@ const handleDelete = () => {
           :rows="3"
           maxlength="500"
           show-word-limit
-          placeholder="补给情况、水源是否可用、扎营空间大小…"
+          :placeholder="isEn ? 'Supplies, water availability, camping space…' : '补给情况、水源是否可用、扎营空间大小…'"
         />
       </div>
 
-      <div class="text-xs text-ink-500">坐标：{{ coord }}</div>
+      <div class="text-xs text-ink-500">{{ isEn ? 'Coordinates: ' : '坐标：' }}{{ coord }}</div>
     </div>
 
     <template #footer>
       <div class="flex items-center justify-between">
-        <el-button v-if="isEdit" type="danger" plain @click="handleDelete">删除点位</el-button>
+        <el-button v-if="isEdit" type="danger" plain @click="handleDelete">{{ isEn ? 'Delete Point' : '删除点位' }}</el-button>
         <span v-else></span>
         <div class="flex gap-2">
-          <el-button @click="visible = false">取消</el-button>
-          <el-button type="primary" @click="handleSubmit">确定</el-button>
+          <el-button @click="visible = false">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+          <el-button type="primary" @click="handleSubmit">{{ isEn ? 'Confirm' : '确定' }}</el-button>
         </div>
       </div>
     </template>

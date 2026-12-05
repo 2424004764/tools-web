@@ -3,7 +3,11 @@ import { ref, computed, reactive, onMounted, onUnmounted } from 'vue';
 import { ElMessage } from 'element-plus'
 import { fetchApprovedFriendLinks, submitFriendLink, type PublicFriendLink } from '@/api/friend-links'
 import { useComponentStore } from '@/store/modules/component'
+import { useI18n } from 'vue-i18n'
+import { useLocale } from '@/i18n'
 
+const { t } = useI18n()
+const { isEn } = useLocale()
 const componentStore = useComponentStore()
 const appTitle = import.meta.env.VITE_APP_TITLE || '一方工具箱'
 const appDesc = ref(import.meta.env.VITE_APP_DESC || '')
@@ -86,20 +90,21 @@ onUnmounted(() => {
 })
 
 const elapsedText = computed(() => {
-  if (!buildTimeISO) return '开发模式'
+  if (!buildTimeISO) return isEn.value ? 'Dev mode' : '开发模式'
   const ms = now.value - new Date(buildTimeISO).getTime()
-  if (ms < 0) return '刚刚'
+  if (ms < 0) return isEn.value ? 'just now' : '刚刚'
   const sec = Math.floor(ms / 1000)
-  if (sec < 60) return `${sec} 秒前`
+  if (sec < 60) return isEn.value ? `${sec}s ago` : `${sec} 秒前`
   const min = Math.floor(sec / 60)
-  if (min < 60) return `${min} 分钟前`
+  if (min < 60) return isEn.value ? `${min}m ago` : `${min} 分钟前`
   const hr = Math.floor(min / 60)
-  if (hr < 24) return `${hr} 小时前`
+  if (hr < 24) return isEn.value ? `${hr}h ago` : `${hr} 小时前`
   const day = Math.floor(hr / 24)
-  if (day < 30) return `${day} 天前`
+  if (day < 30) return isEn.value ? `${day}d ago` : `${day} 天前`
   const month = Math.floor(day / 30)
-  if (month < 12) return `${month} 个月前`
-  return `${Math.floor(month / 12)} 年前`
+  if (month < 12) return isEn.value ? `${month}mo ago` : `${month} 个月前`
+  const yr = Math.floor(month / 12)
+  return isEn.value ? `${yr}y ago` : `${yr} 年前`
 })
 </script>
 
@@ -108,7 +113,7 @@ const elapsedText = computed(() => {
         <div class="copyright text-body-sm text-gray-600 leading-relaxed">
             <div class="mb-3">
                 <div class="flex flex-wrap justify-center items-center gap-x-3 gap-y-1 text-caption">
-                    <span class="text-ink-400">友情链接</span>
+                    <span class="text-ink-400">{{ isEn ? 'Links' : '友情链接' }}</span>
                     <a
                         v-for="item in friendLinks"
                         :key="item.id"
@@ -123,7 +128,7 @@ const elapsedText = computed(() => {
                         type="button"
                         class="text-accent-600 hover:text-accent-700 transition-colors"
                         @click="openApply"
-                    >申请友链</button>
+                    >{{ isEn ? 'Apply' : '申请友链' }}</button>
                 </div>
             </div>
             <div class="mb-2">
@@ -136,18 +141,18 @@ const elapsedText = computed(() => {
                     type="button"
                     class="bg-transparent border-0 p-0 cursor-pointer text-ink-700 hover:text-accent-600 transition-colors"
                     @click="componentStore.setFeedbackDialogVisible(true)"
-                >反馈建议</button>
+                >{{ t('footer.feedback') }}</button>
                 <span class="hidden sm:inline">|</span>
-                <router-link to="/privacy" class="text-ink-700 hover:text-accent-600 transition-colors">隐私政策</router-link>
+                <router-link to="/privacy" class="text-ink-700 hover:text-accent-600 transition-colors">{{ t('footer.privacy') }}</router-link>
                 <span class="hidden sm:inline">|</span>
-                <router-link to="/terms" class="text-ink-700 hover:text-accent-600 transition-colors">服务条款</router-link>
+                <router-link to="/terms" class="text-ink-700 hover:text-accent-600 transition-colors">{{ t('footer.terms') }}</router-link>
             </div>
             <!-- 构建时间（pnpm build:pro 时由 vite.config.ts 注入） -->
             <div class="mt-2 text-caption text-ink-500">
                 <el-tooltip v-if="hasBuildTime" :content="`UTC: ${buildTimeISO}`" placement="top">
                     <span class="cursor-help">
-                        上次更新：<span class="font-mono">{{ buildTimeLocal }}</span>
-                        <span class="text-ink-400">（{{ elapsedText }}）</span>
+                        {{ isEn ? 'Last updated: ' : '上次更新：' }}<span class="font-mono">{{ buildTimeLocal }}</span>
+                        <span class="text-ink-400">{{ isEn ? ` (${elapsedText})` : `（${elapsedText}）` }}</span>
                     </span>
                 </el-tooltip>
                 <span v-else class="font-mono text-ink-400">开发模式（未构建）</span>

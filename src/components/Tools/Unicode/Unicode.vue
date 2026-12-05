@@ -4,6 +4,9 @@ import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 type UnicodeMode =
   | 'u' | 'uWide' | 'uBrace' | 'uPlus' | 'entity' | 'entityDec' | 'percent' | 'css'
@@ -19,20 +22,20 @@ const ignoreAscii = ref(true)
 const error = ref('')
 
 // 转义类模式（带前缀/包裹结构，解码只替换转义序列）；裸进制模式编码时用分隔符连接
-const modeOptions: { label: string; value: UnicodeMode }[] = [
-  { label: 'Unicode 默认模式 \\uXXXX', value: 'u' },
-  { label: 'Unicode 宽字符模式 \\uXXXXXX', value: 'uWide' },
-  { label: 'Unicode 宽字符(带大括号) \\u{XXXX}', value: 'uBrace' },
-  { label: '码点表示法 U+XXXX', value: 'uPlus' },
-  { label: 'HTML 实体(16进制) &#xXXXX;', value: 'entity' },
-  { label: 'HTML 实体(10进制) &#NNNN;', value: 'entityDec' },
-  { label: 'CSS 实体(16进制) \\XXXX', value: 'css' },
-  { label: '旧式 URL 转义 %uXXXX', value: 'percent' },
-  { label: '十六进制（裸）', value: 'hex' },
-  { label: '十进制', value: 'dec' },
-  { label: '八进制', value: 'oct' },
-  { label: '二进制', value: 'bin' },
-]
+const modeOptions = computed<{ label: string; value: UnicodeMode }[]>(() => [
+  { label: isEn.value ? 'Unicode Default \\uXXXX' : 'Unicode 默认模式 \\uXXXX', value: 'u' },
+  { label: isEn.value ? 'Unicode Wide \\uXXXXXX' : 'Unicode 宽字符模式 \\uXXXXXX', value: 'uWide' },
+  { label: isEn.value ? 'Unicode Braced \\u{XXXX}' : 'Unicode 宽字符(带大括号) \\u{XXXX}', value: 'uBrace' },
+  { label: isEn.value ? 'Code Point U+XXXX' : '码点表示法 U+XXXX', value: 'uPlus' },
+  { label: isEn.value ? 'HTML Entity (Hex) &#xXXXX;' : 'HTML 实体(16进制) &#xXXXX;', value: 'entity' },
+  { label: isEn.value ? 'HTML Entity (Dec) &#NNNN;' : 'HTML 实体(10进制) &#NNNN;', value: 'entityDec' },
+  { label: isEn.value ? 'CSS Escape (Hex) \\XXXX' : 'CSS 实体(16进制) \\XXXX', value: 'css' },
+  { label: isEn.value ? 'Legacy URL Escape %uXXXX' : '旧式 URL 转义 %uXXXX', value: 'percent' },
+  { label: isEn.value ? 'Hexadecimal (Raw)' : '十六进制（裸）', value: 'hex' },
+  { label: isEn.value ? 'Decimal' : '十进制', value: 'dec' },
+  { label: isEn.value ? 'Octal' : '八进制', value: 'oct' },
+  { label: isEn.value ? 'Binary' : '二进制', value: 'bin' },
+])
 
 const ESCAPED_MODES: UnicodeMode[] = [
   'u', 'uWide', 'uBrace', 'uPlus', 'entity', 'entityDec', 'percent', 'css',
@@ -40,12 +43,12 @@ const ESCAPED_MODES: UnicodeMode[] = [
 // 支持完整码点（含增补平面，用 fromCodePoint 不拆代理对）的模式
 const CODEPOINT_MODES: UnicodeMode[] = ['uWide', 'uBrace', 'uPlus', 'entityDec', 'css']
 
-const separatorOptions: { label: string; value: SepMode }[] = [
-  { label: '无', value: 'none' },
-  { label: '空格', value: 'space' },
-  { label: '逗号', value: 'comma' },
-  { label: '自定义', value: 'custom' },
-]
+const separatorOptions = computed<{ label: string; value: SepMode }[]>(() => [
+  { label: isEn.value ? 'None' : '无', value: 'none' },
+  { label: isEn.value ? 'Space' : '空格', value: 'space' },
+  { label: isEn.value ? 'Comma' : '逗号', value: 'comma' },
+  { label: isEn.value ? 'Custom' : '自定义', value: 'custom' },
+])
 
 const sepText = computed(() => {
   switch (separator.value) {
@@ -98,7 +101,9 @@ const formatCode = (code: number) => {
 const encodeToUnicode = () => {
   // 十六/十进制裸码值无定长结构，多个码值必须靠分隔符定界；二/八进制已定长补零，可无分隔符
   if ((mode.value === 'hex' || mode.value === 'dec') && !sepText.value && Array.from(input.value).length > 1) {
-    throw new Error('十六/十进制裸码值无定长结构，多个码值需要分隔符，请选择空格/逗号/自定义')
+    throw new Error(isEn.value
+      ? 'Raw hex/decimal values require a separator for multiple characters; please choose Space, Comma, or Custom'
+      : '十六/十进制裸码值无定长结构，多个码值需要分隔符，请选择空格/逗号/自定义')
   }
   const parts: string[] = []
   for (const ch of input.value) {
@@ -152,7 +157,9 @@ const decodeToChinese = () => {
   } else if (mode.value === 'oct') {
     tokens = input.value.replace(/\s+/g, '').match(/[0-7]{6}/g) || []
   } else {
-    throw new Error('无分隔符时无法可靠拆分码值，请选择分隔符（二进制/八进制支持定长连续串）')
+    throw new Error(isEn.value
+      ? 'Cannot reliably split code values without a separator; please choose a separator (binary/octal support fixed-width streams)'
+      : '无分隔符时无法可靠拆分码值，请选择分隔符（二进制/八进制支持定长连续串）')
   }
   return tokens
     .map(t => String.fromCharCode(Number.parseInt(t, radix)))
@@ -165,7 +172,7 @@ const encode = () => {
     error.value = ''
   } catch (cause) {
     output.value = ''
-    error.value = cause instanceof Error ? cause.message : '编码失败'
+    error.value = cause instanceof Error ? cause.message : (isEn.value ? 'Encoding failed' : '编码失败')
   }
 }
 
@@ -175,7 +182,7 @@ const decode = () => {
     error.value = ''
   } catch (cause) {
     output.value = ''
-    error.value = cause instanceof Error ? cause.message : '解码失败'
+    error.value = cause instanceof Error ? cause.message : (isEn.value ? 'Decoding failed' : '解码失败')
   }
 }
 
@@ -194,7 +201,7 @@ const clear = () => {
 const copyOutput = async () => {
   if (!output.value) return
   await copy(output.value)
-  ElMessage.success('处理结果已复制')
+  ElMessage.success(isEn.value ? 'Result copied' : '处理结果已复制')
 }
 
 const fillDecodeExample = () => {
@@ -205,19 +212,19 @@ const fillDecodeExample = () => {
 
 <template>
   <div class="unicode-page flex flex-col mt-3 flex-1">
-    <DetailHeader title="Unicode转中文" />
+    <DetailHeader :title="isEn ? 'Unicode Encoder / Decoder' : 'Unicode转中文'" />
 
     <section class="unicode-workspace">
       <div class="workspace-toolbar">
         <label class="control-field">
-          <span>进制</span>
-          <el-select v-model="mode" aria-label="Unicode 进制" class="mode-select">
+          <span>{{ isEn ? 'Format' : '进制' }}</span>
+          <el-select v-model="mode" :aria-label="isEn ? 'Unicode Format' : 'Unicode 进制'" class="mode-select">
             <el-option v-for="item in modeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </label>
         <label v-if="!ESCAPED_MODES.includes(mode)" class="control-field">
-          <span>分隔符</span>
-          <el-select v-model="separator" aria-label="分隔符" class="sep-select">
+          <span>{{ isEn ? 'Separator' : '分隔符' }}</span>
+          <el-select v-model="separator" :aria-label="isEn ? 'Separator' : '分隔符'" class="sep-select">
             <el-option v-for="item in separatorOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </label>
@@ -225,24 +232,24 @@ const fillDecodeExample = () => {
           v-if="!ESCAPED_MODES.includes(mode) && separator === 'custom'"
           v-model="customSeparator"
           class="custom-sep"
-          aria-label="自定义分隔符"
-          placeholder="自定义分隔符"
+          :aria-label="isEn ? 'Custom separator' : '自定义分隔符'"
+          :placeholder="isEn ? 'Custom separator' : '自定义分隔符'"
         />
-        <el-checkbox v-model="ignoreAscii">编码忽略 Ascii 字符</el-checkbox>
+        <el-checkbox v-model="ignoreAscii">{{ isEn ? 'Skip ASCII on encode' : '编码忽略 Ascii 字符' }}</el-checkbox>
         <div class="action-group">
-          <el-button plain @click="fillDecodeExample">解码示例</el-button>
-          <el-button type="primary" plain @click="decode">解码成 中文</el-button>
-          <el-button type="primary" @click="encode">编码成 Unicode</el-button>
-          <el-button plain @click="swap">交换</el-button>
-          <el-button type="danger" plain @click="clear">清空</el-button>
+          <el-button plain @click="fillDecodeExample">{{ isEn ? 'Sample' : '解码示例' }}</el-button>
+          <el-button type="primary" plain @click="decode">{{ isEn ? 'Decode' : '解码成 中文' }}</el-button>
+          <el-button type="primary" @click="encode">{{ isEn ? 'Encode' : '编码成 Unicode' }}</el-button>
+          <el-button plain @click="swap">{{ isEn ? 'Swap' : '交换' }}</el-button>
+          <el-button type="danger" plain @click="clear">{{ isEn ? 'Clear' : '清空' }}</el-button>
         </div>
       </div>
 
       <p v-if="error" class="unicode-error" role="alert">{{ error }}</p>
 
       <div class="editor-heading">
-        <label for="unicode-input">输入内容</label>
-        <span>{{ characterCount }} 字符</span>
+        <label for="unicode-input">{{ isEn ? 'Input' : '输入内容' }}</label>
+        <span>{{ isEn ? `${characterCount} chars` : `${characterCount} 字符` }}</span>
       </div>
       <el-input
         id="unicode-input"
@@ -250,12 +257,12 @@ const fillDecodeExample = () => {
         type="textarea"
         resize="none"
         :rows="6"
-        placeholder="输入中文或 Unicode 转义序列，混合文本只会转换其中的转义序列"
+        :placeholder="isEn ? 'Enter text or Unicode escape sequences; mixed text only converts escape sequences' : '输入中文或 Unicode 转义序列，混合文本只会转换其中的转义序列'"
       />
 
       <div class="editor-heading output-heading">
-        <label for="unicode-output">处理结果</label>
-        <el-button text type="primary" :disabled="!output" @click="copyOutput">复制结果</el-button>
+        <label for="unicode-output">{{ isEn ? 'Output' : '处理结果' }}</label>
+        <el-button text type="primary" :disabled="!output" @click="copyOutput">{{ isEn ? 'Copy Result' : '复制结果' }}</el-button>
       </div>
       <el-input
         id="unicode-output"
@@ -263,19 +270,29 @@ const fillDecodeExample = () => {
         type="textarea"
         resize="none"
         :rows="6"
-        placeholder="编码或解码结果会显示在这里"
+        :placeholder="isEn ? 'Encoded or decoded output will appear here' : '编码或解码结果会显示在这里'"
       />
     </section>
 
-    <ToolDetail title="说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '说明'">
       <div class="unicode-description">
-        <p>在 Unicode 转义序列和中文之间相互转换。当文本中不只含有 Unicode 转义时，只会转换转义部分，其他字符保持不变，例如 <code>abc\u4e2d\u56fdabc</code> 解码结果是 <code>abc中国abc</code>。</p>
-        <ul class="mt-2">
-          <li><strong>编码忽略 Ascii 字符</strong>：勾选后英文、数字、半角符号保持原样，只编码中文等非 ASCII 字符（JSON、JS 字符串的常见形态）；取消则全部字符编码。</li>
-          <li><strong>进制</strong>：<code>\uXXXX</code> 是 JS/JSON 默认形式；<code>\u{XXXX}</code> 是 ES6 宽字符（支持 emoji 等增补平面字符不拆代理对）；<code>U+XXXX</code> 是码点表示法；<code>&amp;#xXXXX;/&amp;#NNNN;</code> 是 HTML 十六/十进制实体；<code>\XXXX</code> 是 CSS content 里的转义；<code>%uXXXX</code> 是旧式 URL 转义；也可输出为裸的十六/十/八/二进制码值。</li>
-          <li><strong>分隔符</strong>：裸进制模式下多个码值用它连接；解码时按同样的分隔符拆分（二进制按 16 位、八进制按 6 位定长补零，也支持无分隔符连续串；十进制必须带分隔符）。</li>
-          <li><strong>解码示例</strong>：一键填入 <code>abc\u4e2d\u56fdabc</code>，点「解码成 中文」体验混合文本转换。</li>
-        </ul>
+        <template v-if="isEn">
+          <p>Convert between Unicode escape sequences and readable text. In mixed text, only escape sequences are decoded while other characters stay intact — e.g. <code>abc\u4e2d\u56fdabc</code> decodes to <code>abc中国abc</code>.</p>
+          <ul class="mt-2">
+            <li><strong>Skip ASCII on encode</strong>: Keeps ASCII letters, digits, and punctuation as-is, encoding only non-ASCII characters.</li>
+            <li><strong>Formats</strong>: Supports <code>\uXXXX</code>, <code>\u{XXXX}</code> (ES6), <code>U+XXXX</code>, HTML entities (<code>&amp;#xXXXX;</code> / <code>&amp;#NNNN;</code>), CSS escapes, legacy <code>%uXXXX</code>, and raw hex/dec/oct/bin code values.</li>
+            <li><strong>Separator</strong>: Used to join/split raw numeric code values.</li>
+          </ul>
+        </template>
+        <template v-else>
+          <p>在 Unicode 转义序列和中文之间相互转换。当文本中不只含有 Unicode 转义时，只会转换转义部分，其他字符保持不变，例如 <code>abc\u4e2d\u56fdabc</code> 解码结果是 <code>abc中国abc</code>。</p>
+          <ul class="mt-2">
+            <li><strong>编码忽略 Ascii 字符</strong>：勾选后英文、数字、半角符号保持原样，只编码中文等非 ASCII 字符（JSON、JS 字符串的常见形态）；取消则全部字符编码。</li>
+            <li><strong>进制</strong>：<code>\uXXXX</code> 是 JS/JSON 默认形式；<code>\u{XXXX}</code> 是 ES6 宽字符（支持 emoji 等增补平面字符不拆代理对）；<code>U+XXXX</code> 是码点表示法；<code>&amp;#xXXXX;/&amp;#NNNN;</code> 是 HTML 十六/十进制实体；<code>\XXXX</code> 是 CSS content 里的转义；<code>%uXXXX</code> 是旧式 URL 转义；也可输出为裸的十六/十/八/二进制码值。</li>
+            <li><strong>分隔符</strong>：裸进制模式下多个码值用它连接；解码时按同样的分隔符拆分（二进制按 16 位、八进制按 6 位定长补零，也支持无分隔符连续串；十进制必须带分隔符）。</li>
+            <li><strong>解码示例</strong>：一键填入 <code>abc\u4e2d\u56fdabc</code>，点「解码成 中文」体验混合文本转换。</li>
+          </ul>
+        </template>
       </div>
     </ToolDetail>
   </div>

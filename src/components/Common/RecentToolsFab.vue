@@ -30,11 +30,14 @@ import {
   fetchFavoriteToolUrls,
   normalizeToolUrl,
 } from '@/api/favorite-tools'
+import { useLocale } from '@/i18n'
+import { localizeToolTitle } from '@/i18n/tools'
 
 const route = useRoute()
 const userStore = useUserStore()
 const toolsStore = useToolsStore()
 const componentStore = useComponentStore()
+const { isEn } = useLocale()
 
 // === 数据 ===
 const open = ref(false)
@@ -54,12 +57,14 @@ const visible = computed(() => {
 const formatRelativeTime = (sec: number): string => {
   if (!sec || Number.isNaN(sec)) return ''
   const diff = Math.floor(Date.now() / 1000 - sec)
-  if (diff < 60) return '刚刚'
-  if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`
-  if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前`
-  if (diff < 86400 * 30) return `${Math.floor(diff / 86400)} 天前`
+  if (diff < 60) return isEn.value ? 'Just now' : '刚刚'
+  if (diff < 3600) return isEn.value ? `${Math.floor(diff / 60)}m ago` : `${Math.floor(diff / 60)} 分钟前`
+  if (diff < 86400) return isEn.value ? `${Math.floor(diff / 3600)}h ago` : `${Math.floor(diff / 3600)} 小时前`
+  if (diff < 86400 * 30) return isEn.value ? `${Math.floor(diff / 86400)}d ago` : `${Math.floor(diff / 86400)} 天前`
   const d = new Date(sec * 1000)
-  return `${d.getMonth() + 1} 月 ${d.getDate()} 日`
+  return isEn.value
+    ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    : `${d.getMonth() + 1} 月 ${d.getDate()} 日`
 }
 
 const lookupToolInfo = (toolUrl: string) => {
@@ -359,7 +364,7 @@ onUnmounted(clearHideTimer)
       transition: transitionStyle,
     }"
     role="region"
-    aria-label="最近使用的工具（可拖动）"
+    :aria-label="isEn ? 'Recently used tools (draggable)' : '最近使用的工具（可拖动）'"
   >
     <el-popover
       v-model:visible="open"
@@ -373,8 +378,8 @@ onUnmounted(clearHideTimer)
       <template #reference>
         <button
           type="button"
-          :aria-label="open ? '关闭' : '打开最近使用 / 收藏 / 可拖动调整位置'"
-          title="拖动调整位置 · 点击查看最近使用与收藏"
+          :aria-label="open ? (isEn ? 'Close' : '关闭') : (isEn ? 'Open recent / favorites (draggable)' : '打开最近使用 / 收藏 / 可拖动调整位置')"
+          :title="isEn ? 'Drag to move · Click for recent & favorites' : '拖动调整位置 · 点击查看最近使用与收藏'"
           :class="[
             'w-11 h-11 rounded-full bg-white shadow-lg border border-border-subtle flex items-center justify-center hover:bg-accent-50 hover:border-accent-200 transition-colors duration-200 group relative',
             mode === 'dragging' ? 'cursor-grabbing' : 'cursor-grab',
@@ -404,7 +409,7 @@ onUnmounted(clearHideTimer)
       <div class="recent-tools-panel">
         <header class="flex items-center justify-between px-3 py-2.5 border-b border-border-subtle">
           <!-- 最近使用 / 收藏 切换 -->
-          <div class="flex items-center gap-0.5 bg-surface-2 rounded-lg p-0.5" role="tablist" aria-label="工具列表切换">
+          <div class="flex items-center gap-0.5 bg-surface-2 rounded-lg p-0.5" role="tablist" :aria-label="isEn ? 'Switch tool list' : '工具列表切换'">
             <button
               type="button"
               role="tab"
@@ -416,7 +421,7 @@ onUnmounted(clearHideTimer)
               @click="activeTab = 'recent'"
             >
               <el-icon :size="12" aria-hidden="true"><Clock /></el-icon>
-              <span>最近使用</span>
+              <span>{{ isEn ? 'Recent' : '最近使用' }}</span>
             </button>
             <button
               type="button"
@@ -429,7 +434,7 @@ onUnmounted(clearHideTimer)
               @click="activeTab = 'favorites'"
             >
               <el-icon :size="12" aria-hidden="true"><StarFilled /></el-icon>
-              <span>收藏</span>
+              <span>{{ isEn ? 'Favorites' : '收藏' }}</span>
               <span
                 v-if="enabledFavoriteUrls.length > 0"
                 class="text-[10px] text-ink-400"
@@ -441,8 +446,8 @@ onUnmounted(clearHideTimer)
             <button
               type="button"
               :disabled="loading"
-              :aria-label="loading ? '刷新中' : '刷新'"
-              title="刷新"
+              :aria-label="loading ? (isEn ? 'Refreshing' : '刷新中') : (isEn ? 'Refresh' : '刷新')"
+              :title="isEn ? 'Refresh' : '刷新'"
               class="w-7 h-7 rounded-md flex items-center justify-center text-ink-500 hover:text-accent-600 hover:bg-accent-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-transparent border-0 cursor-pointer"
               @click="loadAll"
             >
@@ -450,8 +455,8 @@ onUnmounted(clearHideTimer)
             </button>
             <button
               type="button"
-              aria-label="关闭"
-              title="关闭"
+              :aria-label="isEn ? 'Close' : '关闭'"
+              :title="isEn ? 'Close' : '关闭'"
               class="w-7 h-7 rounded-md flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-surface-2 transition-colors bg-transparent border-0 cursor-pointer"
               @click="open = false"
             >
@@ -464,11 +469,11 @@ onUnmounted(clearHideTimer)
           <!-- 最近使用 -->
           <template v-if="activeTab === 'recent'">
             <div v-if="loading && enabledRecentTools.length === 0" class="py-6 text-center text-xs text-ink-400">
-              加载中…
+              {{ isEn ? 'Loading…' : '加载中…' }}
             </div>
 
             <div v-else-if="enabledRecentTools.length === 0" class="py-8 text-center text-xs text-ink-400">
-              暂无使用记录
+              {{ isEn ? 'No recent tools yet' : '暂无使用记录' }}
             </div>
 
             <ul v-else class="m-0 p-0 list-none flex flex-col gap-1">
@@ -476,7 +481,7 @@ onUnmounted(clearHideTimer)
                 <router-link
                   :to="item.tool_url"
                   class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-accent-50 transition-colors duration-150 group/item"
-                  :aria-label="`跳转到 ${item.tool_title}`"
+                  :aria-label="isEn ? `Go to ${localizeToolTitle(item.tool_url, item.tool_title)}` : `跳转到 ${item.tool_title}`"
                   @click="onItemClick"
                 >
                   <template v-if="lookupToolInfo(item.tool_url)">
@@ -485,13 +490,13 @@ onUnmounted(clearHideTimer)
                       class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] rounded-md bg-accent-50 flex items-center justify-center text-accent-700 text-sm font-semibold shrink-0"
                       aria-hidden="true"
                     >
-                      {{ (lookupToolInfo(item.tool_url)!.title || '?').charAt(0) }}
+                      {{ (localizeToolTitle(item.tool_url, lookupToolInfo(item.tool_url)!.title) || '?').charAt(0) }}
                     </div>
                     <img
                       v-else-if="!useSpriteLogo(lookupToolInfo(item.tool_url)!).style"
                       :src="lookupToolInfo(item.tool_url)!.logo"
                       loading="lazy"
-                      :alt="item.tool_title"
+                      :alt="localizeToolTitle(item.tool_url, item.tool_title)"
                       class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] object-contain shrink-0"
                     >
                     <div
@@ -499,24 +504,24 @@ onUnmounted(clearHideTimer)
                       class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] shrink-0"
                       :style="useSpriteLogo(lookupToolInfo(item.tool_url)!).style"
                       role="img"
-                      :aria-label="item.tool_title"
+                      :aria-label="localizeToolTitle(item.tool_url, item.tool_title)"
                     ></div>
                   </template>
                   <div
                     v-else
                     class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] rounded-md bg-accent-50 flex items-center justify-center text-accent-700 text-sm font-semibold shrink-0"
                     aria-hidden="true"
-                  >{{ (item.tool_title || '?').charAt(0) }}</div>
+                  >{{ (localizeToolTitle(item.tool_url, item.tool_title) || '?').charAt(0) }}</div>
 
                   <div class="flex-1 min-w-0">
                     <div class="text-sm font-medium text-ink-900 truncate group-hover/item:text-accent-700 transition-colors">
-                      {{ item.tool_title }}
+                      {{ localizeToolTitle(item.tool_url, item.tool_title) }}
                     </div>
                     <div class="text-[11px] text-ink-400 mt-0.5 flex items-center gap-1">
                       <span>{{ formatRelativeTime(item.last_used_at) }}</span>
                       <template v-if="item.use_count > 1">
                         <span aria-hidden="true">·</span>
-                        <span class="text-accent-600">使用 {{ item.use_count }} 次</span>
+                        <span class="text-accent-600">{{ isEn ? `Used ${item.use_count} times` : `使用 ${item.use_count} 次` }}</span>
                       </template>
                     </div>
                   </div>
@@ -528,12 +533,12 @@ onUnmounted(clearHideTimer)
           <!-- 收藏 -->
           <template v-else>
             <div v-if="loading && enabledFavoriteUrls.length === 0" class="py-6 text-center text-xs text-ink-400">
-              加载中…
+              {{ isEn ? 'Loading…' : '加载中…' }}
             </div>
 
             <div v-else-if="enabledFavoriteUrls.length === 0" class="py-8 text-center text-xs text-ink-400 leading-relaxed">
-              还没有收藏工具<br>
-              <span class="text-[11px]">在首页点击工具卡片右上角的星标即可收藏</span>
+              {{ isEn ? 'No favorite tools yet' : '还没有收藏工具' }}<br>
+              <span class="text-[11px]">{{ isEn ? 'Click the star on any tool card on the home page to favorite it' : '在首页点击工具卡片右上角的星标即可收藏' }}</span>
             </div>
 
             <ul v-else class="m-0 p-0 list-none flex flex-col gap-1">
@@ -541,7 +546,7 @@ onUnmounted(clearHideTimer)
                 <router-link
                   :to="toolUrl"
                   class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-accent-50 transition-colors duration-150 group/item"
-                  :aria-label="`跳转到 ${lookupToolInfo(toolUrl)?.title || '收藏的工具'}`"
+                  :aria-label="isEn ? `Go to ${localizeToolTitle(toolUrl, lookupToolInfo(toolUrl)?.title || 'Favorite Tool')}` : `跳转到 ${lookupToolInfo(toolUrl)?.title || '收藏的工具'}`"
                   @click="onItemClick"
                 >
                   <template v-if="lookupToolInfo(toolUrl)">
@@ -550,13 +555,13 @@ onUnmounted(clearHideTimer)
                       class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] rounded-md bg-accent-50 flex items-center justify-center text-accent-700 text-sm font-semibold shrink-0"
                       aria-hidden="true"
                     >
-                      {{ (lookupToolInfo(toolUrl)!.title || '?').charAt(0) }}
+                      {{ (localizeToolTitle(toolUrl, lookupToolInfo(toolUrl)!.title) || '?').charAt(0) }}
                     </div>
                     <img
                       v-else-if="!useSpriteLogo(lookupToolInfo(toolUrl)!).style"
                       :src="lookupToolInfo(toolUrl)!.logo"
                       loading="lazy"
-                      :alt="lookupToolInfo(toolUrl)!.title"
+                      :alt="localizeToolTitle(toolUrl, lookupToolInfo(toolUrl)!.title)"
                       class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] object-contain shrink-0"
                     >
                     <div
@@ -564,17 +569,17 @@ onUnmounted(clearHideTimer)
                       class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] shrink-0"
                       :style="useSpriteLogo(lookupToolInfo(toolUrl)!).style"
                       role="img"
-                      :aria-label="lookupToolInfo(toolUrl)!.title"
+                      :aria-label="localizeToolTitle(toolUrl, lookupToolInfo(toolUrl)!.title)"
                     ></div>
                   </template>
 
                   <div class="flex-1 min-w-0">
                     <div class="text-sm font-medium text-ink-900 truncate group-hover/item:text-accent-700 transition-colors">
-                      {{ lookupToolInfo(toolUrl)?.title || '收藏的工具' }}
+                      {{ localizeToolTitle(toolUrl, lookupToolInfo(toolUrl)?.title || (isEn ? 'Favorite Tool' : '收藏的工具')) }}
                     </div>
                     <div class="text-[11px] text-ink-400 mt-0.5 flex items-center gap-1">
                       <el-icon :size="10" class="text-accent-500" aria-hidden="true"><StarFilled /></el-icon>
-                      <span>已收藏</span>
+                      <span>{{ isEn ? 'Favorited' : '已收藏' }}</span>
                     </div>
                   </div>
                 </router-link>
@@ -584,7 +589,7 @@ onUnmounted(clearHideTimer)
         </div>
 
         <footer class="px-4 py-2 border-t border-border-subtle text-[11px] text-ink-400 text-center">
-          {{ activeTab === 'recent' ? '按最近使用排序' : '按收藏时间排序' }}
+          {{ activeTab === 'recent' ? (isEn ? 'Sorted by recently used' : '按最近使用排序') : (isEn ? 'Sorted by favorited time' : '按收藏时间排序') }}
         </footer>
       </div>
     </el-popover>

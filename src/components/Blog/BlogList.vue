@@ -8,7 +8,9 @@ import EditPen from '~icons/ep/edit-pen'
 import View from '~icons/ep/view'
 import Search from '~icons/ep/search'
 import Loading from '~icons/ep/loading'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const router = useRouter()
 const userStore = useUserStore()
 
@@ -28,7 +30,8 @@ const total = ref(0)
 const loadedOnce = ref(false)
 
 // 卡片摘要：列表接口无正文，直接用后端摘要截断展示
-const summaryText = (item: BlogPostItem) => (item.summary || '点击阅读全文').slice(0, 140)
+const summaryText = (item: BlogPostItem) =>
+  (item.summary || (isEn.value ? 'Click to read more' : '点击阅读全文')).slice(0, 140)
 
 const tagsOf = (item: BlogPostItem) =>
   String(item.tags || '').split(',').map((t) => t.trim()).filter(Boolean)
@@ -37,18 +40,17 @@ const formatDate = (value: string | null) => (value ? String(value).slice(0, 10)
 
 const myPostSummary = (item: MyBlogPost) => {
   if (item.summary) return item.summary
-  if (item.status === 'pending') return '内容已提交，正在审核中'
-  if (item.status === 'rejected') return '暂无摘要，可编辑后重新提交审核'
-  if (item.status === 'draft') return '草稿尚未提交，可继续编辑并提交审核'
-  return '暂无摘要'
+  if (item.status === 'pending') return isEn.value ? 'Submitted and pending review' : '内容已提交，正在审核中'
+  if (item.status === 'rejected') return isEn.value ? 'No summary yet. Edit and resubmit for review.' : '暂无摘要，可编辑后重新提交审核'
+  if (item.status === 'draft') return isEn.value ? 'Draft not submitted yet. Continue editing to submit.' : '草稿尚未提交，可继续编辑并提交审核'
+  return isEn.value ? 'No summary' : '暂无摘要'
 }
 
-const statusLabels: Record<MyBlogPost['status'], string> = {
-  draft: '草稿',
-  pending: '审核中',
-  published: '已发布',
-  rejected: '未通过',
-}
+const statusLabels = computed<Record<MyBlogPost['status'], string>>(() =>
+  isEn.value
+    ? { draft: 'Draft', pending: 'Pending', published: 'Published', rejected: 'Rejected' }
+    : { draft: '草稿', pending: '审核中', published: '已发布', rejected: '未通过' },
+)
 
 const statusClasses: Record<MyBlogPost['status'], string> = {
   draft: 'bg-surface-2 text-ink-500 dark:text-ink-400',
@@ -164,11 +166,11 @@ onMounted(reload)
     <div class="flex items-start justify-between gap-4 flex-wrap">
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="text-2xl font-bold text-ink-900 dark:text-ink-100">博客</h1>
-          <span v-if="loadedOnce" class="text-sm text-ink-400">{{ total }} 篇</span>
+          <h1 class="text-2xl font-bold text-ink-900 dark:text-ink-100">{{ isEn ? 'Blog' : '博客' }}</h1>
+          <span v-if="loadedOnce" class="text-sm text-ink-400">{{ isEn ? `${total} posts` : `${total} 篇` }}</span>
         </div>
         <p class="mt-1.5 text-sm text-ink-500 dark:text-ink-400">
-          技巧、教程与工具使用心得，学以致用
+          {{ isEn ? 'Tips, tutorials, and practical guides for getting the most out of tools' : '技巧、教程与工具使用心得，学以致用' }}
         </p>
       </div>
       <div class="ml-auto flex items-center justify-end gap-3 shrink-0">
@@ -178,7 +180,7 @@ onMounted(reload)
           class="inline-flex items-center gap-1.5 h-9 px-4 rounded-full border border-border-subtle bg-white dark:bg-surface-1 text-sm text-ink-600 dark:text-ink-300 cursor-pointer hover:border-accent-400 hover:text-accent-600 transition-colors"
           @click="openMine"
         >
-          我的投稿
+          {{ isEn ? 'My Posts' : '我的投稿' }}
           <span v-if="myPostsLoaded" class="text-xs opacity-65">{{ myPosts.length }}</span>
         </button>
         <button
@@ -187,7 +189,7 @@ onMounted(reload)
           @click="goWrite"
         >
           <EditPen class="w-4 h-4" aria-hidden="true" />
-          <span>写文章</span>
+          <span>{{ isEn ? 'Write Post' : '写文章' }}</span>
         </button>
       </div>
     </div>
@@ -206,7 +208,7 @@ onMounted(reload)
           "
           @click="toggleTag('')"
         >
-          全部
+          {{ isEn ? 'All' : '全部' }}
         </button>
         <button
           v-for="hot in hotTags"
@@ -226,7 +228,7 @@ onMounted(reload)
       </div>
       <el-input
         v-model="searchInput"
-        placeholder="搜索文章标题 / 摘要"
+        :placeholder="isEn ? 'Search title / summary' : '搜索文章标题 / 摘要'"
         clearable
         class="!w-56"
         @keyup.enter="handleSearch"
@@ -287,9 +289,9 @@ onMounted(reload)
               v-if="item.author_type === 'admin'"
               class="px-1.5 py-px rounded bg-accent-100 dark:bg-accent-500/20 text-accent-700 dark:text-accent-300 text-[10px] font-medium shrink-0"
             >
-              站长
+              {{ isEn ? 'Admin' : '站长' }}
             </span>
-            <span class="ml-auto inline-flex items-center gap-1 shrink-0" :title="`发布于 ${formatDate(item.published_at)}`">
+            <span class="ml-auto inline-flex items-center gap-1 shrink-0" :title="isEn ? `Published ${formatDate(item.published_at)}` : `发布于 ${formatDate(item.published_at)}`">
               <View class="w-3.5 h-3.5" aria-hidden="true" />
               {{ item.views }}
             </span>
@@ -311,15 +313,15 @@ onMounted(reload)
     <!-- 空状态 / 加载中 -->
     <div v-if="!list.length && loading" class="mt-16 flex items-center justify-center gap-2 text-sm text-ink-400">
       <Loading class="w-4 h-4 animate-spin" aria-hidden="true" />
-      加载中…
+      {{ isEn ? 'Loading…' : '加载中…' }}
     </div>
     <el-empty
       v-else-if="!list.length && loadedOnce"
-      :description="activeTag || keyword ? '没有符合条件的文章' : '还没有文章，快来写第一篇吧'"
+      :description="activeTag || keyword ? (isEn ? 'No matching posts found' : '没有符合条件的文章') : (isEn ? 'No posts yet. Be the first to write!' : '还没有文章，快来写第一篇吧')"
       class="mt-16"
     >
       <el-button v-if="activeTag || keyword" @click="toggleTag(''); keyword = ''; searchInput = ''">
-        清除筛选
+        {{ isEn ? 'Clear filters' : '清除筛选' }}
       </el-button>
     </el-empty>
 
@@ -331,7 +333,7 @@ onMounted(reload)
         class="h-9 px-6 rounded-full text-sm border border-border-subtle bg-white dark:bg-surface-1 text-ink-600 dark:text-ink-300 cursor-pointer hover:border-accent-400 hover:text-accent-600 disabled:opacity-60 transition-colors"
         @click="loadMore"
       >
-        {{ loading ? '加载中…' : `加载更多（共 ${total} 篇）` }}
+        {{ loading ? (isEn ? 'Loading…' : '加载中…') : (isEn ? `Load More (${total} total)` : `加载更多（共 ${total} 篇）`) }}
       </button>
     </div>
     </template>
@@ -339,21 +341,21 @@ onMounted(reload)
     <section v-else class="mt-5">
       <div class="mb-4 flex items-center justify-between gap-3 flex-wrap">
         <div class="flex items-center gap-3">
-          <h2 class="m-0 text-lg font-semibold text-ink-900 dark:text-ink-100">我的投稿</h2>
+          <h2 class="m-0 text-lg font-semibold text-ink-900 dark:text-ink-100">{{ isEn ? 'My Posts' : '我的投稿' }}</h2>
         </div>
         <button
           type="button"
           class="h-8 px-3 rounded-full border border-border-subtle bg-white dark:bg-surface-1 text-xs text-ink-600 dark:text-ink-300 cursor-pointer hover:border-accent-400 hover:text-accent-600 transition-colors"
           @click="showPublicPosts"
         >
-          返回博客
+          {{ isEn ? 'Back to Blog' : '返回博客' }}
         </button>
       </div>
       <div v-if="myPostsLoading" class="py-16 flex items-center justify-center gap-2 text-sm text-ink-400">
         <Loading class="w-4 h-4 animate-spin" aria-hidden="true" />
-        加载中…
+        {{ isEn ? 'Loading…' : '加载中…' }}
       </div>
-      <el-empty v-else-if="myPostsLoaded && !myPosts.length" description="还没有投稿记录" />
+      <el-empty v-else-if="myPostsLoaded && !myPosts.length" :description="isEn ? 'No submissions yet' : '还没有投稿记录'" />
       <div v-else-if="myPosts.length" class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-4">
         <article
           v-for="item in myPosts"
@@ -365,14 +367,14 @@ onMounted(reload)
           <div class="flex items-start justify-between gap-3">
             <h3 class="m-0 min-w-0 text-base font-semibold leading-snug text-ink-900 dark:text-ink-100 line-clamp-2">{{ item.title }}</h3>
             <span class="shrink-0 rounded-full px-2 py-1 text-xs font-medium" :class="statusClasses[item.status]">
-              {{ statusLabels[item.status] || '处理中' }}
+              {{ statusLabels[item.status] || (isEn ? 'Processing' : '处理中') }}
             </span>
           </div>
           <p class="mt-2 min-h-10 text-sm leading-relaxed text-ink-500 dark:text-ink-400 line-clamp-2">
             {{ myPostSummary(item) }}
           </p>
           <p v-if="item.status === 'rejected'" class="mt-2 text-xs text-red-600 dark:text-red-400">
-            未通过原因：{{ item.reject_reason || '该记录未填写具体理由，请联系站长确认。' }}
+            {{ isEn ? 'Rejection reason: ' : '未通过原因：' }}{{ item.reject_reason || (isEn ? 'No reason specified. Please contact the admin.' : '该记录未填写具体理由，请联系站长确认。') }}
           </p>
           <div class="mt-auto flex items-center justify-between gap-3 pt-4 text-xs text-ink-400">
             <span>{{ formatDate(item.updated_at || item.created_at) }}</span>
@@ -382,7 +384,7 @@ onMounted(reload)
               class="h-7 px-3 rounded-full border-0 bg-accent-50 dark:bg-accent-500/10 text-accent-700 dark:text-accent-300 cursor-pointer hover:bg-accent-100 dark:hover:bg-accent-500/20"
               @click.stop="editMyPost(item)"
             >
-              编辑
+              {{ isEn ? 'Edit' : '编辑' }}
             </button>
             <span v-else class="inline-flex items-center gap-1"><View class="w-3.5 h-3.5" aria-hidden="true" />{{ item.views }}</span>
           </div>

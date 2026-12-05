@@ -7,6 +7,9 @@ import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import JSZip from 'jszip'
 import { fetchMyGenerationRecordImage } from '@/api/me'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "图片切割",
@@ -271,7 +274,7 @@ const loadFromUrl = async () => {
       const file = new File([blob], 'imgcut-source.png', { type: blob.type || 'image/png' })
       // 复用 el-upload 的 http-request 流程：FileReader → Image onload → cut()
       await updateDataFile({ file })
-      ElMessage.success('已加载源图，可调整行/列数开始切割')
+      ElMessage.success(isEn.value ? 'Source image loaded. Adjust rows/columns to split.' : '已加载源图，可调整行/列数开始切割')
       return
     }
 
@@ -295,10 +298,10 @@ const loadFromUrl = async () => {
     const filename = `imgcut-source.${ext}`
     const file = new File([blob], filename, { type: contentType })
     await updateDataFile({ file })
-    ElMessage.success('已加载源图，可调整行/列数开始切割')
+    ElMessage.success(isEn.value ? 'Source image loaded. Adjust rows/columns to split.' : '已加载源图，可调整行/列数开始切割')
   } catch (err) {
     console.error('[imgcut] loadFromUrl failed', err)
-    ElMessage.error('加载源图失败：' + ((err as Error)?.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Failed to load source image: ' : '加载源图失败：') + ((err as Error)?.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     isLoadingFromUrl.value = false
   }
@@ -342,28 +345,28 @@ onUnmounted(() => {
         :on-exceed="handleExceed"
         :limit="1"
       >
-        <el-button type="primary">请上传需要切割的图片</el-button>
+        <el-button type="primary">{{ isEn ? 'Upload Image to Split' : '请上传需要切割的图片' }}</el-button>
         <span v-if="isLoadingFromUrl" class="self-center text-caption text-gray-500 flex items-center gap-1.5">
           <svg class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 018-8M20 12a8 8 0 01-8 8" />
           </svg>
-          正在加载源图…
+          {{ isEn ? 'Loading source image…' : '正在加载源图…' }}
         </span>
       </el-upload>
       <div class="mt-3 flex flex-wrap items-center gap-3">
         <div class="flex items-center gap-2">
-          <el-text>行数</el-text>
+          <el-text>{{ isEn ? 'Rows' : '行数' }}</el-text>
           <el-input-number v-model="rowNum" :min="1" :max="10" />
         </div>
         <div class="flex items-center gap-2">
-          <el-text>列数</el-text>
+          <el-text>{{ isEn ? 'Columns' : '列数' }}</el-text>
           <el-input-number v-model="columnNum" :min="1" :max="10" />
         </div>
         <el-button type="success" :disabled="!image.src" @click="splitHorizontal">
-          水平拆分
+          {{ isEn ? 'Split Horizontally' : '水平拆分' }}
         </el-button>
         <el-button type="warning" :disabled="!image.src" @click="splitVertical">
-          垂直拆分
+          {{ isEn ? 'Split Vertically' : '垂直拆分' }}
         </el-button>
       </div>
 
@@ -375,17 +378,17 @@ onUnmounted(() => {
           <!-- 预览 -->
           <div class="w-full md:w-1/2">
             <div class="flex justify-between items-center mb-2">
-              <el-text>预览: (点击图片查看大图)</el-text>
+              <el-text>{{ isEn ? 'Preview: (Click image to enlarge)' : '预览: (点击图片查看大图)' }}</el-text>
               <el-button type="primary" size="small" @click="downloadAll" :disabled="cutImg.length === 0">
                 <el-icon class="mr-1"><Download /></el-icon>
-                下载所有
+                {{ isEn ? 'Download All' : '下载所有' }}
               </el-button>
             </div>
             <div :style="cutImgStyle" class="grid gap-2 w-full items-stretch justify-items-center">
               <div v-for="(src,index) in cutImg" :key="index" class="relative min-w-0 w-full flex items-center justify-center overflow-hidden rounded-md bg-white">
                 <el-image
                   :src="src"
-                  :alt="`切片 ${index + 1}`"
+                  :alt="isEn ? `Slice ${index + 1}` : `切片 ${index + 1}`"
                   :preview-src-list="cutImg"
                   :initial-index="index"
                   preview-teleported
@@ -396,8 +399,8 @@ onUnmounted(() => {
                   class="!absolute right-2 top-2 z-10"
                   circle
                   size="small"
-                  title="下载此切片"
-                  aria-label="下载此切片"
+                  :title="isEn ? 'Download this slice' : '下载此切片'"
+                  :aria-label="isEn ? 'Download this slice' : '下载此切片'"
                   @click.stop="downloadSingle(src, index)"
                 >
                   <el-icon><Download /></el-icon>
@@ -408,14 +411,14 @@ onUnmounted(() => {
 
           <!-- 原图 -->
           <div class="w-full md:w-1/2">
-            <el-text>原图: </el-text>
+            <el-text>{{ isEn ? 'Original: ' : '原图: ' }}</el-text>
             <div class="w-full">
-              <img :src="image.src" alt="原图" v-if="image.src" class="max-w-full max-h-[480px] h-auto block rounded-md bg-white"/>
+              <img :src="image.src" :alt="isEn ? 'Original' : '原图'" v-if="image.src" class="max-w-full max-h-[480px] h-auto block rounded-md bg-white"/>
             </div>
           </div>
         </div>
         <div v-else-if="!isLoadingFromUrl">
-          <el-empty :image-size="200" description="无预览"/>
+          <el-empty :image-size="200" :description="isEn ? 'No Preview' : '无预览'"/>
         </div>
 
         <!-- 加载源图蒙层：覆盖整个图片区，await updateDataFile 解析（即 img.onload）后才隐藏。
@@ -428,17 +431,24 @@ onUnmounted(() => {
         >
           <!-- 自转 spinner：JS rAF 驱动，绕开 prefers-reduced-motion -->
           <div ref="urlLoadingSpinnerRef" class="url-loading-spinner" aria-hidden="true"></div>
-          <span class="text-body-sm text-gray-600 tracking-wider">正在加载源图…</span>
+          <span class="text-body-sm text-gray-600 tracking-wider">{{ isEn ? 'Loading source image…' : '正在加载源图…' }}</span>
         </div>
       </div>
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        将图片分割成四宫格、九宫格、十六宫格，支持自定义行与列；<br>
-        还支持水平拆分（上下两半）与垂直拆分（左右两半），快速将图片从中间一分为二。<br>
-        比如：九宫格切图广泛应用于微信朋友圈，微博等社交媒体。
+        <template v-if="isEn">
+          Split an image into 4-grid, 9-grid, 16-grid, or any custom rows and columns;<br>
+          Also supports horizontal split (top &amp; bottom halves) and vertical split (left &amp; right halves) to quickly divide an image in half.<br>
+          Ideal for social media grid posts such as Instagram, WeChat Moments, and Weibo.
+        </template>
+        <template v-else>
+          将图片分割成四宫格、九宫格、十六宫格，支持自定义行与列；<br>
+          还支持水平拆分（上下两半）与垂直拆分（左右两半），快速将图片从中间一分为二。<br>
+          比如：九宫格切图广泛应用于微信朋友圈，微博等社交媒体。
+        </template>
       </el-text>
     </ToolDetail>
   </div>

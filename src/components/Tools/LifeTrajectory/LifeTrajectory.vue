@@ -11,6 +11,9 @@ import Delete from '~icons/ep/delete'
 import User from '~icons/ep/user'
 import ChatLineRound from '~icons/ep/chatLineRound'
 import { useUserStore } from '@/store/modules/user'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface Trajectory {
   id: string
@@ -119,11 +122,11 @@ const resetForm = () => {
 const submit = async () => {
   const content = form.content.trim()
   if (!content) {
-    ElMessage.warning('请写下点什么～')
+    ElMessage.warning(isEn.value ? 'Please write something...' : '请写下点什么～')
     return
   }
   if (content.length > 500) {
-    ElMessage.warning('内容最多 500 字')
+    ElMessage.warning(isEn.value ? 'Content must be 500 characters or fewer' : '内容最多 500 字')
     return
   }
   sending.value = true
@@ -137,7 +140,7 @@ const submit = async () => {
       ? await functionsRequest.put(`/api/life-trajectories/${targetId}`, payload)
       : await functionsRequest.post('/api/life-trajectories', payload)
     if (res.status === (targetId ? 200 : 201)) {
-      ElMessage.success(targetId ? '已更新' : '已记下这一刻 ✨')
+      ElMessage.success(targetId ? (isEn.value ? 'Updated' : '已更新') : (isEn.value ? 'Moment saved ✨' : '已记下这一刻 ✨'))
       showCompose.value = false
       resetForm()
       await fetchList(targetId ? pagination.value.page : 1)
@@ -151,18 +154,22 @@ const submit = async () => {
 
 const confirmDelete = async (item: Trajectory) => {
   try {
-    await ElMessageBox.confirm('确定要删除这条轨迹吗？', '删除轨迹', {
-      confirmButtonText: '删除',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? 'Delete this entry?' : '确定要删除这条轨迹吗？',
+      isEn.value ? 'Delete Entry' : '删除轨迹',
+      {
+        confirmButtonText: isEn.value ? 'Delete' : '删除',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning',
+      }
+    )
   } catch {
     return // 取消
   }
   try {
     const res = await functionsRequest.delete(`/api/life-trajectories/${item.id}`)
     if (res.status === 200) {
-      ElMessage.success('已删除')
+      ElMessage.success(isEn.value ? 'Deleted' : '已删除')
       // 当前页空了且不是第一页 → 回退到上一页
       if (items.value.length === 1 && pagination.value.page > 1) {
         await fetchList(pagination.value.page - 1)
@@ -183,23 +190,24 @@ const formatTime = (iso: string) => {
   const now = new Date()
   const diff = now.getTime() - d.getTime()
   // 1 分钟内：刚刚
-  if (diff < 60_000) return '刚刚'
+  if (diff < 60_000) return isEn.value ? 'Just now' : '刚刚'
+  const loc = isEn.value ? 'en-US' : 'zh-CN'
   // 同一天：HH:MM
   if (d.toDateString() === now.toDateString()) {
-    return `今天 ${d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`
+    return `${isEn.value ? 'Today' : '今天'} ${d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}`
   }
   // 昨天：昨天 HH:MM
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
   if (d.toDateString() === yesterday.toDateString()) {
-    return `昨天 ${d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`
+    return `${isEn.value ? 'Yesterday' : '昨天'} ${d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}`
   }
   // 本年内：MM-DD
   if (d.getFullYear() === now.getFullYear()) {
-    return d.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })
+    return d.toLocaleDateString(loc, { month: '2-digit', day: '2-digit' })
   }
   // 跨年：YYYY-MM-DD
-  return d.toLocaleDateString('zh-CN')
+  return d.toLocaleDateString(loc)
 }
 
 const isMine = (item: Trajectory) => isLoggedIn.value && item.uid === myUid.value
@@ -216,7 +224,7 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Life Trajectory' : info.title"></DetailHeader>
 
     <div class="lx-container">
       <!-- 顶部栏 -->
@@ -226,8 +234,8 @@ onMounted(() => {
             <el-icon><ChatLineRound /></el-icon>
           </div>
           <div>
-            <h3 class="lx-title">我的人生轨迹</h3>
-            <p class="lx-subtitle">仅自己可见 · 共 {{ pagination.total }} 条记录</p>
+            <h3 class="lx-title">{{ isEn ? 'My Life Trajectory' : '我的人生轨迹' }}</h3>
+            <p class="lx-subtitle">{{ isEn ? `Private · ${pagination.total} entries` : `仅自己可见 · 共 ${pagination.total} 条记录` }}</p>
           </div>
         </div>
         <div class="lx-header-actions">
@@ -239,10 +247,10 @@ onMounted(() => {
             plain
             @click="goToLogin"
           >
-            登录
+            {{ isEn ? 'Sign In' : '登录' }}
           </el-button>
           <el-button class="lx-btn-post" type="primary" :icon="EditPen" @click="openCompose">
-            记一笔
+            {{ isEn ? 'New Entry' : '记一笔' }}
           </el-button>
         </div>
       </div>
@@ -251,13 +259,13 @@ onMounted(() => {
       <div v-loading="loading" class="lx-feed">
         <div v-if="items.length === 0 && !loading" class="lx-empty">
           <el-icon class="lx-empty-icon"><ChatLineRound /></el-icon>
-          <h3 class="lx-empty-title">{{ isLoggedIn ? '还没有任何轨迹' : '轨迹仅自己可见' }}</h3>
-          <p class="lx-empty-desc">{{ isLoggedIn ? '写下人生的第一笔吧' : '登录后才能查看和记录自己的轨迹' }}</p>
+          <h3 class="lx-empty-title">{{ isLoggedIn ? (isEn ? 'No entries yet' : '还没有任何轨迹') : (isEn ? 'Private Journal' : '轨迹仅自己可见') }}</h3>
+          <p class="lx-empty-desc">{{ isLoggedIn ? (isEn ? 'Write down your first moment' : '写下人生的第一笔吧') : (isEn ? 'Sign in to view and record your private moments' : '登录后才能查看和记录自己的轨迹') }}</p>
           <el-button v-if="!isLoggedIn" type="primary" @click="goToLogin">
-            立即登录
+            {{ isEn ? 'Sign In Now' : '立即登录' }}
           </el-button>
           <el-button v-else type="primary" :icon="EditPen" @click="openCompose">
-            记一笔
+            {{ isEn ? 'New Entry' : '记一笔' }}
           </el-button>
         </div>
 
@@ -319,7 +327,7 @@ onMounted(() => {
     <!-- 发布弹窗 -->
     <el-dialog
       v-model="showCompose"
-      :title="isEditing ? '编辑轨迹' : '记一笔'"
+      :title="isEditing ? (isEn ? 'Edit Entry' : '编辑轨迹') : (isEn ? 'New Entry' : '记一笔')"
       width="92%"
       max-width="520px"
       :close-on-click-modal="false"
@@ -327,7 +335,7 @@ onMounted(() => {
     >
       <div class="space-y-4">
         <div>
-          <label class="lx-form-label">当下心情</label>
+          <label class="lx-form-label">{{ isEn ? 'Mood' : '当下心情' }}</label>
           <div class="lx-mood-picker">
             <button
               v-for="m in MOOD_OPTIONS"
@@ -342,34 +350,37 @@ onMounted(() => {
           </div>
         </div>
         <div>
-          <label class="lx-form-label">这一刻</label>
+          <label class="lx-form-label">{{ isEn ? 'This Moment' : '这一刻' }}</label>
           <el-input
             v-model="form.content"
             type="textarea"
             :rows="5"
-            placeholder="记录此刻的想法、心情或小确幸…"
+            :placeholder="isEn ? 'Record your thoughts, mood, or little joys...' : '记录此刻的想法、心情或小确幸…'"
             maxlength="500"
             show-word-limit
           />
         </div>
-        <p class="lx-form-tip">⚠️ 只能发布文字和表情，不支持图片/链接/HTML</p>
+        <p class="lx-form-tip">{{ isEn ? '⚠️ Plain text and emoji only (no images, links, or HTML)' : '⚠️ 只能发布文字和表情，不支持图片/链接/HTML' }}</p>
       </div>
       <template #footer>
-        <el-button @click="showCompose = false; resetForm()">取消</el-button>
+        <el-button @click="showCompose = false; resetForm()">{{ isEn ? 'Cancel' : '取消' }}</el-button>
         <el-button
           type="primary"
           :loading="sending"
           :disabled="!form.content.trim() || sending || charCount > 500"
           @click="submit"
         >
-          {{ isEditing ? '保存' : '发布' }}
+          {{ isEditing ? (isEn ? 'Save' : '保存') : (isEn ? 'Post' : '发布') }}
         </el-button>
       </template>
     </el-dialog>
 
     <!-- SEO 描述 -->
-    <ToolDetail title="关于人生轨迹">
-      <el-text>
+    <ToolDetail :title="isEn ? 'About Life Trajectory' : '关于人生轨迹'">
+      <el-text v-if="isEn">
+        Life Trajectory is a lightweight private journal: sign in to record moments with a short note and a mood emoji on a personal timeline, visible only to you and synced across devices.
+      </el-text>
+      <el-text v-else>
         人生轨迹是一个轻量的「私密生活记录」工具：登录后用一句文字 + 一个表情记录当下，轨迹仅自己可见，是一本只属于你的随身记事本。
         <br /><br />
         <strong>有什么用：</strong>

@@ -2,8 +2,10 @@
 import { computed, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const title = '个税计算器'
+const { isEn } = useLocale()
+const title = computed(() => (isEn.value ? 'Income Tax Calculator' : '个税计算器'))
 
 const salary = ref(15000)
 const socialInsurance = ref(2000)
@@ -80,74 +82,74 @@ const fmt = (n: number) =>
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">个税计算器</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'Income Tax Calculator (China)' : '个税计算器' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          按累计预扣预缴法计算每月个人所得税，展示税率跳档、逐月税额与全年汇总。
+          {{ isEn ? 'Calculate monthly personal income tax using China cumulative withholding method, showing bracket jumps, monthly breakdown, and annual summary.' : '按累计预扣预缴法计算每月个人所得税，展示税率跳档、逐月税额与全年汇总。' }}
         </p>
       </header>
 
       <div class="tax-layout">
         <div class="tax-form">
           <div class="tax-field">
-            <label>每月税前工资（元）</label>
+            <label>{{ isEn ? 'Monthly Gross Salary (CNY)' : '每月税前工资（元）' }}</label>
             <el-input-number v-model="salary" :min="0" :max="10000000" :step="500" class="w-full" />
           </div>
           <div class="tax-field">
-            <label>每月五险一金（个人部分，元）</label>
+            <label>{{ isEn ? 'Monthly Social Insurance & Housing Fund (Personal, CNY)' : '每月五险一金（个人部分，元）' }}</label>
             <el-input-number v-model="socialInsurance" :min="0" :max="100000" :step="100" class="w-full" />
           </div>
           <div class="tax-field">
-            <label>每月专项附加扣除合计（元）</label>
+            <label>{{ isEn ? 'Monthly Special Additional Deductions (CNY)' : '每月专项附加扣除合计（元）' }}</label>
             <el-input-number v-model="specialDeduction" :min="0" :max="100000" :step="100" class="w-full" />
-            <p class="text-body-sm text-slate-500 mt-1">子女教育、房贷利息、赡养老人、租房等专项附加扣除</p>
+            <p class="text-body-sm text-slate-500 mt-1">{{ isEn ? 'Children education, mortgage interest, elderly support, rent, etc.' : '子女教育、房贷利息、赡养老人、租房等专项附加扣除' }}</p>
           </div>
           <div class="tax-field">
-            <label>计税月数</label>
+            <label>{{ isEn ? 'Taxable Months' : '计税月数' }}</label>
             <el-input-number v-model="bonusMonths" :min="0" :max="12" :step="1" class="w-full" />
-            <p class="text-body-sm text-slate-500 mt-1">0 表示全年 12 个月；年中入职可填实际在职月数</p>
+            <p class="text-body-sm text-slate-500 mt-1">{{ isEn ? '0 means full year (12 months); enter actual months if hired mid-year' : '0 表示全年 12 个月；年中入职可填实际在职月数' }}</p>
           </div>
         </div>
 
         <div class="tax-result">
           <div class="tax-cards">
             <div class="tax-card tax-card-main">
-              <span class="tax-card-label">每月应缴个税（首月）</span>
-              <span class="tax-card-value">{{ fmt(monthlyRows[0]?.tax || 0) }}<small> 元</small></span>
+              <span class="tax-card-label">{{ isEn ? 'First Month Tax' : '每月应缴个税（首月）' }}</span>
+              <span class="tax-card-value">{{ fmt(monthlyRows[0]?.tax || 0) }}<small>{{ isEn ? ' CNY' : ' 元' }}</small></span>
             </div>
             <div class="tax-card">
-              <span class="tax-card-label">全年个税总额</span>
-              <span class="tax-card-value">{{ fmt(yearTax) }}<small> 元</small></span>
+              <span class="tax-card-label">{{ isEn ? 'Annual Total Tax' : '全年个税总额' }}</span>
+              <span class="tax-card-value">{{ fmt(yearTax) }}<small>{{ isEn ? ' CNY' : ' 元' }}</small></span>
             </div>
             <div class="tax-card">
-              <span class="tax-card-label">全年税后到手</span>
-              <span class="tax-card-value">{{ fmt(yearAfterTax) }}<small> 元</small></span>
+              <span class="tax-card-label">{{ isEn ? 'Annual Net Income' : '全年税后到手' }}</span>
+              <span class="tax-card-value">{{ fmt(yearAfterTax) }}<small>{{ isEn ? ' CNY' : ' 元' }}</small></span>
             </div>
             <div class="tax-card">
-              <span class="tax-card-label">平均月缴税</span>
-              <span class="tax-card-value">{{ fmt(avgMonthlyTax) }}<small> 元</small></span>
+              <span class="tax-card-label">{{ isEn ? 'Avg. Monthly Tax' : '平均月缴税' }}</span>
+              <span class="tax-card-value">{{ fmt(avgMonthlyTax) }}<small>{{ isEn ? ' CNY' : ' 元' }}</small></span>
             </div>
             <div class="tax-card">
-              <span class="tax-card-label">实际税率</span>
+              <span class="tax-card-label">{{ isEn ? 'Effective Tax Rate' : '实际税率' }}</span>
               <span class="tax-card-value">{{ effectiveRate.toFixed(2) }}<small> %</small></span>
             </div>
           </div>
 
           <el-table :data="monthlyRows" size="small" max-height="440" class="mt-4">
-            <el-table-column label="月份" width="64">
-              <template #default="{ row }">{{ row.month }} 月</template>
+            <el-table-column :label="isEn ? 'Month' : '月份'" width="76">
+              <template #default="{ row }">{{ isEn ? `M${row.month}` : `${row.month} 月` }}</template>
             </el-table-column>
-            <el-table-column label="累计应纳税所得额（元）">
+            <el-table-column :label="isEn ? 'Cumulative Taxable (CNY)' : '累计应纳税所得额（元）'">
               <template #default="{ row }">
                 <span :class="{ 'tax-negative': row.cumulativeTaxable < 0 }">{{ fmt(row.cumulativeTaxable) }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="税率" width="80">
+            <el-table-column :label="isEn ? 'Rate' : '税率'" width="80">
               <template #default="{ row }">{{ (row.rate * 100).toFixed(0) }}%</template>
             </el-table-column>
-            <el-table-column label="本月缴税（元）">
+            <el-table-column :label="isEn ? 'Monthly Tax (CNY)' : '本月缴税（元）'">
               <template #default="{ row }">{{ fmt(row.tax) }}</template>
             </el-table-column>
-            <el-table-column label="本月到手（元）">
+            <el-table-column :label="isEn ? 'Take-Home (CNY)' : '本月到手（元）'">
               <template #default="{ row }">{{ fmt(row.afterTax) }}</template>
             </el-table-column>
           </el-table>
@@ -155,9 +157,9 @@ const fmt = (n: number) =>
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        采用与工资单一致的累计预扣预缴法：每月应纳税所得额 = 累计税前工资 − 累计五险一金 − 累计专项附加扣除 − 5000 元起征点，再按年度税率表（3%~45%）计算累计应缴税额，减去已缴部分即为本月个税。税率随累计所得升高而跳档，因此年中月缴税可能增加。所有计算在浏览器本地完成，不上传任何数据。
+        {{ isEn ? 'Uses China cumulative withholding method: Cumulative Taxable Income = Cumulative Gross Salary - Cumulative Social Insurance - Cumulative Special Deductions - 5,000 CNY monthly threshold. Tax is calculated using annual progressive brackets (3% to 45%) minus previously withheld tax. All calculations run locally in your browser.' : '采用与工资单一致的累计预扣预缴法：每月应纳税所得额 = 累计税前工资 − 累计五险一金 − 累计专项附加扣除 − 5000 元起征点，再按年度税率表（3%~45%）计算累计应缴税额，减去已缴部分即为本月个税。税率随累计所得升高而跳档，因此年中月缴税可能增加。所有计算在浏览器本地完成，不上传任何数据。' }}
       </el-text>
     </ToolDetail>
   </div>

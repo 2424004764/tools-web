@@ -5,6 +5,8 @@ import Loading from '~icons/ep/loading'
 import { jwtDecode } from "jwt-decode";
 import { useUserStore } from "@/store/modules/user";
 import axios from "axios";
+import { useLocale } from "@/i18n";
+const { isEn } = useLocale();
 const appTitle = ref(import.meta.env.VITE_APP_TITLE || "");
 
 // 谷歌API类型声明
@@ -104,7 +106,7 @@ const handleCustomGoogleLogin = () => {
       }
     });
   } else {
-    ElMessage.error("Google登录服务未加载，请刷新页面重试");
+    ElMessage.error(isEn.value ? "Google Sign-In failed to load. Please refresh and try again." : "Google登录服务未加载，请刷新页面重试");
   }
 };
 
@@ -178,7 +180,7 @@ const handleGoogleSignIn = async (response: any) => {
       if (result.data.success) {
         const jwt = jwtDecode<{ username: string }>(result.data.token);
         console.log("jwt", jwt);
-        ElMessage.success(`欢迎回来，${jwt.username}！`);
+        ElMessage.success(isEn.value ? `Welcome back, ${jwt.username}!` : `欢迎回来，${jwt.username}！`);
         // 保存 JWT
         localStorage.setItem("TOKEN", result.data.token);
         markLastProvider("google");
@@ -187,13 +189,13 @@ const handleGoogleSignIn = async (response: any) => {
         // 登录成功后跳转
         window.location.href = redirectUrl.value;
       } else {
-        throw new Error(result.data.error || "认证失败");
+        throw new Error(result.data.error || (isEn.value ? "Authentication failed" : "认证失败"));
       }
     } catch (error: any) {
       // HTTP 403 时取 error.response.data.error；HTTP 200 + success:false 时
       // 上面 throw 的 Error.message 即后端真实错误，两者都不能吞掉
       showLoginError(
-        error.response?.data?.error || error.message || "谷歌登录失败，请重试",
+        error.response?.data?.error || error.message || (isEn.value ? "Google sign-in failed, please try again" : "谷歌登录失败，请重试"),
         error.response?.status === 403,
       );
       console.error("Google sign-in error:", error);
@@ -268,7 +270,7 @@ const openOAuthLogin = async (name: OAuthProvider, loading: Ref<boolean>) => {
   try {
     const result = await axios.post(`/${name}-auth`);
     if (!result.data.success || !result.data.auth_url) {
-      throw new Error(result.data.error || "获取授权链接失败");
+      throw new Error(result.data.error || (isEn.value ? "Failed to get authorization URL" : "获取授权链接失败"));
     }
     if (popup) {
       popup.location.href = result.data.auth_url;
@@ -280,7 +282,7 @@ const openOAuthLogin = async (name: OAuthProvider, loading: Ref<boolean>) => {
     popup?.close();
     loading.value = false;
     showLoginError(
-      error.response?.data?.error || error.message || `${oauthLabels[name]}登录失败，请重试`,
+      error.response?.data?.error || error.message || (isEn.value ? `${oauthLabels[name]} sign-in failed, please try again` : `${oauthLabels[name]}登录失败，请重试`),
       error.response?.status === 403,
     );
   }
@@ -313,11 +315,11 @@ const handleLoginMessage = (event: MessageEvent) => {
     }
     localStorage.setItem("TOKEN", data.data.token);
     userStore.initUserState();
-    ElMessage.success(data.message || "登录成功");
+    ElMessage.success(data.message || (isEn.value ? "Signed in successfully" : "登录成功"));
     window.location.href = redirectUrl.value;
   } else {
     pendingProvider = "";
-    const msg = data.message || "登录失败，请重试";
+    const msg = data.message || (isEn.value ? "Sign in failed, please try again" : "登录失败，请重试");
     // 回调页 postMessage 不带 HTTP 状态码，"禁用"类错误按文案识别并常驻显示
     showLoginError(msg, msg.includes("禁用"));
   }
@@ -331,7 +333,7 @@ const handleGiteeLogin = () => openOAuthLogin("gitee", giteeLoading);
 // 发送验证码
 const sendVerificationCode = async () => {
   if (!emailForm.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailForm.email)) {
-    ElMessage.warning('请输入正确的邮箱地址')
+    ElMessage.warning(isEn.value ? 'Please enter a valid email address' : '请输入正确的邮箱地址')
     return
   }
 
@@ -349,7 +351,7 @@ const sendVerificationCode = async () => {
       }, 1000)
     }
   } catch (error: any) {
-    ElMessage.error(error.response?.data?.error || '发送失败')
+    ElMessage.error(error.response?.data?.error || (isEn.value ? 'Failed to send code' : '发送失败'))
   } finally {
     sendingCode.value = false
   }
@@ -358,7 +360,7 @@ const sendVerificationCode = async () => {
 // 邮箱注册
 const handleEmailRegister = async () => {
   if (!emailForm.email || !emailForm.password || !emailForm.code || !emailForm.username) {
-    ElMessage.warning('请填写完整信息')
+    ElMessage.warning(isEn.value ? 'Please fill in all fields' : '请填写完整信息')
     return
   }
 
@@ -373,14 +375,14 @@ const handleEmailRegister = async () => {
     })
 
     if (result.data.token) {
-      ElMessage.success(`注册成功，欢迎 ${result.data.username}！`)
+      ElMessage.success(isEn.value ? `Registered! Welcome, ${result.data.username}!` : `注册成功，欢迎 ${result.data.username}！`)
       localStorage.setItem('TOKEN', result.data.token)
       clearLastProvider()
       userStore.initUserState()
       window.location.href = redirectUrl.value
     }
   } catch (error: any) {
-    showLoginError(error.response?.data?.error || '注册失败', error.response?.status === 403)
+    showLoginError(error.response?.data?.error || (isEn.value ? 'Registration failed' : '注册失败'), error.response?.status === 403)
   } finally {
     loading.value = false
   }
@@ -389,7 +391,7 @@ const handleEmailRegister = async () => {
 // 邮箱验证码登录
 const handleEmailCodeLogin = async () => {
   if (!emailForm.email || !emailForm.code) {
-    ElMessage.warning('请填写邮箱和验证码')
+    ElMessage.warning(isEn.value ? 'Please enter your email and verification code' : '请填写邮箱和验证码')
     return
   }
 
@@ -402,14 +404,18 @@ const handleEmailCodeLogin = async () => {
     })
 
     if (result.data.token) {
-      ElMessage.success(result.data.isNewUser ? `注册成功，欢迎 ${result.data.username}！` : `欢迎回来，${result.data.username}！`)
+      ElMessage.success(
+        result.data.isNewUser
+          ? isEn.value ? `Registered! Welcome, ${result.data.username}!` : `注册成功，欢迎 ${result.data.username}！`
+          : isEn.value ? `Welcome back, ${result.data.username}!` : `欢迎回来，${result.data.username}！`,
+      )
       localStorage.setItem('TOKEN', result.data.token)
       clearLastProvider()
       userStore.initUserState()
       window.location.href = redirectUrl.value
     }
   } catch (error: any) {
-    showLoginError(error.response?.data?.error || '登录失败', error.response?.status === 403)
+    showLoginError(error.response?.data?.error || (isEn.value ? 'Sign in failed' : '登录失败'), error.response?.status === 403)
   } finally {
     loading.value = false
   }
@@ -418,7 +424,7 @@ const handleEmailCodeLogin = async () => {
 // 邮箱密码登录
 const handleEmailPasswordLogin = async () => {
   if (!emailForm.email || !emailForm.password) {
-    ElMessage.warning('请填写邮箱和密码')
+    ElMessage.warning(isEn.value ? 'Please enter your email and password' : '请填写邮箱和密码')
     return
   }
 
@@ -431,14 +437,14 @@ const handleEmailPasswordLogin = async () => {
     })
 
     if (result.data.token) {
-      ElMessage.success(`欢迎回来，${result.data.user.username}！`)
+      ElMessage.success(isEn.value ? `Welcome back, ${result.data.user.username}!` : `欢迎回来，${result.data.user.username}！`)
       localStorage.setItem('TOKEN', result.data.token)
       clearLastProvider()
       userStore.initUserState()
       window.location.href = redirectUrl.value
     }
   } catch (error: any) {
-    showLoginError(error.response?.data?.error || '登录失败', error.response?.status === 403)
+    showLoginError(error.response?.data?.error || (isEn.value ? 'Sign in failed' : '登录失败'), error.response?.status === 403)
   } finally {
     loading.value = false
   }
@@ -447,7 +453,7 @@ const handleEmailPasswordLogin = async () => {
 // 重置密码
 const handleResetPassword = async () => {
   if (!emailForm.email || !emailForm.code || !emailForm.newPassword) {
-    ElMessage.warning('请填写完整信息')
+    ElMessage.warning(isEn.value ? 'Please fill in all fields' : '请填写完整信息')
     return
   }
 
@@ -459,12 +465,12 @@ const handleResetPassword = async () => {
       newPassword: emailForm.newPassword
     })
 
-    ElMessage.success('密码重置成功，请登录')
+    ElMessage.success(isEn.value ? 'Password reset successfully, please sign in' : '密码重置成功，请登录')
     activeTab.value = 'email-login'
     emailForm.code = ''
     emailForm.newPassword = ''
   } catch (error: any) {
-    ElMessage.error(error.response?.data?.error || '重置失败')
+    ElMessage.error(error.response?.data?.error || (isEn.value ? 'Reset failed' : '重置失败'))
   } finally {
     loading.value = false
   }
@@ -477,7 +483,7 @@ const handleSignOut = () => {
 
   // 使用store的logout方法
   userStore.logout();
-  ElMessage.success("已退出登录");
+  ElMessage.success(isEn.value ? "Signed out" : "已退出登录");
 };
 </script>
 
@@ -485,8 +491,8 @@ const handleSignOut = () => {
   <div class="flex flex-col mt-8 flex-1 items-center bg-white rounded-md p-4 sm:p-10">
     <div class="w-full max-w-sm sm:max-w-md">
       <div class="text-center mb-8">
-        <h1 class="text-h2 sm:text-h1 font-bold text-gray-800 mb-2">用户登录</h1>
-        <p class="text-gray-600">欢迎使用{{ appTitle }}</p>
+        <h1 class="text-h2 sm:text-h1 font-bold text-gray-800 mb-2">{{ isEn ? 'Sign In' : '用户登录' }}</h1>
+        <p class="text-gray-600">{{ isEn ? `Welcome to ${appTitle || 'Yifang Tools'}` : `欢迎使用${appTitle}` }}</p>
       </div>
 
       <div class="space-y-4 sm:space-y-6">
@@ -494,72 +500,72 @@ const handleSignOut = () => {
         <div class="border border-gray-200 rounded-lg p-4">
           <!-- Tab 切换 -->
           <div class="flex border-b border-gray-200 mb-4">
-            <button @click="activeTab = 'email-login'" :class="['flex-1 pb-2 text-body-sm font-medium', activeTab === 'email-login' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500']">邮箱登录</button>
-            <button @click="activeTab = 'email-register'" :class="['flex-1 pb-2 text-body-sm font-medium', activeTab === 'email-register' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500']">邮箱注册</button>
-            <button @click="activeTab = 'email-reset'" :class="['flex-1 pb-2 text-body-sm font-medium', activeTab === 'email-reset' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500']">找回密码</button>
+            <button @click="activeTab = 'email-login'" :class="['flex-1 pb-2 text-body-sm font-medium', activeTab === 'email-login' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500']">{{ isEn ? 'Email Sign In' : '邮箱登录' }}</button>
+            <button @click="activeTab = 'email-register'" :class="['flex-1 pb-2 text-body-sm font-medium', activeTab === 'email-register' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500']">{{ isEn ? 'Register' : '邮箱注册' }}</button>
+            <button @click="activeTab = 'email-reset'" :class="['flex-1 pb-2 text-body-sm font-medium', activeTab === 'email-reset' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500']">{{ isEn ? 'Reset Password' : '找回密码' }}</button>
           </div>
 
           <!-- 邮箱登录 -->
           <div v-if="activeTab === 'email-login'">
             <!-- 登录方式子Tab -->
             <div class="flex gap-2 mb-3">
-              <button @click="loginMethod = 'password'" :class="['flex-1 py-1.5 text-body-sm rounded', loginMethod === 'password' ? 'bg-blue-50 text-blue-600 font-medium' : 'bg-gray-100 text-gray-600']">密码登录</button>
-              <button @click="loginMethod = 'code'" :class="['flex-1 py-1.5 text-body-sm rounded', loginMethod === 'code' ? 'bg-blue-50 text-blue-600 font-medium' : 'bg-gray-100 text-gray-600']">验证码登录</button>
+              <button @click="loginMethod = 'password'" :class="['flex-1 py-1.5 text-body-sm rounded', loginMethod === 'password' ? 'bg-blue-50 text-blue-600 font-medium' : 'bg-gray-100 text-gray-600']">{{ isEn ? 'Password' : '密码登录' }}</button>
+              <button @click="loginMethod = 'code'" :class="['flex-1 py-1.5 text-body-sm rounded', loginMethod === 'code' ? 'bg-blue-50 text-blue-600 font-medium' : 'bg-gray-100 text-gray-600']">{{ isEn ? 'Verification Code' : '验证码登录' }}</button>
             </div>
 
             <!-- 密码登录 -->
             <div v-if="loginMethod === 'password'" class="space-y-3">
-              <el-input v-model="emailForm.email" placeholder="请输入邮箱" />
-              <el-input v-model="emailForm.password" type="password" placeholder="请输入密码" show-password />
-              <el-button type="primary" class="w-full" @click="handleEmailPasswordLogin" :loading="loading">登录</el-button>
+              <el-input v-model="emailForm.email" :placeholder="isEn ? 'Enter email' : '请输入邮箱'" />
+              <el-input v-model="emailForm.password" type="password" :placeholder="isEn ? 'Enter password' : '请输入密码'" show-password />
+              <el-button type="primary" class="w-full" @click="handleEmailPasswordLogin" :loading="loading">{{ isEn ? 'Sign In' : '登录' }}</el-button>
             </div>
 
             <!-- 验证码登录 -->
             <div v-if="loginMethod === 'code'" class="space-y-3">
-              <el-input v-model="emailForm.email" placeholder="请输入邮箱" />
+              <el-input v-model="emailForm.email" :placeholder="isEn ? 'Enter email' : '请输入邮箱'" />
               <div class="flex gap-2">
-                <el-input v-model="emailForm.code" placeholder="验证码" class="flex-1" />
+                <el-input v-model="emailForm.code" :placeholder="isEn ? 'Code' : '验证码'" class="flex-1" />
                 <el-button @click="sendVerificationCode" :loading="sendingCode" :disabled="countdown > 0">
-                  {{ countdown > 0 ? `${countdown}秒` : '发送验证码' }}
+                  {{ countdown > 0 ? (isEn ? `${countdown}s` : `${countdown}秒`) : (isEn ? 'Send Code' : '发送验证码') }}
                 </el-button>
               </div>
-              <el-button type="primary" class="w-full" @click="handleEmailCodeLogin" :loading="loading">登录</el-button>
-              <p class="text-caption text-gray-400 text-center">未注册的邮箱验证通过后将自动注册</p>
+              <el-button type="primary" class="w-full" @click="handleEmailCodeLogin" :loading="loading">{{ isEn ? 'Sign In' : '登录' }}</el-button>
+              <p class="text-caption text-gray-400 text-center">{{ isEn ? 'Unregistered emails will be registered automatically' : '未注册的邮箱验证通过后将自动注册' }}</p>
             </div>
           </div>
 
           <!-- 邮箱注册 -->
           <div v-if="activeTab === 'email-register'" class="space-y-3">
-            <el-input v-model="emailForm.email" placeholder="请输入邮箱" />
-            <el-input v-model="emailForm.username" placeholder="用户名" maxlength="20" />
-            <el-input v-model="emailForm.password" type="password" placeholder="密码（至少6位）" show-password />
+            <el-input v-model="emailForm.email" :placeholder="isEn ? 'Enter email' : '请输入邮箱'" />
+            <el-input v-model="emailForm.username" :placeholder="isEn ? 'Username' : '用户名'" maxlength="20" />
+            <el-input v-model="emailForm.password" type="password" :placeholder="isEn ? 'Password (min 6 chars)' : '密码（至少6位）'" show-password />
             <div class="flex gap-2">
-              <el-input v-model="emailForm.code" placeholder="验证码" class="flex-1" />
+              <el-input v-model="emailForm.code" :placeholder="isEn ? 'Code' : '验证码'" class="flex-1" />
               <el-button @click="sendVerificationCode" :loading="sendingCode" :disabled="countdown > 0">
-                {{ countdown > 0 ? `${countdown}秒` : '发送验证码' }}
+                {{ countdown > 0 ? (isEn ? `${countdown}s` : `${countdown}秒`) : (isEn ? 'Send Code' : '发送验证码') }}
               </el-button>
             </div>
-            <el-button type="primary" class="w-full" @click="handleEmailRegister" :loading="loading">注册</el-button>
+            <el-button type="primary" class="w-full" @click="handleEmailRegister" :loading="loading">{{ isEn ? 'Register' : '注册' }}</el-button>
           </div>
 
           <!-- 找回密码 -->
           <div v-if="activeTab === 'email-reset'" class="space-y-3">
-            <el-input v-model="emailForm.email" placeholder="请输入邮箱" />
+            <el-input v-model="emailForm.email" :placeholder="isEn ? 'Enter email' : '请输入邮箱'" />
             <div class="flex gap-2">
-              <el-input v-model="emailForm.code" placeholder="验证码" class="flex-1" />
+              <el-input v-model="emailForm.code" :placeholder="isEn ? 'Code' : '验证码'" class="flex-1" />
               <el-button @click="sendVerificationCode" :loading="sendingCode" :disabled="countdown > 0">
-                {{ countdown > 0 ? `${countdown}秒` : '发送验证码' }}
+                {{ countdown > 0 ? (isEn ? `${countdown}s` : `${countdown}秒`) : (isEn ? 'Send Code' : '发送验证码') }}
               </el-button>
             </div>
-            <el-input v-model="emailForm.newPassword" type="password" placeholder="新密码（至少6位）" show-password />
-            <el-button type="primary" class="w-full" @click="handleResetPassword" :loading="loading">重置密码</el-button>
+            <el-input v-model="emailForm.newPassword" type="password" :placeholder="isEn ? 'New password (min 6 chars)' : '新密码（至少6位）'" show-password />
+            <el-button type="primary" class="w-full" @click="handleResetPassword" :loading="loading">{{ isEn ? 'Reset Password' : '重置密码' }}</el-button>
           </div>
         </div>
 
         <!-- 分割线 -->
         <div class="flex items-center">
           <div class="flex-1 border-t border-gray-300"></div>
-          <span class="px-3 text-body-sm text-gray-500">或</span>
+          <span class="px-3 text-body-sm text-gray-500">{{ isEn ? 'or' : '或' }}</span>
           <div class="flex-1 border-t border-gray-300"></div>
         </div>
 
@@ -579,14 +585,14 @@ const handleSignOut = () => {
               v-if="!loading"
               class="text-body-sm font-medium text-gray-600 truncate"
             >
-              使用 Google 登录
+              {{ isEn ? 'Continue with Google' : '使用 Google 登录' }}
             </span>
             <div v-else class="flex items-center">
               <el-icon class="is-loading mr-2"><Loading /></el-icon>
-              <span class="text-body-sm text-gray-600">登录中...</span>
+              <span class="text-body-sm text-gray-600">{{ isEn ? 'Signing in...' : '登录中...' }}</span>
             </div>
           </button>
-          <span v-if="lastProvider === 'google'" class="absolute -top-2 right-3 z-10 px-2 py-0.5 rounded-full bg-blue-500 text-white text-xs leading-none shadow-sm">上次使用</span>
+          <span v-if="lastProvider === 'google'" class="absolute -top-2 right-3 z-10 px-2 py-0.5 rounded-full bg-blue-500 text-white text-xs leading-none shadow-sm">{{ isEn ? 'Last used' : '上次使用' }}</span>
         </div>
 
         <!-- GitHub登录按钮 -->
@@ -599,13 +605,13 @@ const handleSignOut = () => {
             <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="h-5 w-5 mr-3 flex-shrink-0 text-gray-800">
               <path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/>
             </svg>
-            <span v-if="!githubLoading" class="text-body-sm font-medium text-gray-600 truncate">使用 GitHub 登录</span>
+            <span v-if="!githubLoading" class="text-body-sm font-medium text-gray-600 truncate">{{ isEn ? 'Continue with GitHub' : '使用 GitHub 登录' }}</span>
             <div v-else class="flex items-center">
               <el-icon class="is-loading mr-2"><Loading /></el-icon>
-              <span class="text-body-sm text-gray-600">登录中...</span>
+              <span class="text-body-sm text-gray-600">{{ isEn ? 'Signing in...' : '登录中...' }}</span>
             </div>
           </button>
-          <span v-if="lastProvider === 'github'" class="absolute -top-2 right-3 z-10 px-2 py-0.5 rounded-full bg-blue-500 text-white text-xs leading-none shadow-sm">上次使用</span>
+          <span v-if="lastProvider === 'github'" class="absolute -top-2 right-3 z-10 px-2 py-0.5 rounded-full bg-blue-500 text-white text-xs leading-none shadow-sm">{{ isEn ? 'Last used' : '上次使用' }}</span>
         </div>
 
         <!-- LinuxDo登录按钮 -->
@@ -620,13 +626,13 @@ const handleSignOut = () => {
               alt="LinuxDo"
               class="h-5 w-5 mr-3 flex-shrink-0"
             />
-            <span v-if="!linuxdoLoading" class="text-body-sm font-medium text-gray-600 truncate">使用 LinuxDo 登录</span>
+            <span v-if="!linuxdoLoading" class="text-body-sm font-medium text-gray-600 truncate">{{ isEn ? 'Continue with LinuxDo' : '使用 LinuxDo 登录' }}</span>
             <div v-else class="flex items-center">
               <el-icon class="is-loading mr-2"><Loading /></el-icon>
-              <span class="text-body-sm text-gray-600">登录中...</span>
+              <span class="text-body-sm text-gray-600">{{ isEn ? 'Signing in...' : '登录中...' }}</span>
             </div>
           </button>
-          <span v-if="lastProvider === 'linuxdo'" class="absolute -top-2 right-3 z-10 px-2 py-0.5 rounded-full bg-blue-500 text-white text-xs leading-none shadow-sm">上次使用</span>
+          <span v-if="lastProvider === 'linuxdo'" class="absolute -top-2 right-3 z-10 px-2 py-0.5 rounded-full bg-blue-500 text-white text-xs leading-none shadow-sm">{{ isEn ? 'Last used' : '上次使用' }}</span>
         </div>
 
         <!-- QQ登录按钮 -->
@@ -641,13 +647,13 @@ const handleSignOut = () => {
               alt="QQ"
               class="h-5 w-5 mr-3 flex-shrink-0"
             />
-            <span v-if="!qqLoading" class="text-body-sm font-medium text-gray-600 truncate">使用 QQ 登录</span>
+            <span v-if="!qqLoading" class="text-body-sm font-medium text-gray-600 truncate">{{ isEn ? 'Continue with QQ' : '使用 QQ 登录' }}</span>
             <div v-else class="flex items-center">
               <el-icon class="is-loading mr-2"><Loading /></el-icon>
-              <span class="text-body-sm text-gray-600">登录中...</span>
+              <span class="text-body-sm text-gray-600">{{ isEn ? 'Signing in...' : '登录中...' }}</span>
             </div>
           </button>
-          <span v-if="lastProvider === 'qq'" class="absolute -top-2 right-3 z-10 px-2 py-0.5 rounded-full bg-blue-500 text-white text-xs leading-none shadow-sm">上次使用</span>
+          <span v-if="lastProvider === 'qq'" class="absolute -top-2 right-3 z-10 px-2 py-0.5 rounded-full bg-blue-500 text-white text-xs leading-none shadow-sm">{{ isEn ? 'Last used' : '上次使用' }}</span>
         </div>
 
         <!-- Gitee登录按钮 -->
@@ -662,13 +668,13 @@ const handleSignOut = () => {
               alt="Gitee"
               class="h-5 w-5 mr-3 flex-shrink-0"
             />
-            <span v-if="!giteeLoading" class="text-body-sm font-medium text-gray-600 truncate">使用 Gitee 登录</span>
+            <span v-if="!giteeLoading" class="text-body-sm font-medium text-gray-600 truncate">{{ isEn ? 'Continue with Gitee' : '使用 Gitee 登录' }}</span>
             <div v-else class="flex items-center">
               <el-icon class="is-loading mr-2"><Loading /></el-icon>
-              <span class="text-body-sm text-gray-600">登录中...</span>
+              <span class="text-body-sm text-gray-600">{{ isEn ? 'Signing in...' : '登录中...' }}</span>
             </div>
           </button>
-          <span v-if="lastProvider === 'gitee'" class="absolute -top-2 right-3 z-10 px-2 py-0.5 rounded-full bg-blue-500 text-white text-xs leading-none shadow-sm">上次使用</span>
+          <span v-if="lastProvider === 'gitee'" class="absolute -top-2 right-3 z-10 px-2 py-0.5 rounded-full bg-blue-500 text-white text-xs leading-none shadow-sm">{{ isEn ? 'Last used' : '上次使用' }}</span>
         </div>
 
         <!-- 隐藏的Google SDK按钮 -->
@@ -679,19 +685,19 @@ const handleSignOut = () => {
         <!-- 加载状态 -->
         <div v-if="loading" class="text-center">
           <el-icon class="is-loading"><Loading /></el-icon>
-          <span class="ml-2 text-gray-600">登录中...</span>
+          <span class="ml-2 text-gray-600">{{ isEn ? 'Signing in...' : '登录中...' }}</span>
         </div>
 
         <!-- 登录说明 -->
         <div class="text-center text-gray-500 text-caption sm:text-body-sm px-2">
-          <p>支持邮箱验证码登录（未注册将自动注册）及 Google / GitHub / LinuxDo / QQ / Gitee 第三方登录</p>
-          <p class="mt-2">登录后可以享受更多个性化功能</p>
+          <p>{{ isEn ? 'Supports email verification code sign-in (auto-registers new accounts) and Google / GitHub / LinuxDo / QQ / Gitee OAuth' : '支持邮箱验证码登录（未注册将自动注册）及 Google / GitHub / LinuxDo / QQ / Gitee 第三方登录' }}</p>
+          <p class="mt-2">{{ isEn ? 'Sign in to unlock more personalized features' : '登录后可以享受更多个性化功能' }}</p>
         </div>
 
         <!-- 退出登录按钮 -->
         <div v-if="isLoggedIn" class="text-center">
           <el-button type="danger" size="small" @click="handleSignOut">
-            退出登录
+            {{ isEn ? 'Sign Out' : '退出登录' }}
           </el-button>
         </div>
       </div>

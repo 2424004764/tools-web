@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const title = '汉字转拼音'
+const { isEn } = useLocale()
+const title = computed(() => (isEn.value ? 'Chinese to Pinyin' : '汉字转拼音'))
 
 type ToneType = 'symbol' | 'num' | 'none'
 type OutputMode = 'pinyin' | 'annotated' | 'initial'
@@ -61,7 +63,7 @@ const buildAnnotated = (escaped: string, syllables: string[]) => {
 
 const convert = async () => {
   if (!source.value.trim()) {
-    ElMessage.warning('请输入要转换的中文文本')
+    ElMessage.warning(isEn.value ? 'Please enter Chinese text to convert' : '请输入要转换的中文文本')
     return
   }
   converting.value = true
@@ -94,7 +96,7 @@ const convert = async () => {
     }
   } catch (e) {
     console.error('拼音转换失败:', e)
-    ElMessage.error('转换失败，请重试')
+    ElMessage.error(isEn.value ? 'Conversion failed, please try again' : '转换失败，请重试')
   } finally {
     converting.value = false
   }
@@ -124,9 +126,9 @@ onMounted(() => {
 const copy = async () => {
   try {
     await navigator.clipboard.writeText(result.value)
-    ElMessage.success('已复制到剪贴板')
+    ElMessage.success(isEn.value ? 'Copied to clipboard' : '已复制到剪贴板')
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(isEn.value ? 'Copy failed' : '复制失败')
   }
 }
 
@@ -143,54 +145,63 @@ const clear = () => {
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">汉字转拼音</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'Chinese to Pinyin' : '汉字转拼音' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          汉字转拼音工具，拼音直接标注在汉字上方（识字卡片式，声母标红），支持声调符号/数字/无声调与首字母模式，准确处理多音字。
+          {{ isEn
+            ? 'Convert Chinese characters to Pinyin with ruby annotations above each character (initials highlighted in red). Supports tone marks, tone numbers, toneless, and initials-only modes with accurate polyphone recognition.'
+            : '汉字转拼音工具，拼音直接标注在汉字上方（识字卡片式，声母标红），支持声调符号/数字/无声调与首字母模式，准确处理多音字。' }}
         </p>
       </header>
 
       <div class="pinyin-options">
         <div class="pinyin-option">
-          <label>声调样式</label>
+          <label>{{ isEn ? 'Tone Style' : '声调样式' }}</label>
           <el-radio-group v-model="toneType">
-            <el-radio-button value="symbol">拼音声调（nǐ hǎo）</el-radio-button>
-            <el-radio-button value="num">数字声调（ni3）</el-radio-button>
-            <el-radio-button value="none">不带声调（ni hao）</el-radio-button>
+            <el-radio-button value="symbol">{{ isEn ? 'Tone Marks (nǐ hǎo)' : '拼音声调（nǐ hǎo）' }}</el-radio-button>
+            <el-radio-button value="num">{{ isEn ? 'Tone Numbers (ni3)' : '数字声调（ni3）' }}</el-radio-button>
+            <el-radio-button value="none">{{ isEn ? 'No Tones (ni hao)' : '不带声调（ni hao）' }}</el-radio-button>
           </el-radio-group>
         </div>
         <div class="pinyin-option">
-          <label>输出模式</label>
+          <label>{{ isEn ? 'Output' : '输出模式' }}</label>
           <el-radio-group v-model="outputMode">
-            <el-radio-button value="pinyin">完整拼音</el-radio-button>
-            <el-radio-button value="annotated">注音对照</el-radio-button>
-            <el-radio-button value="initial">首字母</el-radio-button>
+            <el-radio-button value="pinyin">{{ isEn ? 'Full Pinyin' : '完整拼音' }}</el-radio-button>
+            <el-radio-button value="annotated">{{ isEn ? 'Ruby Annotated' : '注音对照' }}</el-radio-button>
+            <el-radio-button value="initial">{{ isEn ? 'Initials' : '首字母' }}</el-radio-button>
           </el-radio-group>
         </div>
         <div class="pinyin-option">
-          <label>分隔符</label>
+          <label>{{ isEn ? 'Separator' : '分隔符' }}</label>
           <el-radio-group v-model="keepSeparator">
-            <el-radio-button value=" ">空格</el-radio-button>
-            <el-radio-button value="">无分隔</el-radio-button>
-            <el-radio-button value=",">逗号</el-radio-button>
+            <el-radio-button value=" ">{{ isEn ? 'Space' : '空格' }}</el-radio-button>
+            <el-radio-button value="">{{ isEn ? 'None' : '无分隔' }}</el-radio-button>
+            <el-radio-button value=",">{{ isEn ? 'Comma' : '逗号' }}</el-radio-button>
           </el-radio-group>
         </div>
       </div>
 
       <div class="pinyin-layout">
         <div class="pinyin-pane">
-          <div class="pinyin-pane-head"><span>中文文本</span><span class="text-body-sm text-slate-500">{{ source.length.toLocaleString() }} 字符</span></div>
+          <div class="pinyin-pane-head">
+            <span>{{ isEn ? 'Chinese Text' : '中文文本' }}</span>
+            <span class="text-body-sm text-slate-500">{{ source.length.toLocaleString() }} {{ isEn ? 'chars' : '字符' }}</span>
+          </div>
           <el-input
             v-model="source"
             type="textarea"
             :rows="12"
-            placeholder="输入汉字，实时支持长文本…"
+            :placeholder="isEn ? 'Enter Chinese characters (supports long text in real time)...' : '输入汉字，实时支持长文本…'"
             maxlength="20000"
           />
         </div>
         <div class="pinyin-pane">
-          <div class="pinyin-pane-head"><span>{{ outputMode === 'annotated' ? '注音对照' : '拼音结果' }}</span></div>
+          <div class="pinyin-pane-head">
+            <span>{{ outputMode === 'annotated' ? (isEn ? 'Ruby Annotated' : '注音对照') : (isEn ? 'Pinyin Result' : '拼音结果') }}</span>
+          </div>
           <div v-if="outputMode === 'annotated'" class="pinyin-annotated">
-            <span v-if="!resultHtml" class="pinyin-annotated-placeholder">点击「转换」后，拼音将标注在每个汉字上方…</span>
+            <span v-if="!resultHtml" class="pinyin-annotated-placeholder">
+              {{ isEn ? 'Click “Convert” to display Pinyin above each character...' : '点击「转换」后，拼音将标注在每个汉字上方…' }}
+            </span>
             <!-- eslint-disable-next-line vue/no-v-html -->
             <span v-else v-html="resultHtml"></span>
           </div>
@@ -199,22 +210,24 @@ const clear = () => {
             v-model="result"
             type="textarea"
             :rows="12"
-            placeholder="点击「转换」后显示拼音…"
+            :placeholder="isEn ? 'Click “Convert” to display Pinyin...' : '点击「转换」后显示拼音…'"
             readonly
           />
         </div>
       </div>
 
       <div class="pinyin-actions">
-        <el-button type="primary" :loading="converting" @click="convert">转 换</el-button>
-        <el-button :disabled="!result" @click="copy">复制结果</el-button>
-        <el-button @click="clear">清空</el-button>
+        <el-button type="primary" :loading="converting" @click="convert">{{ isEn ? 'Convert' : '转 换' }}</el-button>
+        <el-button :disabled="!result" @click="copy">{{ isEn ? 'Copy Result' : '复制结果' }}</el-button>
+        <el-button @click="clear">{{ isEn ? 'Clear' : '清空' }}</el-button>
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Usage' : '使用说明'">
       <el-text>
-        基于 pinyin-pro 词库转换，内置多音字词组识别（如「重庆→chóng qìng」「银行→yín háng」）。默认以注音对照方式展示：拼音标注在每个汉字上方，声母标红、韵母黑色，类似识字卡片；声调支持符号（nǐ）、数字（ni3）和无声调三种样式；首字母模式输出每个字的拼音首字母，适合做缩写。输入后自动实时转换，切换选项立即生效。非中文字符原样保留。转换在浏览器本地完成，首次转换需加载词库。
+        {{ isEn
+          ? 'Powered by pinyin-pro with built-in polyphone phrase recognition (e.g. 重庆 → chóng qìng, 银行 → yín háng). Defaults to ruby-annotated view with initials in red and finals in black. Supports tone marks (nǐ), tone numbers (ni3), toneless, and initials-only modes. Converts automatically as you type; non-Chinese characters are preserved as-is. Runs locally in your browser.'
+          : '基于 pinyin-pro 词库转换，内置多音字词组识别（如「重庆→chóng qìng」「银行→yín háng」）。默认以注音对照方式展示：拼音标注在每个汉字上方，声母标红、韵母黑色，类似识字卡片；声调支持符号（nǐ）、数字（ni3）和无声调三种样式；首字母模式输出每个字的拼音首字母，适合做缩写。输入后自动实时转换，切换选项立即生效。非中文字符原样保留。转换在浏览器本地完成，首次转换需加载词库。' }}
       </el-text>
     </ToolDetail>
   </div>

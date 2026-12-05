@@ -11,7 +11,9 @@ import {
   type AiMediaWork,
   type AiMediaCategory,
 } from '@/api/ai-media-works'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const info = reactive({ title: 'AI 媒体作品' })
 
 // ============ 状态 ============
@@ -168,11 +170,11 @@ const formatTime = (s: string) => {
   if (Number.isNaN(d.getTime())) return s
   const now = Date.now()
   const diff = now - d.getTime()
-  if (diff < 60_000) return '刚刚'
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前`
-  if (diff < 7 * 86_400_000) return `${Math.floor(diff / 86_400_000)} 天前`
-  return d.toLocaleDateString('zh-CN')
+  if (diff < 60_000) return isEn.value ? 'Just now' : '刚刚'
+  if (diff < 3_600_000) return isEn.value ? `${Math.floor(diff / 60_000)}m ago` : `${Math.floor(diff / 60_000)} 分钟前`
+  if (diff < 86_400_000) return isEn.value ? `${Math.floor(diff / 3_600_000)}h ago` : `${Math.floor(diff / 3_600_000)} 小时前`
+  if (diff < 7 * 86_400_000) return isEn.value ? `${Math.floor(diff / 86_400_000)}d ago` : `${Math.floor(diff / 86_400_000)} 天前`
+  return d.toLocaleDateString(isEn.value ? 'en-US' : 'zh-CN')
 }
 
 const formatDuration = (sec: number | null) => {
@@ -265,10 +267,10 @@ const onImageError = (e: Event, coverId?: number) => {
 }
 
 // 类型切换时的标签
-const typeTabs: { value: '' | 'image' | 'video'; label: string; icon: string }[] = [
-  { value: '', label: '全部', icon: '✦' },
-  { value: 'image', label: '图片', icon: '🖼' },
-  { value: 'video', label: '视频', icon: '🎬' },
+const typeTabs: { value: '' | 'image' | 'video'; label: string; labelEn: string; icon: string }[] = [
+  { value: '', label: '全部', labelEn: 'All', icon: '✦' },
+  { value: 'image', label: '图片', labelEn: 'Images', icon: '🖼' },
+  { value: 'video', label: '视频', labelEn: 'Videos', icon: '🎬' },
 ]
 
 // 每个 tab 上直接展示该类型的作品总数，一眼看出某类型有没有数据
@@ -281,24 +283,26 @@ const tabCount = (t: '' | 'image' | 'video') => {
 const emptyText = computed(() => {
   if (activeType.value === 'image') {
     return totalCounts.value.image === 0
-      ? '暂无图片作品，当前全部为视频作品'
-      : '该分类下暂无图片作品'
+      ? (isEn.value ? 'No image works yet — all current works are videos' : '暂无图片作品，当前全部为视频作品')
+      : (isEn.value ? 'No image works in this category' : '该分类下暂无图片作品')
   }
   if (activeType.value === 'video') {
     return totalCounts.value.video === 0
-      ? '暂无视频作品，当前全部为图片作品'
-      : '该分类下暂无视频作品'
+      ? (isEn.value ? 'No video works yet — all current works are images' : '暂无视频作品，当前全部为图片作品')
+      : (isEn.value ? 'No video works in this category' : '该分类下暂无视频作品')
   }
-  return activeCategory.value ? '该分类下暂无作品' : '暂无作品'
+  return activeCategory.value
+    ? (isEn.value ? 'No works in this category' : '该分类下暂无作品')
+    : (isEn.value ? 'No works yet' : '暂无作品')
 })
 
 // 空状态按钮：当前类型整体为空而另一类型有数据时，一键切过去
 const emptyActionText = computed(() => {
   if (activeType.value === 'image' && totalCounts.value.image === 0 && totalCounts.value.video > 0)
-    return '查看视频作品'
+    return isEn.value ? 'View Videos' : '查看视频作品'
   if (activeType.value === 'video' && totalCounts.value.video === 0 && totalCounts.value.image > 0)
-    return '查看图片作品'
-  return '查看全部作品'
+    return isEn.value ? 'View Images' : '查看图片作品'
+  return isEn.value ? 'View All Works' : '查看全部作品'
 })
 
 const handleEmptyAction = () => {
@@ -316,7 +320,7 @@ const handleEmptyAction = () => {
 }
 
 const currentCategoryName = computed(() => {
-  if (!activeCategory.value) return '全部分类'
+  if (!activeCategory.value) return isEn.value ? 'All Categories' : '全部分类'
   const c = categories.value.find((c) => c.name === activeCategory.value)
   return c ? c.name : activeCategory.value
 })
@@ -347,7 +351,7 @@ onUnmounted(() => {
 
 function copyLink(item: any) {
   navigator.clipboard?.writeText(item.media_url)
-  ElMessage.success('已复制链接')
+  ElMessage.success(isEn.value ? 'Link copied' : '已复制链接')
 }
 
 function openOriginal(item: any) {
@@ -368,11 +372,10 @@ function openOriginal(item: any) {
       <div class="rounded-2xl bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 p-4 border border-indigo-100">
         <div class="flex items-center gap-2 mb-1">
           <span class="text-2xl">🎨</span>
-          <h2 class="text-base font-semibold text-gray-800">AI 媒体作品画廊</h2>
+          <h2 class="text-base font-semibold text-gray-800">{{ isEn ? 'AI Media Gallery' : 'AI 媒体作品画廊' }}</h2>
         </div>
         <p class="text-sm text-gray-600 leading-relaxed">
-          汇集由免费 AI 工具（Agnes 等）生成的作品，
-          每天定时更新。点击任意作品查看完整提示词与原图。
+          {{ isEn ? 'A curated gallery of AI-generated images and videos, updated daily. Click any item to inspect its full prompt and original media.' : '汇集由免费 AI 工具（Agnes 等）生成的作品，每天定时更新。点击任意作品查看完整提示词与原图。' }}
         </p>
       </div>
     </div>
@@ -381,7 +384,7 @@ function openOriginal(item: any) {
     <div class="px-4 mt-3">
       <div class="rounded-2xl bg-white p-3">
         <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-sm text-gray-500 mr-2">类型</span>
+          <span class="text-sm text-gray-500 mr-2">{{ isEn ? 'Type' : '类型' }}</span>
           <button
             v-for="t in typeTabs"
             :key="t.value"
@@ -393,15 +396,15 @@ function openOriginal(item: any) {
             "
             @click="handleTypeChange(t.value)"
           >
-            <span class="mr-1">{{ t.icon }}</span>{{ t.label }}
+            <span class="mr-1">{{ t.icon }}</span>{{ isEn ? t.labelEn : t.label }}
             <span class="opacity-70 ml-0.5 tabular-nums">{{ tabCount(t.value) }}</span>
           </button>
 
           <span class="ml-auto text-xs text-gray-400">
-            共 {{ totalCounts.total }} 个作品 ·
-            <span class="text-indigo-500">🎬 视频 {{ totalCounts.video }}</span>
+            {{ isEn ? `${totalCounts.total} total · ` : `共 ${totalCounts.total} 个作品 · ` }}
+            <span class="text-indigo-500">🎬 {{ isEn ? 'Videos' : '视频' }} {{ totalCounts.video }}</span>
             ·
-            <span class="text-emerald-500">🖼 图片 {{ totalCounts.image }}</span>
+            <span class="text-emerald-500">🖼 {{ isEn ? 'Images' : '图片' }} {{ totalCounts.image }}</span>
           </span>
         </div>
       </div>
@@ -411,8 +414,8 @@ function openOriginal(item: any) {
     <div v-if="categories.length > 0" class="px-4 mt-3">
       <div class="rounded-2xl bg-white p-3">
         <div class="flex items-center gap-2 mb-2">
-          <span class="text-sm text-gray-500">分类</span>
-          <span class="text-xs text-gray-400">当前：{{ currentCategoryName }}</span>
+          <span class="text-sm text-gray-500">{{ isEn ? 'Category' : '分类' }}</span>
+          <span class="text-xs text-gray-400">{{ isEn ? 'Current:' : '当前：' }} {{ currentCategoryName }}</span>
         </div>
         <div class="flex flex-wrap gap-2">
           <button
@@ -424,7 +427,7 @@ function openOriginal(item: any) {
             "
             @click="handleCategoryChange('')"
           >
-            全部
+            {{ isEn ? 'All' : '全部' }}
           </button>
           <button
             v-for="c in categories"
@@ -547,7 +550,7 @@ function openOriginal(item: any) {
                 aria-hidden="true"
               >
                 <span class="cover-loading-dot"></span>
-                <span class="ml-2 text-xs font-medium text-gray-400">封面加载中</span>
+                <span class="ml-2 text-xs font-medium text-gray-400">{{ isEn ? 'Loading cover' : '封面加载中' }}</span>
               </div>
 
               <!-- 视频时长角标 -->
@@ -555,7 +558,7 @@ function openOriginal(item: any) {
                 v-if="item.media_type === 'video'"
                 class="absolute top-2 left-2 bg-black/60 text-white text-xs px-1.5 py-0.5 rounded"
               >
-                ▶ {{ formatDuration(item.duration) || '视频' }}
+                ▶ {{ formatDuration(item.duration) || (isEn ? 'Video' : '视频') }}
               </div>
               <!-- 分类角标 -->
               <div
@@ -621,7 +624,7 @@ function openOriginal(item: any) {
         <!-- 媒体区：占满剩余全部空间，图片/视频 object-contain 尽量大 -->
         <div class="flex-1 min-h-0 bg-black flex items-center justify-center relative">
           <!-- 关闭按钮悬浮在媒体区右上角 -->
-          <button type="button" class="aimw-close" aria-label="关闭" @click="closeDetail">
+          <button type="button" class="aimw-close" :aria-label="isEn ? 'Close' : '关闭'" @click="closeDetail">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
               <path
                 d="M6 6l12 12M18 6L6 18"
@@ -664,15 +667,15 @@ function openOriginal(item: any) {
             <div class="flex flex-wrap items-center gap-2 mb-2">
               <el-tag size="small" type="primary" effect="plain">{{ selected.category }}</el-tag>
               <el-tag v-if="selected.media_type === 'video'" size="small" type="warning" effect="plain">
-                🎬 视频
+                🎬 {{ isEn ? 'Video' : '视频' }}
               </el-tag>
-              <el-tag v-else size="small" type="success" effect="plain">🖼 图片</el-tag>
+              <el-tag v-else size="small" type="success" effect="plain">🖼 {{ isEn ? 'Image' : '图片' }}</el-tag>
               <span v-if="selected.model_name" class="text-xs text-indigo-500">
                 {{ selected.model_name }}
               </span>
             </div>
 
-            <h3 class="text-xs font-semibold text-gray-500 mb-1.5">提示词（Prompt）</h3>
+            <h3 class="text-xs font-semibold text-gray-500 mb-1.5">{{ isEn ? 'Prompt' : '提示词（Prompt）' }}</h3>
             <div
               class="text-sm text-gray-700 leading-relaxed bg-gray-50 rounded-lg p-3 mb-3 whitespace-pre-wrap break-words"
             >
@@ -680,22 +683,22 @@ function openOriginal(item: any) {
             </div>
 
             <el-descriptions :column="isMobile ? 1 : 3" border size="small">
-              <el-descriptions-item v-if="selected.model_name" label="模型">
+              <el-descriptions-item v-if="selected.model_name" :label="isEn ? 'Model' : '模型'">
                 {{ selected.model_name }}
               </el-descriptions-item>
-              <el-descriptions-item label="分类">
+              <el-descriptions-item :label="isEn ? 'Category' : '分类'">
                 {{ selected.category }}
               </el-descriptions-item>
-              <el-descriptions-item v-if="selected.width && selected.height" label="尺寸">
+              <el-descriptions-item v-if="selected.width && selected.height" :label="isEn ? 'Size' : '尺寸'">
                 {{ selected.width }} × {{ selected.height }}
               </el-descriptions-item>
-              <el-descriptions-item v-if="selected.duration" label="时长">
+              <el-descriptions-item v-if="selected.duration" :label="isEn ? 'Duration' : '时长'">
                 {{ formatDuration(selected.duration) }}
               </el-descriptions-item>
-              <el-descriptions-item label="浏览">
-                {{ selected.view_count }} 次
+              <el-descriptions-item :label="isEn ? 'Views' : '浏览'">
+                {{ isEn ? selected.view_count : `${selected.view_count} 次` }}
               </el-descriptions-item>
-              <el-descriptions-item label="时间">
+              <el-descriptions-item :label="isEn ? 'Time' : '时间'">
                 {{ formatTime(selected.created_at) }}
               </el-descriptions-item>
             </el-descriptions>
@@ -705,14 +708,14 @@ function openOriginal(item: any) {
           <div class="shrink-0 border-t border-gray-100 px-4 md:px-5 py-3 bg-white">
             <div class="flex items-center gap-2">
               <el-button type="primary" size="small" @click="copyLink(selected)">
-                复制链接
+                {{ isEn ? 'Copy Link' : '复制链接' }}
               </el-button>
               <el-button size="small" @click="openOriginal(selected)">
-                打开原图
+                {{ isEn ? 'Open Original' : '打开原图' }}
               </el-button>
-              <span class="ml-auto text-xs text-gray-400 hidden md:inline">按 ESC 关闭</span>
+              <span class="ml-auto text-xs text-gray-400 hidden md:inline">{{ isEn ? 'Press ESC to close' : '按 ESC 关闭' }}</span>
               <el-button size="small" class="md:!hidden" @click="closeDetail">
-                关闭
+                {{ isEn ? 'Close' : '关闭' }}
               </el-button>
             </div>
           </div>
@@ -720,11 +723,9 @@ function openOriginal(item: any) {
       </div>
     </el-dialog>
 
-    <ToolDetail title="关于">
+    <ToolDetail :title="isEn ? 'About' : '关于'">
       <el-text>
-        本页面展示由免费 AI 模型（如 Agnes 等）自动生成的图片与视频。
-        作品由后台定时任务每日推送，所有数据存储在 Cloudflare D1 中。
-        如对作品有意见，请通过页脚联系方式反馈。
+        {{ isEn ? 'This gallery showcases AI-generated images and videos updated daily. All metadata is stored in Cloudflare D1. For feedback, please reach out via the footer contact link.' : '本页面展示由免费 AI 模型（如 Agnes 等）自动生成的图片与视频。作品由后台定时任务每日推送，所有数据存储在 Cloudflare D1 中。如对作品有意见，请通过页脚联系方式反馈。' }}
       </el-text>
     </ToolDetail>
   </div>

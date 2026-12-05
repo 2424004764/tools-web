@@ -3,6 +3,9 @@ import { reactive, ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import * as THREE from 'three'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "3D数学方程式",
@@ -653,26 +656,27 @@ const selectedCategory = ref('基础几何体')
 // 分类选项
 const categoryOptions = computed(() => {
   const categories = [
-    { value: '基础几何体', label: '📐 基础几何体' },
-    { value: '抛物面类', label: '📈 抛物面类' },
-    { value: '双曲面类', label: '🔄 双曲面类' },
-    { value: '螺旋类', label: '🌪️ 螺旋类' },
-    { value: '环面类', label: '🍩 环面类' },
-    { value: '波浪类', label: '🌊 波浪类' },
-    { value: '特殊图形', label: '✨ 特殊图形' },
-    { value: '数学函数', label: '📊 数学函数' },
-    { value: '艺术图形', label: '🎨 艺术图形' },
-    { value: '复杂曲面', label: '🔬 复杂曲面' },
-    { value: '振荡函数', label: '📡 振荡函数' },
-    { value: '周期图形', label: '🔄 周期图形' },
-    { value: '参数艺术', label: '🎭 参数艺术' },
-    { value: '数学经典', label: '📚 数学经典' },
-    { value: '分形图形', label: '🔺 分形图形' },
-    { value: '物理模型', label: '⚛️ 物理模型' },
-    { value: '几何变换', label: '🔄 几何变换' },
-    { value: '对称图形', label: '🔳 对称图形' },
-    { value: '自然形态', label: '🌿 自然形态' },
-    { value: '趣味图形', label: '🎲 趣味图形' }
+    { value: '基础几何体', label: isEn.value ? '📐 Basic Geometry' : '📐 基础几何体' },
+    { value: '抛物面类', label: isEn.value ? '📈 Paraboloids' : '📈 抛物面类' },
+    { value: '双曲面类', label: isEn.value ? '🔄 Hyperboloids' : '🔄 双曲面类' },
+    { value: '螺旋类', label: isEn.value ? '🌪️ Spirals & Helices' : '🌪️ 螺旋类' },
+    { value: '环面类', label: isEn.value ? '🍩 Tori' : '🍩 环面类' },
+    { value: '波浪类', label: isEn.value ? '🌊 Waves' : '🌊 波浪类' },
+    { value: '特殊图形', label: isEn.value ? '✨ Special Surfaces' : '✨ 特殊图形' },
+    { value: '数学函数', label: isEn.value ? '📊 Math Functions' : '📊 数学函数' },
+    { value: '艺术图形', label: isEn.value ? '🎨 Artistic Shapes' : '🎨 艺术图形' },
+    { value: '复杂曲面', label: isEn.value ? '🔬 Complex Surfaces' : '🔬 复杂曲面' },
+    { value: '振荡函数', label: isEn.value ? '📡 Oscillations' : '📡 振荡函数' },
+    { value: '周期图形', label: isEn.value ? '🔄 Periodic Shapes' : '🔄 周期图形' },
+    { value: '参数艺术', label: isEn.value ? '🎭 Parametric Art' : '🎭 参数艺术' },
+    { value: '数学经典', label: isEn.value ? '📚 Math Classics' : '📚 数学经典' },
+    { value: '复杂函数', label: isEn.value ? '🧩 Complex Functions' : '🧩 复杂函数' },
+    { value: '分形图形', label: isEn.value ? '🔺 Fractals' : '🔺 分形图形' },
+    { value: '物理模型', label: isEn.value ? '⚛️ Physics Models' : '⚛️ 物理模型' },
+    { value: '几何变换', label: isEn.value ? '🔄 Geometric Transforms' : '🔄 几何变换' },
+    { value: '对称图形', label: isEn.value ? '🔳 Symmetric Shapes' : '🔳 对称图形' },
+    { value: '自然形态', label: isEn.value ? '🌿 Natural Forms' : '🌿 自然形态' },
+    { value: '趣味图形', label: isEn.value ? '🎲 Fun Shapes' : '🎲 趣味图形' }
   ]
   
   // 只返回有方程式的分类
@@ -680,6 +684,13 @@ const categoryOptions = computed(() => {
     presetEquations.some(eq => eq.category === cat.value)
   )
 })
+
+const quickCategories = computed(() => [
+  { value: '基础几何体', label: isEn.value ? 'Basic Geometry' : '基础几何体' },
+  { value: '波浪类', label: isEn.value ? 'Waves' : '波浪类' },
+  { value: '艺术图形', label: isEn.value ? 'Artistic Shapes' : '艺术图形' },
+  { value: '数学函数', label: isEn.value ? 'Math Functions' : '数学函数' },
+])
 
 // 当前选中分类的方程式
 const currentCategoryEquations = computed(() => {
@@ -1296,42 +1307,42 @@ onUnmounted(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? '3D Math Equations' : info.title"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white space-y-4">
       <!-- 方程式类型选择 -->
       <div class="space-y-2">
-        <label class="text-body-sm font-medium text-gray-700">方程式类型</label>
+        <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Equation Type' : '方程式类型' }}</label>
         <el-radio-group v-model="equationParams.type" @change="redraw">
-          <el-radio value="parametric">参数方程 (x=f(u,v), y=g(u,v), z=h(u,v))</el-radio>
-          <el-radio value="function">函数方程 (z=f(x,y))</el-radio>
+          <el-radio value="parametric">{{ isEn ? 'Parametric (x=f(u,v), y=g(u,v), z=h(u,v))' : '参数方程 (x=f(u,v), y=g(u,v), z=h(u,v))' }}</el-radio>
+          <el-radio value="function">{{ isEn ? 'Function (z=f(x,y))' : '函数方程 (z=f(x,y))' }}</el-radio>
         </el-radio-group>
       </div>
 
       <!-- 方程式输入 -->
       <div class="space-y-2">
-        <label class="text-body-sm font-medium text-gray-700">方程式</label>
+        <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Equation' : '方程式' }}</label>
         <el-input 
           v-model="equationParams.equation"
-          placeholder="输入方程式，如: x=5*cos(u)*sin(v);y=5*sin(u)*sin(v);z=5*cos(v)"
+          :placeholder="isEn ? 'Enter equation, e.g. x=5*cos(u)*sin(v);y=5*sin(u)*sin(v);z=5*cos(v)' : '输入方程式，如: x=5*cos(u)*sin(v);y=5*sin(u)*sin(v);z=5*cos(v)'"
           @input="redraw"
           class="font-mono"
         />
         <div class="text-caption text-gray-500">
-          支持函数: cos, sin, tan, sqrt, abs, exp, log, pow, pi, e
+          {{ isEn ? 'Supported functions:' : '支持函数:' }} cos, sin, tan, sqrt, abs, exp, log, pow, pi, e
         </div>
       </div>
 
       <!-- 预设方程式 -->
       <div class="space-y-3">
-        <label class="text-body-sm font-medium text-gray-700">预设方程式 ({{ presetEquations.length }}个)</label>
+        <label class="text-body-sm font-medium text-gray-700">{{ isEn ? `Preset Equations (${presetEquations.length})` : `预设方程式 (${presetEquations.length}个)` }}</label>
         
         <!-- 分类选择 -->
         <div class="flex items-center gap-3 flex-wrap">
-          <span class="text-body-sm text-gray-600">选择分类:</span>
+          <span class="text-body-sm text-gray-600">{{ isEn ? 'Category:' : '选择分类:' }}</span>
           <el-select 
             v-model="selectedCategory" 
-            placeholder="请选择分类"
+            :placeholder="isEn ? 'Select category' : '请选择分类'"
             class="w-48"
             size="small"
           >
@@ -1343,7 +1354,7 @@ onUnmounted(() => {
             />
           </el-select>
           <span class="text-caption text-gray-500">
-            ({{ currentCategoryEquations.length }}个方程式)
+            {{ isEn ? `(${currentCategoryEquations.length} equations)` : `(${currentCategoryEquations.length}个方程式)` }}
           </span>
         </div>
         
@@ -1365,16 +1376,16 @@ onUnmounted(() => {
         
         <!-- 快速切换常用分类 -->
         <div class="flex flex-wrap gap-1 items-center">
-          <span class="text-caption text-gray-500 mr-2">快速切换:</span>
+          <span class="text-caption text-gray-500 mr-2">{{ isEn ? 'Quick Switch:' : '快速切换:' }}</span>
           <el-tag 
-            v-for="quickCat in ['基础几何体', '波浪类', '艺术图形', '数学函数']"
-            :key="quickCat"
+            v-for="quickCat in quickCategories"
+            :key="quickCat.value"
             size="small"
-            :type="selectedCategory === quickCat ? 'primary' : 'info'" 
+            :type="selectedCategory === quickCat.value ? 'primary' : 'info'" 
             class="cursor-pointer"
-            @click="selectedCategory = quickCat"
+            @click="selectedCategory = quickCat.value"
           >
-            {{ quickCat }}
+            {{ quickCat.label }}
           </el-tag>
         </div>
       </div>
@@ -1382,22 +1393,22 @@ onUnmounted(() => {
       <!-- 参数范围设置 -->
       <div v-if="equationParams.type === 'parametric'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="space-y-2">
-          <label class="text-body-sm font-medium text-gray-700">参数 u 范围</label>
+          <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Parameter u Range' : '参数 u 范围' }}</label>
           <div class="flex gap-2 items-center">
             <el-input-number v-model="equationParams.rangeU.min" :step="0.1" size="small" @change="redraw" />
-            <span>到</span>
+            <span>{{ isEn ? 'to' : '到' }}</span>
             <el-input-number v-model="equationParams.rangeU.max" :step="0.1" size="small" @change="redraw" />
-            <span>步长</span>
+            <span>{{ isEn ? 'Step' : '步长' }}</span>
             <el-input-number v-model="equationParams.rangeU.step" :step="0.01" :min="0.01" size="small" @change="redraw" />
           </div>
         </div>
         <div class="space-y-2">
-          <label class="text-body-sm font-medium text-gray-700">参数 v 范围</label>
+          <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Parameter v Range' : '参数 v 范围' }}</label>
           <div class="flex gap-2 items-center">
             <el-input-number v-model="equationParams.rangeV.min" :step="0.1" size="small" @change="redraw" />
-            <span>到</span>
+            <span>{{ isEn ? 'to' : '到' }}</span>
             <el-input-number v-model="equationParams.rangeV.max" :step="0.1" size="small" @change="redraw" />
-            <span>步长</span>
+            <span>{{ isEn ? 'Step' : '步长' }}</span>
             <el-input-number v-model="equationParams.rangeV.step" :step="0.01" :min="0.01" size="small" @change="redraw" />
           </div>
         </div>
@@ -1405,22 +1416,22 @@ onUnmounted(() => {
 
       <div v-if="equationParams.type === 'function'" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="space-y-2">
-          <label class="text-body-sm font-medium text-gray-700">x 轴范围</label>
+          <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'X Axis Range' : 'x 轴范围' }}</label>
           <div class="flex gap-2 items-center">
             <el-input-number v-model="equationParams.rangeX.min" :step="1" size="small" @change="redraw" />
-            <span>到</span>
+            <span>{{ isEn ? 'to' : '到' }}</span>
             <el-input-number v-model="equationParams.rangeX.max" :step="1" size="small" @change="redraw" />
-            <span>步长</span>
+            <span>{{ isEn ? 'Step' : '步长' }}</span>
             <el-input-number v-model="equationParams.rangeX.step" :step="0.1" :min="0.1" size="small" @change="redraw" />
           </div>
         </div>
         <div class="space-y-2">
-          <label class="text-body-sm font-medium text-gray-700">y 轴范围</label>
+          <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Y Axis Range' : 'y 轴范围' }}</label>
           <div class="flex gap-2 items-center">
             <el-input-number v-model="equationParams.rangeY.min" :step="1" size="small" @change="redraw" />
-            <span>到</span>
+            <span>{{ isEn ? 'to' : '到' }}</span>
             <el-input-number v-model="equationParams.rangeY.max" :step="1" size="small" @change="redraw" />
-            <span>步长</span>
+            <span>{{ isEn ? 'Step' : '步长' }}</span>
             <el-input-number v-model="equationParams.rangeY.step" :step="0.1" :min="0.1" size="small" @change="redraw" />
           </div>
         </div>
@@ -1429,11 +1440,11 @@ onUnmounted(() => {
       <!-- 显示设置 -->
       <div class="flex flex-wrap gap-4 items-center">
         <div class="flex items-center gap-2">
-          <label class="text-body-sm font-medium text-gray-700">颜色</label>
+          <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Color' : '颜色' }}</label>
           <el-color-picker v-model="equationParams.color" @change="redraw" />
         </div>
         <div class="flex items-center gap-2">
-          <label class="text-body-sm font-medium text-gray-700">透明度</label>
+          <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Opacity' : '透明度' }}</label>
           <el-slider 
             v-model="equationParams.opacity" 
             :min="0.1" 
@@ -1443,8 +1454,8 @@ onUnmounted(() => {
             style="width: 120px"
           />
         </div>
-        <el-checkbox v-model="equationParams.wireframe" @change="redraw">线框模式</el-checkbox>
-        <el-button @click="resetCamera" size="small">重置视角</el-button>
+        <el-checkbox v-model="equationParams.wireframe" @change="redraw">{{ isEn ? 'Wireframe' : '线框模式' }}</el-checkbox>
+        <el-button @click="resetCamera" size="small">{{ isEn ? 'Reset View' : '重置视角' }}</el-button>
       </div>
 
       <!-- 3D画布 -->
@@ -1454,14 +1465,41 @@ onUnmounted(() => {
           class="w-full h-96 border border-gray-200 rounded-lg cursor-grab active:cursor-grabbing"
         ></canvas>
         <div class="absolute top-2 left-2 bg-black bg-opacity-50 text-white px-2 py-1 rounded text-caption">
-          鼠标拖拽旋转 | 滚轮缩放
+          {{ isEn ? 'Drag to rotate | Scroll to zoom' : '鼠标拖拽旋转 | 滚轮缩放' }}
         </div>
       </div>
     </div>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
-      <div class="space-y-4">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
+      <div v-if="isEn" class="space-y-4">
+        <div>
+          <h4 class="font-medium mb-2">Parametric Equations</h4>
+          <p class="text-body-sm text-gray-600 mb-2">Format: x=f(u,v);y=g(u,v);z=h(u,v)</p>
+          <p class="text-body-sm text-gray-600">Example: x=5*cos(u)*sin(v);y=5*sin(u)*sin(v);z=5*cos(v) (Sphere)</p>
+        </div>
+        <div>
+          <h4 class="font-medium mb-2">Function Equations</h4>
+          <p class="text-body-sm text-gray-600 mb-2">Format: z=f(x,y)</p>
+          <p class="text-body-sm text-gray-600">Example: z=x*x/16+y*y/9 (Elliptic Paraboloid)</p>
+        </div>
+        <div>
+          <h4 class="font-medium mb-2">Supported Functions</h4>
+          <p class="text-body-sm text-gray-600">
+            cos, sin, tan, sqrt, abs, exp, log, pow, pi, e<br/>
+            Operators: +, -, *, /, ^, ()
+          </p>
+        </div>
+        <div>
+          <h4 class="font-medium mb-2">Controls</h4>
+          <p class="text-body-sm text-gray-600">
+            • Drag: Rotate camera<br/>
+            • Scroll wheel: Zoom in/out<br/>
+            • Adjust parameter ranges and step size to balance precision and performance
+          </p>
+        </div>
+      </div>
+      <div v-else class="space-y-4">
         <div>
           <h4 class="font-medium mb-2">参数方程</h4>
           <p class="text-body-sm text-gray-600 mb-2">格式: x=f(u,v);y=g(u,v);z=h(u,v)</p>

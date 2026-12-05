@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { ElMessage } from 'element-plus'
 import { getLocalToken, isTokenExpired } from '@/utils/user'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '在线写信工具',
@@ -48,23 +51,23 @@ const token = getLocalToken()
 const loggedIn = !!(token && !isTokenExpired(token))
 
 // 风格选项
-const styleOptions = [
-  { value: 'formal', label: '正式商务' },
-  { value: 'casual', label: '友好随意' },
-  { value: 'romantic', label: '浪漫温馨' },
-  { value: 'vintage', label: '复古怀旧' },
-  { value: 'modern', label: '简约现代' },
-]
+const styleOptions = computed(() => [
+  { value: 'formal', label: isEn.value ? 'Formal Business' : '正式商务' },
+  { value: 'casual', label: isEn.value ? 'Friendly Casual' : '友好随意' },
+  { value: 'romantic', label: isEn.value ? 'Romantic Warm' : '浪漫温馨' },
+  { value: 'vintage', label: isEn.value ? 'Vintage Classic' : '复古怀旧' },
+  { value: 'modern', label: isEn.value ? 'Minimal Modern' : '简约现代' },
+])
 
 // 主题选项
-const themeOptions = [
-  { value: 'thanks', label: '感谢信' },
-  { value: 'invitation', label: '邀请函' },
-  { value: 'apology', label: '道歉信' },
-  { value: 'blessing', label: '祝福信' },
-  { value: 'love', label: '情书' },
-  { value: 'other', label: '其他' },
-]
+const themeOptions = computed(() => [
+  { value: 'thanks', label: isEn.value ? 'Thank You' : '感谢信' },
+  { value: 'invitation', label: isEn.value ? 'Invitation' : '邀请函' },
+  { value: 'apology', label: isEn.value ? 'Apology' : '道歉信' },
+  { value: 'blessing', label: isEn.value ? 'Blessing' : '祝福信' },
+  { value: 'love', label: isEn.value ? 'Love Letter' : '情书' },
+  { value: 'other', label: isEn.value ? 'Other' : '其他' },
+])
 
 // 获取请求头（携带 token）
 const authHeaders = (): Record<string, string> => {
@@ -130,22 +133,22 @@ if (loggedIn) {
 // 生成信件
 const generate = async () => {
   if (!state.title.trim()) {
-    ElMessage.warning('请输入信件标题')
+    ElMessage.warning(isEn.value ? 'Please enter a letter title' : '请输入信件标题')
     return
   }
 
   if (!state.recipient.trim()) {
-    ElMessage.warning('请输入收件人')
+    ElMessage.warning(isEn.value ? 'Please enter a recipient' : '请输入收件人')
     return
   }
 
   if (!state.sender.trim()) {
-    ElMessage.warning('请输入署名')
+    ElMessage.warning(isEn.value ? 'Please enter your signature' : '请输入署名')
     return
   }
 
   if (!state.content.trim()) {
-    ElMessage.warning('请输入信件内容')
+    ElMessage.warning(isEn.value ? 'Please enter letter content' : '请输入信件内容')
     return
   }
 
@@ -173,7 +176,7 @@ const generate = async () => {
       const data = await res.json()
 
       if (!res.ok) {
-        ElMessage.error(data.error || '创建失败')
+        ElMessage.error(data.error || (isEn.value ? 'Failed to create' : '创建失败'))
         return
       }
 
@@ -215,10 +218,10 @@ const generate = async () => {
       saveLocalLetters()
     }
 
-    ElMessage.success('信件创建成功！')
+    ElMessage.success(isEn.value ? 'Letter created!' : '信件创建成功！')
   } catch (error) {
     console.error('创建信件失败:', error)
-    ElMessage.error('网络错误，请稍后重试')
+    ElMessage.error(isEn.value ? 'Network error, please try again later' : '网络错误，请稍后重试')
   } finally {
     state.loading = false
   }
@@ -227,7 +230,7 @@ const generate = async () => {
 // 复制链接
 const copySlug = (slug: string) => {
   copy(siteBase + slug)
-  ElMessage.success('已复制到剪贴板')
+  ElMessage.success(isEn.value ? 'Copied to clipboard' : '已复制到剪贴板')
 }
 
 // 打开信件
@@ -250,7 +253,7 @@ const deleteRecent = async (index: number) => {
     state.recentLetters.splice(index, 1)
     saveLocalLetters()
   }
-  ElMessage.success('已删除')
+  ElMessage.success(isEn.value ? 'Deleted' : '已删除')
 }
 
 // 清空表单
@@ -266,7 +269,7 @@ const clearForm = () => {
 
 // 获取主题的中文名称
 const getThemeLabel = (theme: string) => {
-  return themeOptions.find(t => t.value === theme)?.label || '其他'
+  return themeOptions.value.find(t => t.value === theme)?.label || (isEn.value ? 'Other' : '其他')
 }
 
 // 获取风格样式类名
@@ -289,40 +292,40 @@ const togglePreview = () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Online Letter Writer' : info.title"></DetailHeader>
 
     <!-- 编辑区和预览区 -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <!-- 左侧：编辑表单 -->
       <div class="p-4 rounded-2xl bg-white dark:bg-surface-0 space-y-4">
         <div class="flex items-center justify-between mb-2">
-          <h3 class="text-body-lg font-medium text-ink-900">编辑信件</h3>
+          <h3 class="text-body-lg font-medium text-ink-900">{{ isEn ? 'Compose Letter' : '编辑信件' }}</h3>
           <el-button
             type="primary"
             link
             @click="togglePreview"
             class="lg:hidden"
           >
-            {{ state.showPreview ? '隐藏预览' : '显示预览' }}
+            {{ state.showPreview ? (isEn ? 'Hide Preview' : '隐藏预览') : (isEn ? 'Show Preview' : '显示预览') }}
           </el-button>
         </div>
 
         <!-- 收件人 -->
         <div>
-          <label class="block text-body-sm font-medium mb-1 text-ink-800">收件人</label>
+          <label class="block text-body-sm font-medium mb-1 text-ink-800">{{ isEn ? 'Recipient' : '收件人' }}</label>
           <el-input
             v-model="state.recipient"
-            placeholder="请输入收件人姓名"
+            :placeholder="isEn ? 'Enter recipient name' : '请输入收件人姓名'"
             maxlength="100"
           />
         </div>
 
         <!-- 信件标题 -->
         <div>
-          <label class="block text-body-sm font-medium mb-1 text-ink-800">信件标题</label>
+          <label class="block text-body-sm font-medium mb-1 text-ink-800">{{ isEn ? 'Letter Title' : '信件标题' }}</label>
           <el-input
             v-model="state.title"
-            placeholder="请输入信件标题"
+            :placeholder="isEn ? 'Enter letter title' : '请输入信件标题'"
             maxlength="200"
           />
         </div>
@@ -330,8 +333,8 @@ const togglePreview = () => {
         <!-- 风格和主题 -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-body-sm font-medium mb-1 text-ink-800">信纸风格</label>
-            <el-select v-model="state.style" placeholder="选择风格" style="width: 100%">
+            <label class="block text-body-sm font-medium mb-1 text-ink-800">{{ isEn ? 'Stationery Style' : '信纸风格' }}</label>
+            <el-select v-model="state.style" :placeholder="isEn ? 'Select style' : '选择风格'" style="width: 100%">
               <el-option
                 v-for="option in styleOptions"
                 :key="option.value"
@@ -341,8 +344,8 @@ const togglePreview = () => {
             </el-select>
           </div>
           <div>
-            <label class="block text-body-sm font-medium mb-1 text-ink-800">信件主题</label>
-            <el-select v-model="state.theme" placeholder="选择主题" style="width: 100%">
+            <label class="block text-body-sm font-medium mb-1 text-ink-800">{{ isEn ? 'Theme' : '信件主题' }}</label>
+            <el-select v-model="state.theme" :placeholder="isEn ? 'Select theme' : '选择主题'" style="width: 100%">
               <el-option
                 v-for="option in themeOptions"
                 :key="option.value"
@@ -355,12 +358,12 @@ const togglePreview = () => {
 
         <!-- 正文内容 -->
         <div>
-          <label class="block text-body-sm font-medium mb-1 text-ink-800">信件正文</label>
+          <label class="block text-body-sm font-medium mb-1 text-ink-800">{{ isEn ? 'Body' : '信件正文' }}</label>
           <el-input
             v-model="state.content"
             type="textarea"
             :rows="10"
-            placeholder="请输入信件内容..."
+            :placeholder="isEn ? 'Write your letter here...' : '请输入信件内容...'"
             maxlength="10000"
             show-word-limit
           />
@@ -368,10 +371,10 @@ const togglePreview = () => {
 
         <!-- 署名 -->
         <div>
-          <label class="block text-body-sm font-medium mb-1 text-ink-800">署名/落款</label>
+          <label class="block text-body-sm font-medium mb-1 text-ink-800">{{ isEn ? 'Signature' : '署名/落款' }}</label>
           <el-input
             v-model="state.sender"
-            placeholder="请输入署名"
+            :placeholder="isEn ? 'Enter your name' : '请输入署名'"
             maxlength="100"
           />
         </div>
@@ -379,21 +382,21 @@ const togglePreview = () => {
         <!-- 操作按钮 -->
         <div class="flex gap-2">
           <el-button type="primary" size="large" class="flex-1" :loading="state.loading" @click="generate">
-            {{ state.loading ? '生成中...' : '💌 生成信件链接' }}
+            {{ state.loading ? (isEn ? 'Creating...' : '生成中...') : (isEn ? '💌 Create Share Link' : '💌 生成信件链接') }}
           </el-button>
-          <el-button size="large" @click="clearForm">清空</el-button>
+          <el-button size="large" @click="clearForm">{{ isEn ? 'Clear' : '清空' }}</el-button>
         </div>
 
         <!-- 结果 -->
         <div v-if="state.resultSlug" class="bg-green-50 border border-green-200 rounded-lg p-4">
-          <div class="text-body-sm font-medium text-green-700 mb-2">生成成功！</div>
+          <div class="text-body-sm font-medium text-green-700 mb-2">{{ isEn ? 'Created!' : '生成成功！' }}</div>
           <div class="flex flex-col md:flex-row items-start md:items-center gap-2">
             <span class="text-body font-mono font-bold text-green-600 select-all break-all">
               {{ siteBase + state.resultSlug }}
             </span>
             <div class="flex gap-2">
-              <el-button type="success" size="small" @click="copySlug(state.resultSlug)">📋 复制链接</el-button>
-              <el-button type="success" size="small" plain @click="openLetter(state.resultSlug)">📖 查看信件</el-button>
+              <el-button type="success" size="small" @click="copySlug(state.resultSlug)">{{ isEn ? '📋 Copy Link' : '📋 复制链接' }}</el-button>
+              <el-button type="success" size="small" plain @click="openLetter(state.resultSlug)">{{ isEn ? '📖 View Letter' : '📖 查看信件' }}</el-button>
             </div>
           </div>
         </div>
@@ -404,19 +407,20 @@ const togglePreview = () => {
         class="p-4 rounded-2xl bg-white dark:bg-surface-0"
         :class="state.showPreview || 'hidden lg:block'"
       >
-        <h3 class="text-body-lg font-medium text-ink-900 mb-4">实时预览</h3>
+        <h3 class="text-body-lg font-medium text-ink-900 mb-4">{{ isEn ? 'Live Preview' : '实时预览' }}</h3>
 
         <div v-if="!state.title && !state.recipient && !state.content && !state.sender" class="flex items-center justify-center h-[400px] text-ink-400">
           <div class="text-center">
             <div class="text-6xl mb-4">📝</div>
-            <div>在左侧填写信件内容后<br>这里会显示预览效果</div>
+            <div v-if="isEn">Fill out the letter on the left<br>to preview it here</div>
+            <div v-else>在左侧填写信件内容后<br>这里会显示预览效果</div>
           </div>
         </div>
 
         <div v-else :class="['letter-preview', getStyleClass(state.style)]">
           <!-- 信头 -->
           <div class="letter-header" v-if="state.recipient">
-            <div class="letter-recipient">致: {{ state.recipient }}</div>
+            <div class="letter-recipient">{{ isEn ? 'To: ' : '致: ' }}{{ state.recipient }}</div>
           </div>
 
           <!-- 标题 -->
@@ -437,8 +441,8 @@ const togglePreview = () => {
     <!-- 我的信件历史 -->
     <div v-if="state.recentLetters.length > 0" class="mt-4 p-4 rounded-2xl bg-white dark:bg-surface-0">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-body-sm font-medium text-ink-800">我的信件历史</h3>
-        <span class="text-caption text-ink-400">{{ loggedIn ? '云端保存' : '本地保存' }}</span>
+        <h3 class="text-body-sm font-medium text-ink-800">{{ isEn ? 'My Letters' : '我的信件历史' }}</h3>
+        <span class="text-caption text-ink-400">{{ loggedIn ? (isEn ? 'Saved in Cloud' : '云端保存') : (isEn ? 'Saved Locally' : '本地保存') }}</span>
       </div>
       <div class="space-y-2">
         <div
@@ -449,22 +453,27 @@ const togglePreview = () => {
           <div class="flex-1 min-w-0">
             <div class="font-medium text-ink-900 truncate">{{ item.title }}</div>
             <div class="text-body-sm text-ink-500">
-              收件人: {{ item.recipient }} | 主题: {{ getThemeLabel(item.theme) }}
+              {{ isEn ? 'To' : '收件人' }}: {{ item.recipient }} | {{ isEn ? 'Theme' : '主题' }}: {{ getThemeLabel(item.theme) }}
             </div>
             <div v-if="item.createdAt" class="text-caption text-ink-400 mt-1">{{ item.createdAt }}</div>
           </div>
           <div class="flex gap-1 flex-shrink-0">
-            <el-button size="small" @click="openLetter(item.slug)">查看</el-button>
-            <el-button size="small" @click="copySlug(item.slug)">复制</el-button>
-            <el-button size="small" type="danger" @click="deleteRecent(index)">删除</el-button>
+            <el-button size="small" @click="openLetter(item.slug)">{{ isEn ? 'View' : '查看' }}</el-button>
+            <el-button size="small" @click="copySlug(item.slug)">{{ isEn ? 'Copy' : '复制' }}</el-button>
+            <el-button size="small" type="danger" @click="deleteRecent(index)">{{ isEn ? 'Delete' : '删除' }}</el-button>
           </div>
         </div>
       </div>
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="描述">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text v-if="isEn">
+        Write and share styled letters with multiple stationery themes. Generates a unique shareable link.<br>
+        <strong>Signed-in users:</strong> Letters sync to the cloud across devices.<br>
+        <strong>Guests:</strong> Letters are saved locally in your browser.
+      </el-text>
+      <el-text v-else>
         在线写信工具，支持多种精美信纸风格和主题。编写信件后会生成唯一的分享链接，永久保存，可随时查看和分享。<br>
         <strong>已登录用户：</strong>信件保存在云端，可在任意设备查看历史记录。<br>
         <strong>未登录用户：</strong>信件保存在本地浏览器，仅当前设备可见。

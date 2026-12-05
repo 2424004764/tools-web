@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
@@ -10,9 +10,12 @@ import Close from '~icons/ep/close'
 import QrcodeVue3 from 'qrcode-vue3'
 import { gomokuDb, type GomokuGame, type UndoRequest } from '@/utils/gomokuDb'
 import { supabase } from '@/utils/supabase'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 /* ========== 基本配置 ========== */
-const info = reactive({ title: '双人对战五子棋' })
+const info = computed(() => ({ title: isEn.value ? 'Online Gomoku' : '双人对战五子棋' }))
 
 const boardSize = 15
 const cellSize = 32
@@ -335,12 +338,12 @@ const canRequestUndo = computed(() => {
 const requestUndo = async () => {
   if (gameStatus.value !== 'playing') return
   if (!lastMove.value) {
-    ElMessage.warning('没有可以悔的棋')
+    ElMessage.warning(isEn.value ? 'No move to undo' : '没有可以悔的棋')
     return
   }
   // 只有刚下过棋的一方才能悔棋
   if (currentPlayer.value === myColor.value) {
-    ElMessage.warning('只有刚下过棋的一方才能悔棋')
+    ElMessage.warning(isEn.value ? 'Only the player who just moved can request an undo' : '只有刚下过棋的一方才能悔棋')
     return
   }
 
@@ -349,10 +352,10 @@ const requestUndo = async () => {
 
   try {
     await gomokuDb.createUndoRequest(roomId.value, nickname.value, target)
-    ElMessage.info('已发送悔棋请求，等待对方同意...')
+    ElMessage.info(isEn.value ? 'Undo request sent, waiting for opponent...' : '已发送悔棋请求，等待对方同意...')
   } catch (error) {
     console.error('发送悔棋请求失败:', error)
-    ElMessage.error('发送悔棋请求失败')
+    ElMessage.error(isEn.value ? 'Failed to send undo request' : '发送悔棋请求失败')
   }
 }
 
@@ -382,36 +385,36 @@ const handleUndoRequest = async (request: UndoRequest, accept: boolean) => {
       lastMove.value = null
       moveHistory.value = updatedMoveHistory
 
-      ElMessage.success('已同意悔棋')
+      ElMessage.success(isEn.value ? 'Undo accepted' : '已同意悔棋')
     } else if (!accept) {
-      ElMessage.info('已拒绝悔棋')
+      ElMessage.info(isEn.value ? 'Undo rejected' : '已拒绝悔棋')
     }
   } catch (error) {
     console.error('处理悔棋请求失败:', error)
-    ElMessage.error('处理悔棋请求失败')
+    ElMessage.error(isEn.value ? 'Failed to handle undo request' : '处理悔棋请求失败')
   }
 }
 
 const surrender = async () => {
   try {
     await ElMessageBox.confirm(
-      '确定要认输吗？',
-      '认输确认',
+      isEn.value ? 'Are you sure you want to surrender?' : '确定要认输吗？',
+      isEn.value ? 'Confirm Surrender' : '认输确认',
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
         type: 'warning',
       }
     )
 
     const winnerName = myColor.value === 'black' ? whitePlayer.value : blackPlayer.value
     const cleanBoard = JSON.parse(JSON.stringify(board.value))
-    await gomokuDb.endGame(roomId.value, winnerName || '对手', '认输', cleanBoard)
+    await gomokuDb.endGame(roomId.value, winnerName || (isEn.value ? 'Opponent' : '对手'), '认输', cleanBoard)
 
-    winner.value = winnerName || '对手'
+    winner.value = winnerName || (isEn.value ? 'Opponent' : '对手')
     gameStatus.value = 'finished'
 
-    ElMessage.info('你已认输')
+    ElMessage.info(isEn.value ? 'You have surrendered' : '你已认输')
   } catch {
     // 用户取消
   }
@@ -420,11 +423,11 @@ const surrender = async () => {
 const restartGame = async () => {
   try {
     await ElMessageBox.confirm(
-      '确定要重新开始吗？当前对局将结束。',
-      '重新开始',
+      isEn.value ? 'Are you sure you want to restart? The current match will end.' : '确定要重新开始吗？当前对局将结束。',
+      isEn.value ? 'Restart Game' : '重新开始',
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
         type: 'warning',
       }
     )
@@ -439,7 +442,7 @@ const restartGame = async () => {
     lastMove.value = null
     moveHistory.value = []
 
-    ElMessage.success('游戏已重新开始')
+    ElMessage.success(isEn.value ? 'Game restarted' : '游戏已重新开始')
   } catch {
     // 用户取消
   }
@@ -448,11 +451,11 @@ const restartGame = async () => {
 /* ========== 房间管理 ========== */
 const joinRoom = async () => {
   if (!roomId.value.trim()) {
-    ElMessage.warning('请输入房间号')
+    ElMessage.warning(isEn.value ? 'Please enter a room ID' : '请输入房间号')
     return
   }
   if (!nickname.value.trim()) {
-    ElMessage.warning('请输入昵称')
+    ElMessage.warning(isEn.value ? 'Please enter a nickname' : '请输入昵称')
     return
   }
 
@@ -645,9 +648,9 @@ const joinRoom = async () => {
       if (updatedGame.game_status === 'finished') {
         nextTick(() => {
           if (updatedGame.winner === '平局') {
-            ElMessage.info('游戏平局！')
+            ElMessage.info(isEn.value ? 'Game ended in a draw!' : '游戏平局！')
           } else if (updatedGame.winner) {
-            ElMessage.success(`${updatedGame.winner}获胜！`)
+            ElMessage.success(isEn.value ? `${updatedGame.winner} wins!` : `${updatedGame.winner}获胜！`)
           }
         })
       }
@@ -664,11 +667,11 @@ const joinRoom = async () => {
         undoRequest.value = request
 
         ElMessageBox.confirm(
-          `${request.requestor} 请求悔棋，是否同意？`,
-          '悔棋请求',
+          isEn.value ? `${request.requestor} requests to undo the last move. Accept?` : `${request.requestor} 请求悔棋，是否同意？`,
+          isEn.value ? 'Undo Request' : '悔棋请求',
           {
-            confirmButtonText: '同意',
-            cancelButtonText: '拒绝',
+            confirmButtonText: isEn.value ? 'Accept' : '同意',
+            cancelButtonText: isEn.value ? 'Reject' : '拒绝',
             type: 'info',
           }
         ).then(() => {
@@ -679,10 +682,10 @@ const joinRoom = async () => {
       } else if (request.requestor === nickname.value && request.status !== 'pending') {
         // 我发出的请求被处理了（只处理已接受/拒绝的状态）
         if (request.status === 'accepted') {
-          ElMessage.success('对方同意了悔棋')
+          ElMessage.success(isEn.value ? 'Opponent accepted your undo request' : '对方同意了悔棋')
           // 本地棋盘会在游戏状态更新时同步
         } else if (request.status === 'rejected') {
-          ElMessage.info('对方拒绝了悔棋')
+          ElMessage.info(isEn.value ? 'Opponent rejected your undo request' : '对方拒绝了悔棋')
         }
         undoRequest.value = null
       }
@@ -699,10 +702,10 @@ const joinRoom = async () => {
     newUrl.searchParams.set('room', normalizedRoomId)
     window.history.replaceState({}, '', newUrl.toString())
 
-    ElMessage.success('成功加入游戏房间')
+    ElMessage.success(isEn.value ? 'Joined room successfully' : '成功加入游戏房间')
   } catch (error) {
     console.error('加入房间失败:', error)
-    ElMessage.error('加入房间失败')
+    ElMessage.error(isEn.value ? 'Failed to join room' : '加入房间失败')
     isConnecting.value = false
   }
 }
@@ -806,26 +809,43 @@ const getCoordinateLabel = (index: number, type: 'row' | 'col'): string => {
 
 const getStatusText = () => {
   if (gameStatus.value === 'finished') {
-    if (winner.value === '平局') return '游戏结束，平局！'
-    if (winner.value === blackPlayer.value) return `${blackPlayer.value}（黑方）获胜！`
-    if (winner.value === whitePlayer.value) return `${whitePlayer.value}（白方）获胜！`
-    return '游戏结束'
+    if (winner.value === '平局') return isEn.value ? 'Game Over — Draw!' : '游戏结束，平局！'
+    if (winner.value === blackPlayer.value) return isEn.value ? `${blackPlayer.value} (Black) wins!` : `${blackPlayer.value}（黑方）获胜！`
+    if (winner.value === whitePlayer.value) return isEn.value ? `${whitePlayer.value} (White) wins!` : `${whitePlayer.value}（白方）获胜！`
+    return isEn.value ? 'Game Over' : '游戏结束'
   }
 
   if (gameStatus.value === 'waiting') {
+    if (isEn.value) {
+      const missing = !blackPlayer.value ? 'Black' : 'White'
+      return `Waiting for ${missing} player to join...`
+    }
     const missing = !blackPlayer.value ? '黑方' : '白方'
     return `等待${missing}玩家加入...`
   }
 
   if (myRole.value === 'spectator') {
+    if (isEn.value) {
+      return `Spectating - ${currentPlayer.value === 'black' ? 'Black' : 'White'}'s turn`
+    }
     return `观战中 - ${currentPlayer.value === 'black' ? '黑方' : '白方'}落子`
   }
 
   if (currentPlayer.value === myColor.value) {
+    if (isEn.value) {
+      return `Your turn (${myColor.value === 'black' ? 'Black' : 'White'})`
+    }
     return `轮到你（${myColor.value === 'black' ? '黑' : '白'}子）`
   }
 
   // 等待对手落子，检查对手是否在线
+  if (isEn.value) {
+    const opponentColor = currentPlayer.value === 'black' ? 'Black' : 'White'
+    if (!opponentOnline.value) {
+      return `Opponent (${opponentColor}) is offline, waiting to reconnect...`
+    }
+    return `Waiting for opponent (${opponentColor}) to move...`
+  }
   const opponentColor = currentPlayer.value === 'black' ? '黑' : '白'
   if (!opponentOnline.value) {
     return `对手（${opponentColor}子）已离线，等待重新连接...`
@@ -837,18 +857,18 @@ const getStatusText = () => {
 const copyRoomId = async () => {
   try {
     await navigator.clipboard.writeText(roomId.value)
-    ElMessage.success('房间号已复制')
+    ElMessage.success(isEn.value ? 'Room ID copied' : '房间号已复制')
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(isEn.value ? 'Copy failed' : '复制失败')
   }
 }
 
 const copyRoomLink = async () => {
   try {
     await navigator.clipboard.writeText(getRoomLink.value)
-    ElMessage.success('链接已复制，分享给好友即可加入')
+    ElMessage.success(isEn.value ? 'Link copied, share it with your friend to join' : '链接已复制，分享给好友即可加入')
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(isEn.value ? 'Copy failed' : '复制失败')
   }
 }
 
@@ -887,38 +907,38 @@ onUnmounted(() => {
       <div v-if="!isJoined" class="max-w-md mx-auto">
         <div class="text-center mb-6">
           <div class="text-6xl mb-4">⚫⚪</div>
-          <h2 class="text-xl font-semibold text-gray-800 mb-2">双人对战五子棋</h2>
-          <p class="text-gray-500 text-sm">与好友在线对弈，支持悔棋和聊天</p>
+          <h2 class="text-xl font-semibold text-gray-800 mb-2">{{ isEn ? 'Online Gomoku' : '双人对战五子棋' }}</h2>
+          <p class="text-gray-500 text-sm">{{ isEn ? 'Play online with friends, with undo and live chat' : '与好友在线对弈，支持悔棋和聊天' }}</p>
         </div>
 
         <div class="space-y-4">
           <!-- 房间号输入 -->
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">房间号</label>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Room ID' : '房间号' }}</label>
             <div class="flex gap-2">
               <el-input
                 v-model="roomId"
-                placeholder="输入房间号加入，或使用随机房间号"
+                :placeholder="isEn ? 'Enter room ID or use a random one' : '输入房间号加入，或使用随机房间号'"
                 maxlength="10"
                 class="flex-1"
                 @keyup.enter="joinRoom"
               />
-              <el-button @click="generateRoomId">随机</el-button>
+              <el-button @click="generateRoomId">{{ isEn ? 'Random' : '随机' }}</el-button>
             </div>
           </div>
 
           <!-- 昵称输入 -->
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">昵称</label>
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Nickname' : '昵称' }}</label>
             <div class="flex gap-2">
               <el-input
                 v-model="nickname"
-                placeholder="输入你的昵称"
+                :placeholder="isEn ? 'Enter your nickname' : '输入你的昵称'"
                 maxlength="20"
                 class="flex-1"
                 @keyup.enter="joinRoom"
               />
-              <el-button @click="generateNickname">随机</el-button>
+              <el-button @click="generateNickname">{{ isEn ? 'Random' : '随机' }}</el-button>
             </div>
           </div>
 
@@ -930,7 +950,7 @@ onUnmounted(() => {
             :loading="isConnecting"
             @click="joinRoom"
           >
-            {{ isConnecting ? '连接中...' : '加入游戏' }}
+            {{ isConnecting ? (isEn ? 'Connecting...' : '连接中...') : (isEn ? 'Join Game' : '加入游戏') }}
           </el-button>
         </div>
       </div>
@@ -942,7 +962,7 @@ onUnmounted(() => {
           <!-- 顶部信息栏 -->
           <div class="w-full flex items-center justify-between mb-4 pb-3 border-b border-gray-200">
             <div class="flex items-center gap-2">
-              <span class="text-sm text-gray-500">房间:</span>
+              <span class="text-sm text-gray-500">{{ isEn ? 'Room:' : '房间:' }}</span>
               <span class="font-mono font-semibold text-primary">{{ roomId }}</span>
               <el-button size="small" text @click="copyRoomId">
                 <el-icon :size="16"><CopyDocument /></el-icon>
@@ -952,19 +972,19 @@ onUnmounted(() => {
               <span class="text-sm text-gray-500">{{ nickname }}</span>
               <span v-if="myRole === 'player'" class="px-2 py-0.5 text-xs rounded-full"
                 :class="myColor === 'black' ? 'bg-gray-800 text-white' : 'bg-white border border-gray-300 text-gray-800'">
-                {{ myColor === 'black' ? '黑方' : '白方' }}
+                {{ myColor === 'black' ? (isEn ? 'Black' : '黑方') : (isEn ? 'White' : '白方') }}
               </span>
               <span v-else class="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700">
-                观众
+                {{ isEn ? 'Spectator' : '观众' }}
               </span>
             </div>
             <div class="flex items-center gap-2">
-              <el-button size="small" @click="showQrcode = true">二维码</el-button>
-              <el-button size="small" @click="copyRoomLink">分享链接</el-button>
+              <el-button size="small" @click="showQrcode = true">{{ isEn ? 'QR Code' : '二维码' }}</el-button>
+              <el-button size="small" @click="copyRoomLink">{{ isEn ? 'Share Link' : '分享链接' }}</el-button>
               <el-button size="small" @click="showChat = !showChat">
-                {{ showChat ? '隐藏' : '聊天' }}
+                {{ showChat ? (isEn ? 'Hide Chat' : '隐藏') : (isEn ? 'Chat' : '聊天') }}
               </el-button>
-              <el-button type="danger" size="small" @click="leaveRoom">离开</el-button>
+              <el-button type="danger" size="small" @click="leaveRoom">{{ isEn ? 'Leave' : '离开' }}</el-button>
             </div>
           </div>
 
@@ -976,28 +996,28 @@ onUnmounted(() => {
               </div>
               <div>
                 <div class="flex items-center gap-1">
-                  <span class="text-sm font-medium">{{ blackPlayer || '等待加入...' }}</span>
+                  <span class="text-sm font-medium">{{ blackPlayer || (isEn ? 'Waiting...' : '等待加入...') }}</span>
                   <span v-if="blackPlayer && myColor !== 'black' && currentPlayer === 'black'"
                     class="w-2 h-2 rounded-full"
                     :class="opponentOnline ? 'bg-green-500' : 'bg-gray-400'"
-                    :title="opponentOnline ? '在线' : '离线'">
+                    :title="opponentOnline ? (isEn ? 'Online' : '在线') : (isEn ? 'Offline' : '离线')">
                   </span>
                 </div>
-                <div class="text-xs text-gray-500">黑方</div>
+                <div class="text-xs text-gray-500">{{ isEn ? 'Black' : '黑方' }}</div>
               </div>
             </div>
             <div class="text-lg font-bold text-gray-300">VS</div>
             <div class="flex items-center gap-2">
               <div>
                 <div class="flex items-center gap-1">
-                  <span class="text-sm font-medium text-right">{{ whitePlayer || '等待加入...' }}</span>
+                  <span class="text-sm font-medium text-right">{{ whitePlayer || (isEn ? 'Waiting...' : '等待加入...') }}</span>
                   <span v-if="whitePlayer && myColor !== 'white' && currentPlayer === 'white'"
                     class="w-2 h-2 rounded-full"
                     :class="opponentOnline ? 'bg-green-500' : 'bg-gray-400'"
-                    :title="opponentOnline ? '在线' : '离线'">
+                    :title="opponentOnline ? (isEn ? 'Online' : '在线') : (isEn ? 'Offline' : '离线')">
                   </span>
                 </div>
-                <div class="text-xs text-gray-500 text-right">白方</div>
+                <div class="text-xs text-gray-500 text-right">{{ isEn ? 'White' : '白方' }}</div>
               </div>
               <div class="w-8 h-8 rounded-full bg-white border-2 border-gray-300 flex items-center justify-center text-sm">
                 ⚪
@@ -1019,38 +1039,38 @@ onUnmounted(() => {
           <!-- 操作按钮 -->
           <div v-if="myRole === 'player' && gameStatus === 'playing'" class="flex gap-2 mb-3 flex-wrap justify-center">
             <el-button size="small" @click="requestUndo" :disabled="!canRequestUndo">
-              悔棋
+              {{ isEn ? 'Undo' : '悔棋' }}
             </el-button>
             <el-button size="small" type="warning" @click="surrender">
-              认输
+              {{ isEn ? 'Surrender' : '认输' }}
             </el-button>
             <el-button size="small" @click="soundEnabled = !soundEnabled">
-              {{ soundEnabled ? '🔊 音效开' : '🔇 音效关' }}
+              {{ soundEnabled ? (isEn ? '🔊 Sound On' : '🔊 音效开') : (isEn ? '🔇 Sound Off' : '🔇 音效关') }}
             </el-button>
             <el-button size="small" @click="showMoveNumbers = !showMoveNumbers">
-              {{ showMoveNumbers ? '显示序号' : '隐藏序号' }}
+              {{ showMoveNumbers ? (isEn ? 'Hide Numbers' : '显示序号') : (isEn ? 'Show Numbers' : '隐藏序号') }}
             </el-button>
           </div>
 
           <div v-if="gameStatus === 'finished'" class="flex gap-2 mb-3 flex-wrap justify-center">
             <el-button size="small" type="primary" @click="restartGame">
-              重新开始
+              {{ isEn ? 'Restart' : '重新开始' }}
             </el-button>
             <el-button size="small" @click="soundEnabled = !soundEnabled">
-              {{ soundEnabled ? '🔊 音效开' : '🔇 音效关' }}
+              {{ soundEnabled ? (isEn ? '🔊 Sound On' : '🔊 音效开') : (isEn ? '🔇 Sound Off' : '🔇 音效关') }}
             </el-button>
             <el-button size="small" @click="showMoveNumbers = !showMoveNumbers">
-              {{ showMoveNumbers ? '显示序号' : '隐藏序号' }}
+              {{ showMoveNumbers ? (isEn ? 'Hide Numbers' : '显示序号') : (isEn ? 'Show Numbers' : '隐藏序号') }}
             </el-button>
           </div>
 
           <!-- 观众也可以控制音效和序号显示 -->
           <div v-if="myRole === 'spectator'" class="flex gap-2 mb-3 flex-wrap justify-center">
             <el-button size="small" @click="soundEnabled = !soundEnabled">
-              {{ soundEnabled ? '🔊 音效开' : '🔇 音效关' }}
+              {{ soundEnabled ? (isEn ? '🔊 Sound On' : '🔊 音效开') : (isEn ? '🔇 Sound Off' : '🔇 音效关') }}
             </el-button>
             <el-button size="small" @click="showMoveNumbers = !showMoveNumbers">
-              {{ showMoveNumbers ? '显示序号' : '隐藏序号' }}
+              {{ showMoveNumbers ? (isEn ? 'Hide Numbers' : '显示序号') : (isEn ? 'Show Numbers' : '隐藏序号') }}
             </el-button>
           </div>
 
@@ -1184,7 +1204,7 @@ onUnmounted(() => {
 
           <!-- 观众提示 -->
           <div v-if="myRole === 'spectator'" class="mt-3 text-sm text-gray-500">
-            您当前为观众，房间满员后自动成为观众
+            {{ isEn ? 'You are currently spectating (rooms with 2 players assign new joiners as spectators).' : '您当前为观众，房间满员后自动成为观众' }}
           </div>
         </div>
 
@@ -1202,7 +1222,7 @@ onUnmounted(() => {
       <div v-if="showQrcode" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click="showQrcode = false">
         <div class="bg-white rounded-lg p-6 max-w-sm w-full mx-4" @click.stop>
           <div class="flex justify-between items-center mb-4">
-            <h3 class="text-lg font-semibold">扫码加入游戏</h3>
+            <h3 class="text-lg font-semibold">{{ isEn ? 'Scan QR Code to Join' : '扫码加入游戏' }}</h3>
             <el-button text @click="showQrcode = false">
               <el-icon :size="20"><Close /></el-icon>
             </el-button>
@@ -1216,16 +1236,41 @@ onUnmounted(() => {
                 :level="'M'"
               />
             </div>
-            <p class="mt-4 text-sm text-gray-500 mb-2">房间号: <span class="font-mono font-bold">{{ roomId }}</span></p>
-            <el-button size="small" @click="copyRoomLink">复制链接分享给好友</el-button>
+            <p class="mt-4 text-sm text-gray-500 mb-2">{{ isEn ? 'Room ID:' : '房间号:' }} <span class="font-mono font-bold">{{ roomId }}</span></p>
+            <el-button size="small" @click="copyRoomLink">{{ isEn ? 'Copy Link to Share' : '复制链接分享给好友' }}</el-button>
           </div>
         </div>
       </div>
     </div>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
+      <el-text v-if="isEn">
+        Online Gomoku is a real-time two-player board game with live chat and undo support. Played on a classic 15×15 board, Black moves first and the first player to connect five stones in a row wins.
+        <br><br>
+        <strong>Features:</strong>
+        <br>• <strong>Room System</strong>: Create or join a room by ID, with QR code and link sharing
+        <br>• <strong>Real-Time Play</strong>: Powered by Supabase Realtime for instant move sync
+        <br>• <strong>Undo</strong>: Request to undo your last move with opponent approval
+        <br>• <strong>Live Chat</strong>: Built-in chat panel for real-time messaging
+        <br>• <strong>Spectator Mode</strong>: Additional visitors automatically join as spectators
+        <br>• <strong>Auto-Restore</strong>: Game state persists across page refreshes
+        <br><br>
+        <strong>How to Play:</strong>
+        <br>1. Create a room or enter an existing room ID
+        <br>2. Set your nickname
+        <br>3. Click “Join Game”
+        <br>4. Share the room ID or QR code with a friend
+        <br>5. The match starts automatically once both players join
+        <br>6. Click intersections to place stones; first to five in a row wins
+        <br><br>
+        <strong>Rules:</strong>
+        <br>• Black plays first; players alternate turns
+        <br>• First to align 5 stones horizontally, vertically, or diagonally wins
+        <br>• Undo requires opponent approval
+        <br>• Either player may surrender at any time
+      </el-text>
+      <el-text v-else>
         双人对战五子棋是一款在线对弈游戏，支持两位玩家实时对战，具备聊天、悔棋等功能。游戏采用经典的15×15棋盘，黑子先手，先连成五子者获胜。
         <br><br>
         <strong>功能特点：</strong>

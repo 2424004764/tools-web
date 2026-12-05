@@ -9,6 +9,9 @@ import { useToolsStore } from '@/store/modules/tools'
 import { ensureAdminAssetTicket } from '@/utils/adminAssets'
 import { matchToolByPath, recordToolUsage } from '@/utils/tool-usage'
 import { recordSiteVisit, shouldTrackSiteVisit } from '@/utils/site-visit'
+import { watch } from 'vue'
+import i18n, { isEnglish } from '@/i18n'
+import { localizeToolTitle } from '@/i18n/tools'
 
 // 记录用户正在导航到的目标路径，供 onError 硬刷时使用
 const TARGET_PATH_KEY = '__nav_target_path__'
@@ -62,6 +65,34 @@ window.history.scrollRestoration = 'manual'
 
 const APP_TITLE = import.meta.env.VITE_APP_TITLE as string
 const APP_DESC = import.meta.env.VITE_APP_DESC as string
+
+function updateDocumentTitle(to: { path: string; meta?: Record<string, any> }) {
+  const titlePath = to.path !== '/' && to.path.endsWith('/') ? to.path.slice(0, -1) : to.path
+  if (isEnglish()) {
+    const enSiteName = i18n.global.t('common.siteName')
+    const enSiteSubtitle = i18n.global.t('common.siteSubtitle')
+    if (titlePath === '/') {
+      document.title = `${enSiteName} - ${enSiteSubtitle}`
+      return
+    }
+    const metaTitle = (to.meta?.title as string) || ''
+    const enToolTitle = localizeToolTitle(titlePath, metaTitle)
+    document.title = enToolTitle ? `${enToolTitle} | ${enSiteName}` : `${enSiteName} - ${enSiteSubtitle}`
+    return
+  }
+  const titleBase = (
+    seoTitles[titlePath] ?? (to.meta?.title ? `${to.meta.title as string} | ${APP_TITLE}` : `${APP_TITLE}-${APP_DESC}`)
+  ).replace(/\{SITE\}/g, APP_TITLE)
+  document.title = titleBase
+}
+
+watch(
+  () => i18n.global.locale.value,
+  () => {
+    const current = router.currentRoute.value
+    if (current) updateDocumentTitle(current)
+  },
+)
 
 router.beforeEach(async (to, _from, next) => {
   // 任何新导航都会使上一条工具页归零任务失效；Home 自身的生命周期任务
@@ -325,11 +356,7 @@ router.afterEach((to, _from, failure) => {
   // 标题优先取 SEO 优化标题（与预渲染/中间件写入初始 HTML 的标题同源，
   // 见 seo-titles.js），保证爬虫看到的和用户标签页里的一致；
   // {SITE} 是站名占位 token（该文件 Node/浏览器共用，不能引 import.meta.env）
-  const titlePath = to.path !== '/' && to.path.endsWith('/') ? to.path.slice(0, -1) : to.path
-  const titleBase = (
-    seoTitles[titlePath] ?? (to.meta.title ? `${to.meta.title as string} | ${APP_TITLE}` : `${APP_TITLE}-${APP_DESC}`)
-  ).replace(/\{SITE\}/g, APP_TITLE)
-  document.title = titleBase
+  updateDocumentTitle(to)
 
   // 工具页（非首页）进入时强制回到顶部，不做任何滚动恢复：
   // - 首页有自身的滚动恢复机制（浏览器返回恢复精确位置 / 菜单点击走锚点），不受影响

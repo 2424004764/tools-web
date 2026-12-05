@@ -1,22 +1,24 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { getAvailableTechStacks } from './techDocs'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const router = useRouter()
 
 // 获取可用的技术栈
 const availableTechStacks = getAvailableTechStacks()
 
 // 技术栈列表
-const techStacks = ref([
+const techStacks = computed(() => [
   {
     id: 'mongodb',
     name: 'MongoDB',
     icon: '',
-    desc: '高性能、无模式的文档型数据库，适合存储半结构化数据',
+    desc: isEn.value ? 'High-performance, schema-less document database for semi-structured data' : '高性能、无模式的文档型数据库，适合存储半结构化数据',
     color: 'from-green-400 to-green-600',
     status: availableTechStacks.includes('mongodb') ? 'completed' : 'coming'
   },
@@ -24,7 +26,7 @@ const techStacks = ref([
     id: 'mysql',
     name: 'MySQL',
     icon: '',
-    desc: '最流行的开源关系型数据库，支持 ACID 事务和复杂查询',
+    desc: isEn.value ? 'Most popular open-source relational database with ACID transactions and complex queries' : '最流行的开源关系型数据库，支持 ACID 事务和复杂查询',
     color: 'from-blue-400 to-blue-600',
     status: availableTechStacks.includes('mysql') ? 'completed' : 'coming'
   },
@@ -32,7 +34,7 @@ const techStacks = ref([
     id: 'docker',
     name: 'Docker',
     icon: '',
-    desc: '容器化技术，实现应用与环境的快速部署和迁移',
+    desc: isEn.value ? 'Containerization technology for rapid deployment and migration of apps and environments' : '容器化技术，实现应用与环境的快速部署和迁移',
     color: 'from-blue-400 to-blue-600',
     status: availableTechStacks.includes('docker') ? 'completed' : 'coming'
   },
@@ -40,7 +42,7 @@ const techStacks = ref([
     id: 'go',
     name: 'Go',
     icon: '',
-    desc: 'Google 开发的高性能编程语言，适合构建后端服务和微服务',
+    desc: isEn.value ? 'High-performance language by Google, ideal for backend services and microservices' : 'Google 开发的高性能编程语言，适合构建后端服务和微服务',
     color: 'from-cyan-400 to-cyan-600',
     status: availableTechStacks.includes('go') ? 'completed' : 'coming'
   },
@@ -48,7 +50,7 @@ const techStacks = ref([
     id: 'redis',
     name: 'Redis',
     icon: '',
-    desc: '高性能内存数据库，支持多种数据结构，用于缓存和消息队列',
+    desc: isEn.value ? 'High-performance in-memory database with rich data structures for caching and messaging' : '高性能内存数据库，支持多种数据结构，用于缓存和消息队列',
     color: 'from-red-400 to-red-600',
     status: availableTechStacks.includes('redis') ? 'completed' : 'coming'
   },
@@ -56,7 +58,7 @@ const techStacks = ref([
     id: 'nginx',
     name: 'Nginx',
     icon: '',
-    desc: '高性能 Web 服务器和反向代理服务器',
+    desc: isEn.value ? 'High-performance web server and reverse proxy server' : '高性能 Web 服务器和反向代理服务器',
     color: 'from-emerald-400 to-emerald-600',
     status: availableTechStacks.includes('nginx') ? 'completed' : 'coming'
   },
@@ -64,7 +66,7 @@ const techStacks = ref([
     id: 'postgresql',
     name: 'PostgreSQL',
     icon: '',
-    desc: '强大的开源关系型数据库，支持高级 SQL 特性',
+    desc: isEn.value ? 'Powerful open-source relational database with advanced SQL features' : '强大的开源关系型数据库，支持高级 SQL 特性',
     color: 'from-indigo-400 to-indigo-600',
     status: availableTechStacks.includes('postgresql') ? 'completed' : 'coming'
   },
@@ -72,7 +74,7 @@ const techStacks = ref([
     id: 'tcp-udp',
     name: 'TCP/UDP',
     icon: '',
-    desc: '传输层核心协议文档，包含 TCP、UDP 的基础原理，以及三次握手和四次挥手',
+    desc: isEn.value ? 'Core transport layer protocols: TCP/UDP fundamentals, 3-way handshake, and 4-way wave' : '传输层核心协议文档，包含 TCP、UDP 的基础原理，以及三次握手和四次挥手',
     color: 'from-sky-400 to-cyan-600',
     status: availableTechStacks.includes('tcp-udp') ? 'completed' : 'coming'
   }
@@ -106,7 +108,9 @@ const goToTechDetail = (techId: string) => {
 
 // 获取状态文本
 const getStatusText = (status: string) => {
-  return status === 'completed' ? '开始学习' : '敬请期待'
+  return status === 'completed'
+    ? (isEn.value ? 'Start Learning' : '开始学习')
+    : (isEn.value ? 'Coming Soon' : '敬请期待')
 }
 
 // 获取状态颜色
@@ -123,8 +127,8 @@ const getStatusColor = (status: string) => {
     <div class="bg-white rounded-2xl p-6">
       <!-- 介绍 -->
       <div class="mb-8 text-center">
-        <h2 class="text-h2 font-bold text-gray-800 mb-3">后端开发技术栈文档</h2>
-        <p class="text-gray-600">精选后端开发必备技术，从基础到实战，系统化学习路径</p>
+        <h2 class="text-h2 font-bold text-gray-800 mb-3">{{ isEn ? 'Backend Tech Stack Docs' : '后端开发技术栈文档' }}</h2>
+        <p class="text-gray-600">{{ isEn ? 'Curated essential backend technologies with structured learning paths from basics to production' : '精选后端开发必备技术，从基础到实战，系统化学习路径' }}</p>
       </div>
 
       <!-- 技术栈卡片网格 -->
@@ -171,8 +175,23 @@ const getStatusColor = (status: string) => {
     </div>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明" class="mt-4">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'" class="mt-4">
+      <el-text v-if="isEn">
+        <strong>Backend Docs</strong> provides structured learning materials for backend technologies.
+        <br><br>
+        <strong>Features:</strong>
+        <br>• <strong>Structured Learning</strong>: Complete knowledge system for each tech stack, from fundamentals to practice
+        <br>• <strong>Comparisons</strong>: Side-by-side comparisons to help with technology selection
+        <br>• <strong>Key Concepts</strong>: Distilled core points focused on real-world usage
+        <br>• <strong>Continuously Updated</strong>: More tech stacks added regularly
+        <br><br>
+        <strong>How to use:</strong>
+        <br>1. Pick a tech stack card of interest
+        <br>2. Click to open its detailed documentation
+        <br>3. Use the left table of contents to study chapter by chapter
+        <br>4. Topics marked "Coming Soon" are currently being written
+      </el-text>
+      <el-text v-else>
         <strong>后端技能文档</strong>提供系统化的后端技术学习资料。
         <br><br>
         <strong>功能特点：</strong>

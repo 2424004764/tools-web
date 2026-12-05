@@ -12,6 +12,9 @@ import User from '~icons/ep/user'
 import { confessionDb, type ConfessionMessage, type ConfessionGroup } from '@/utils/confessionDb'
 import { supabase } from '@/utils/supabase'
 import { useUserStore } from '@/store/modules/user'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -106,10 +109,10 @@ const formatTime = (iso: string) => {
   const d = new Date(iso)
   const now = new Date()
   const diff = now.getTime() - d.getTime()
-  if (diff < 60_000) return '刚刚'
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前`
-  return d.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })
+  if (diff < 60_000) return isEn.value ? 'Just now' : '刚刚'
+  if (diff < 3_600_000) return isEn.value ? `${Math.floor(diff / 60_000)}m ago` : `${Math.floor(diff / 60_000)} 分钟前`
+  if (diff < 86_400_000) return isEn.value ? `${Math.floor(diff / 3_600_000)}h ago` : `${Math.floor(diff / 3_600_000)} 小时前`
+  return d.toLocaleDateString(isEn.value ? 'en-US' : 'zh-CN', { month: '2-digit', day: '2-digit' })
 }
 
 const loadGroups = async () => {
@@ -143,7 +146,7 @@ const loadGroups = async () => {
     }
   } catch (err) {
     console.error('加载分组失败:', err)
-    ElMessage.error('加载分组失败')
+    ElMessage.error(isEn.value ? 'Failed to load groups' : '加载分组失败')
   } finally {
     groupsLoading.value = false
   }
@@ -172,7 +175,7 @@ const loadMessages = async () => {
     }
   } catch (err) {
     console.error('加载告白失败:', err)
-    ElMessage.error('加载告白失败')
+    ElMessage.error(isEn.value ? 'Failed to load confessions' : '加载告白失败')
   } finally {
     loading.value = false
   }
@@ -223,11 +226,11 @@ const switchGroup = async (groupId: string) => {
 
 const openCompose = () => {
   if (!isSupabaseConfigured.value) {
-    ElMessage.warning('请先配置 Supabase')
+    ElMessage.warning(isEn.value ? 'Please configure Supabase first' : '请先配置 Supabase')
     return
   }
   if (groups.value.length === 0) {
-    ElMessage.warning('暂无可用分组，请先创建')
+    ElMessage.warning(isEn.value ? 'No groups available, please create one first' : '暂无可用分组，请先创建')
     return
   }
   formData.content = ''
@@ -240,17 +243,17 @@ const openCompose = () => {
 const sendMessage = async () => {
   const content = formData.content.trim()
   if (!content) {
-    ElMessage.warning('写点什么吧～')
+    ElMessage.warning(isEn.value ? 'Write something first~' : '写点什么吧～')
     return
   }
   if (content.length > 500) {
-    ElMessage.warning('内容最多 500 字')
+    ElMessage.warning(isEn.value ? 'Content must be 500 characters or fewer' : '内容最多 500 字')
     return
   }
   const now = Date.now()
   if (now - lastSendTime.value < SEND_COOLDOWN) {
     const remain = Math.ceil((SEND_COOLDOWN - (now - lastSendTime.value)) / 1000)
-    ElMessage.warning(`发送太频繁，${remain} 秒后再试`)
+    ElMessage.warning(isEn.value ? `Too frequent, please wait ${remain}s` : `发送太频繁，${remain} 秒后再试`)
     return
   }
 
@@ -264,10 +267,10 @@ const sendMessage = async () => {
     })
     lastSendTime.value = now
     isComposing.value = false
-    ElMessage.success('告白已发布 ✨')
+    ElMessage.success(isEn.value ? 'Confession posted ✨' : '告白已发布 ✨')
   } catch (err: any) {
     console.error('发送失败:', err)
-    ElMessage.error('发送失败：' + (err?.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Failed to post: ' : '发送失败：') + (err?.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     isSending.value = false
   }
@@ -276,11 +279,11 @@ const sendMessage = async () => {
 const createGroup = async () => {
   const name = newGroupForm.name.trim()
   if (!name) {
-    ElMessage.warning('请输入分组名')
+    ElMessage.warning(isEn.value ? 'Please enter a group name' : '请输入分组名')
     return
   }
   if (!isAdmin.value) {
-    ElMessage.warning('仅管理员可创建分组')
+    ElMessage.warning(isEn.value ? 'Only admins can create groups' : '仅管理员可创建分组')
     return
   }
   creatingGroup.value = true
@@ -291,7 +294,7 @@ const createGroup = async () => {
       color: newGroupForm.color,
       description: newGroupForm.description,
     })
-    ElMessage.success('分组创建成功 🎉')
+    ElMessage.success(isEn.value ? 'Group created 🎉' : '分组创建成功 🎉')
     showCreateGroup.value = false
     newGroupForm.name = ''
     newGroupForm.icon = '📝'
@@ -303,9 +306,9 @@ const createGroup = async () => {
     console.error('创建分组失败:', err)
     // 401 / 403 时引导用户登录
     if (err?.response?.status === 401 || err?.response?.status === 403) {
-      ElMessage.error('管理员身份验证失败，请重新登录')
+      ElMessage.error(isEn.value ? 'Admin authentication failed, please log in again' : '管理员身份验证失败，请重新登录')
     } else {
-      ElMessage.error('创建失败：' + (err?.message || '未知错误'))
+      ElMessage.error((isEn.value ? 'Failed to create: ' : '创建失败：') + (err?.message || (isEn.value ? 'Unknown error' : '未知错误')))
     }
   } finally {
     creatingGroup.value = false
@@ -314,21 +317,23 @@ const createGroup = async () => {
 
 const confirmDeleteGroup = async (group: ConfessionGroup) => {
   if (!isAdmin.value) {
-    ElMessage.warning('仅管理员可删除分组')
+    ElMessage.warning(isEn.value ? 'Only admins can delete groups' : '仅管理员可删除分组')
     return
   }
   try {
     await ElMessageBox.confirm(
-      `确定删除分组「${group.icon} ${group.name}」吗？\n\n该分组下的所有告白也会被永久删除（无法恢复）！`,
-      '删除分组',
+      isEn.value
+        ? `Delete group "${group.icon} ${group.name}"?\n\nAll confessions in this group will be permanently deleted!`
+        : `确定删除分组「${group.icon} ${group.name}」吗？\n\n该分组下的所有告白也会被永久删除（无法恢复）！`,
+      isEn.value ? 'Delete Group' : '删除分组',
       {
-        confirmButtonText: '永久删除',
-        cancelButtonText: '取消',
+        confirmButtonText: isEn.value ? 'Delete Permanently' : '永久删除',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
         type: 'warning',
       }
     )
     await confessionDb.deleteGroup(group.id)
-    ElMessage.success('分组已删除')
+    ElMessage.success(isEn.value ? 'Group deleted' : '分组已删除')
 
     // 本地立即更新 UI（不等 Realtime，瞬时反馈）
     if (currentGroupId.value === group.id) {
@@ -366,26 +371,26 @@ const confirmDeleteGroup = async (group: ConfessionGroup) => {
     // 用户取消或 API 失败
     if (err !== 'cancel' && err?.message) {
       console.error('删除分组失败:', err)
-      ElMessage.error('删除失败：' + (err.message || '未知错误'))
+      ElMessage.error((isEn.value ? 'Failed to delete: ' : '删除失败：') + (err.message || (isEn.value ? 'Unknown error' : '未知错误')))
     }
   }
 }
 
 const confirmDeleteMessage = async (msg: ConfessionMessage) => {
   if (!isAdmin.value) {
-    ElMessage.warning('仅管理员可删除告白')
+    ElMessage.warning(isEn.value ? 'Only admins can delete confessions' : '仅管理员可删除告白')
     return
   }
   const preview = (msg.content || '').slice(0, 30)
   try {
     await ElMessageBox.confirm(
-      `确定永久删除这条告白吗？\n\n「${msg.mood || '😊'} ${preview}${
-        (msg.content || '').length > 30 ? '...' : ''
-      }」\n\n删除后将连同所有点赞/抱抱一并清除（无法恢复）！`,
-      '删除告白',
+      isEn.value
+        ? `Permanently delete this confession?\n\n"${msg.mood || '😊'} ${preview}${(msg.content || '').length > 30 ? '...' : ''}"\n\nAll likes and hugs will also be removed!`
+        : `确定永久删除这条告白吗？\n\n「${msg.mood || '😊'} ${preview}${(msg.content || '').length > 30 ? '...' : ''}」\n\n删除后将连同所有点赞/抱抱一并清除（无法恢复）！`,
+      isEn.value ? 'Delete Confession' : '删除告白',
       {
-        confirmButtonText: '永久删除',
-        cancelButtonText: '取消',
+        confirmButtonText: isEn.value ? 'Delete Permanently' : '永久删除',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
         type: 'warning',
       }
     )
@@ -398,14 +403,14 @@ const confirmDeleteMessage = async (msg: ConfessionMessage) => {
   deletingMessageId.value = msg.id
   try {
     await confessionDb.deleteMessage(msg.id)
-    ElMessage.success('告白已删除')
+    ElMessage.success(isEn.value ? 'Confession deleted' : '告白已删除')
     // 注：无需再手动 loadMessages() —— Supabase Realtime DELETE 事件
     //     会推到所有客户端（messageDeleteChannel），最终一致性
   } catch (err: any) {
     // 真实失败：回滚 + 提示
     await loadMessages()
     console.error('删除告白失败:', err)
-    ElMessage.error('删除失败：' + (err?.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Failed to delete: ' : '删除失败：') + (err?.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     deletingMessageId.value = ''
   }
@@ -461,7 +466,7 @@ const toggleReaction = async (msg: ConfessionMessage, type: 'like' | 'hug') => {
     } else {
       myReactions[msg.id] = set
     }
-    ElMessage.error('操作失败')
+    ElMessage.error(isEn.value ? 'Operation failed' : '操作失败')
   } finally {
     reactingMessages.value[msg.id] = false
   }
@@ -651,7 +656,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
               <span
                 v-if="isAdmin"
                 class="group-delete-btn"
-                title="删除分组（管理员）"
+                :title="isEn ? 'Delete Group (Admin)' : '删除分组（管理员）'"
                 @click.stop="confirmDeleteGroup(g)"
               >
                 ×
@@ -662,10 +667,10 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
             v-if="isAdmin"
             class="group-tab group-tab-add"
             @click="showCreateGroup = true"
-            title="创建新分组"
+            :title="isEn ? 'Create New Group' : '创建新分组'"
           >
             <el-icon><Plus /></el-icon>
-            <span>新分组</span>
+            <span>{{ isEn ? 'New Group' : '新分组' }}</span>
           </button>
         </div>
       </div>
@@ -678,23 +683,23 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
             class="px-3 py-1 rounded-full"
             :style="{ background: (currentGroup.color || '#FFE4E1') + '55', color: '#9a3412' }"
           >
-            {{ currentGroup.icon }} {{ currentGroup.name }} · 共 {{ totalCount }} 条
+            {{ currentGroup.icon }} {{ currentGroup.name }} · {{ isEn ? `${totalCount} posts` : `共 ${totalCount} 条` }}
           </span>
           <span class="px-3 py-1 bg-green-50 text-green-700 rounded-full">
-            🟢 在线 {{ onlineCount }} 人
+            🟢 {{ isEn ? `${onlineCount} online` : `在线 ${onlineCount} 人` }}
           </span>
           <span
             v-if="isAdmin"
             class="px-3 py-1 bg-amber-50 text-amber-700 rounded-full font-medium"
-            title="你是管理员，可以创建/删除分组，也可以删除任意告白"
+            :title="isEn ? 'You are an admin and can manage groups or delete any confession' : '你是管理员，可以创建/删除分组，也可以删除任意告白'"
           >
-            🔑 管理员
+            🔑 {{ isEn ? 'Admin' : '管理员' }}
           </span>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <el-radio-group v-model="sortMode" size="small" @change="switchSort">
-            <el-radio-button value="latest">最新</el-radio-button>
-            <el-radio-button value="hot">最热</el-radio-button>
+            <el-radio-button value="latest">{{ isEn ? 'Latest' : '最新' }}</el-radio-button>
+            <el-radio-button value="hot">{{ isEn ? 'Hot' : '最热' }}</el-radio-button>
           </el-radio-group>
           <el-button :icon="Refresh" size="small" @click="refresh" :loading="loading" circle />
 
@@ -705,14 +710,14 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
             size="small"
             plain
             @click="goToLogin"
-            title="登录后可管理分组（匿名发帖无需登录）"
+            :title="isEn ? 'Log in to manage groups (posting is anonymous)' : '登录后可管理分组（匿名发帖无需登录）'"
           >
-            🔑 管理
+            🔑 {{ isEn ? 'Manage' : '管理' }}
           </el-button>
           <!-- 登录用户：不显示任何东西；管理员标识由 🔑 徽章呈现 -->
 
           <el-button type="primary" :icon="EditPen" @click="openCompose">
-            写告白
+            {{ isEn ? 'Post' : '写告白' }}
           </el-button>
         </div>
       </div>
@@ -721,7 +726,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
       <div v-loading="loading" class="confession-grid">
         <div v-if="messages.length === 0 && !loading" class="empty-state">
           <div class="text-5xl mb-3">{{ currentGroup?.icon || '🌸' }}</div>
-          <p class="text-gray-500">「{{ currentGroup?.name || '这个分组' }}」还没有告白，做第一个吧～</p>
+          <p class="text-gray-500">{{ isEn ? `No confessions in "${currentGroup?.name || 'this group'}" yet. Be the first!` : `「${currentGroup?.name || '这个分组'}」还没有告白，做第一个吧～` }}</p>
         </div>
 
         <div
@@ -734,7 +739,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
           <span
             v-if="isAdmin"
             class="card-delete-btn"
-            title="删除告白（管理员）"
+            :title="isEn ? 'Delete Confession (Admin)' : '删除告白（管理员）'"
             @click.stop="confirmDeleteMessage(msg)"
           >
             <svg
@@ -760,7 +765,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
                 class="action-btn"
                 :class="{ active: myReactions[msg.id]?.has('like') }"
                 @click="toggleReaction(msg, 'like')"
-                title="点赞"
+                :title="isEn ? 'Like' : '点赞'"
               >
                 <span class="emoji">❤</span>
                 <span class="count">{{ msg.likes_count || 0 }}</span>
@@ -769,7 +774,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
                 class="action-btn"
                 :class="{ active: myReactions[msg.id]?.has('hug') }"
                 @click="toggleReaction(msg, 'hug')"
-                title="送抱抱"
+                :title="isEn ? 'Send a Hug' : '送抱抱'"
               >
                 <span class="emoji">🫂</span>
                 <span class="count">{{ msg.hugs_count || 0 }}</span>
@@ -782,7 +787,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
       <!-- 加载更多 -->
       <div v-if="messages.length > 0" class="text-center mt-4">
         <el-button text :loading="loadingMore" :disabled="!hasMore" @click="loadMore">
-          {{ hasMore ? (loadingMore ? '加载中...' : '加载更多') : '已经到底啦 🌷' }}
+          {{ hasMore ? (loadingMore ? (isEn ? 'Loading...' : '加载中...') : (isEn ? 'Load More' : '加载更多')) : (isEn ? 'No more posts 🌷' : '已经到底啦 🌷') }}
         </el-button>
       </div>
     </div>
@@ -790,7 +795,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
     <!-- 发布告白弹窗 -->
     <el-dialog
       v-model="isComposing"
-      title="写一句告白"
+      :title="isEn ? 'Write a Confession' : '写一句告白'"
       width="90%"
       max-width="500px"
       :close-on-click-modal="false"
@@ -798,7 +803,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
     >
       <div class="space-y-4">
         <div>
-          <label class="block text-body-sm font-medium text-gray-700 mb-2">选择分组</label>
+          <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Select Group' : '选择分组' }}</label>
           <div class="group-picker">
             <button
               v-for="g in groups"
@@ -816,7 +821,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         </div>
 
         <div>
-          <label class="block text-body-sm font-medium text-gray-700 mb-2">你的心情</label>
+          <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Your Mood' : '你的心情' }}</label>
           <div class="mood-picker">
             <button
               v-for="m in moodOptions"
@@ -832,7 +837,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         </div>
 
         <div>
-          <label class="block text-body-sm font-medium text-gray-700 mb-2">卡片颜色</label>
+          <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Card Color' : '卡片颜色' }}</label>
           <div class="color-picker">
             <button
               v-for="c in colorOptions"
@@ -844,31 +849,31 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
               @click="formData.color = c"
             />
             <el-button size="small" text @click="randomColor" :icon="Sunny">
-              随机
+              {{ isEn ? 'Random' : '随机' }}
             </el-button>
           </div>
         </div>
 
         <div>
-          <label class="block text-body-sm font-medium text-gray-700 mb-2">告白内容</label>
+          <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Content' : '告白内容' }}</label>
           <el-input
             v-model="formData.content"
             type="textarea"
             :rows="5"
-            placeholder="想对世界说点什么？匿名发布，没人知道你是谁..."
+            :placeholder="isEn ? 'What would you like to say? Posted anonymously...' : '想对世界说点什么？匿名发布，没人知道你是谁...'"
             maxlength="500"
             show-word-limit
           />
         </div>
 
         <div class="text-caption text-gray-400">
-          ⚠️ 同一设备 1 分钟内只能发布一条，请文明发言
+          ⚠️ {{ isEn ? 'Rate limit: 1 post per minute per device. Please be respectful.' : '同一设备 1 分钟内只能发布一条，请文明发言' }}
         </div>
       </div>
       <template #footer>
-        <el-button @click="isComposing = false">取消</el-button>
+        <el-button @click="isComposing = false">{{ isEn ? 'Cancel' : '取消' }}</el-button>
         <el-button type="primary" :loading="isSending" :disabled="!formData.content.trim()" @click="sendMessage">
-          发布
+          {{ isEn ? 'Post' : '发布' }}
         </el-button>
       </template>
     </el-dialog>
@@ -876,24 +881,24 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
     <!-- 创建分组弹窗 -->
     <el-dialog
       v-model="showCreateGroup"
-      title="创建新分组"
+      :title="isEn ? 'Create New Group' : '创建新分组'"
       width="90%"
       max-width="450px"
       :close-on-click-modal="false"
     >
       <div class="space-y-4">
         <div>
-          <label class="block text-body-sm font-medium text-gray-700 mb-2">分组名</label>
+          <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Group Name' : '分组名' }}</label>
           <el-input
             v-model="newGroupForm.name"
-            placeholder="如：深夜食堂、给陌生人的信..."
+            :placeholder="isEn ? 'e.g. Late Night Thoughts, Letters to Strangers...' : '如：深夜食堂、给陌生人的信...'"
             maxlength="20"
             show-word-limit
           />
         </div>
 
         <div>
-          <label class="block text-body-sm font-medium text-gray-700 mb-2">图标</label>
+          <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Icon' : '图标' }}</label>
           <div class="group-icon-picker">
             <button
               v-for="ic in groupIconOptions"
@@ -909,7 +914,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         </div>
 
         <div>
-          <label class="block text-body-sm font-medium text-gray-700 mb-2">主题色</label>
+          <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Theme Color' : '主题色' }}</label>
           <div class="color-picker">
             <button
               v-for="c in colorOptions"
@@ -924,25 +929,25 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         </div>
 
         <div>
-          <label class="block text-body-sm font-medium text-gray-700 mb-2">简介（可选）</label>
+          <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Description (Optional)' : '简介（可选）' }}</label>
           <el-input
             v-model="newGroupForm.description"
-            placeholder="一句话介绍这个分组..."
+            :placeholder="isEn ? 'A short description of this group...' : '一句话介绍这个分组...'"
             maxlength="50"
           />
         </div>
       </div>
       <template #footer>
-        <el-button @click="showCreateGroup = false">取消</el-button>
+        <el-button @click="showCreateGroup = false">{{ isEn ? 'Cancel' : '取消' }}</el-button>
         <el-button type="primary" :loading="creatingGroup" :disabled="!newGroupForm.name.trim() || creatingGroup" @click="createGroup">
-          创建
+          {{ isEn ? 'Create' : '创建' }}
         </el-button>
       </template>
     </el-dialog>
 
     <!-- 描述 -->
-    <ToolDetail title="描述">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text v-if="!isEn">
         在线匿名告白墙，基于 Supabase Realtime 实现实时互动。无需注册，写下一句真心话或小情绪，发布后以彩色卡片形式展示在墙上。
         <br><br>
         <strong>特色：</strong>
@@ -979,6 +984,16 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         <br>• 用户指纹存于 localStorage 用于反应去重（不收集任何个人信息）
         <br>• RLS 行级安全策略确保任何人都能读写，但有字段长度校验防滥用
         <br>• 完整建表 SQL 见项目根目录 <code class="bg-gray-200 px-1 rounded">supabase/confession-wall.sql</code>
+      </el-text>
+      <el-text v-else>
+        An anonymous confession wall powered by Supabase Realtime. No sign-up required—share your thoughts or feelings on colorful cards with real-time updates and reactions.
+        <br><br>
+        <strong>Features:</strong>
+        <br>• <strong>Topic Groups</strong>: Separate walls for different topics, with real-time filtering per group
+        <br>• <strong>Fully Anonymous</strong>: Post confessions, like ❤, and send hugs 🫂 without an account
+        <br>• <strong>Real-time Updates</strong>: New confessions and reactions appear live via Supabase Realtime
+        <br>• <strong>Card Customization</strong>: Choose your mood emoji and card color
+        <br>• <strong>Spam Protection</strong>: 1-minute cooldown per device
       </el-text>
     </ToolDetail>
   </div>

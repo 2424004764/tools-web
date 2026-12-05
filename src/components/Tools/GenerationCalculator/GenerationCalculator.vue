@@ -2,6 +2,9 @@
 import { ref, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 /**
  * 辈分显示与亲属称谓计算工具（交互式家谱树）
@@ -17,21 +20,22 @@ type StepCode = 'F' | 'M' | 'XB' | 'NB' | 'XZ' | 'NZ' | 'H' | 'W' | 'S' | 'D'
 interface StepMeta {
   code: StepCode
   label: string
+  enLabel: string
   gender: Gender
   group: 'up' | 'same' | 'spouse' | 'down'
 }
 
 const STEP_LIST: StepMeta[] = [
-  { code: 'F', label: '父亲', gender: 'M', group: 'up' },
-  { code: 'M', label: '母亲', gender: 'F', group: 'up' },
-  { code: 'XB', label: '哥哥', gender: 'M', group: 'same' },
-  { code: 'NB', label: '弟弟', gender: 'M', group: 'same' },
-  { code: 'XZ', label: '姐姐', gender: 'F', group: 'same' },
-  { code: 'NZ', label: '妹妹', gender: 'F', group: 'same' },
-  { code: 'H', label: '丈夫', gender: 'M', group: 'spouse' },
-  { code: 'W', label: '妻子', gender: 'F', group: 'spouse' },
-  { code: 'S', label: '儿子', gender: 'M', group: 'down' },
-  { code: 'D', label: '女儿', gender: 'F', group: 'down' },
+  { code: 'F', label: '父亲', enLabel: 'Father', gender: 'M', group: 'up' },
+  { code: 'M', label: '母亲', enLabel: 'Mother', gender: 'F', group: 'up' },
+  { code: 'XB', label: '哥哥', enLabel: 'Older Bro', gender: 'M', group: 'same' },
+  { code: 'NB', label: '弟弟', enLabel: 'Younger Bro', gender: 'M', group: 'same' },
+  { code: 'XZ', label: '姐姐', enLabel: 'Older Sis', gender: 'F', group: 'same' },
+  { code: 'NZ', label: '妹妹', enLabel: 'Younger Sis', gender: 'F', group: 'same' },
+  { code: 'H', label: '丈夫', enLabel: 'Husband', gender: 'M', group: 'spouse' },
+  { code: 'W', label: '妻子', enLabel: 'Wife', gender: 'F', group: 'spouse' },
+  { code: 'S', label: '儿子', enLabel: 'Son', gender: 'M', group: 'down' },
+  { code: 'D', label: '女儿', enLabel: 'Daughter', gender: 'F', group: 'down' },
 ]
 const STEP_MAP: Record<StepCode, StepMeta> = Object.fromEntries(
   STEP_LIST.map(s => [s.code, s])
@@ -370,12 +374,12 @@ const addByChain = (steps: StepCode[]) => {
   }
 }
 
-interface Example { label: string; chains: StepCode[][] }
+interface Example { label: string; enLabel: string; chains: StepCode[][] }
 const EXAMPLES: Example[] = [
-  { label: '父系一族', chains: [['F', 'XB', 'S'], ['F', 'NB', 'D'], ['F', 'NZ']] },
-  { label: '母系亲戚', chains: [['M', 'F'], ['M', 'NB', 'S'], ['M', 'XZ']] },
-  { label: '三代同堂', chains: [['F', 'F'], ['XB', 'S'], ['S', 'D']] },
-  { label: '姻亲关系', chains: [['W', 'F'], ['W', 'XB'], ['XB', 'W']] },
+  { label: '父系一族', enLabel: 'Paternal', chains: [['F', 'XB', 'S'], ['F', 'NB', 'D'], ['F', 'NZ']] },
+  { label: '母系亲戚', enLabel: 'Maternal', chains: [['M', 'F'], ['M', 'NB', 'S'], ['M', 'XZ']] },
+  { label: '三代同堂', enLabel: '3 Generations', chains: [['F', 'F'], ['XB', 'S'], ['S', 'D']] },
+  { label: '姻亲关系', enLabel: 'In-laws', chains: [['W', 'F'], ['W', 'XB'], ['XB', 'W']] },
 ]
 const loadExample = (ex: Example) => {
   resetTree()
@@ -388,12 +392,19 @@ const selected = computed(() => findNode(selectedId.value) || root.value)
 const selectedInfo = computed(() => nodeInfo(selected.value))
 const selectedChainText = computed(() => {
   const s = selected.value.chain
-  if (s.length === 0) return '我'
+  if (s.length === 0) return isEn.value ? 'Me' : '我'
+  if (isEn.value) return 'Me → ' + s.map(c => STEP_MAP[c].enLabel).join(' → ')
   return '我' + s.map(c => '的' + STEP_MAP[c].label).join('')
 })
 
-const genShort = (g: number) => (g === 0 ? '平辈' : g > 0 ? `长${g}辈` : `晚${-g}辈`)
-const genLabel = (g: number) => (g === 0 ? '平辈（同辈）' : g > 0 ? `长 ${g} 辈` : `晚 ${-g} 辈`)
+const genShort = (g: number) =>
+  isEn.value
+    ? (g === 0 ? 'Same Gen' : g > 0 ? `+${g} Gen` : `${g} Gen`)
+    : (g === 0 ? '平辈' : g > 0 ? `长${g}辈` : `晚${-g}辈`)
+const genLabel = (g: number) =>
+  isEn.value
+    ? (g === 0 ? 'Same Generation' : g > 0 ? `+${g} Generation(s) Elder` : `${-g} Generation(s) Younger`)
+    : (g === 0 ? '平辈（同辈）' : g > 0 ? `长 ${g} 辈` : `晚 ${-g} 辈`)
 const genColorCls = (g: number) => (g === 0 ? 'bg-sky-100 text-sky-700' : g > 0 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700')
 
 const prefixOf = (row: FlatRow) => {
@@ -419,33 +430,33 @@ const DOWN_CHART = [
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader title="辈分称谓计算" />
+    <DetailHeader :title="isEn ? 'Chinese Kinship & Generation Calculator' : '辈分称谓计算'" />
 
     <!-- 顶部工具栏 -->
     <div class="p-4 rounded-2xl bg-white shadow-sm border border-slate-200">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div class="text-h2 font-semibold text-slate-800">家谱树</div>
-          <div class="mt-1 text-body-sm text-slate-500">以「我」为根，点击节点上的「+」长出亲属分支，点击节点查看称谓与辈分。</div>
+          <div class="text-h2 font-semibold text-slate-800">{{ isEn ? 'Family Tree' : '家谱树' }}</div>
+          <div class="mt-1 text-body-sm text-slate-500">{{ isEn ? 'Starting from Me, click + on any node to add relatives and view their Chinese kinship title and generation.' : '以「我」为根，点击节点上的「+」长出亲属分支，点击节点查看称谓与辈分。' }}</div>
         </div>
         <div class="flex items-center gap-3">
           <div class="flex items-center gap-2">
-            <span class="text-body-sm text-slate-600">我的性别</span>
+            <span class="text-body-sm text-slate-600">{{ isEn ? 'My Gender' : '我的性别' }}</span>
             <el-radio-group v-model="myGender" size="small">
-              <el-radio-button value="M">男</el-radio-button>
-              <el-radio-button value="F">女</el-radio-button>
+              <el-radio-button value="M">{{ isEn ? 'Male' : '男' }}</el-radio-button>
+              <el-radio-button value="F">{{ isEn ? 'Female' : '女' }}</el-radio-button>
             </el-radio-group>
           </div>
         </div>
       </div>
 
       <div class="mt-3 flex flex-wrap items-center gap-2">
-        <el-button size="small" @click="setAllExpanded(true)">展开全部</el-button>
-        <el-button size="small" @click="setAllExpanded(false)">收起全部</el-button>
-        <el-button size="small" type="danger" plain @click="resetTree">重置</el-button>
+        <el-button size="small" @click="setAllExpanded(true)">{{ isEn ? 'Expand All' : '展开全部' }}</el-button>
+        <el-button size="small" @click="setAllExpanded(false)">{{ isEn ? 'Collapse All' : '收起全部' }}</el-button>
+        <el-button size="small" type="danger" plain @click="resetTree">{{ isEn ? 'Reset' : '重置' }}</el-button>
         <span class="mx-1 h-4 w-px bg-slate-200"></span>
-        <span class="text-caption text-slate-400">示例：</span>
-        <el-button v-for="ex in EXAMPLES" :key="ex.label" size="small" round @click="loadExample(ex)">{{ ex.label }}</el-button>
+        <span class="text-caption text-slate-400">{{ isEn ? 'Examples:' : '示例：' }}</span>
+        <el-button v-for="ex in EXAMPLES" :key="ex.label" size="small" round @click="loadExample(ex)">{{ isEn ? ex.enLabel : ex.label }}</el-button>
       </div>
     </div>
 
@@ -474,7 +485,7 @@ const DOWN_CHART = [
               :class="selectedId === row.node.id ? 'border-indigo-400 bg-indigo-50 ring-1 ring-indigo-200' : 'border-slate-200 bg-white hover:border-indigo-300'"
               @click="select(row.node)"
             >
-              <span v-if="row.node.step" class="text-caption text-slate-400 shrink-0">{{ STEP_MAP[row.node.step].label }} →</span>
+              <span v-if="row.node.step" class="text-caption text-slate-400 shrink-0">{{ isEn ? STEP_MAP[row.node.step].enLabel : STEP_MAP[row.node.step].label }} →</span>
               <span class="font-semibold shrink-0" :class="row.depth === 0 ? 'text-indigo-600' : 'text-slate-800'">
                 {{ nodeInfo(row.node).term }}
               </span>
@@ -487,23 +498,23 @@ const DOWN_CHART = [
                 <template #reference>
                   <button
                     class="w-5 h-5 shrink-0 flex items-center justify-center rounded-md bg-indigo-500 text-white hover:bg-indigo-600 text-body-sm leading-none"
-                    title="添加亲属"
+                    :title="isEn ? 'Add relative' : '添加亲属'"
                     @click.stop
                   >+</button>
                 </template>
                 <div class="space-y-2">
-                  <div class="text-caption text-slate-400 mb-1">从「{{ nodeInfo(row.node).term }}」出发添加</div>
+                  <div class="text-caption text-slate-400 mb-1">{{ isEn ? `Add relative of ${nodeInfo(row.node).term}` : `从「${nodeInfo(row.node).term}」出发添加` }}</div>
                   <div class="flex flex-wrap gap-1.5">
-                    <el-button v-for="s in stepGroups.up" :key="s.code" size="small" type="primary" plain @click.stop="addRelation(row.node, s.code)">{{ s.label }}</el-button>
+                    <el-button v-for="s in stepGroups.up" :key="s.code" size="small" type="primary" plain @click.stop="addRelation(row.node, s.code)">{{ isEn ? s.enLabel : s.label }}</el-button>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
-                    <el-button v-for="s in stepGroups.same" :key="s.code" size="small" type="success" plain @click.stop="addRelation(row.node, s.code)">{{ s.label }}</el-button>
+                    <el-button v-for="s in stepGroups.same" :key="s.code" size="small" type="success" plain @click.stop="addRelation(row.node, s.code)">{{ isEn ? s.enLabel : s.label }}</el-button>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
-                    <el-button v-for="s in stepGroups.spouse" :key="s.code" size="small" type="warning" plain @click.stop="addRelation(row.node, s.code)">{{ s.label }}</el-button>
+                    <el-button v-for="s in stepGroups.spouse" :key="s.code" size="small" type="warning" plain @click.stop="addRelation(row.node, s.code)">{{ isEn ? s.enLabel : s.label }}</el-button>
                   </div>
                   <div class="flex flex-wrap gap-1.5">
-                    <el-button v-for="s in stepGroups.down" :key="s.code" size="small" type="info" plain @click.stop="addRelation(row.node, s.code)">{{ s.label }}</el-button>
+                    <el-button v-for="s in stepGroups.down" :key="s.code" size="small" type="info" plain @click.stop="addRelation(row.node, s.code)">{{ isEn ? s.enLabel : s.label }}</el-button>
                   </div>
                 </div>
               </el-popover>
@@ -512,7 +523,7 @@ const DOWN_CHART = [
               <button
                 v-if="row.node.step"
                 class="w-5 h-5 shrink-0 flex items-center justify-center rounded-md text-slate-300 hover:text-red-500 hover:bg-red-50 text-body-sm leading-none opacity-0 group-hover:opacity-100"
-                title="删除该节点及其分支"
+                :title="isEn ? 'Delete node and branch' : '删除该节点及其分支'"
                 @click.stop="removeNode(row.node.id)"
               >×</button>
             </div>
@@ -527,47 +538,54 @@ const DOWN_CHART = [
 
         <div class="mt-5 space-y-2.5">
           <div class="flex items-center justify-between text-body-sm">
-            <span class="opacity-80">辈分</span>
+            <span class="opacity-80">{{ isEn ? 'Generation' : '辈分' }}</span>
             <span class="font-medium">{{ genLabel(selectedInfo.genOffset) }}</span>
           </div>
           <div class="flex items-center justify-between text-body-sm">
-            <span class="opacity-80">关系类型</span>
+            <span class="opacity-80">{{ isEn ? 'Relation Type' : '关系类型' }}</span>
             <span class="font-medium">{{ selectedInfo.relType }}<template v-if="selectedInfo.side"> · {{ selectedInfo.side }}</template></span>
           </div>
           <div class="flex items-center justify-between text-body-sm">
-            <span class="opacity-80">对方称呼我</span>
+            <span class="opacity-80">{{ isEn ? 'Calls Me' : '对方称呼我' }}</span>
             <span class="font-medium">{{ selectedInfo.reverse || '—' }}</span>
           </div>
         </div>
 
         <div class="mt-5 pt-4 border-t border-white/20 text-caption text-white/80 leading-relaxed">
-          在左侧树上点击任意节点即可切换查看。点击节点上的
-          <span class="inline-flex w-4 h-4 items-center justify-center rounded bg-white/25 align-middle">+</span>
-          添加父母、兄弟姐妹、配偶或子女。
+          <template v-if="isEn">
+            Click any node on the left tree to inspect it. Click
+            <span class="inline-flex w-4 h-4 items-center justify-center rounded bg-white/25 align-middle">+</span>
+            on a node to add parents, siblings, spouse, or children.
+          </template>
+          <template v-else>
+            在左侧树上点击任意节点即可切换查看。点击节点上的
+            <span class="inline-flex w-4 h-4 items-center justify-center rounded bg-white/25 align-middle">+</span>
+            添加父母、兄弟姐妹、配偶或子女。
+          </template>
         </div>
       </div>
     </div>
 
     <!-- 辈分速查表 -->
     <div class="mt-4 p-4 rounded-2xl bg-white shadow-sm border border-slate-200">
-      <div class="text-h2 font-semibold text-slate-800 mb-1">辈分速查表</div>
-      <div class="text-body-sm text-slate-500 mb-4">以「我」为第 0 辈，向上为长辈、向下为晚辈。</div>
+      <div class="text-h2 font-semibold text-slate-800 mb-1">{{ isEn ? 'Generation Quick Reference' : '辈分速查表' }}</div>
+      <div class="text-body-sm text-slate-500 mb-4">{{ isEn ? 'Taking Me as generation 0, upward are elders and downward are juniors.' : '以「我」为第 0 辈，向上为长辈、向下为晚辈。' }}</div>
       <div class="grid gap-6 md:grid-cols-2">
         <div>
-          <div class="text-body-sm font-medium text-amber-600 mb-2">↑ 长辈（直系）</div>
+          <div class="text-body-sm font-medium text-amber-600 mb-2">{{ isEn ? '↑ Elders (Direct Line)' : '↑ 长辈（直系）' }}</div>
           <div class="space-y-1.5">
             <div v-for="rowc in UP_CHART" :key="'u' + rowc.n" class="flex items-center gap-3 text-body-sm">
-              <span class="w-14 shrink-0 text-caption text-slate-400">长 {{ rowc.n }} 辈</span>
+              <span class="w-14 shrink-0 text-caption text-slate-400">{{ isEn ? `+${rowc.n} Gen` : `长 ${rowc.n} 辈` }}</span>
               <span class="w-20 shrink-0 font-medium text-slate-700">{{ rowc.name }}</span>
               <span class="text-slate-500">{{ rowc.call }}</span>
             </div>
           </div>
         </div>
         <div>
-          <div class="text-body-sm font-medium text-emerald-600 mb-2">↓ 晚辈（直系）</div>
+          <div class="text-body-sm font-medium text-emerald-600 mb-2">{{ isEn ? '↓ Juniors (Direct Line)' : '↓ 晚辈（直系）' }}</div>
           <div class="space-y-1.5">
             <div v-for="rowc in DOWN_CHART" :key="'d' + rowc.n" class="flex items-center gap-3 text-body-sm">
-              <span class="w-14 shrink-0 text-caption text-slate-400">晚 {{ rowc.n }} 辈</span>
+              <span class="w-14 shrink-0 text-caption text-slate-400">{{ isEn ? `-${rowc.n} Gen` : `晚 ${rowc.n} 辈` }}</span>
               <span class="w-20 shrink-0 font-medium text-slate-700">{{ rowc.name }}</span>
               <span class="text-slate-500">{{ rowc.call }}</span>
             </div>
@@ -576,8 +594,13 @@ const DOWN_CHART = [
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
+      <el-text v-if="isEn">
+        This interactive family tree calculates traditional Chinese kinship titles and generation levels. Select your gender at the top right, then click + on any node to add parents, siblings, spouse, or children. Each node displays its Chinese title and generation relative to you, and clicking a node shows the full chain, generation offset, relation type, and reverse title.
+        <br /><br />
+        All calculations run locally in your browser without uploading any data.
+      </el-text>
+      <el-text v-else>
         辈分称谓计算工具以交互式家谱树的方式帮你算清中国式亲戚称呼。使用方法：先在右上角选择「我」的性别；然后点击任意节点上的「+」，从长辈 / 同辈 / 配偶 / 晚辈四组中选择关系，即可在树上长出一个分支节点（例如在「爸爸」下添加「哥哥」，再在其下添加「儿子」）。每个节点都会自动显示它相对「我」的称谓与辈分；点击节点，右侧会展示完整关系链、辈分（平辈 / 长 N 辈 / 晚 N 辈）、关系类型（直系血亲 / 旁系血亲 / 姻亲，父系 / 母系）以及对方对我的反向称呼。
         <br /><br />
         计算原理：把从「我」到目标节点的关系链归约为「共同祖先 + 上行分支 + 下行分支」的结构——先向上找到最近的共同祖先，再向下走到对方，据此判断辈分差、父系 / 母系与堂 / 表关系。「堂」表示同姓的父系旁系（如伯伯的孩子），「表」表示异姓旁系（如姑姑、舅舅、姨妈的孩子）。

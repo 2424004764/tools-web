@@ -5,6 +5,9 @@ import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { ElMessage } from 'element-plus'
 import { v4 as uuidv4 } from 'uuid'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 // src/components/Tools/UUID/UUID.vue
 // 1) state 增加格式字段
 const info = reactive({
@@ -22,7 +25,7 @@ const gen = () => {
   //生成数量验证
   if (info.pwNum > 100) {
     ElMessage({
-      message: "生成数量范围在1~100",
+      message: isEn.value ? 'Quantity must be between 1 and 100' : '生成数量范围在1~100',
       type: "warning",
       duration: 1500
     })
@@ -74,26 +77,26 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'UUID Generator' : 'UUID生成器'"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white">
       <div>
-        <el-text>生成数量: {{ info.pwNum }}</el-text>
+        <el-text>{{ isEn ? `Count: ${info.pwNum}` : `生成数量: ${info.pwNum}` }}</el-text>
         <el-slider v-model="info.pwNum" :min="1" :max="100" :step="1" />
       </div>
       <!-- 将“格式”行改为：添加 flex 对齐与固定宽度标签 -->
       <div class="mt-3 flex items-center">
-        <span class="mr-2 inline-block w-20 text-right">格式:</span>
+        <span class="mr-2 inline-block w-20 text-right">{{ isEn ? 'Format:' : '格式:' }}</span>
         <el-radio-group v-model="info.format" size="large">
-          <el-radio-button label="lower">小写</el-radio-button>
-          <el-radio-button label="upper">大写</el-radio-button>
-          <el-radio-button label="lowerNoHyphen">去掉-小写</el-radio-button>
-          <el-radio-button label="upperNoHyphen">去掉-大写</el-radio-button>
+          <el-radio-button label="lower">{{ isEn ? 'Lowercase' : '小写' }}</el-radio-button>
+          <el-radio-button label="upper">{{ isEn ? 'Uppercase' : '大写' }}</el-radio-button>
+          <el-radio-button label="lowerNoHyphen">{{ isEn ? 'No Hyphen (lower)' : '去掉-小写' }}</el-radio-button>
+          <el-radio-button label="upperNoHyphen">{{ isEn ? 'No Hyphen (upper)' : '去掉-大写' }}</el-radio-button>
         </el-radio-group>
       </div>
       <div class="mt-3 mb-3">
-        <el-button type="primary" @click="gen">生成UUID</el-button>
-        <el-button type="primary" @click="copyRes(info.resStr)">复制全部</el-button>
+        <el-button type="primary" @click="gen">{{ isEn ? 'Generate UUID' : '生成UUID' }}</el-button>
+        <el-button type="primary" @click="copyRes(info.resStr)">{{ isEn ? 'Copy All' : '复制全部' }}</el-button>
       </div>
       <!-- res -->
       <div>
@@ -102,9 +105,9 @@ onMounted(() => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        在线UUID批量生成
+        {{ isEn ? 'Batch generate UUID v4 online with uppercase/lowercase and hyphen options.' : '在线UUID批量生成' }}
       </el-text> 
     </ToolDetail>
 

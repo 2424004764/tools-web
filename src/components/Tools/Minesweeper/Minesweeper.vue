@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { reactive, ref, onMounted, onUnmounted } from 'vue'
+import { computed, reactive, ref, onMounted, onUnmounted } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
-  title: "扫雷",
+  title: computed(() => isEn.value ? 'Minesweeper' : '扫雷'),
 })
 
 // 游戏状态
@@ -257,7 +260,7 @@ const getCellContent = (cell: any) => {
   }
   
   if (cell.isMine) {
-    return `<img src="/images/logo/mines.png" alt="地雷" class="w-4 h-4" />`
+    return `<img src="/images/logo/mines.png" alt="${isEn.value ? 'Mine' : '地雷'}" class="w-4 h-4" />`
   }
   
   if (cell.neighborMines === 0) {
@@ -366,23 +369,23 @@ onUnmounted(() => {
         <!-- 游戏信息 -->
         <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           <div class="text-center bg-blue-50 p-3 rounded-lg border border-blue-200">
-            <h3 class="text-sm font-medium text-blue-900">时间</h3>
+            <h3 class="text-sm font-medium text-blue-900">{{ isEn ? 'Time' : '时间' }}</h3>
             <p class="text-xl font-bold text-blue-600">{{ formatTime(gameState.time) }}</p>
           </div>
           <div class="text-center bg-green-50 p-3 rounded-lg border border-green-200">
-            <h3 class="text-sm font-medium text-green-900">最高分</h3>
+            <h3 class="text-sm font-medium text-green-900">{{ isEn ? 'Best Time' : '最高分' }}</h3>
             <p class="text-xl font-bold text-green-600">{{ formatTime(gameState.highScore) }}</p>
           </div>
           <div class="text-center bg-red-50 p-3 rounded-lg border border-red-200">
-            <h3 class="text-sm font-medium text-red-900">剩余地雷</h3>
+            <h3 class="text-sm font-medium text-red-900">{{ isEn ? 'Mines Left' : '剩余地雷' }}</h3>
             <p class="text-xl font-bold text-red-600">{{ gameState.minesLeft }}</p>
           </div>
           <div class="text-center bg-purple-50 p-3 rounded-lg border border-purple-200">
-            <h3 class="text-sm font-medium text-purple-900">游戏板</h3>
+            <h3 class="text-sm font-medium text-purple-900">{{ isEn ? 'Board' : '游戏板' }}</h3>
             <p class="text-xl font-bold text-purple-600">{{ config.width }}×{{ config.height }}</p>
           </div>
           <div class="text-center bg-orange-50 p-3 rounded-lg border border-orange-200">
-            <h3 class="text-sm font-medium text-orange-900">地雷数</h3>
+            <h3 class="text-sm font-medium text-orange-900">{{ isEn ? 'Mines' : '地雷数' }}</h3>
             <p class="text-xl font-bold text-orange-600">{{ config.mines }}</p>
           </div>
         </div>
@@ -395,7 +398,7 @@ onUnmounted(() => {
             type="success"
             class="bg-green-500 hover:bg-green-600 border-green-600"
           >
-            重新开始
+            {{ isEn ? 'Restart' : '重新开始' }}
           </el-button>
         </div>
 
@@ -436,10 +439,10 @@ onUnmounted(() => {
         <!-- 获胜提示 -->
         <div v-if="gameState.won" class="text-center mb-6">
           <div class="bg-green-50 border-2 border-green-300 rounded-lg p-4 shadow-md">
-            <h3 class="text-lg font-medium text-green-900 mb-2">恭喜获胜！</h3>
-            <p class="text-green-600">用时: {{ formatTime(gameState.time) }}</p>
+            <h3 class="text-lg font-medium text-green-900 mb-2">{{ isEn ? 'You Win!' : '恭喜获胜！' }}</h3>
+            <p class="text-green-600">{{ isEn ? 'Time:' : '用时:' }} {{ formatTime(gameState.time) }}</p>
             <p v-if="gameState.isNewRecord" class="text-yellow-600 font-medium mt-2">
-              新纪录！恭喜你创造了新的最快时间！
+              {{ isEn ? 'New Record! You set a new fastest time!' : '新纪录！恭喜你创造了新的最快时间！' }}
             </p>
           </div>
         </div>
@@ -447,59 +450,59 @@ onUnmounted(() => {
         <!-- 游戏结束提示 -->
         <div v-if="gameState.gameOver" class="text-center mb-6">
           <div class="bg-red-50 border-2 border-red-300 rounded-lg p-4 shadow-md">
-            <h3 class="text-lg font-medium text-red-900 mb-2">游戏结束！</h3>
-            <p class="text-red-600">用时: {{ formatTime(gameState.time) }}</p>
-            <p class="text-red-600">踩到地雷了，再接再厉！</p>
+            <h3 class="text-lg font-medium text-red-900 mb-2">{{ isEn ? 'Game Over!' : '游戏结束！' }}</h3>
+            <p class="text-red-600">{{ isEn ? 'Time:' : '用时:' }} {{ formatTime(gameState.time) }}</p>
+            <p class="text-red-600">{{ isEn ? 'You hit a mine. Try again!' : '踩到地雷了，再接再厉！' }}</p>
           </div>
         </div>
 
         <!-- 游戏说明 -->
         <div class="bg-gray-50 rounded-lg p-4 border-2 border-gray-200 shadow-sm">
-          <h3 class="text-lg font-medium text-gray-900 mb-3">游戏说明</h3>
+          <h3 class="text-lg font-medium text-gray-900 mb-3">{{ isEn ? 'How to Play' : '游戏说明' }}</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600">
             <div class="bg-white p-3 rounded border border-gray-200">
-              <p><strong class="text-blue-600">游戏目标：</strong>找出所有地雷，避免踩到地雷</p>
-              <p><strong class="text-blue-600">操作方式：</strong></p>
+              <p><strong class="text-blue-600">{{ isEn ? 'Goal:' : '游戏目标：' }}</strong>{{ isEn ? 'Locate all mines without detonating any' : '找出所有地雷，避免踩到地雷' }}</p>
+              <p><strong class="text-blue-600">{{ isEn ? 'Controls:' : '操作方式：' }}</strong></p>
               <ul class="list-disc list-inside ml-2 mt-1 space-y-1">
-                <li>PC端：左键点击揭示，右键标记地雷</li>
-                <li>移动端：短按揭示，长按500毫秒标记地雷</li>
+                <li>{{ isEn ? 'Desktop: Left-click to reveal, right-click to flag a mine' : 'PC端：左键点击揭示，右键标记地雷' }}</li>
+                <li>{{ isEn ? 'Mobile: Tap to reveal, long-press (500ms) to flag a mine' : '移动端：短按揭示，长按500毫秒标记地雷' }}</li>
               </ul>
             </div>
             <div class="bg-white p-3 rounded border border-gray-200">
-              <p><strong class="text-green-600">数字含义：</strong>数字表示周围8个格子中地雷的数量</p>
-              <p><strong class="text-red-600">挑战：</strong>用最短时间找出所有地雷</p>
+              <p><strong class="text-green-600">{{ isEn ? 'Numbers:' : '数字含义：' }}</strong>{{ isEn ? 'Each number shows how many mines are in the 8 surrounding cells' : '数字表示周围8个格子中地雷的数量' }}</p>
+              <p><strong class="text-red-600">{{ isEn ? 'Challenge:' : '挑战：' }}</strong>{{ isEn ? 'Clear all safe cells in the shortest time possible' : '用最短时间找出所有地雷' }}</p>
             </div>
           </div>
           
           <!-- 详细玩法说明 -->
           <div class="mt-4 bg-white p-4 rounded border border-gray-200">
-            <h4 class="text-md font-medium text-gray-800 mb-2">详细玩法：</h4>
+            <h4 class="text-md font-medium text-gray-800 mb-2">{{ isEn ? 'Detailed Rules:' : '详细玩法：' }}</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600">
               <div>
-                <p class="font-medium text-gray-700 mb-2">🎯 游戏规则：</p>
+                <p class="font-medium text-gray-700 mb-2">{{ isEn ? '🎯 Rules:' : '🎯 游戏规则：' }}</p>
                 <ul class="list-disc list-inside space-y-1">
-                  <li>游戏开始时，地雷随机分布在格子中</li>
-                  <li>第一次点击永远不会踩到地雷</li>
-                  <li>数字表示周围8个格子中地雷的数量</li>
-                  <li>空白格子会自动揭示周围的格子</li>
-                  <li>标记所有地雷或揭示所有安全格子获胜</li>
+                  <li>{{ isEn ? 'Mines are randomly placed across the board' : '游戏开始时，地雷随机分布在格子中' }}</li>
+                  <li>{{ isEn ? 'Your first click is always safe' : '第一次点击永远不会踩到地雷' }}</li>
+                  <li>{{ isEn ? 'Numbers indicate the count of mines in the 8 adjacent cells' : '数字表示周围8个格子中地雷的数量' }}</li>
+                  <li>{{ isEn ? 'Empty cells automatically reveal adjacent safe cells' : '空白格子会自动揭示周围的格子' }}</li>
+                  <li>{{ isEn ? 'Reveal all safe cells to win the game' : '标记所有地雷或揭示所有安全格子获胜' }}</li>
                 </ul>
               </div>
               <div>
-                <p class="font-medium text-gray-700 mb-2">🎮 操作技巧：</p>
+                <p class="font-medium text-gray-700 mb-2">{{ isEn ? '🎮 Tips:' : '🎮 操作技巧：' }}</p>
                 <ul class="list-disc list-inside space-y-1">
-                  <li>从角落开始，更容易找到突破口</li>
-                  <li>利用数字信息推理地雷位置</li>
-                  <li>标记确定的地雷，避免重复点击</li>
-                  <li>注意剩余地雷数量，帮助判断</li>
-                  <li>遇到困难时，可以重新开始游戏</li>
+                  <li>{{ isEn ? 'Start near corners or edges to open up space' : '从角落开始，更容易找到突破口' }}</li>
+                  <li>{{ isEn ? 'Use the numbers to deduce mine locations' : '利用数字信息推理地雷位置' }}</li>
+                  <li>{{ isEn ? 'Flag confirmed mines to avoid accidental clicks' : '标记确定的地雷，避免重复点击' }}</li>
+                  <li>{{ isEn ? 'Watch the remaining mine counter for clues' : '注意剩余地雷数量，帮助判断' }}</li>
+                  <li>{{ isEn ? 'Restart anytime if you get stuck' : '遇到困难时，可以重新开始游戏' }}</li>
                 </ul>
               </div>
             </div>
             
             <div class="mt-3 p-3 bg-yellow-50 rounded border border-yellow-200">
               <p class="text-sm text-yellow-800">
-                <strong>💡 提示：</strong>游戏会自动记录你的最快完成时间，挑战自己的记录吧！
+                <strong>{{ isEn ? '💡 Tip:' : '💡 提示：' }}</strong>{{ isEn ? 'Your fastest completion time is saved automatically. Try to beat your own record!' : '游戏会自动记录你的最快完成时间，挑战自己的记录吧！' }}
               </p>
             </div>
           </div>
@@ -508,8 +511,16 @@ onUnmounted(() => {
     </div>
 
     <!-- 工具详情 -->
-    <ToolDetail title="描述">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text v-if="isEn">
+        Classic Minesweeper puzzle game to test your logical deduction:<br><br>
+        Features: Classic Minesweeper gameplay, number hints, and real-time timer<br>
+        Controls: Left-click to reveal cells, right-click to flag mines; numbers show adjacent mine counts<br>
+        Goal: Find all mines without hitting one and beat your fastest time<br>
+        Benefits: Trains logical thinking, deduction, and spatial reasoning<br><br>
+        A timeless puzzle game suitable for all ages.
+      </el-text>
+      <el-text v-else>
         经典扫雷游戏，考验你的逻辑推理能力：<br><br>
         
         游戏特色：经典扫雷玩法，数字提示系统，实时计时统计<br>

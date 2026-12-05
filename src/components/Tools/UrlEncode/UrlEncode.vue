@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
+import { useLocale } from '@/i18n'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 
+const { isEn } = useLocale()
 const info = reactive({
-  title: "URL编码/解码",
   content: '',
   tranRes: '',
 })
@@ -55,7 +56,7 @@ const toDecode = () => {
   try {
     info.tranRes = decodeURIComponent(info.content || '')
   } catch (e) {
-    ElMessage.error('解码失败：输入包含非法的 URL 编码序列')
+    ElMessage.error(isEn.value ? 'Decode failed: input contains invalid URL-encoded sequence' : '解码失败：输入包含非法的 URL 编码序列')
   } finally {
     syncing.value = false
   }
@@ -85,53 +86,53 @@ const copyContent = async () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'URL Encode / Decode' : 'URL编码/解码'"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white">
       <div>
         <div class="mb-2 text-gray-500 text-body-sm">
-          原始文本：在此输入明文，上方将自动进行 URL 编码并显示在下方；也可只查看解码结果。
-          <el-link type="primary" class="ml-2" @click="copyContent">复制原始文本</el-link>
+          {{ isEn ? 'Raw text: enter plain text here to auto-encode below, or view decoded output.' : '原始文本：在此输入明文，上方将自动进行 URL 编码并显示在下方；也可只查看解码结果。' }}
+          <el-link type="primary" class="ml-2" @click="copyContent">{{ isEn ? 'Copy raw text' : '复制原始文本' }}</el-link>
         </div>
         <div class="mb-1 text-caption text-gray-500 break-all">
-          示例：{{ exampleRaw }}
-          <el-link type="primary" class="ml-2" @click="fillExample">填充</el-link>
+          {{ isEn ? 'Example: ' : '示例：' }}{{ exampleRaw }}
+          <el-link type="primary" class="ml-2" @click="fillExample">{{ isEn ? 'Fill' : '填充' }}</el-link>
         </div>
         <el-input
           type="textarea"
           :rows="8"
           v-model="info.content"
-          placeholder="输入明文内容，自动编码到下方"
+          :placeholder="isEn ? 'Enter plain text to auto-encode below' : '输入明文内容，自动编码到下方'"
         />
       </div>
 
       <div class="mt-4 flex flex-wrap gap-2 button-container">
-        <el-button @click="fillExample">填充示例</el-button>
-        <el-button type="primary" @click="toEncode">UrlEncode编码</el-button>
-        <el-button type="primary" @click="toDecode">UrlDecode解码</el-button>
-        <el-button type="primary" @click="copyRes">复制结果</el-button>
-        <el-button type="danger" @click="clear">清空内容</el-button>
+        <el-button @click="fillExample">{{ isEn ? 'Fill Example' : '填充示例' }}</el-button>
+        <el-button type="primary" @click="toEncode">{{ isEn ? 'URL Encode' : 'UrlEncode编码' }}</el-button>
+        <el-button type="primary" @click="toDecode">{{ isEn ? 'URL Decode' : 'UrlDecode解码' }}</el-button>
+        <el-button type="primary" @click="copyRes">{{ isEn ? 'Copy Result' : '复制结果' }}</el-button>
+        <el-button type="danger" @click="clear">{{ isEn ? 'Clear' : '清空内容' }}</el-button>
       </div>
 
       <div class="mt-3 min-h-md bg-gray-100 p-3 mb-3">
         <div class="mb-2 text-gray-500 text-body-sm">
-          URL 编码文本：在此输入/粘贴已编码文本，将自动解码并显示在上方。
-          <el-link type="primary" class="ml-2" @click="copyRes">复制 URL 编码文本</el-link>
+          {{ isEn ? 'URL-encoded text: enter or paste encoded text here to auto-decode above.' : 'URL 编码文本：在此输入/粘贴已编码文本，将自动解码并显示在上方。' }}
+          <el-link type="primary" class="ml-2" @click="copyRes">{{ isEn ? 'Copy encoded text' : '复制 URL 编码文本' }}</el-link>
         </div>
-        <div class="mb-1 text-caption text-gray-500 break-all">示例：{{ exampleEncoded }}</div>
+        <div class="mb-1 text-caption text-gray-500 break-all">{{ isEn ? 'Example: ' : '示例：' }}{{ exampleEncoded }}</div>
         <el-input
           type="textarea"
           :rows="8"
           v-model="info.tranRes"
-          placeholder="输入/粘贴已编码内容，自动解码到上方"
+          :placeholder="isEn ? 'Enter or paste encoded text to auto-decode above' : '输入/粘贴已编码内容，自动解码到上方'"
         />
       </div>
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        在线url编码，在线url解码工具
+        {{ isEn ? 'Online URL encode and URL decode tool.' : '在线url编码，在线url解码工具' }}
       </el-text> 
     </ToolDetail>
 

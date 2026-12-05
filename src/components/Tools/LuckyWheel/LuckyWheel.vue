@@ -3,6 +3,9 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const title = '抽奖转盘'
 
@@ -56,7 +59,7 @@ const drawWheel = () => {
     ctx.fillStyle = '#94a3b8'
     ctx.font = '14px sans-serif'
     ctx.textAlign = 'center'
-    ctx.fillText('请先添加奖项', CENTER, CENTER)
+    ctx.fillText(isEn.value ? 'Add options first' : '请先添加奖项', CENTER, CENTER)
     return
   }
 
@@ -109,7 +112,7 @@ let watchdogId = 0
 const spin = () => {
   const list = entries.value
   if (list.length < 2) {
-    ElMessage.warning('至少需要 2 个选项')
+    ElMessage.warning(isEn.value ? 'At least 2 options are required' : '至少需要 2 个选项')
     return
   }
   if (spinning.value) return
@@ -189,9 +192,9 @@ const wrapStyle = computed(() => ({ transform: `rotate(${rotation.value}deg)` })
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">抽奖转盘</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'Lucky Wheel' : '抽奖转盘' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          输入选项生成大转盘，点击 GO 旋转抽奖，支持结果记录与中奖自动移除，适合团建、课堂抽奖。
+          {{ isEn ? 'Enter options to generate a spinning wheel, click GO to spin. Supports history and auto-removing winners.' : '输入选项生成大转盘，点击 GO 旋转抽奖，支持结果记录与中奖自动移除，适合团建、课堂抽奖。' }}
         </p>
       </header>
 
@@ -215,46 +218,48 @@ const wrapStyle = computed(() => ({ transform: `rotate(${rotation.value}deg)` })
           </div>
 
           <div class="wheel-result">
-            <template v-if="spinning">正在旋转…</template>
-            <template v-else-if="result">🎉 恭喜抽中：<strong>{{ result }}</strong></template>
-            <template v-else>点击 GO 开始抽奖</template>
+            <template v-if="spinning">{{ isEn ? 'Spinning…' : '正在旋转…' }}</template>
+            <template v-else-if="result">🎉 {{ isEn ? 'Winner: ' : '恭喜抽中：' }}<strong>{{ result }}</strong></template>
+            <template v-else>{{ isEn ? 'Click GO to start' : '点击 GO 开始抽奖' }}</template>
           </div>
         </div>
 
         <aside class="wheel-side">
           <div class="wheel-field">
             <div class="wheel-field-head">
-              <label>奖项列表（每行一个，最多 12 个）</label>
-              <span class="text-body-sm text-slate-500">{{ entries.length }} 项</span>
+              <label>{{ isEn ? 'Options (one per line, max 12)' : '奖项列表（每行一个，最多 12 个）' }}</label>
+              <span class="text-body-sm text-slate-500">{{ entries.length }} {{ isEn ? 'items' : '项' }}</span>
             </div>
             <el-input
               v-model="entriesText"
               type="textarea"
               :rows="9"
-              placeholder="每行一个选项，例如：&#10;一等奖&#10;二等奖&#10;谢谢参与"
+              :placeholder="isEn ? 'One option per line, e.g.:\n1st Prize\n2nd Prize\nTry Again' : '每行一个选项，例如：\n一等奖\n二等奖\n谢谢参与'"
             />
           </div>
-          <el-checkbox v-model="removeWinner">抽中后自动移除该选项</el-checkbox>
+          <el-checkbox v-model="removeWinner">{{ isEn ? 'Auto-remove winner after spin' : '抽中后自动移除该选项' }}</el-checkbox>
 
           <div class="wheel-history">
             <div class="wheel-history-head">
-              <span>抽奖记录</span>
-              <el-button size="small" text type="danger" :disabled="!history.length" @click="reset">清空重来</el-button>
+              <span>{{ isEn ? 'History' : '抽奖记录' }}</span>
+              <el-button size="small" text type="danger" :disabled="!history.length" @click="reset">{{ isEn ? 'Clear & Reset' : '清空重来' }}</el-button>
             </div>
             <div v-if="history.length" class="wheel-history-list">
               <el-tag v-for="(h, i) in history.slice(0, 20)" :key="i" class="wheel-history-tag" type="info">
                 {{ i + 1 }}. {{ h }}
               </el-tag>
             </div>
-            <p v-else class="text-body-sm text-slate-400">暂无记录</p>
+            <p v-else class="text-body-sm text-slate-400">{{ isEn ? 'No records yet' : '暂无记录' }}</p>
           </div>
         </aside>
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'How to Use' : '使用说明'">
       <el-text>
-        在右侧输入奖项（每行一个，2~12 个），转盘会实时重绘。点击 GO 后转盘旋转约 4 秒并随机停在某个扇区，结果与历史记录在下方展示；勾选「抽中后自动移除」适合多人轮流抽奖（如吃饭点名）。中奖结果由浏览器 crypto 随机数产生，公平公正，全部在本地运行。
+        {{ isEn
+          ? 'Enter 2–12 options (one per line) on the right to redraw the wheel in real time. Click GO to spin for ~4 seconds and land randomly on a slice. Check "Auto-remove winner" for multi-round draws. Powered by browser crypto randomness locally.'
+          : '在右侧输入奖项（每行一个，2~12 个），转盘会实时重绘。点击 GO 后转盘旋转约 4 秒并随机停在某个扇区，结果与历史记录在下方展示；勾选「抽中后自动移除」适合多人轮流抽奖（如吃饭点名）。中奖结果由浏览器 crypto 随机数产生，公平公正，全部在本地运行。' }}
       </el-text>
     </ToolDetail>
   </div>

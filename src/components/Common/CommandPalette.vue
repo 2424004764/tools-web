@@ -23,6 +23,8 @@ import { useSpriteLogo } from '@/components/Tools/useSpriteLogo'
 import { recordToolUsage } from '@/utils/tool-usage'
 import type { ToolsInfo } from '@/components/Tools/tools.type'
 import { pinyin } from 'pinyin-pro'
+import { useLocale } from '@/i18n'
+import { localizeToolTitle, localizeToolDesc, localizeCategoryName } from '@/i18n/tools'
 
 const router = useRouter()
 const componentStore = useComponentStore()
@@ -30,6 +32,7 @@ const userStore = useUserStore()
 const toolsStore = useToolsStore()
 const { isDark, toggleTheme } = useTheme()
 const { aiFinding, aiFindTools } = useAiToolFinder()
+const { isEn } = useLocale()
 
 const visible = computed(() => componentStore.commandPaletteVisible)
 
@@ -72,7 +75,7 @@ const ensureToolsLoaded = async () => {
 // 缓存每个工具的拼音全拼与首字母索引，支持搜 "pdfhb" / "sjzq" 秒定位工具
 const pinyinCache = new Map<string, string>()
 const getSearchHaystack = (tool: ToolsInfo): string => {
-  const key = tool.url || tool.title
+  const key = `${tool.url || tool.title}_${isEn.value ? 'en' : 'zh'}`
   const cached = pinyinCache.get(key)
   if (cached !== undefined) return cached
   let pyFull = ''
@@ -83,7 +86,10 @@ const getSearchHaystack = (tool: ToolsInfo): string => {
   } catch {
     // ignore
   }
-  const combined = `${tool.title} ${tool.desc} ${tool.cate} ${tool.url} ${pyFull} ${pyFirst}`.toLowerCase()
+  const localizedTitle = localizeToolTitle(tool.url, tool.title)
+  const localizedDesc = localizeToolDesc(tool.url, tool.desc)
+  const localizedCate = localizeCategoryName(tool.cateId ?? tool.cate, tool.cate)
+  const combined = `${tool.title} ${tool.desc} ${tool.cate} ${localizedTitle} ${localizedDesc} ${localizedCate} ${tool.url} ${pyFull} ${pyFirst}`.toLowerCase()
   pinyinCache.set(key, combined)
   return combined
 }
@@ -111,15 +117,17 @@ const quickActions = computed<QuickAction[]>(() => {
   const actions: QuickAction[] = [
     {
       key: 'home',
-      label: '返回首页',
-      hint: '浏览全部分类',
+      label: isEn.value ? 'Home' : '返回首页',
+      hint: isEn.value ? 'Browse all categories' : '浏览全部分类',
       icon: IconHomeFilled,
       run: () => go2('/'),
     },
     {
       key: 'theme',
-      label: isDark.value ? '切换到浅色模式' : '切换到深色模式',
-      hint: '主题',
+      label: isDark.value
+        ? (isEn.value ? 'Switch to Light Mode' : '切换到浅色模式')
+        : (isEn.value ? 'Switch to Dark Mode' : '切换到深色模式'),
+      hint: isEn.value ? 'Theme' : '主题',
       icon: isDark.value ? IconSunny : IconMoon,
       run: () => {
         toggleTheme()
@@ -128,8 +136,8 @@ const quickActions = computed<QuickAction[]>(() => {
     },
     {
       key: 'feedback',
-      label: '意见反馈',
-      hint: '提建议 / 报问题',
+      label: isEn.value ? 'Feedback' : '意见反馈',
+      hint: isEn.value ? 'Suggestions / Bug reports' : '提建议 / 报问题',
       icon: IconChatDotRound,
       run: () => {
         close()
@@ -138,8 +146,8 @@ const quickActions = computed<QuickAction[]>(() => {
     },
     {
       key: 'userinfo',
-      label: '个人中心',
-      hint: '账号与数据',
+      label: isEn.value ? 'Profile' : '个人中心',
+      hint: isEn.value ? 'Account & data' : '账号与数据',
       icon: IconUser,
       run: () => go2('/userinfo'),
     },
@@ -147,8 +155,8 @@ const quickActions = computed<QuickAction[]>(() => {
   if (userStore.getIsAdmin) {
     actions.push({
       key: 'admin',
-      label: '管理后台',
-      hint: '新标签页打开',
+      label: isEn.value ? 'Admin Dashboard' : '管理后台',
+      hint: isEn.value ? 'Open in new tab' : '新标签页打开',
       icon: IconOdometer,
       run: () => {
         close()
@@ -237,7 +245,7 @@ const runAiSearch = async () => {
     aiResult.value = await aiFindTools(q)
     aiState.value = 'done'
   } catch (err: any) {
-    aiError.value = err?.message || 'AI 服务暂时不可用，请稍后重试'
+    aiError.value = err?.message || (isEn.value ? 'AI service is temporarily unavailable, please try again later' : 'AI 服务暂时不可用，请稍后重试')
     aiState.value = 'error'
   }
 }
@@ -319,7 +327,7 @@ onUnmounted(() => {
         <div
           class="cmdk-panel w-full max-w-[640px] max-h-[70vh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-surface-0 border border-border-subtle shadow-2xl shadow-ink-950/20"
           role="dialog"
-          aria-label="快速搜索"
+          :aria-label="isEn ? 'Quick Search' : '快速搜索'"
         >
           <!-- 输入行 -->
           <div class="flex items-center gap-2.5 px-4 h-14 shrink-0 border-b border-border-subtle">
@@ -327,8 +335,8 @@ onUnmounted(() => {
               v-if="mode === 'ai'"
               type="button"
               class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-ink-400 hover:text-accent-600 hover:bg-accent-50 dark:hover:bg-surface-3 transition-colors"
-              title="返回搜索"
-              aria-label="返回搜索"
+              :title="isEn ? 'Back to search' : '返回搜索'"
+              :aria-label="isEn ? 'Back to search' : '返回搜索'"
               @click="backToSearch"
             >
               <IconBack class="w-4 h-4" aria-hidden="true" />
@@ -339,14 +347,14 @@ onUnmounted(() => {
               v-model="query"
               type="text"
               class="flex-1 min-w-0 h-full bg-transparent border-0 outline-none text-base text-ink-900 dark:text-ink-100 placeholder:text-ink-300"
-              :placeholder="mode === 'ai' ? 'AI 正在理解你的需求…' : '搜索工具，或描述你想做的事让 AI 帮你找'"
+              :placeholder="mode === 'ai' ? (isEn ? 'AI is understanding your request…' : 'AI 正在理解你的需求…') : (isEn ? 'Search tools, or describe what you need for AI to find' : '搜索工具，或描述你想做的事让 AI 帮你找')"
               :disabled="mode === 'ai'"
               @keydown="onKeydown"
             >
             <button
               type="button"
               class="shrink-0 h-6 px-2 rounded-md text-[11px] text-ink-400 bg-surface-2 border border-border-subtle cursor-pointer hover:text-ink-600 transition-colors"
-              title="关闭"
+              :title="isEn ? 'Close' : '关闭'"
               @click="close"
             >
               Esc
@@ -359,11 +367,11 @@ onUnmounted(() => {
             <template v-if="mode === 'ai'">
               <div v-if="aiState === 'loading'" class="flex items-center justify-center gap-2 py-12 text-ink-500">
                 <IconLoading class="w-5 h-5 animate-spin text-accent-500" aria-hidden="true" />
-                <span class="text-sm">AI 正在从全站工具里帮你挑选…</span>
+                <span class="text-sm">{{ isEn ? 'AI is picking tools for you…' : 'AI 正在从全站工具里帮你挑选…' }}</span>
               </div>
               <div v-else-if="aiState === 'error'" class="py-10 text-center">
                 <p class="text-sm text-ink-500 m-0">{{ aiError }}</p>
-                <el-button size="small" class="mt-3" @click="runAiSearch">重试</el-button>
+                <el-button size="small" class="mt-3" @click="runAiSearch">{{ isEn ? 'Retry' : '重试' }}</el-button>
               </div>
               <template v-else-if="aiResult">
                 <p class="px-3 pt-2 pb-1 text-xs text-ink-400 m-0 flex items-center gap-1.5">
@@ -386,36 +394,41 @@ onUnmounted(() => {
                         class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] rounded-lg bg-brand-gradient-soft text-accent-600 flex items-center justify-center text-sm font-semibold shrink-0"
                         aria-hidden="true"
                       >
-                        {{ (row.tool.title || '?').charAt(0) }}
+                        {{ (localizeToolTitle(row.tool.url, row.tool.title) || '?').charAt(0) }}
                       </div>
                       <img
                         v-else-if="!useSpriteLogo(row.tool, 36).style"
                         :src="row.tool.logo"
                         loading="lazy"
                         class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] object-contain rounded-lg shrink-0"
-                        :alt="row.tool.title"
+                        :alt="localizeToolTitle(row.tool.url, row.tool.title)"
                       >
                       <div
                         v-else
                         class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] rounded-lg shrink-0"
                         :style="useSpriteLogo(row.tool, 36).style"
                         role="img"
-                        :aria-label="row.tool.title"
+                        :aria-label="localizeToolTitle(row.tool.url, row.tool.title)"
                       ></div>
                       <div class="flex-1 min-w-0">
                         <div class="text-sm font-medium text-ink-900 truncate">
-                          {{ row.tool.title }}
-                          <el-tag size="small" effect="plain" class="ml-1.5">{{ row.tool.cate }}</el-tag>
+                          {{ localizeToolTitle(row.tool.url, row.tool.title) }}
+                          <el-tag size="small" effect="plain" class="ml-1.5">{{ localizeCategoryName(row.tool.cateId ?? row.tool.cate, row.tool.cate) }}</el-tag>
                         </div>
                         <div class="text-xs text-accent-600 mt-0.5 truncate">
-                          {{ row.reason || row.tool.desc }}
+                          {{ row.reason || localizeToolDesc(row.tool.url, row.tool.desc) }}
                         </div>
                       </div>
                     </template>
                   </div>
                 </template>
                 <div v-else class="py-8 text-center text-sm text-ink-400">
-                  没找到合适的工具，<button type="button" class="text-accent-600 hover:underline cursor-pointer bg-transparent border-0 p-0" @click="backToSearch">换个说法</button>试试
+                  <template v-if="isEn">
+                    No matching tools found, <button type="button" class="text-accent-600 hover:underline cursor-pointer bg-transparent border-0 p-0" @click="backToSearch">try a different phrasing</button>
+                  </template>
+                  <template v-else>
+                    没找到合适的工具，<button type="button" class="text-accent-600 hover:underline cursor-pointer bg-transparent border-0 p-0" @click="backToSearch">换个说法</button>试试
+                  </template>
                 </div>
               </template>
             </template>
@@ -424,7 +437,7 @@ onUnmounted(() => {
             <template v-else>
               <!-- 无关键词：快捷操作 -->
               <template v-if="!query.trim()">
-                <p class="px-3 pt-2 pb-1 text-xs text-ink-400 m-0">快捷操作</p>
+                <p class="px-3 pt-2 pb-1 text-xs text-ink-400 m-0">{{ isEn ? 'Quick Actions' : '快捷操作' }}</p>
                 <div
                   v-for="(row, idx) in rows"
                   :key="row.key"
@@ -450,10 +463,10 @@ onUnmounted(() => {
               <!-- 有关键词：搜索结果 + AI 入口 -->
               <template v-else>
                 <div v-if="toolsLoading && flatTools.length === 0" class="py-8 text-center text-sm text-ink-400">
-                  正在加载工具目录…
+                  {{ isEn ? 'Loading tool catalog…' : '正在加载工具目录…' }}
                 </div>
                 <p v-else-if="filteredTools.length > 0" class="px-3 pt-2 pb-1 text-xs text-ink-400 m-0">
-                  找到 {{ filteredTools.length }} 个工具
+                  {{ isEn ? `Found ${filteredTools.length} tool${filteredTools.length === 1 ? '' : 's'}` : `找到 ${filteredTools.length} 个工具` }}
                 </p>
                 <div
                   v-for="(row, idx) in rows"
@@ -473,9 +486,9 @@ onUnmounted(() => {
                       <IconMagicStick class="w-[18px] h-[18px]" />
                     </span>
                     <div class="flex-1 min-w-0">
-                      <div class="text-sm font-medium text-accent-600">AI 帮我找工具</div>
+                      <div class="text-sm font-medium text-accent-600">{{ isEn ? 'Ask AI to Find Tools' : 'AI 帮我找工具' }}</div>
                       <div class="text-xs text-ink-400 mt-0.5 truncate">
-                        没找到？让 AI 理解「{{ query.trim() }}」并推荐合适工具
+                        {{ isEn ? `Didn't find it? Let AI understand "${query.trim()}" and recommend tools` : `没找到？让 AI 理解「${query.trim()}」并推荐合适工具` }}
                       </div>
                     </div>
                   </template>
@@ -486,21 +499,21 @@ onUnmounted(() => {
                       :src="row.tool.logo"
                       loading="lazy"
                       class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] object-contain rounded-lg shrink-0"
-                      :alt="row.tool.title"
+                      :alt="localizeToolTitle(row.tool.url, row.tool.title)"
                     >
                     <div
                       v-else
                       class="w-9 h-9 min-h-[2.25rem] min-w-[2.25rem] rounded-lg shrink-0"
                       :style="useSpriteLogo(row.tool, 36).style"
                       role="img"
-                      :aria-label="row.tool.title"
+                      :aria-label="localizeToolTitle(row.tool.url, row.tool.title)"
                     ></div>
                     <div class="flex-1 min-w-0">
                       <div class="text-sm font-medium text-ink-900 truncate">
-                        {{ row.tool.title }}
-                        <el-tag size="small" effect="plain" class="ml-1.5">{{ row.tool.cate }}</el-tag>
+                        {{ localizeToolTitle(row.tool.url, row.tool.title) }}
+                        <el-tag size="small" effect="plain" class="ml-1.5">{{ localizeCategoryName(row.tool.cateId ?? row.tool.cate, row.tool.cate) }}</el-tag>
                       </div>
-                      <div class="text-xs text-ink-400 mt-0.5 truncate">{{ row.tool.desc }}</div>
+                      <div class="text-xs text-ink-400 mt-0.5 truncate">{{ localizeToolDesc(row.tool.url, row.tool.desc) }}</div>
                     </div>
                   </template>
                 </div>
@@ -508,7 +521,7 @@ onUnmounted(() => {
                   v-if="!toolsLoading && filteredTools.length === 0 && rows.length <= 1"
                   class="py-4 text-center text-sm text-ink-400"
                 >
-                  没有匹配的工具，试试下面的 AI 推荐或换个说法
+                  {{ isEn ? 'No matching tools found. Try AI recommendation below or rephrase.' : '没有匹配的工具，试试下面的 AI 推荐或换个说法' }}
                 </div>
               </template>
             </template>
@@ -516,12 +529,12 @@ onUnmounted(() => {
 
           <!-- 底部提示 -->
           <div class="h-9 px-4 flex items-center gap-3 text-[11px] text-ink-400 border-t border-border-subtle shrink-0">
-            <span>↑↓ 选择</span>
-            <span>↵ 打开</span>
-            <span>Esc 关闭</span>
+            <span>{{ isEn ? '↑↓ Navigate' : '↑↓ 选择' }}</span>
+            <span>{{ isEn ? '↵ Open' : '↵ 打开' }}</span>
+            <span>{{ isEn ? 'Esc Close' : 'Esc 关闭' }}</span>
             <span class="ml-auto flex items-center gap-1">
               <IconPromotion class="w-3 h-3" aria-hidden="true" />
-              AI 由 Agnes 免费驱动
+              {{ isEn ? 'AI powered by Agnes (Free)' : 'AI 由 Agnes 免费驱动' }}
             </span>
           </div>
         </div>

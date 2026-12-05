@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { onMounted, reactive, computed } from 'vue'
+import { useLocale } from '@/i18n'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { ElMessage } from 'element-plus'
+
+const { isEn } = useLocale()
 
 // 常见中文姓氏（按使用频率排序）
 const surnames = [
@@ -145,7 +148,7 @@ const generateName = (): string => {
 const generate = () => {
   if (info.count < 1 || info.count > 1000) {
     ElMessage({
-      message: "生成数量范围在1~1000",
+      message: isEn.value ? 'Count must be between 1 and 1000' : '生成数量范围在1~1000',
       type: "warning",
       duration: 1500
     })
@@ -161,13 +164,13 @@ const generate = () => {
 // 复制单个名字
 const copySingle = async (name: string) => {
   await copy(name)
-  ElMessage.success('已复制')
+  ElMessage.success(isEn.value ? 'Copied' : '已复制')
 }
 
 // 复制全部
 const copyAll = async () => {
   await copy(info.resultNames.join('\n'))
-  ElMessage.success('已复制全部人名')
+  ElMessage.success(isEn.value ? 'All names copied' : '已复制全部人名')
 }
 
 // 全选/取消全选姓氏
@@ -210,39 +213,39 @@ onMounted(() => {
       <div class="space-y-4">
         <!-- 姓氏模式 -->
         <div>
-          <el-text class="mb-2">姓氏模式</el-text>
+          <el-text class="mb-2">{{ isEn ? 'Surname Mode' : '姓氏模式' }}</el-text>
           <el-radio-group v-model="info.surnameMode" @change="generate">
-            <el-radio label="randomSingle">单姓（王、李、张等）</el-radio>
-            <el-radio label="randomCompound">复姓（欧阳、司马等）</el-radio>
-            <el-radio label="randomAll">单姓+复姓混合</el-radio>
-            <el-radio label="specified">指定姓氏</el-radio>
-            <el-radio label="custom">自定义姓氏</el-radio>
+            <el-radio label="randomSingle">{{ isEn ? 'Single Surname (王, 李, 张...)' : '单姓（王、李、张等）' }}</el-radio>
+            <el-radio label="randomCompound">{{ isEn ? 'Compound Surname (欧阳, 司马...)' : '复姓（欧阳、司马等）' }}</el-radio>
+            <el-radio label="randomAll">{{ isEn ? 'Mixed (Single + Compound)' : '单姓+复姓混合' }}</el-radio>
+            <el-radio label="specified">{{ isEn ? 'Selected Surnames' : '指定姓氏' }}</el-radio>
+            <el-radio label="custom">{{ isEn ? 'Custom Surname' : '自定义姓氏' }}</el-radio>
           </el-radio-group>
         </div>
 
         <!-- 指定姓氏多选 -->
         <div v-if="info.surnameMode === 'specified'">
-          <el-text class="mb-2">选择要使用的姓氏（{{ info.specifiedSurnames.length }}个已选）</el-text>
+          <el-text class="mb-2">{{ isEn ? `Select surnames (${info.specifiedSurnames.length} selected)` : `选择要使用的姓氏（${info.specifiedSurnames.length}个已选）` }}</el-text>
           <el-select
             v-model="info.specifiedSurnames"
             multiple
             collapse-tags
             collapse-tags-tooltip
-            placeholder="请选择姓氏"
+            :placeholder="isEn ? 'Select surnames' : '请选择姓氏'"
             @change="generate"
             style="width: 100%"
           >
-            <el-option label="单姓（全部选中）" value="all-single">
+            <el-option :label="isEn ? 'Single Surnames (Select All)' : '单姓（全部选中）'" value="all-single">
               <template #default>
                 <div @click.stop="toggleAllSurnames('single')" class="w-full text-center cursor-pointer">
-                  全选单姓 ({{ surnames.length }}个)
+                  {{ isEn ? `Select All Single (${surnames.length})` : `全选单姓 (${surnames.length}个)` }}
                 </div>
               </template>
             </el-option>
-            <el-option label="复姓（全部选中）" value="all-compound">
+            <el-option :label="isEn ? 'Compound Surnames (Select All)' : '复姓（全部选中）'" value="all-compound">
               <template #default>
                 <div @click.stop="toggleAllSurnames('compound')" class="w-full text-center cursor-pointer">
-                  全选复姓 ({{ compoundSurnames.length }}个)
+                  {{ isEn ? `Select All Compound (${compoundSurnames.length})` : `全选复姓 (${compoundSurnames.length}个)` }}
                 </div>
               </template>
             </el-option>
@@ -258,10 +261,10 @@ onMounted(() => {
 
         <!-- 自定义姓氏输入 -->
         <div v-if="info.surnameMode === 'custom'">
-          <el-text class="mb-2">自定义姓氏</el-text>
+          <el-text class="mb-2">{{ isEn ? 'Custom Surname' : '自定义姓氏' }}</el-text>
           <el-input
             v-model="info.customSurname"
-            placeholder="请输入姓氏（如：李、欧阳）"
+            :placeholder="isEn ? 'Enter surname (e.g. 李, 欧阳)' : '请输入姓氏（如：李、欧阳）'"
             clearable
             @input="generate"
             maxlength="4"
@@ -271,34 +274,34 @@ onMounted(() => {
 
         <!-- 性别选择 -->
         <div>
-          <el-text class="mb-2">性别</el-text>
+          <el-text class="mb-2">{{ isEn ? 'Gender' : '性别' }}</el-text>
           <el-radio-group v-model="info.gender" @change="generate">
-            <el-radio label="all">不限</el-radio>
-            <el-radio label="male">男性</el-radio>
-            <el-radio label="female">女性</el-radio>
+            <el-radio label="all">{{ isEn ? 'Any' : '不限' }}</el-radio>
+            <el-radio label="male">{{ isEn ? 'Male' : '男性' }}</el-radio>
+            <el-radio label="female">{{ isEn ? 'Female' : '女性' }}</el-radio>
           </el-radio-group>
         </div>
 
         <!-- 名字长度 -->
         <div>
-          <el-text class="mb-2">名字长度</el-text>
+          <el-text class="mb-2">{{ isEn ? 'Given Name Length' : '名字长度' }}</el-text>
           <el-radio-group v-model="info.nameLength" @change="generate">
-            <el-radio label="random">随机</el-radio>
-            <el-radio label="2">双字名（如：子轩）</el-radio>
-            <el-radio label="1">单字名（如：伟）</el-radio>
+            <el-radio label="random">{{ isEn ? 'Random' : '随机' }}</el-radio>
+            <el-radio label="2">{{ isEn ? '2 characters (e.g. 子轩)' : '双字名（如：子轩）' }}</el-radio>
+            <el-radio label="1">{{ isEn ? '1 character (e.g. 伟)' : '单字名（如：伟）' }}</el-radio>
           </el-radio-group>
         </div>
 
         <!-- 生成数量 -->
         <div>
-          <el-text>生成数量: {{ info.count }}</el-text>
+          <el-text>{{ isEn ? 'Count:' : '生成数量:' }} {{ info.count }}</el-text>
           <el-slider v-model="info.count" :min="1" :max="1000" :step="1" @change="generate" />
         </div>
 
         <!-- 操作按钮 -->
         <div class="flex gap-2">
           <el-button type="primary" @click="generate" class="flex-1 c-xs:w-auto">
-            生成人名
+            {{ isEn ? 'Generate Names' : '生成人名' }}
           </el-button>
           <el-button
             v-if="info.resultNames.length > 0"
@@ -306,7 +309,7 @@ onMounted(() => {
             plain
             class="flex-1 c-xs:w-auto"
           >
-            复制全部
+            {{ isEn ? 'Copy All' : '复制全部' }}
           </el-button>
         </div>
       </div>
@@ -314,7 +317,7 @@ onMounted(() => {
       <!-- 结果展示 -->
       <div v-if="info.resultNames.length > 0" class="mt-4">
         <el-divider />
-        <el-text class="mb-2">生成结果 ({{ info.resultNames.length }}个)</el-text>
+        <el-text class="mb-2">{{ isEn ? `Results (${info.resultNames.length})` : `生成结果 (${info.resultNames.length}个)` }}</el-text>
 
         <!-- 网格展示 -->
         <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2 mb-4">
@@ -337,20 +340,23 @@ onMounted(() => {
           type="textarea"
           :rows="5"
           readonly
-          placeholder="生成的人名将显示在这里"
+          :placeholder="isEn ? 'Generated names will appear here' : '生成的人名将显示在这里'"
           class="mt-2 result-textarea"
         />
       </div>
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        随机生成中文人名工具，支持单姓和复姓，可按性别筛选，支持自定义名字长度和生成数量。
-        生成的姓名来源于中国常见姓氏和名字用字，适合用于测试数据、小说创作、游戏角色命名等场景。
+        {{ isEn
+          ? 'Random Chinese name generator supporting single and compound surnames, gender filtering, custom given-name length, and batch generation. Great for test data, fiction writing, and game character naming.'
+          : '随机生成中文人名工具，支持单姓和复姓，可按性别筛选，支持自定义名字长度和生成数量。生成的姓名来源于中国常见姓氏和名字用字，适合用于测试数据、小说创作、游戏角色命名等场景。' }}
       </el-text>
       <el-text class="block mt-2">
-        支持的复姓包括：欧阳、司马、上官、东方、独孤、南宫、诸葛、尉迟、夏侯、皇甫等。
+        {{ isEn
+          ? 'Supported compound surnames include: 欧阳, 司马, 上官, 东方, 独孤, 南宫, 诸葛, 尉迟, 夏侯, 皇甫, and more.'
+          : '支持的复姓包括：欧阳、司马、上官、东方、独孤、南宫、诸葛、尉迟、夏侯、皇甫等。' }}
       </el-text>
     </ToolDetail>
   </div>

@@ -1,37 +1,41 @@
 <script setup lang="ts">
-import { onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: '专注白噪音混音台',
-})
+const { isEn } = useLocale()
+const info = computed(() => ({
+  title: isEn.value ? 'Focus White Noise Mixer' : '专注白噪音混音台',
+}))
 
 interface TrackDef {
   id: string
   name: string
+  nameEn: string
   icon: string
   desc: string
+  descEn: string
   type: 'rain' | 'ocean' | 'wind' | 'fire' | 'pink' | 'drone'
   volume: number
   active: boolean
 }
 
 const tracks = reactive<TrackDef[]>([
-  { id: 'rain', name: '细雨绵绵', icon: '🌧️', desc: '柔和雨幕底噪 + 随机雨滴敲窗', type: 'rain', volume: 55, active: false },
-  { id: 'ocean', name: '深海波浪', icon: '🌊', desc: '周期性涌起与退潮的海浪拍岸', type: 'ocean', volume: 55, active: false },
-  { id: 'wind', name: '林间微风', icon: '🍃', desc: '缓慢扫频的松林清风呼啸声', type: 'wind', volume: 45, active: false },
-  { id: 'fire', name: '壁炉篝火', icon: '🔥', desc: '温暖低鸣 + 柴火噼啪爆裂声', type: 'fire', volume: 55, active: false },
-  { id: 'pink', name: '柔和粉噪', icon: '🎧', desc: '低通滤波温暖粉噪，屏蔽环境杂音', type: 'pink', volume: 40, active: false },
-  { id: 'meditate', name: '冥想空灵', icon: '🧘', desc: '呼吸感柔和五度和弦嗡鸣', type: 'drone', volume: 40, active: false },
+  { id: 'rain', name: '细雨绵绵', nameEn: 'Gentle Rain', icon: '🌧️', desc: '柔和雨幕底噪 + 随机雨滴敲窗', descEn: 'Soft rain curtain + random raindrops', type: 'rain', volume: 55, active: false },
+  { id: 'ocean', name: '深海波浪', nameEn: 'Ocean Waves', icon: '🌊', desc: '周期性涌起与退潮的海浪拍岸', descEn: 'Periodic rolling waves and receding tide', type: 'ocean', volume: 55, active: false },
+  { id: 'wind', name: '林间微风', nameEn: 'Forest Wind', icon: '🍃', desc: '缓慢扫频的松林清风呼啸声', descEn: 'Slow-sweeping breeze through pine trees', type: 'wind', volume: 45, active: false },
+  { id: 'fire', name: '壁炉篝火', nameEn: 'Crackling Fire', icon: '🔥', desc: '温暖低鸣 + 柴火噼啪爆裂声', descEn: 'Warm rumble + crackling firewood pops', type: 'fire', volume: 55, active: false },
+  { id: 'pink', name: '柔和粉噪', nameEn: 'Warm Pink Noise', icon: '🎧', desc: '低通滤波温暖粉噪，屏蔽环境杂音', descEn: 'Low-pass filtered pink noise to mask distractions', type: 'pink', volume: 40, active: false },
+  { id: 'meditate', name: '冥想空灵', nameEn: 'Meditation Drone', icon: '🧘', desc: '呼吸感柔和五度和弦嗡鸣', descEn: 'Breathing soft fifth-chord ambient drone', type: 'drone', volume: 40, active: false },
 ])
 
-const PRESETS: { name: string; config: Record<string, number> }[] = [
-  { name: '深夜写代码', config: { rain: 60, fire: 45 } },
-  { name: '雨天看书', config: { rain: 70, wind: 35 } },
-  { name: '海边放空', config: { ocean: 75, wind: 30 } },
-  { name: '深度冥想', config: { meditate: 50, ocean: 40 } },
-]
+const PRESETS = computed(() => [
+  { name: isEn.value ? 'Late Night Coding' : '深夜写代码', config: { rain: 60, fire: 45 } },
+  { name: isEn.value ? 'Rainy Reading' : '雨天看书', config: { rain: 70, wind: 35 } },
+  { name: isEn.value ? 'Seaside Chill' : '海边放空', config: { ocean: 75, wind: 30 } },
+  { name: isEn.value ? 'Deep Meditation' : '深度冥想', config: { meditate: 50, ocean: 40 } },
+])
 
 const masterVolume = ref(80)
 const timerMinutes = ref(0)
@@ -352,11 +356,12 @@ const stopAll = () => {
   })
 }
 
-const applyPreset = (config: Record<string, number>) => {
+const applyPreset = (config: Record<string, number | undefined>) => {
   stopAll()
   tracks.forEach((t) => {
-    if (config[t.id] !== undefined) {
-      t.volume = config[t.id]
+    const vol = config[t.id]
+    if (vol !== undefined) {
+      t.volume = vol
       t.active = true
       startTrack(t)
     }
@@ -406,15 +411,15 @@ onBeforeUnmount(() => {
       <!-- 预设与全局控制 -->
       <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-100">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-sm text-gray-500">场景预设：</span>
+          <span class="text-sm text-gray-500">{{ isEn ? 'Presets:' : '场景预设：' }}</span>
           <el-button v-for="p in PRESETS" :key="p.name" size="small" round @click="applyPreset(p.config)">
             {{ p.name }}
           </el-button>
-          <el-button size="small" type="danger" plain round @click="stopAll">全部停止</el-button>
+          <el-button size="small" type="danger" plain round @click="stopAll">{{ isEn ? 'Stop All' : '全部停止' }}</el-button>
         </div>
 
         <div class="flex items-center gap-3">
-          <span class="text-sm text-gray-500">总音量</span>
+          <span class="text-sm text-gray-500">{{ isEn ? 'Master' : '总音量' }}</span>
           <el-slider v-model="masterVolume" :min="0" :max="100" style="width: 110px" @input="updateMasterVolume" />
         </div>
       </div>
@@ -431,8 +436,8 @@ onBeforeUnmount(() => {
             <div class="flex items-center gap-2.5 cursor-pointer" @click="toggleTrack(track)">
               <span class="text-2xl">{{ track.icon }}</span>
               <div>
-                <div class="font-semibold text-gray-800">{{ track.name }}</div>
-                <div class="text-xs text-gray-500">{{ track.desc }}</div>
+                <div class="font-semibold text-gray-800">{{ isEn ? track.nameEn : track.name }}</div>
+                <div class="text-xs text-gray-500">{{ isEn ? track.descEn : track.desc }}</div>
               </div>
             </div>
             <el-switch :model-value="track.active" @change="toggleTrack(track)" />
@@ -446,7 +451,7 @@ onBeforeUnmount(() => {
 
       <!-- 定时关闭 -->
       <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100">
-        <span class="text-sm text-gray-500">定时关闭：</span>
+        <span class="text-sm text-gray-500">{{ isEn ? 'Sleep Timer:' : '定时关闭：' }}</span>
         <el-button
           v-for="m in [0, 15, 30, 45, 60]"
           :key="m"
@@ -454,17 +459,17 @@ onBeforeUnmount(() => {
           :type="timerMinutes === m ? 'primary' : 'default'"
           @click="startTimer(m)"
         >
-          {{ m === 0 ? '不定时' : `${m} 分钟` }}
+          {{ m === 0 ? (isEn ? 'Off' : '不定时') : (isEn ? `${m} min` : `${m} 分钟`) }}
         </el-button>
         <span v-if="remainingSec > 0" class="ml-2 text-sm font-mono text-emerald-600">
-          剩余 {{ formatRemain(remainingSec) }}
+          {{ isEn ? 'Remaining ' : '剩余 ' }}{{ formatRemain(remainingSec) }}
         </span>
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        全部环境音均通过浏览器 Web Audio API 动态建模合成（海浪 LFO 潮汐起伏、微风带通扫频、雨滴颗粒与篝火噼啪爆裂），零流量消耗，支持多轨混音与定时关闭。
+        {{ isEn ? 'All ambient sounds are dynamically synthesized in your browser via Web Audio API (LFO ocean tides, bandpass wind sweeps, raindrop grains, and crackling fire), consuming zero bandwidth with multi-track mixing and a sleep timer.' : '全部环境音均通过浏览器 Web Audio API 动态建模合成（海浪 LFO 潮汐起伏、微风带通扫频、雨滴颗粒与篝火噼啪爆裂），零流量消耗，支持多轨混音与定时关闭。' }}
       </el-text>
     </ToolDetail>
   </div>

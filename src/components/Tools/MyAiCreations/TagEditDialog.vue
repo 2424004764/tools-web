@@ -18,6 +18,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useLocale } from '@/i18n'
 import {
   updateAiCreationGroupTags,
   parseTagInput,
@@ -39,6 +40,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'saved', payload: { groupId: number; tags: string[] }): void
 }>()
+
+const { isEn } = useLocale()
 
 const visible = ref(false)
 const submitting = ref(false)
@@ -70,7 +73,7 @@ const addFromInput = () => {
   for (const tag of incoming) {
     if (localTags.value.includes(tag)) continue
     if (localTags.value.length >= MAX_CREATION_TAGS) {
-      ElMessage.warning(`最多 ${MAX_CREATION_TAGS} 个标签`)
+      ElMessage.warning(isEn.value ? `Maximum ${MAX_CREATION_TAGS} tags allowed` : `最多 ${MAX_CREATION_TAGS} 个标签`)
       break
     }
     localTags.value.push(tag)
@@ -80,7 +83,7 @@ const addFromInput = () => {
 const addSuggestion = (tag: string) => {
   if (localTags.value.includes(tag)) return
   if (localTags.value.length >= MAX_CREATION_TAGS) {
-    ElMessage.warning(`最多 ${MAX_CREATION_TAGS} 个标签`)
+    ElMessage.warning(isEn.value ? `Maximum ${MAX_CREATION_TAGS} tags allowed` : `最多 ${MAX_CREATION_TAGS} 个标签`)
     return
   }
   localTags.value.push(tag)
@@ -97,11 +100,11 @@ const submit = async () => {
     // 后端权威归一化；本地直接用结果（前端 parseTagInput 规则一致）
     const next = parseTagInput(localTags.value)
     const res = await updateAiCreationGroupTags(props.groupId, next)
-    ElMessage.success(next.length > 0 ? '标签已保存' : '标签已清空')
+    ElMessage.success(next.length > 0 ? (isEn.value ? 'Tags saved' : '标签已保存') : (isEn.value ? 'Tags cleared' : '标签已清空'))
     emit('saved', { groupId: props.groupId, tags: res.tags || next })
     close()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.error || e?.message || '保存标签失败')
+    ElMessage.error(e?.response?.data?.error || e?.message || (isEn.value ? 'Failed to save tags' : '保存标签失败'))
   } finally {
     submitting.value = false
   }
@@ -117,7 +120,7 @@ watch(visible, (v) => {
 <template>
   <el-dialog
     v-model="visible"
-    title="编辑标签"
+    :title="isEn ? 'Edit Tags' : '编辑标签'"
     width="min(480px, 92vw)"
     append-to-body
     :close-on-click-modal="false"
@@ -125,17 +128,17 @@ watch(visible, (v) => {
   >
     <div class="space-y-4">
       <p v-if="groupTitle" class="text-sm text-gray-600 leading-relaxed truncate" :title="groupTitle">
-        合集：<span class="font-medium text-gray-800">{{ groupTitle }}</span>
+        {{ isEn ? 'Collection: ' : '合集：' }}<span class="font-medium text-gray-800">{{ groupTitle }}</span>
       </p>
       <p class="text-xs text-gray-400 leading-relaxed">
-        标签仅自己可见，用于筛选整理。AI 生成与手动上传的合集都可以打标签，默认为空。
+        {{ isEn ? 'Tags are only visible to you for filtering and organizing. Both AI-generated and manually uploaded collections can be tagged.' : '标签仅自己可见，用于筛选整理。AI 生成与手动上传的合集都可以打标签，默认为空。' }}
       </p>
 
       <!-- 当前标签 -->
       <div>
         <label class="block text-sm font-medium text-gray-700 mb-2">
-          已有标签
-          <span class="text-xs text-gray-400 ml-1">（{{ localTags.length }} / {{ MAX_CREATION_TAGS }}）</span>
+          {{ isEn ? 'Current Tags' : '已有标签' }}
+          <span class="text-xs text-gray-400 ml-1">{{ isEn ? `(${localTags.length} / ${MAX_CREATION_TAGS})` : `（${localTags.length} / ${MAX_CREATION_TAGS}）` }}</span>
         </label>
         <div v-if="localTags.length > 0" class="flex flex-wrap gap-1.5">
           <el-tag
@@ -149,11 +152,11 @@ watch(visible, (v) => {
             {{ tag }}
           </el-tag>
         </div>
-        <p v-else class="text-xs text-gray-400">暂无标签，在下方输入添加</p>
+        <p v-else class="text-xs text-gray-400">{{ isEn ? 'No tags yet, enter below to add' : '暂无标签，在下方输入添加' }}</p>
         <div class="flex gap-2 mt-2">
           <el-input
             v-model="input"
-            placeholder="输入标签，逗号分隔可一次加多个"
+            :placeholder="isEn ? 'Enter tags, separated by commas to add multiple' : '输入标签，逗号分隔可一次加多个'"
             :maxlength="MAX_CREATION_TAG_LEN"
             class="!flex-1"
             :disabled="submitting"
@@ -165,7 +168,7 @@ watch(visible, (v) => {
             :disabled="!input.trim() || submitting"
             @click="addFromInput"
           >
-            添加
+            {{ isEn ? 'Add' : '添加' }}
           </el-button>
         </div>
       </div>
@@ -173,8 +176,8 @@ watch(visible, (v) => {
       <!-- 建议标签：来自当前用户其它合集 -->
       <div v-if="availableSuggestions.length > 0">
         <label class="block text-sm font-medium text-gray-700 mb-2">
-          使用的标签
-          <span class="text-xs text-gray-400 ml-1">（点击快速添加）</span>
+          {{ isEn ? 'Used Tags' : '使用的标签' }}
+          <span class="text-xs text-gray-400 ml-1">{{ isEn ? '(Click to add)' : '（点击快速添加）' }}</span>
         </label>
         <div class="flex flex-wrap gap-1.5">
           <button
@@ -192,8 +195,8 @@ watch(visible, (v) => {
     </div>
 
     <template #footer>
-      <el-button @click="close" :disabled="submitting">取消</el-button>
-      <el-button type="primary" :loading="submitting" @click="submit">保存</el-button>
+      <el-button @click="close" :disabled="submitting">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+      <el-button type="primary" :loading="submitting" @click="submit">{{ isEn ? 'Save' : '保存' }}</el-button>
     </template>
   </el-dialog>
 </template>

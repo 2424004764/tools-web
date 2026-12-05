@@ -3,19 +3,19 @@
     <div class="flex items-center gap-3 mb-6">
       <div class="text-4xl">👤</div>
       <div>
-        <h2 class="text-h2 font-bold text-gray-800">AI证件照</h2>
-        <p class="text-body-sm text-gray-600">上传照片，AI生成标准证件照</p>
+        <h2 class="text-h2 font-bold text-gray-800">{{ isEn ? 'AI ID Photo' : 'AI证件照' }}</h2>
+        <p class="text-body-sm text-gray-600">{{ isEn ? 'Upload a photo to generate a standard ID photo with AI' : '上传照片，AI生成标准证件照' }}</p>
       </div>
     </div>
 
     <!-- 上传区 -->
     <div class="bg-white rounded-lg p-6 mb-4">
-      <label class="block text-body-sm font-medium text-gray-700 mb-3">上传照片</label>
+      <label class="block text-body-sm font-medium text-gray-700 mb-3">{{ isEn ? 'Upload Photo' : '上传照片' }}</label>
 
       <div v-if="!photoImage" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-sky-400 transition-colors cursor-pointer" @click="triggerUpload">
         <div class="text-4xl mb-2">📸</div>
-        <p class="text-body-sm text-gray-600 mb-2">点击上传或拖拽照片到这里</p>
-        <p class="text-caption text-gray-400">支持 JPG、PNG 格式，建议正面照</p>
+        <p class="text-body-sm text-gray-600 mb-2">{{ isEn ? 'Click to upload or drag a photo here' : '点击上传或拖拽照片到这里' }}</p>
+        <p class="text-caption text-gray-400">{{ isEn ? 'Supports JPG, PNG; front-facing photo recommended' : '支持 JPG、PNG 格式，建议正面照' }}</p>
         <input
           ref="fileInputRef"
           type="file"
@@ -40,7 +40,7 @@
     <div v-if="photoImage" class="bg-white rounded-lg p-4 mb-4 space-y-4">
       <!-- 背景颜色 -->
       <div>
-        <label class="block text-body-sm font-medium text-gray-700 mb-2">背景颜色</label>
+        <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Background Color' : '背景颜色' }}</label>
         <div class="grid grid-cols-4 gap-3">
           <button
             v-for="color in backgroundColors"
@@ -61,7 +61,7 @@
 
       <!-- 尺寸规格 -->
       <div>
-        <label class="block text-body-sm font-medium text-gray-700 mb-2">尺寸规格</label>
+        <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Size' : '尺寸规格' }}</label>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
           <button
             v-for="size in sizeOptions"
@@ -84,28 +84,28 @@
         :disabled="isGenerating"
         class="w-full py-3 bg-sky-500 text-white rounded-lg hover:bg-sky-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors font-medium"
       >
-        {{ isGenerating ? '生成中...' : '✨ 生成证件照' }}
+        {{ isGenerating ? (isEn ? 'Generating...' : '生成中...') : (isEn ? '✨ Generate ID Photo' : '✨ 生成证件照') }}
       </button>
     </div>
 
     <!-- 生成结果 -->
     <div v-if="generatedPhoto" class="bg-white rounded-lg p-4">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-body-lg font-bold text-gray-800">生成结果</h3>
+        <h3 class="text-body-lg font-bold text-gray-800">{{ isEn ? 'Result' : '生成结果' }}</h3>
         <button
           @click="$emit('download')"
           class="px-4 py-2 bg-sky-500 text-white rounded-lg hover:bg-sky-600 transition-colors text-body-sm"
         >
-          💾 下载照片
+          {{ isEn ? '💾 Download Photo' : '💾 下载照片' }}
         </button>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <p class="text-body-sm text-gray-600 mb-2">原图</p>
+          <p class="text-body-sm text-gray-600 mb-2">{{ isEn ? 'Original' : '原图' }}</p>
           <img :src="photoImage" class="w-full rounded-lg border" />
         </div>
         <div>
-          <p class="text-body-sm text-gray-600 mb-2">证件照</p>
+          <p class="text-body-sm text-gray-600 mb-2">{{ isEn ? 'ID Photo' : '证件照' }}</p>
           <img :src="generatedPhoto" class="w-full rounded-lg border" />
         </div>
       </div>
@@ -113,7 +113,7 @@
 
     <!-- 示例 -->
     <div v-if="!photoImage" class="bg-white rounded-lg p-4">
-      <p class="text-body-sm font-medium text-gray-700 mb-3">📋 使用预设示例：</p>
+      <p class="text-body-sm font-medium text-gray-700 mb-3">{{ isEn ? '📋 Use Preset Example:' : '📋 使用预设示例：' }}</p>
       <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
         <button
           v-for="(preset, index) in presets"
@@ -123,7 +123,7 @@
         >
           <img :src="preset.url" class="w-full h-32 object-cover rounded-lg border-2 border-transparent group-hover:border-sky-400 transition-all" />
           <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 rounded-lg transition-all flex items-center justify-center">
-            <span class="text-white opacity-0 group-hover:opacity-100 font-medium">使用</span>
+            <span class="text-white opacity-0 group-hover:opacity-100 font-medium">{{ isEn ? 'Use' : '使用' }}</span>
           </div>
         </button>
       </div>
@@ -132,7 +132,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface Props {
   photoImage: string
@@ -155,19 +158,19 @@ const emit = defineEmits<{
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 
-const backgroundColors = [
-  { value: 'blue', label: '蓝色', bgClass: 'bg-blue-500' },
-  { value: 'red', label: '红色', bgClass: 'bg-red-500' },
-  { value: 'white', label: '白色', bgClass: 'bg-white border border-gray-300' },
-  { value: 'gray', label: '灰色', bgClass: 'bg-gray-300' }
-]
+const backgroundColors = computed(() => [
+  { value: 'blue', label: isEn.value ? 'Blue' : '蓝色', bgClass: 'bg-blue-500' },
+  { value: 'red', label: isEn.value ? 'Red' : '红色', bgClass: 'bg-red-500' },
+  { value: 'white', label: isEn.value ? 'White' : '白色', bgClass: 'bg-white border border-gray-300' },
+  { value: 'gray', label: isEn.value ? 'Gray' : '灰色', bgClass: 'bg-gray-300' }
+])
 
-const sizeOptions = [
-  { value: '1inch', label: '一寸' },
-  { value: '2inch', label: '二寸' },
-  { value: 'passport', label: '护照' },
-  { value: 'custom', label: '自定义' }
-]
+const sizeOptions = computed(() => [
+  { value: '1inch', label: isEn.value ? '1-inch' : '一寸' },
+  { value: '2inch', label: isEn.value ? '2-inch' : '二寸' },
+  { value: 'passport', label: isEn.value ? 'Passport' : '护照' },
+  { value: 'custom', label: isEn.value ? 'Custom' : '自定义' }
+])
 
 const presets = [
   { url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop&crop=face' },

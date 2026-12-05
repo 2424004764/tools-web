@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: '屏幕坏点与刷新率检测',
-})
+const { isEn } = useLocale()
 
 interface TestPattern {
   id: string
@@ -15,16 +14,16 @@ interface TestPattern {
   type: 'solid' | 'gradient' | 'grid' | 'bars'
 }
 
-const PATTERNS: TestPattern[] = [
-  { id: 'black', name: '纯黑（测亮点/漏光）', desc: '暗室下检查屏幕四角漏光与常亮坏点', bg: '#000000', type: 'solid' },
-  { id: 'white', name: '纯白（测暗点/发黄）', desc: '检查黑点、灰斑、偏色与亮度均匀度', bg: '#FFFFFF', type: 'solid' },
-  { id: 'red', name: '纯红（测红色子像素）', desc: '检查红色像素缺失或色点', bg: '#FF0000', type: 'solid' },
-  { id: 'green', name: '纯绿（测绿色子像素）', desc: '检查绿色像素异常（人眼最敏感）', bg: '#00FF00', type: 'solid' },
-  { id: 'blue', name: '纯蓝（测蓝色子像素）', desc: '检查蓝色像素异常', bg: '#0000FF', type: 'solid' },
-  { id: 'gray', name: '256 级灰阶渐变', desc: '检查色阶过渡是否平滑、有无断层', type: 'gradient' },
-  { id: 'bars', name: '经典彩条测试', desc: '检查色彩还原与饱和度', type: 'bars' },
-  { id: 'grid', name: '几何网格线', desc: '检查屏幕边缘畸变与对齐', type: 'grid' },
-]
+const PATTERNS = computed<TestPattern[]>(() => [
+  { id: 'black', name: isEn.value ? 'Pure Black (Bright Pixels / Bleed)' : '纯黑（测亮点/漏光）', desc: isEn.value ? 'Check corner backlight bleed and stuck bright pixels in a dark room' : '暗室下检查屏幕四角漏光与常亮坏点', bg: '#000000', type: 'solid' },
+  { id: 'white', name: isEn.value ? 'Pure White (Dead Pixels / Tint)' : '纯白（测暗点/发黄）', desc: isEn.value ? 'Check dark spots, gray patches, color cast, and brightness uniformity' : '检查黑点、灰斑、偏色与亮度均匀度', bg: '#FFFFFF', type: 'solid' },
+  { id: 'red', name: isEn.value ? 'Pure Red (Red Subpixels)' : '纯红（测红色子像素）', desc: isEn.value ? 'Check for missing red subpixels or color dots' : '检查红色像素缺失或色点', bg: '#FF0000', type: 'solid' },
+  { id: 'green', name: isEn.value ? 'Pure Green (Green Subpixels)' : '纯绿（测绿色子像素）', desc: isEn.value ? 'Check green subpixel defects (most sensitive to human eyes)' : '检查绿色像素异常（人眼最敏感）', bg: '#00FF00', type: 'solid' },
+  { id: 'blue', name: isEn.value ? 'Pure Blue (Blue Subpixels)' : '纯蓝（测蓝色子像素）', desc: isEn.value ? 'Check blue subpixel defects' : '检查蓝色像素异常', bg: '#0000FF', type: 'solid' },
+  { id: 'gray', name: isEn.value ? '256-Level Grayscale Gradient' : '256 级灰阶渐变', desc: isEn.value ? 'Check smooth tonal transitions and banding' : '检查色阶过渡是否平滑、有无断层', type: 'gradient' },
+  { id: 'bars', name: isEn.value ? 'Classic Color Bars' : '经典彩条测试', desc: isEn.value ? 'Check color reproduction and saturation' : '检查色彩还原与饱和度', type: 'bars' },
+  { id: 'grid', name: isEn.value ? 'Geometric Grid' : '几何网格线', desc: isEn.value ? 'Check edge distortion and alignment' : '检查屏幕边缘畸变与对齐', type: 'grid' },
+])
 
 const isFullscreen = ref(false)
 const activeIdx = ref(0)
@@ -81,11 +80,11 @@ const exitTest = async () => {
 }
 
 const nextPattern = () => {
-  activeIdx.value = (activeIdx.value + 1) % PATTERNS.length
+  activeIdx.value = (activeIdx.value + 1) % PATTERNS.value.length
 }
 
 const prevPattern = () => {
-  activeIdx.value = (activeIdx.value - 1 + PATTERNS.length) % PATTERNS.length
+  activeIdx.value = (activeIdx.value - 1 + PATTERNS.value.length) % PATTERNS.value.length
 }
 
 const onKeyDown = (e: KeyboardEvent) => {
@@ -126,32 +125,32 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'Screen Dead Pixel & Refresh Rate Test' : '屏幕坏点与刷新率检测'" />
 
     <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 space-y-5">
       <!-- 实时刷新率与屏幕参数卡片 -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-center">
-          <div class="text-xs text-gray-500">实时刷新率</div>
+          <div class="text-xs text-gray-500">{{ isEn ? 'Live Refresh Rate' : '实时刷新率' }}</div>
           <div class="text-3xl font-mono font-bold text-blue-600 dark:text-blue-400 mt-1">
             {{ screenInfo.fps || '--' }} <span class="text-sm font-normal">Hz</span>
           </div>
-          <div class="text-xs text-gray-400 mt-0.5">峰值 {{ screenInfo.maxFps || '--' }} Hz</div>
+          <div class="text-xs text-gray-400 mt-0.5">{{ isEn ? 'Peak' : '峰值' }} {{ screenInfo.maxFps || '--' }} Hz</div>
         </div>
         <div class="p-4 rounded-xl bg-gray-50 dark:bg-slate-800 text-center">
-          <div class="text-xs text-gray-500">逻辑分辨率</div>
+          <div class="text-xs text-gray-500">{{ isEn ? 'Logical Resolution' : '逻辑分辨率' }}</div>
           <div class="text-xl font-mono font-bold text-gray-800 dark:text-gray-100 mt-2">
             {{ screenInfo.width }} × {{ screenInfo.height }}
           </div>
         </div>
         <div class="p-4 rounded-xl bg-gray-50 dark:bg-slate-800 text-center">
-          <div class="text-xs text-gray-500">物理像素 (估算)</div>
+          <div class="text-xs text-gray-500">{{ isEn ? 'Physical Pixels (Est.)' : '物理像素 (估算)' }}</div>
           <div class="text-xl font-mono font-bold text-gray-800 dark:text-gray-100 mt-2">
             {{ Math.round(screenInfo.width * screenInfo.dpr) }} × {{ Math.round(screenInfo.height * screenInfo.dpr) }}
           </div>
         </div>
         <div class="p-4 rounded-xl bg-gray-50 dark:bg-slate-800 text-center">
-          <div class="text-xs text-gray-500">缩放比 / 色深</div>
+          <div class="text-xs text-gray-500">{{ isEn ? 'Scale / Color Depth' : '缩放比 / 色深' }}</div>
           <div class="text-xl font-mono font-bold text-gray-800 dark:text-gray-100 mt-2">
             {{ screenInfo.dpr }}x · {{ screenInfo.colorDepth }}bit
           </div>
@@ -160,10 +159,13 @@ onBeforeUnmount(() => {
 
       <!-- 一键全屏检测入口 -->
       <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-gray-50 dark:bg-slate-800">
-        <div class="text-sm text-gray-600 dark:text-gray-300">
+        <div v-if="isEn" class="text-sm text-gray-600 dark:text-gray-300">
+          In fullscreen, <strong>click the screen</strong> or press <strong>Space / Arrow keys</strong> to switch patterns, and press <strong>ESC</strong> to exit.
+        </div>
+        <div v-else class="text-sm text-gray-600 dark:text-gray-300">
           进入全屏后，<strong>点击屏幕</strong> 或按 <strong>空格 / 方向键</strong> 切换检测画面，按 <strong>ESC</strong> 退出。
         </div>
-        <el-button type="primary" @click="startTest(0)">开始全屏坏点检测</el-button>
+        <el-button type="primary" @click="startTest(0)">{{ isEn ? 'Start Fullscreen Test' : '开始全屏坏点检测' }}</el-button>
       </div>
 
       <!-- 预设测试图卡片 -->
@@ -213,15 +215,15 @@ onBeforeUnmount(() => {
         @click.stop
       >
         <span>{{ activeIdx + 1 }} / {{ PATTERNS.length }} · {{ PATTERNS[activeIdx].name }}</span>
-        <button class="underline" @click="prevPattern">上一张</button>
-        <button class="underline" @click="nextPattern">下一张</button>
-        <button class="text-rose-300 underline" @click="exitTest">退出 (ESC)</button>
+        <button class="underline" @click="prevPattern">{{ isEn ? 'Previous' : '上一张' }}</button>
+        <button class="underline" @click="nextPattern">{{ isEn ? 'Next' : '下一张' }}</button>
+        <button class="text-rose-300 underline" @click="exitTest">{{ isEn ? 'Exit (ESC)' : '退出 (ESC)' }}</button>
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'About' : '功能说明'">
       <el-text>
-        新购显示器、笔记本与手机验机工具：支持全屏纯色（黑/白/红/绿/蓝）检测坏点、亮点与漏光，支持 256 级灰阶、彩条与几何网格测试，并基于浏览器帧回调实时检测当前屏幕刷新率（Hz）。
+        {{ isEn ? 'Display inspection tool for new monitors, laptops, and phones: supports fullscreen solid colors (black/white/red/green/blue) to detect dead pixels, stuck pixels, and backlight bleed, plus 256-level grayscale, color bars, geometric grid, and real-time browser refresh rate (Hz) measurement.' : '新购显示器、笔记本与手机验机工具：支持全屏纯色（黑/白/红/绿/蓝）检测坏点、亮点与漏光，支持 256 级灰阶、彩条与几何网格测试，并基于浏览器帧回调实时检测当前屏幕刷新率（Hz）。' }}
       </el-text>
     </ToolDetail>
   </div>

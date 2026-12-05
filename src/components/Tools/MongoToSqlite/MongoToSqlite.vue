@@ -5,6 +5,9 @@ import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { ElMessage } from 'element-plus'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 type InputFormat = 'jsonArray' | 'ndjson'
 type SqliteType = 'TEXT' | 'INTEGER' | 'REAL'
@@ -17,7 +20,7 @@ interface ColumnDef {
   included: boolean
 }
 
-const info = reactive({ title: 'MongoDB JSON 转 SQLite SQL' })
+const info = reactive({ title: computed(() => isEn.value ? 'MongoDB JSON to SQLite SQL' : 'MongoDB JSON 转 SQLite SQL') })
 
 const inputFormat = ref<InputFormat>('jsonArray')
 const tableName = ref('data')
@@ -48,7 +51,7 @@ function parseMongoJSON(input: string, format: InputFormat): object[] {
 
   if (format === 'jsonArray') {
     const parsed = JSON.parse(trimmed)
-    if (!Array.isArray(parsed)) throw new Error('JSON 数组格式需要输入一个数组')
+    if (!Array.isArray(parsed)) throw new Error(isEn.value ? 'JSON Array format requires an array input' : 'JSON 数组格式需要输入一个数组')
     return parsed.filter((doc: any) => doc && typeof doc === 'object' && !Array.isArray(doc))
   }
 
@@ -61,7 +64,7 @@ function parseMongoJSON(input: string, format: InputFormat): object[] {
         docs.push(doc)
       }
     } catch (e: any) {
-      throw new Error(`第 ${i + 1} 行解析失败: ${e.message}`)
+      throw new Error(isEn.value ? `Line ${i + 1} parse error: ${e.message}` : `第 ${i + 1} 行解析失败: ${e.message}`)
     }
   }
   return docs
@@ -251,37 +254,37 @@ watchDebounced(
 // --- Main convert ---
 function convert() {
   if (!inputJSON.value.trim()) {
-    ElMessage.warning('请输入 MongoDB JSON 数据')
+    ElMessage.warning(isEn.value ? 'Please enter MongoDB JSON data' : '请输入 MongoDB JSON 数据')
     return
   }
 
   const selectedCols = includedColumns.value
   if (selectedCols.length === 0) {
-    ElMessage.warning('请至少选择一个字段')
+    ElMessage.warning(isEn.value ? 'Please select at least one field' : '请至少选择一个字段')
     return
   }
 
   try {
     const docs = parseMongoJSON(inputJSON.value, inputFormat.value)
     if (docs.length === 0) {
-      ElMessage.warning('未解析到有效数据')
+      ElMessage.warning(isEn.value ? 'No valid records parsed' : '未解析到有效数据')
       return
     }
 
     const normalized = docs.map(d => normalizeMongoExtendedJSON(d))
     const sql = generateSQL(normalized, tableName.value, selectedCols, options)
     outputSQL.value = sql
-    statusMessage.value = `已生成 SQL：CREATE TABLE + ${docs.length} 条 INSERT 语句`
-    ElMessage.success(`成功转换 ${docs.length} 条记录`)
+    statusMessage.value = isEn.value ? `Generated SQL: CREATE TABLE + ${docs.length} INSERT statements` : `已生成 SQL：CREATE TABLE + ${docs.length} 条 INSERT 语句`
+    ElMessage.success(isEn.value ? `Converted ${docs.length} record(s)` : `成功转换 ${docs.length} 条记录`)
   } catch (e: any) {
-    errorMessage.value = e.message || '转换失败'
+    errorMessage.value = e.message || (isEn.value ? 'Conversion failed' : '转换失败')
     ElMessage.error(errorMessage.value)
   }
 }
 
 function downloadSQL() {
   if (!outputSQL.value) {
-    ElMessage.warning('请先转换生成 SQL')
+    ElMessage.warning(isEn.value ? 'Please convert to SQL first' : '请先转换生成 SQL')
     return
   }
   const blob = new Blob([outputSQL.value], { type: 'text/sql;charset=utf-8' })
@@ -297,7 +300,7 @@ function downloadSQL() {
 
 function copyResult() {
   if (!outputSQL.value) {
-    ElMessage.warning('请先转换生成 SQL')
+    ElMessage.warning(isEn.value ? 'Please convert to SQL first' : '请先转换生成 SQL')
     return
   }
   copy(outputSQL.value)
@@ -352,32 +355,32 @@ function onPaste(e: ClipboardEvent) {
       <!-- Top controls -->
       <div class="flex flex-wrap items-center gap-3">
         <el-radio-group v-model="inputFormat">
-          <el-radio-button label="jsonArray">JSON 数组</el-radio-button>
-          <el-radio-button label="ndjson">NDJSON (每行一个)</el-radio-button>
+          <el-radio-button label="jsonArray">{{ isEn ? 'JSON Array' : 'JSON 数组' }}</el-radio-button>
+          <el-radio-button label="ndjson">{{ isEn ? 'NDJSON (1 per line)' : 'NDJSON (每行一个)' }}</el-radio-button>
         </el-radio-group>
 
         <div class="flex items-center gap-2">
-          <span class="text-body-sm text-gray-600">表名：</span>
+          <span class="text-body-sm text-gray-600">{{ isEn ? 'Table:' : '表名：' }}</span>
           <el-input v-model="tableName" placeholder="data" style="width: 160px" />
         </div>
 
-        <el-button type="primary" @click="convert">转换</el-button>
-        <el-button @click="copyResult" :disabled="!outputSQL">复制 SQL</el-button>
-        <el-button @click="downloadSQL" :disabled="!outputSQL">下载 .sql</el-button>
-        <el-button @click="clearAll">清空</el-button>
+        <el-button type="primary" @click="convert">{{ isEn ? 'Convert' : '转换' }}</el-button>
+        <el-button @click="copyResult" :disabled="!outputSQL">{{ isEn ? 'Copy SQL' : '复制 SQL' }}</el-button>
+        <el-button @click="downloadSQL" :disabled="!outputSQL">{{ isEn ? 'Download .sql' : '下载 .sql' }}</el-button>
+        <el-button @click="clearAll">{{ isEn ? 'Clear' : '清空' }}</el-button>
       </div>
 
       <!-- Options -->
       <div class="flex flex-wrap items-center gap-4 mt-3">
-        <el-switch v-model="options.flattenObjects" active-text="展开嵌套对象" inactive-text="嵌套对象存为JSON" />
-        <el-switch v-model="options.storeComplexAsJson" active-text="数组/对象存为JSON" inactive-text="数组/对象转字符串" />
-        <el-switch v-model="options.addIdAsPrimaryKey" active-text="_id 为主键" inactive-text="无主键" />
+        <el-switch v-model="options.flattenObjects" :active-text="isEn ? 'Flatten nested objects' : '展开嵌套对象'" :inactive-text="isEn ? 'Store nested as JSON' : '嵌套对象存为JSON'" />
+        <el-switch v-model="options.storeComplexAsJson" :active-text="isEn ? 'Arrays/Objects as JSON' : '数组/对象存为JSON'" :inactive-text="isEn ? 'Arrays/Objects as string' : '数组/对象转字符串'" />
+        <el-switch v-model="options.addIdAsPrimaryKey" :active-text="isEn ? '_id as PRIMARY KEY' : '_id 为主键'" :inactive-text="isEn ? 'No primary key' : '无主键'" />
       </div>
 
       <!-- Example links -->
       <div class="mt-3 text-body-sm text-gray-500">
-        示例：
-        <el-link type="primary" @click="loadExample('jsonArray')">JSON 数组</el-link>
+        {{ isEn ? 'Examples:' : '示例：' }}
+        <el-link type="primary" @click="loadExample('jsonArray')">{{ isEn ? 'JSON Array' : 'JSON 数组' }}</el-link>
         <span class="mx-1">/</span>
         <el-link type="primary" @click="loadExample('ndjson')">NDJSON</el-link>
       </div>
@@ -387,16 +390,16 @@ function onPaste(e: ClipboardEvent) {
         <!-- Left: Input -->
         <div>
           <div class="mb-2 text-body-sm text-gray-600">
-            MongoDB JSON 输入
+            {{ isEn ? 'MongoDB JSON Input' : 'MongoDB JSON 输入' }}
             <span v-if="rowStats.total > 0" class="ml-2 text-green-600">
-              ({{ rowStats.total }} 条记录)
+              ({{ isEn ? `${rowStats.total} records` : `${rowStats.total} 条记录` }})
             </span>
           </div>
           <el-input
             type="textarea"
             :rows="16"
             v-model="inputJSON"
-            placeholder='粘贴 MongoDB 导出的 JSON 数据，如：[{"name": "Alice"}, {"name": "Bob"}]'
+            :placeholder="isEn ? 'Paste MongoDB exported JSON, e.g. [{name: Alice}, {name: Bob}]' : '粘贴 MongoDB 导出的 JSON 数据，如：[{name: Alice}, {name: Bob}]'"
             class="font-mono text-body-sm"
             @paste="onPaste"
           />
@@ -406,9 +409,9 @@ function onPaste(e: ClipboardEvent) {
         <div>
           <div class="mb-2 flex items-center justify-between">
             <div class="text-body-sm text-gray-600">
-              字段选择 & 表结构预览
+              {{ isEn ? 'Fields & Schema Preview' : '字段选择 & 表结构预览' }}
               <span v-if="schemaPreview.length > 0" class="ml-2 text-green-600">
-                (已选 {{ includedColumns.length }}/{{ schemaPreview.length }})
+                ({{ isEn ? `Selected ${includedColumns.length}/${schemaPreview.length}` : `已选 ${includedColumns.length}/${schemaPreview.length}` }})
               </span>
             </div>
             <el-checkbox
@@ -416,11 +419,11 @@ function onPaste(e: ClipboardEvent) {
               v-model="allFieldsSelected"
               size="small"
               class="!mr-0"
-            >全选</el-checkbox>
+            >{{ isEn ? 'Select All' : '全选' }}</el-checkbox>
           </div>
           <div class="border rounded-lg p-3 bg-gray-50 font-mono text-body-sm h-[356px] overflow-auto">
             <div v-if="schemaPreview.length === 0 && !errorMessage" class="text-gray-400">
-              输入 JSON 数据后自动预览表结构，可勾选需要导出的字段...
+              {{ isEn ? 'Enter JSON data to auto-preview schema and select fields to export...' : '输入 JSON 数据后自动预览表结构，可勾选需要导出的字段...' }}
             </div>
             <div v-if="errorMessage" class="text-red-500">{{ errorMessage }}</div>
             <div v-if="schemaPreview.length > 0">
@@ -450,7 +453,7 @@ function onPaste(e: ClipboardEvent) {
       <div v-if="outputSQL" class="mt-4">
         <div class="mb-2 flex items-center justify-between">
           <div class="text-body-sm text-gray-600">
-            生成的 SQL 语句
+            {{ isEn ? 'Generated SQL' : '生成的 SQL 语句' }}
             <span class="ml-2 text-green-600">{{ statusMessage }}</span>
           </div>
         </div>
@@ -465,29 +468,29 @@ function onPaste(e: ClipboardEvent) {
     </div>
 
     <!-- Description -->
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <div class="space-y-2 text-body-sm leading-7">
-        <p class="font-bold">功能说明</p>
-        <p>将 MongoDB 导出的 JSON 数据转换为 SQLite SQL 语句（CREATE TABLE + INSERT），纯浏览器端处理，数据不上传服务器。生成的 SQL 可直接在 SQLite 中执行。</p>
+        <p class="font-bold">{{ isEn ? 'Features' : '功能说明' }}</p>
+        <p>{{ isEn ? 'Convert MongoDB exported JSON into SQLite SQL statements (CREATE TABLE + INSERT). Runs entirely in your browser with no data uploaded.' : '将 MongoDB 导出的 JSON 数据转换为 SQLite SQL 语句（CREATE TABLE + INSERT），纯浏览器端处理，数据不上传服务器。生成的 SQL 可直接在 SQLite 中执行。' }}</p>
         <ul class="list-disc ml-5">
-          <li><strong>JSON 数组格式</strong>：支持 mongoexport --jsonArray 导出的 JSON 数组</li>
-          <li><strong>NDJSON 格式</strong>：支持 mongoexport 默认导出的每行一个 JSON 格式</li>
-          <li><strong>自动推断表结构</strong>：根据数据自动推断字段类型（TEXT / INTEGER / REAL）</li>
-          <li><strong>字段选择</strong>：可勾选需要导出的字段，排除不需要的字段</li>
-          <li><strong>MongoDB 扩展 JSON</strong>：支持 $oid、$date、$numberInt 等扩展类型的自动转换</li>
-          <li><strong>嵌套对象展开</strong>：可将嵌套对象展开为扁平列（如 address_city）</li>
-          <li><strong>复杂类型处理</strong>：数组和嵌套对象可存为 JSON 文本</li>
-          <li><strong>自定义表名</strong>：可指定生成的 SQLite 表名</li>
-          <li><strong>自动检测格式</strong>：粘贴数据时自动识别 JSON 数组或 NDJSON 格式</li>
-          <li><strong>导出方式</strong>：支持复制 SQL 到剪贴板或下载为 .sql 文件</li>
+          <li><strong>{{ isEn ? 'JSON Array' : 'JSON 数组格式' }}</strong>{{ isEn ? ': Supports JSON arrays exported via mongoexport --jsonArray' : '：支持 mongoexport --jsonArray 导出的 JSON 数组' }}</li>
+          <li><strong>{{ isEn ? 'NDJSON' : 'NDJSON 格式' }}</strong>{{ isEn ? ': Supports default mongoexport newline-delimited JSON' : '：支持 mongoexport 默认导出的每行一个 JSON 格式' }}</li>
+          <li><strong>{{ isEn ? 'Auto Schema Inference' : '自动推断表结构' }}</strong>{{ isEn ? ': Infers SQLite column types (TEXT / INTEGER / REAL) automatically' : '：根据数据自动推断字段类型（TEXT / INTEGER / REAL）' }}</li>
+          <li><strong>{{ isEn ? 'Field Selection' : '字段选择' }}</strong>{{ isEn ? ': Check or uncheck fields to include in the export' : '：可勾选需要导出的字段，排除不需要的字段' }}</li>
+          <li><strong>{{ isEn ? 'MongoDB Extended JSON' : 'MongoDB 扩展 JSON' }}</strong>{{ isEn ? ': Automatically normalizes $oid, $date, $numberInt, etc.' : '：支持 $oid、$date、$numberInt 等扩展类型的自动转换' }}</li>
+          <li><strong>{{ isEn ? 'Flatten Nested Objects' : '嵌套对象展开' }}</strong>{{ isEn ? ': Optionally flatten nested objects into columns (e.g. address_city)' : '：可将嵌套对象展开为扁平列（如 address_city）' }}</li>
+          <li><strong>{{ isEn ? 'Complex Types' : '复杂类型处理' }}</strong>{{ isEn ? ': Store arrays and objects as JSON text' : '：数组和嵌套对象可存为 JSON 文本' }}</li>
+          <li><strong>{{ isEn ? 'Custom Table Name' : '自定义表名' }}</strong>{{ isEn ? ': Specify the target SQLite table name' : '：可指定生成的 SQLite 表名' }}</li>
+          <li><strong>{{ isEn ? 'Auto Format Detection' : '自动检测格式' }}</strong>{{ isEn ? ': Detects JSON Array or NDJSON automatically on paste' : '：粘贴数据时自动识别 JSON 数组或 NDJSON 格式' }}</li>
+          <li><strong>{{ isEn ? 'Export Options' : '导出方式' }}</strong>{{ isEn ? ': Copy SQL to clipboard or download as a .sql file' : '：支持复制 SQL 到剪贴板或下载为 .sql 文件' }}</li>
         </ul>
         <br />
-        <p class="font-bold">使用场景</p>
+        <p class="font-bold">{{ isEn ? 'Use Cases' : '使用场景' }}</p>
         <ul class="list-disc ml-5">
-          <li>将 MongoDB 数据导出为 SQLite SQL 脚本，方便导入到任何 SQLite 环境</li>
-          <li>数据迁移：从 MongoDB 迁移数据到 SQLite</li>
-          <li>数据备份：生成 SQL 脚本备份 MongoDB 数据</li>
-          <li>数据分析：在 SQLite 工具中执行 SQL 脚本查询 MongoDB 数据</li>
+          <li>{{ isEn ? 'Export MongoDB data as SQLite SQL scripts for easy import' : '将 MongoDB 数据导出为 SQLite SQL 脚本，方便导入到任何 SQLite 环境' }}</li>
+          <li>{{ isEn ? 'Data migration from MongoDB to SQLite' : '数据迁移：从 MongoDB 迁移数据到 SQLite' }}</li>
+          <li>{{ isEn ? 'Backup MongoDB collections as portable SQL scripts' : '数据备份：生成 SQL 脚本备份 MongoDB 数据' }}</li>
+          <li>{{ isEn ? 'Query MongoDB exports using SQLite tools' : '数据分析：在 SQLite 工具中执行 SQL 脚本查询 MongoDB 数据' }}</li>
         </ul>
       </div>
     </ToolDetail>

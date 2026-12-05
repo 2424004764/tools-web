@@ -3,8 +3,11 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { getToolsCate } from '@/components/Tools/tools'
 import { rtrim } from '@/utils/string'
+import { useLocale } from '@/i18n'
+import { localizeToolTitle } from '@/i18n/tools'
 
 const route = useRoute()
+const { isEn } = useLocale()
 const cates = getToolsCate()
 
 const currentPath = computed(() => rtrim(route.path, '/'))
@@ -30,7 +33,7 @@ const recommends = computed(() => {
 
 <template>
   <div v-if="recommends.length" class="mt-3 rounded-2xl bg-white dark:bg-surface-0 border border-border-subtle p-4">
-    <div class="text-body font-semibold mb-2">类似功能推荐</div>
+    <div class="text-body font-semibold mb-2">{{ isEn ? 'Similar Tools' : '类似功能推荐' }}</div>
     <div class="flex flex-wrap gap-3">
       <a
         v-for="item in recommends"
@@ -40,7 +43,7 @@ const recommends = computed(() => {
         rel="noopener noreferrer"
         class="text-accent-600 hover:underline"
       >
-        {{ item.title }}
+        {{ localizeToolTitle(item.url, item.title) }}
       </a>
     </div>
   </div>

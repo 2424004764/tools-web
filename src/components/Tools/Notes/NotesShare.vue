@@ -5,7 +5,10 @@ import axios from 'axios'
 import { sanitizeCustomHtml } from '@/utils/sanitizeHtml'
 import { renderSafeNoteMarkdown } from '@/utils/notesMarkdown'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
+import { useLocale } from '@/i18n'
 import 'highlight.js/styles/github.css'
+
+const { isEn } = useLocale()
 
 interface SharedNote {
   title: string
@@ -22,7 +25,7 @@ const unavailable = ref(false)
 const renderedContent = (content: string) => sanitizeCustomHtml(renderSafeNoteMarkdown(content))
 const formatDate = (value: string) => {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('zh-CN')
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(isEn.value ? 'en-US' : 'zh-CN')
 }
 
 onMounted(async () => {
@@ -50,7 +53,7 @@ onMounted(async () => {
     const value = response.data?.data ?? response.data
     if (!value || typeof value.title !== 'string' || typeof value.content !== 'string') throw new Error('invalid share')
     note.value = value
-    document.title = `${value.title} | 备忘录分享`
+    document.title = `${value.title} | ${isEn.value ? 'Shared Note' : '备忘录分享'}`
   } catch {
     unavailable.value = true
   } finally {
@@ -61,17 +64,17 @@ onMounted(async () => {
 
 <template>
   <div class="share-page">
-    <DetailHeader title="备忘录分享" />
+    <DetailHeader :title="isEn ? 'Shared Note' : '备忘录分享'" />
     <main class="share-main" aria-live="polite">
-      <div v-if="loading" class="share-state">正在加载…</div>
+      <div v-if="loading" class="share-state">{{ isEn ? 'Loading…' : '正在加载…' }}</div>
       <section v-else-if="unavailable || !note" class="share-state">
-        <h1>分享内容不可用</h1>
-        <p>链接可能已失效，或内容已被所有者删除。</p>
+        <h1>{{ isEn ? 'Shared content unavailable' : '分享内容不可用' }}</h1>
+        <p>{{ isEn ? 'The link may have expired, or the content has been deleted by its owner.' : '链接可能已失效，或内容已被所有者删除。' }}</p>
       </section>
       <article v-else class="share-note">
         <header class="share-heading">
           <h1>{{ note.title }}</h1>
-          <p v-if="note.updateTime">更新于 {{ formatDate(note.updateTime) }}</p>
+          <p v-if="note.updateTime">{{ isEn ? 'Updated at ' : '更新于 ' }}{{ formatDate(note.updateTime) }}</p>
         </header>
         <div class="markdown-body" v-html="renderedContent(note.content)"></div>
       </article>

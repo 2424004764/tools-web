@@ -9,6 +9,9 @@ import Close from '~icons/ep/close'
 import QuestionFilled from '~icons/ep/questionFilled'
 import QrcodeVue3 from "qrcode-vue3";
 import { supabase, chatDb } from "@/utils/supabase";
+import { useLocale } from "@/i18n";
+
+const { isEn } = useLocale();
 
 const info = reactive({
   title: "临时聊天室",
@@ -92,6 +95,8 @@ const showAnnouncementDialog = ref(false);
 const editingAnnouncement = ref('');
 const showRoomNameDialog = ref(false);
 const editingRoomName = ref('');
+const showDestroyDialog = ref(false);
+const destroyLoading = ref(false);
 
 // 消息搜索
 const showSearchDialog = ref(false);
@@ -121,14 +126,14 @@ const audioContext = ref<AudioContext | null>(null);
 
 // 表情分类
 const emojiCategories = [
-  { name: '笑脸', emojis: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰'] },
-  { name: '爱心', emojis: ['😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏'] },
-  { name: '手势', emojis: ['👋', '👍', '👎', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💪', '🦵', '🦶', '👂', '👃', '🧠'] },
-  { name: '动物', emojis: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔'] },
-  { name: '食物', emojis: ['🍎', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🍅'] },
-  { name: '活动', emojis: ['⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🥏', '🎱', '🪀', '🏓', '🏸', '🏒', '🏑', '🥍'] },
-  { name: '物体', emojis: ['⭐', '🌟', '✨', '💫', '🔥', '💥', '💯', '🎉', '🎊', '🎈', '🎁', '🏆', '🥇', '🔔', '🔕', '📢'] },
-  { name: '符号', emojis: ['❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '💔', '💕', '💞', '💓', '💗', '💖', '💘', '💝'] },
+  { name: '笑脸', enName: 'Smileys', emojis: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰'] },
+  { name: '爱心', enName: 'Faces', emojis: ['😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏'] },
+  { name: '手势', enName: 'Gestures', emojis: ['👋', '👍', '👎', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💪', '🦵', '🦶', '👂', '👃', '🧠'] },
+  { name: '动物', enName: 'Animals', emojis: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔'] },
+  { name: '食物', enName: 'Food', emojis: ['🍎', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🍅'] },
+  { name: '活动', enName: 'Sports', emojis: ['⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🥏', '🎱', '🪀', '🏓', '🏸', '🏒', '🏑', '🥍'] },
+  { name: '物体', enName: 'Objects', emojis: ['⭐', '🌟', '✨', '💫', '🔥', '💥', '💯', '🎉', '🎊', '🎈', '🎁', '🏆', '🥇', '🔔', '🔕', '📢'] },
+  { name: '符号', enName: 'Hearts', emojis: ['❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '💔', '💕', '💞', '💓', '💗', '💖', '💘', '💝'] },
 ];
 const activeEmojiCategory = ref('笑脸');
 
@@ -307,12 +312,17 @@ const loadRoomFromUrl = () => {
 const isSupabaseConfigured = computed(() => true);
 
 // 获取配置步骤说明
-const configSteps = [
+const configSteps = computed(() => isEn.value ? [
+  '1. Visit https://supabase.com and create a free project',
+  '2. Run in SQL Editor: CREATE TABLE chat_messages (id UUID DEFAULT gen_random_uuid() PRIMARY KEY, room_id TEXT NOT NULL, nickname TEXT NOT NULL, content TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());',
+  '3. Enable Realtime: ALTER PUBLICATION supabase_realtime ADD TABLE chat_messages;',
+  '4. Configure SUPABASE_URL and SUPABASE_SERVICE_KEY in Cloudflare Pages environment variables',
+] : [
   '1. 访问 https://supabase.com 创建免费项目',
   '2. 在 SQL Editor 执行：CREATE TABLE chat_messages (id UUID DEFAULT gen_random_uuid() PRIMARY KEY, room_id TEXT NOT NULL, nickname TEXT NOT NULL, content TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());',
   '3. 启用 Realtime：ALTER PUBLICATION supabase_realtime ADD TABLE chat_messages;',
   '4. 在 Cloudflare Pages 环境变量配置 SUPABASE_URL 与 SUPABASE_SERVICE_KEY',
-];
+]);
 
 // 初始化 Supabase 连接
 const initSupabase = async () => {
@@ -334,13 +344,13 @@ const initSupabase = async () => {
     console.error("Supabase 连接失败:", error);
 
     // 根据错误类型显示不同的提示
-    let errorMsg = "连接服务器失败";
+    let errorMsg = isEn.value ? "Failed to connect to server" : "连接服务器失败";
     if (error.message === '连接超时') {
-      errorMsg = "连接超时，请检查网络连接";
+      errorMsg = isEn.value ? "Connection timed out, please check your network" : "连接超时，请检查网络连接";
     } else if (error.message?.includes('Failed to fetch')) {
-      errorMsg = "网络连接失败，请检查网络";
+      errorMsg = isEn.value ? "Network connection failed, please check your network" : "网络连接失败，请检查网络";
     } else if (error.code === 'PGRST301') {
-      errorMsg = "API密钥错误，请联系管理员";
+      errorMsg = isEn.value ? "Invalid API key, please contact the administrator" : "API密钥错误，请联系管理员";
     }
 
     ElMessage.error(errorMsg);
@@ -352,11 +362,11 @@ const initSupabase = async () => {
 // 加入房间
 const joinRoom = async () => {
   if (!roomId.value.trim()) {
-    ElMessage.warning("请输入房间号");
+    ElMessage.warning(isEn.value ? "Please enter a room ID" : "请输入房间号");
     return;
   }
   if (!nickname.value.trim()) {
-    ElMessage.warning("请输入昵称");
+    ElMessage.warning(isEn.value ? "Please enter a nickname" : "请输入昵称");
     return;
   }
 
@@ -367,7 +377,7 @@ const joinRoom = async () => {
     const connected = await initSupabase();
     if (!connected) {
       isConnecting.value = false;
-      ElMessage.error("连接服务器失败，请检查网络或稍后重试");
+      ElMessage.error(isEn.value ? "Failed to connect to server, please check your network or try again later" : "连接服务器失败，请检查网络或稍后重试");
       return;
     }
 
@@ -385,7 +395,7 @@ const joinRoom = async () => {
         isNewRoom = true;
       } else {
         ephemeralMode.value = roomConfig.ephemeral_mode || false;
-        roomName.value = roomConfig.room_name || `房间${normalizedRoomId}`;
+        roomName.value = roomConfig.room_name || (isEn.value ? `Room ${normalizedRoomId}` : `房间${normalizedRoomId}`);
         roomAnnouncement.value = roomConfig.announcement || '';
       }
     } catch (e) {
@@ -396,16 +406,16 @@ const joinRoom = async () => {
     // 如果是新房间，创建房间记录
     if (isNewRoom) {
       try {
-        const newRoomName = roomName.value || `房间${normalizedRoomId}`;
+        const newRoomName = roomName.value || (isEn.value ? `Room ${normalizedRoomId}` : `房间${normalizedRoomId}`);
         await chatDb.createRoom(normalizedRoomId, newRoomName);
         ephemeralMode.value = false;
         roomName.value = newRoomName;
         roomAnnouncement.value = '';
-        await chatDb.sendMessage(normalizedRoomId, '系统', `房间 ${normalizedRoomId} 已创建`);
+        await chatDb.sendMessage(normalizedRoomId, isEn.value ? 'System' : '系统', isEn.value ? `Room ${normalizedRoomId} created` : `房间 ${normalizedRoomId} 已创建`);
         console.log('新房间创建成功:', normalizedRoomId);
       } catch (e: any) {
         console.error('创建房间失败:', e);
-        ElMessage.error('创建房间失败: ' + (e.message || '未知错误'));
+        ElMessage.error(isEn.value ? `Failed to create room: ${e.message || 'Unknown error'}` : '创建房间失败: ' + (e.message || '未知错误'));
         isConnecting.value = false;
         return;
       }
@@ -499,7 +509,7 @@ const joinRoom = async () => {
 
       // 被@时显示特殊提示
       if (amIMentioned && !isMyMsg) {
-        ElMessage.warning(`${newMsg.nickname} 在消息中提到了你！`);
+        ElMessage.warning(isEn.value ? `${newMsg.nickname} mentioned you!` : `${newMsg.nickname} 在消息中提到了你！`);
       }
 
       // 如果用户不在底部，显示新消息提示
@@ -566,7 +576,7 @@ const joinRoom = async () => {
         // 播放提示音
         if (amIMentioned) {
           playMentionSound();
-          ElMessage.warning(`${tempMsg.nickname} 在消息中提到了你！`);
+          ElMessage.warning(isEn.value ? `${tempMsg.nickname} mentioned you!` : `${tempMsg.nickname} 在消息中提到了你！`);
         } else {
           playMessageSound();
         }
@@ -596,7 +606,7 @@ const joinRoom = async () => {
         roomAnnouncement.value = data.announcement;
 
         // 显示提示
-        ElMessage.info(`${data.sender_nickname} 更新了房间公告`);
+        ElMessage.info(isEn.value ? `${data.sender_nickname} updated the room announcement` : `${data.sender_nickname} 更新了房间公告`);
       })
       // 订阅房间名称变化
       .on('broadcast', { event: 'room-name-change' }, (payload: any) => {
@@ -608,7 +618,15 @@ const joinRoom = async () => {
         roomName.value = data.room_name;
 
         // 显示提示
-        ElMessage.info(`${data.sender_nickname} 修改了房间名称`);
+        ElMessage.info(isEn.value ? `${data.sender_nickname} renamed the room` : `${data.sender_nickname} 修改了房间名称`);
+      })
+      // 订阅房间销毁通知
+      .on('broadcast', { event: 'room-destroyed' }, (payload: any) => {
+        const data = payload.payload;
+        if (data.sender_id === currentUserId.value) return;
+
+        ElMessage.warning(isEn.value ? `${data.sender_nickname || 'Someone'} destroyed this room. All chat history has been cleared.` : `${data.sender_nickname || '有人'} 销毁了该房间，所有聊天记录已清除`);
+        leaveRoom();
       })
       .subscribe((status: string) => {
         if (status === 'SUBSCRIBED') {
@@ -651,10 +669,10 @@ const joinRoom = async () => {
       scrollToBottom();
     });
 
-    ElMessage.success("成功加入聊天室");
+    ElMessage.success(isEn.value ? "Joined chat room" : "成功加入聊天室");
   } catch (error: any) {
     console.error("加入房间失败:", error);
-    ElMessage.error("加入房间失败: " + (error.message || "未知错误"));
+    ElMessage.error(isEn.value ? `Failed to join room: ${error.message || 'Unknown error'}` : "加入房间失败: " + (error.message || "未知错误"));
     isConnecting.value = false;
   }
 };
@@ -728,26 +746,26 @@ const compressImage = (file: File): Promise<string> => {
           dataUrl = canvas.toDataURL('image/jpeg', quality);
         }
         if (dataUrl.length > MAX_IMAGE_BASE64_SIZE) {
-          reject(new Error('图片过大，无法发送'));
+          reject(new Error(isEn.value ? 'Image is too large to send' : '图片过大，无法发送'));
           return;
         }
         resolve(dataUrl);
       };
-      img.onerror = () => reject(new Error('图片加载失败'));
+      img.onerror = () => reject(new Error(isEn.value ? 'Failed to load image' : '图片加载失败'));
       img.src = e.target!.result as string;
     };
-    reader.onerror = () => reject(new Error('图片读取失败'));
+    reader.onerror = () => reject(new Error(isEn.value ? 'Failed to read image' : '图片读取失败'));
     reader.readAsDataURL(file);
   });
 };
 
 const processImageFile = async (file: File) => {
   if (!file.type.startsWith('image/')) {
-    ElMessage.warning('请选择图片文件');
+    ElMessage.warning(isEn.value ? 'Please select an image file' : '请选择图片文件');
     return;
   }
   if (pendingImages.value.length >= MAX_PENDING_IMAGES) {
-    ElMessage.warning(`最多发送 ${MAX_PENDING_IMAGES} 张图片`);
+    ElMessage.warning(isEn.value ? `Up to ${MAX_PENDING_IMAGES} images allowed` : `最多发送 ${MAX_PENDING_IMAGES} 张图片`);
     return;
   }
   isCompressing.value = true;
@@ -755,7 +773,7 @@ const processImageFile = async (file: File) => {
     const base64 = await compressImage(file);
     pendingImages.value.push(base64);
   } catch (err: any) {
-    ElMessage.error(err.message || '图片处理失败');
+    ElMessage.error(err.message || (isEn.value ? 'Failed to process image' : '图片处理失败'));
   } finally {
     isCompressing.value = false;
   }
@@ -827,7 +845,7 @@ const sendMessage = async () => {
   // 频率限制
   const now = Date.now();
   if (now - lastSendTime.value < SEND_COOLDOWN) {
-    ElMessage.warning("发送太频繁，请稍后再试");
+    ElMessage.warning(isEn.value ? "Sending too fast, please wait a moment" : "发送太频繁，请稍后再试");
     return;
   }
 
@@ -856,7 +874,7 @@ const sendMessage = async () => {
     if (hasImages) {
       // 含图片的消息始终通过广播发送（图片不持久化）
       if (!presenceChannel) {
-        ElMessage.error("请先加入房间");
+        ElMessage.error(isEn.value ? "Please join a room first" : "请先加入房间");
         isSending.value = false;
         return;
       }
@@ -865,7 +883,7 @@ const sendMessage = async () => {
       const totalImageSize = images.reduce((sum, img) => sum + img.length, 0);
       const textPayload = JSON.stringify({ content, replyTo }).length;
       if (totalImageSize + textPayload > 900 * 1024) {
-        ElMessage.warning('图片总大小过大，请减少图片数量');
+        ElMessage.warning(isEn.value ? 'Total image size is too large, please remove some images' : '图片总大小过大，请减少图片数量');
         isSending.value = false;
         return;
       }
@@ -899,7 +917,7 @@ const sendMessage = async () => {
     } else if (ephemeralMode.value) {
       // 临时模式（纯文字）：通过 presenceChannel 广播消息，不存储
       if (!presenceChannel) {
-        ElMessage.error("请先加入房间");
+        ElMessage.error(isEn.value ? "Please join a room first" : "请先加入房间");
         isSending.value = false;
         return;
       }
@@ -936,7 +954,7 @@ const sendMessage = async () => {
     }
   } catch (error: any) {
     console.error("发送消息失败:", error);
-    ElMessage.error("发送失败，请重试");
+    ElMessage.error(isEn.value ? "Failed to send, please try again" : "发送失败，请重试");
     // 恢复图片
     if (pendingImages.value.length === 0 && images.length > 0) {
       pendingImages.value = images;
@@ -1014,6 +1032,36 @@ const leaveRoom = () => {
   }
 };
 
+// 销毁房间（删除该房间所有聊天记录与房间配置，并通知在线成员退出）
+const destroyRoom = async () => {
+  if (!roomId.value || destroyLoading.value) return;
+  destroyLoading.value = true;
+  try {
+    await chatDb.destroyRoom(roomId.value);
+
+    // 广播通知房间内其他在线成员清空并退出
+    if (presenceChannel) {
+      await presenceChannel.send({
+        type: 'broadcast',
+        event: 'room-destroyed',
+        payload: {
+          sender_id: currentUserId.value,
+          sender_nickname: nickname.value,
+        },
+      });
+    }
+
+    showDestroyDialog.value = false;
+    leaveRoom();
+    ElMessage.success(isEn.value ? "Room and all chat history destroyed" : "房间及所有聊天记录已销毁");
+  } catch (error: any) {
+    console.error("销毁房间失败:", error);
+    ElMessage.error(isEn.value ? `Failed to destroy room: ${error.message || 'Please try again'}` : "销毁房间失败: " + (error.message || "请重试"));
+  } finally {
+    destroyLoading.value = false;
+  }
+};
+
 // 滚动到底部
 const scrollToBottom = () => {
   if (messagesContainer.value) {
@@ -1052,9 +1100,9 @@ const handleScroll = () => {
 const copyRoomId = async () => {
   try {
     await navigator.clipboard.writeText(roomId.value);
-    ElMessage.success("房间号已复制");
+    ElMessage.success(isEn.value ? "Room ID copied" : "房间号已复制");
   } catch {
-    ElMessage.error("复制失败");
+    ElMessage.error(isEn.value ? "Copy failed" : "复制失败");
   }
 };
 
@@ -1062,9 +1110,9 @@ const copyRoomId = async () => {
 const copyRoomLink = async () => {
   try {
     await navigator.clipboard.writeText(getRoomLink.value);
-    ElMessage.success("链接已复制，分享给好友即可加入");
+    ElMessage.success(isEn.value ? "Link copied! Share it with friends to join" : "链接已复制，分享给好友即可加入");
   } catch {
-    ElMessage.error("复制失败");
+    ElMessage.error(isEn.value ? "Copy failed" : "复制失败");
   }
 };
 
@@ -1072,9 +1120,9 @@ const copyRoomLink = async () => {
 const copyMessage = async (content: string) => {
   try {
     await navigator.clipboard.writeText(content);
-    ElMessage.success("消息已复制");
+    ElMessage.success(isEn.value ? "Message copied" : "消息已复制");
   } catch {
-    ElMessage.error("复制失败");
+    ElMessage.error(isEn.value ? "Copy failed" : "复制失败");
   }
 };
 
@@ -1137,14 +1185,14 @@ const revokeMessage = async (messageId: string) => {
 
   // 检查是否是自己发送的
   if (!msg.isSelf) {
-    ElMessage.warning("只能撤回自己的消息");
+    ElMessage.warning(isEn.value ? "You can only recall your own messages" : "只能撤回自己的消息");
     return;
   }
 
   // 检查时间限制
   const now = Date.now();
   if (now - msg.timestamp > REVOKE_TIME_LIMIT) {
-    ElMessage.warning("消息发送超过2分钟，无法撤回");
+    ElMessage.warning(isEn.value ? "Messages older than 2 minutes cannot be recalled" : "消息发送超过2分钟，无法撤回");
     return;
   }
 
@@ -1162,13 +1210,13 @@ const confirmRevoke = async () => {
     const msg = messages.value.find(m => m.id === revokingMessageId.value);
     if (msg) {
       msg.revoked = true;
-      msg.content = '消息已撤回';
+      msg.content = isEn.value ? 'Message recalled' : '消息已撤回';
     }
 
-    ElMessage.success("消息已撤回");
+    ElMessage.success(isEn.value ? "Message recalled" : "消息已撤回");
   } catch (error: any) {
     console.error("撤回消息失败:", error);
-    ElMessage.error("撤回失败，请重试");
+    ElMessage.error(isEn.value ? "Failed to recall, please try again" : "撤回失败，请重试");
   } finally {
     showRevokeDialog.value = false;
     revokingMessageId.value = '';
@@ -1305,9 +1353,9 @@ const searchMessages = () => {
 
   if (searchResults.value.length > 0) {
     scrollToMessage(searchResults.value[0].id);
-    ElMessage.success(`找到 ${searchResults.value.length} 条匹配消息`);
+    ElMessage.success(isEn.value ? `Found ${searchResults.value.length} matching message(s)` : `找到 ${searchResults.value.length} 条匹配消息`);
   } else {
-    ElMessage.info("未找到匹配消息");
+    ElMessage.info(isEn.value ? "No matching messages found" : "未找到匹配消息");
   }
 };
 
@@ -1464,27 +1512,29 @@ const formatTime = (timestamp: number) => {
   const date = new Date(timestamp);
   const now = new Date();
   const diff = now.getTime() - timestamp;
+  const loc = isEn.value ? 'en-US' : 'zh-CN';
 
   // 1分钟内
   if (diff < 60000) {
-    return '刚刚';
+    return isEn.value ? 'Just now' : '刚刚';
   }
 
   // 1小时内
   if (diff < 3600000) {
-    return `${Math.floor(diff / 60000)}分钟前`;
+    const mins = Math.floor(diff / 60000);
+    return isEn.value ? `${mins}m ago` : `${mins}分钟前`;
   }
 
   const isToday = date.toDateString() === now.toDateString();
 
   if (isToday) {
-    return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
   } else {
     const isYesterday = new Date(now.getTime() - 86400000).toDateString() === date.toDateString();
     if (isYesterday) {
-      return `昨天 ${date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;
+      return `${isEn.value ? 'Yesterday' : '昨天'} ${date.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}`;
     }
-    return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleString(loc, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   }
 };
 
@@ -1551,7 +1601,7 @@ const replyToMessage = (msg: any) => {
   replyingTo.value = {
     id: msg.id,
     nickname: msg.nickname,
-    content: msg.revoked ? '消息已撤回' : msg.content,
+    content: msg.revoked ? (isEn.value ? 'Message recalled' : '消息已撤回') : msg.content,
   };
 
   // 聚焦到输入框
@@ -1662,7 +1712,7 @@ const handleDisconnect = () => {
 
     const delay = Math.pow(2, reconnectAttempts) * 1000; // 指数退避
 
-    ElMessage.info(`连接断开，${delay / 1000}秒后重连... (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
+    ElMessage.info(isEn.value ? `Disconnected, reconnecting in ${delay / 1000}s... (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})` : `连接断开，${delay / 1000}秒后重连... (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
 
     reconnectTimer = setTimeout(() => {
       reconnectTimer = null;
@@ -1674,7 +1724,7 @@ const handleDisconnect = () => {
       });
     }, delay);
   } else {
-    ElMessage.error("连接失败，请刷新页面重试");
+    ElMessage.error(isEn.value ? "Connection failed, please refresh the page and try again" : "连接失败，请刷新页面重试");
     isReconnecting.value = false;
   }
 };
@@ -1682,23 +1732,23 @@ const handleDisconnect = () => {
 // 消息导出
 const exportMessages = () => {
   if (messages.value.length === 0) {
-    ElMessage.warning("没有可导出的消息");
+    ElMessage.warning(isEn.value ? "No messages to export" : "没有可导出的消息");
     return;
   }
 
-  let content = `聊天室: ${roomId.value}\n`;
-  content += `导出时间: ${new Date().toLocaleString()}\n`;
-  content += `消息数量: ${messages.value.length}\n`;
+  let content = `${isEn.value ? 'Chat Room' : '聊天室'}: ${roomId.value}\n`;
+  content += `${isEn.value ? 'Exported at' : '导出时间'}: ${new Date().toLocaleString()}\n`;
+  content += `${isEn.value ? 'Messages' : '消息数量'}: ${messages.value.length}\n`;
   content += `${'='.repeat(50)}\n\n`;
 
   messages.value.forEach(msg => {
     const time = formatTime(msg.timestamp);
-    const prefix = msg.isSelf ? '【我】' : `【${msg.nickname}】`;
-    const msgContent = msg.revoked ? '消息已撤回' : msg.content;
+    const prefix = msg.isSelf ? (isEn.value ? '[Me]' : '【我】') : (isEn.value ? `[${msg.nickname}]` : `【${msg.nickname}】`);
+    const msgContent = msg.revoked ? (isEn.value ? 'Message recalled' : '消息已撤回') : msg.content;
 
     // 如果是回复消息
     if (msg.replyTo) {
-      content += `[${time}] ${prefix} 回复 @${msg.replyTo.nickname}:\n`;
+      content += `[${time}] ${prefix} ${isEn.value ? 'replied to' : '回复'} @${msg.replyTo.nickname}:\n`;
       content += `  > ${msg.replyTo.content.substring(0, 50)}${msg.replyTo.content.length > 50 ? '...' : ''}\n`;
       content += `  ${msgContent}\n\n`;
     } else {
@@ -1717,7 +1767,7 @@ const exportMessages = () => {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 
-  ElMessage.success("聊天记录已导出");
+  ElMessage.success(isEn.value ? "Chat history exported" : "聊天记录已导出");
 };
 
 // 打开昵称修改对话框
@@ -1730,7 +1780,7 @@ const openNicknameDialog = () => {
 const changeNickname = async () => {
   const newNickname = editingNickname.value.trim();
   if (!newNickname) {
-    ElMessage.warning("昵称不能为空");
+    ElMessage.warning(isEn.value ? "Nickname cannot be empty" : "昵称不能为空");
     return;
   }
   if (newNickname === nickname.value) {
@@ -1757,13 +1807,13 @@ const changeNickname = async () => {
 
   // 发送系统消息通知所有人
   try {
-    await chatDb.sendMessage(roomId.value, '系统', `${oldNickname} 更改昵称为 ${newNickname}`);
+    await chatDb.sendMessage(roomId.value, isEn.value ? 'System' : '系统', isEn.value ? `${oldNickname} changed nickname to ${newNickname}` : `${oldNickname} 更改昵称为 ${newNickname}`);
   } catch (e) {
     // 忽略错误
   }
 
   nicknameLoading.value = false;
-  ElMessage.success("昵称已更改");
+  ElMessage.success(isEn.value ? "Nickname updated" : "昵称已更改");
 };
 
 // 打开公告编辑对话框
@@ -1795,13 +1845,13 @@ const updateAnnouncement = async () => {
 
     // 发送系统消息通知所有人
     if (editingAnnouncement.value) {
-      await chatDb.sendMessage(roomId.value, '系统', `${nickname.value} 更新了房间公告`);
+      await chatDb.sendMessage(roomId.value, isEn.value ? 'System' : '系统', isEn.value ? `${nickname.value} updated the room announcement` : `${nickname.value} 更新了房间公告`);
     }
 
-    ElMessage.success("公告已更新");
+    ElMessage.success(isEn.value ? "Announcement updated" : "公告已更新");
   } catch (error: any) {
     console.error("更新公告失败:", error);
-    ElMessage.error("更新失败: " + (error.message || "请重试"));
+    ElMessage.error(isEn.value ? `Update failed: ${error.message || 'Please try again'}` : "更新失败: " + (error.message || "请重试"));
   } finally {
     announcementLoading.value = false;
   }
@@ -1817,7 +1867,7 @@ const openRoomNameDialog = () => {
 const updateRoomName = async () => {
   const newName = editingRoomName.value.trim();
   if (!newName) {
-    ElMessage.warning("房间名称不能为空");
+    ElMessage.warning(isEn.value ? "Room name cannot be empty" : "房间名称不能为空");
     return;
   }
 
@@ -1842,12 +1892,12 @@ const updateRoomName = async () => {
     }
 
     // 发送系统消息通知所有人
-    await chatDb.sendMessage(roomId.value, '系统', `${oldName} 更名为 ${newName}`);
+    await chatDb.sendMessage(roomId.value, isEn.value ? 'System' : '系统', isEn.value ? `${oldName} renamed to ${newName}` : `${oldName} 更名为 ${newName}`);
 
-    ElMessage.success("房间名称已更新");
+    ElMessage.success(isEn.value ? "Room name updated" : "房间名称已更新");
   } catch (error: any) {
     console.error("更新房间名称失败:", error);
-    ElMessage.error("更新失败: " + (error.message || "请重试"));
+    ElMessage.error(isEn.value ? `Update failed: ${error.message || 'Please try again'}` : "更新失败: " + (error.message || "请重试"));
   } finally {
     roomNameLoading.value = false;
   }
@@ -1978,19 +2028,19 @@ onUnmounted(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Temporary Chat' : info.title"></DetailHeader>
 
     <div class="bg-white rounded-lg shadow-sm p-4 md:p-6">
       <!-- Supabase 未配置时显示配置提示 -->
       <div v-if="!isSupabaseConfigured" class="max-w-2xl mx-auto">
         <div class="text-center mb-6">
           <div class="text-6xl mb-4">⚙️</div>
-          <h2 class="text-h3 font-semibold text-gray-800 mb-2">需要配置 Supabase</h2>
-          <p class="text-gray-500 text-body-sm">临时聊天室功能需要先配置 Supabase 服务</p>
+          <h2 class="text-h3 font-semibold text-gray-800 mb-2">{{ isEn ? 'Supabase Configuration Required' : '需要配置 Supabase' }}</h2>
+          <p class="text-gray-500 text-body-sm">{{ isEn ? 'Temporary Chat requires Supabase to be configured first' : '临时聊天室功能需要先配置 Supabase 服务' }}</p>
         </div>
 
         <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-          <h3 class="font-semibold text-blue-800 mb-3">📋 配置步骤：</h3>
+          <h3 class="font-semibold text-blue-800 mb-3">{{ isEn ? '📋 Setup Steps:' : '📋 配置步骤：' }}</h3>
           <ol class="space-y-2 text-body-sm text-blue-700">
             <li v-for="(step, index) in configSteps" :key="index" class="flex gap-2">
               <span class="font-shrink-0 w-5 h-5 bg-blue-200 text-blue-800 rounded-full flex items-center justify-center text-caption font-bold">{{ index + 1 }}</span>
@@ -2000,16 +2050,19 @@ onUnmounted(() => {
         </div>
 
         <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
-          <h3 class="font-semibold text-gray-800 mb-2">📝 环境变量配置</h3>
-          <p class="text-body-sm text-gray-600 mb-2">Supabase 凭据已收敛到服务端：在 Cloudflare Pages 环境变量（本地开发为 <code class="bg-gray-200 px-1 rounded">.dev.vars</code>）中配置：</p>
-          <pre class="bg-gray-800 text-green-400 p-3 rounded text-caption overflow-x-auto"><code>SUPABASE_URL=（Supabase 项目地址）
-SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
-          <p class="text-body-sm text-gray-500 mt-3">⚠️ 前端经同源 /sb 代理访问（functions/sb/[[path]].js），无需任何前端配置</p>
+          <h3 class="font-semibold text-gray-800 mb-2">{{ isEn ? '📝 Environment Variables' : '📝 环境变量配置' }}</h3>
+          <p class="text-body-sm text-gray-600 mb-2">
+            <template v-if="isEn">Supabase credentials are configured on the server side in Cloudflare Pages environment variables (or <code class="bg-gray-200 px-1 rounded">.dev.vars</code> for local dev):</template>
+            <template v-else>Supabase 凭据已收敛到服务端：在 Cloudflare Pages 环境变量（本地开发为 <code class="bg-gray-200 px-1 rounded">.dev.vars</code>）中配置：</template>
+          </p>
+          <pre class="bg-gray-800 text-green-400 p-3 rounded text-caption overflow-x-auto"><code>SUPABASE_URL={{ isEn ? '(Supabase project URL)' : '（Supabase 项目地址）' }}
+SUPABASE_SERVICE_KEY={{ isEn ? '(service_role key)' : '（service_role 密钥）' }}</code></pre>
+          <p class="text-body-sm text-gray-500 mt-3">{{ isEn ? '⚠️ Frontend accesses via same-origin /sb proxy (functions/sb/[[path]].js), no frontend config needed' : '⚠️ 前端经同源 /sb 代理访问（functions/sb/[[path]].js），无需任何前端配置' }}</p>
         </div>
 
         <div class="mt-4 text-center">
           <el-button @click="refreshPage" type="primary">
-            配置完成，刷新页面
+            {{ isEn ? 'Configuration Done, Refresh Page' : '配置完成，刷新页面' }}
           </el-button>
         </div>
       </div>
@@ -2018,32 +2071,32 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
       <div v-else-if="!isJoined" class="max-w-md mx-auto">
         <div class="text-center mb-6">
           <div class="text-6xl mb-4">💬</div>
-          <h2 class="text-h3 font-semibold text-gray-800 mb-2">临时聊天室</h2>
-          <p class="text-gray-500 text-body-sm">无需注册，扫码或分享链接即可开始聊天</p>
+          <h2 class="text-h3 font-semibold text-gray-800 mb-2">{{ isEn ? 'Temporary Chat' : '临时聊天室' }}</h2>
+          <p class="text-gray-500 text-body-sm">{{ isEn ? 'No registration needed — scan QR code or share link to start chatting' : '无需注册，扫码或分享链接即可开始聊天' }}</p>
         </div>
 
         <div class="space-y-4">
           <!-- 房间号输入 -->
           <div>
-            <label class="block text-body-sm font-medium text-gray-700 mb-1">房间号</label>
+            <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Room ID' : '房间号' }}</label>
             <div class="flex gap-2">
               <el-input
                 v-model="roomId"
-                placeholder="输入房间号加入，或使用随机房间号"
+                :placeholder="isEn ? 'Enter room ID to join, or use a random ID' : '输入房间号加入，或使用随机房间号'"
                 maxlength="10"
                 class="flex-1"
                 @keyup.enter="joinRoom"
               />
-              <el-button @click="generateRoomId">随机</el-button>
+              <el-button @click="generateRoomId">{{ isEn ? 'Random' : '随机' }}</el-button>
             </div>
           </div>
 
           <!-- 房间名称输入 -->
           <div>
-            <label class="block text-body-sm font-medium text-gray-700 mb-1">房间名称（可选）</label>
+            <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Room Name (Optional)' : '房间名称（可选）' }}</label>
             <el-input
               v-model="roomName"
-              placeholder="为新房间设置名称，加入已有房间无需填写"
+              :placeholder="isEn ? 'Set a name for a new room (leave blank to join existing)' : '为新房间设置名称，加入已有房间无需填写'"
               maxlength="30"
               @keyup.enter="joinRoom"
             />
@@ -2051,16 +2104,16 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
 
           <!-- 昵称输入 -->
           <div>
-            <label class="block text-body-sm font-medium text-gray-700 mb-1">昵称</label>
+            <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Nickname' : '昵称' }}</label>
             <div class="flex gap-2">
               <el-input
                 v-model="nickname"
-                placeholder="输入你的昵称"
+                :placeholder="isEn ? 'Enter your nickname' : '输入你的昵称'"
                 maxlength="20"
                 class="flex-1"
                 @keyup.enter="joinRoom"
               />
-              <el-button @click="generateNickname">随机</el-button>
+              <el-button @click="generateNickname">{{ isEn ? 'Random' : '随机' }}</el-button>
             </div>
           </div>
 
@@ -2072,7 +2125,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
             :loading="isConnecting"
             @click="joinRoom"
           >
-            {{ isConnecting ? '连接中...' : '加入聊天室' }}
+            {{ isConnecting ? (isEn ? 'Connecting...' : '连接中...') : (isEn ? 'Join Chat Room' : '加入聊天室') }}
           </el-button>
         </div>
       </div>
@@ -2086,7 +2139,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-center gap-1 text-body-sm font-medium" :class="roomAnnouncement ? 'text-amber-700' : 'text-gray-500'">
                 <span>📢</span>
-                <span>公告</span>
+                <span>{{ isEn ? 'Announcement' : '公告' }}</span>
               </div>
               <el-button size="small" text @click="openAnnouncementDialog" class="flex-shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2095,25 +2148,25 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
               </el-button>
             </div>
             <p v-if="roomAnnouncement" class="text-amber-800 text-body-sm mt-1 whitespace-pre-wrap">{{ roomAnnouncement }}</p>
-            <p v-else class="text-gray-400 text-body-sm mt-1">暂无公告，点击编辑按钮添加</p>
+            <p v-else class="text-gray-400 text-body-sm mt-1">{{ isEn ? 'No announcement yet. Click the edit button to add one.' : '暂无公告，点击编辑按钮添加' }}</p>
           </div>
 
           <!-- 第一行：房间信息和昵称 -->
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div class="flex items-center gap-2 flex-1 min-w-0">
-              <span class="text-body-sm text-gray-500 flex-shrink-0">房间:</span>
+              <span class="text-body-sm text-gray-500 flex-shrink-0">{{ isEn ? 'Room:' : '房间:' }}</span>
               <span class="font-semibold text-gray-800 truncate">{{ roomName }}</span>
               <span class="font-mono text-primary text-body-sm">({{ roomId }})</span>
               <el-button size="small" text @click="copyRoomId" class="flex-shrink-0">
                 <el-icon :size="16"><CopyDocument /></el-icon>
               </el-button>
-              <el-button size="small" text @click="openRoomNameDialog" title="修改房间名称" class="flex-shrink-0">
+              <el-button size="small" text @click="openRoomNameDialog" :title="isEn ? 'Rename room' : '修改房间名称'" class="flex-shrink-0">
                 ✏️
               </el-button>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
               <span class="text-body-sm text-gray-400">{{ nickname }}</span>
-              <el-button size="small" text @click="openNicknameDialog" title="修改昵称">
+              <el-button size="small" text @click="openNicknameDialog" :title="isEn ? 'Change nickname' : '修改昵称'">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732a2.5 2.5 0 013.536 3.536z"></path>
                 </svg>
@@ -2123,34 +2176,37 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
           <!-- 第二行：在线人数和操作按钮 -->
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div class="hidden md:flex items-center gap-1">
-              <span class="text-body-sm text-gray-500">在线:</span>
-              <span class="text-body-sm text-green-600">{{ onlineUsers.length }} 人</span>
+              <span class="text-body-sm text-gray-500">{{ isEn ? 'Online:' : '在线:' }}</span>
+              <span class="text-body-sm text-green-600">{{ isEn ? `${onlineUsers.length}` : `${onlineUsers.length} 人` }}</span>
             </div>
             <div class="md:hidden flex items-center gap-1">
-              <span class="text-body-sm text-gray-500">在线: {{ onlineUsers.length }} 人</span>
+              <span class="text-body-sm text-gray-500">{{ isEn ? `Online: ${onlineUsers.length}` : `在线: ${onlineUsers.length} 人` }}</span>
             </div>
             <div class="flex items-center gap-1 ml-auto flex-wrap">
-              <el-button size="small" @click="showSearchDialog = true" title="搜索消息 (Ctrl+F)">
-                🔍 搜索
+              <el-button size="small" @click="showSearchDialog = true" :title="isEn ? 'Search messages (Ctrl+F)' : '搜索消息 (Ctrl+F)'">
+                {{ isEn ? '🔍 Search' : '🔍 搜索' }}
               </el-button>
               <el-button size="small" @click="toggleQrcode">
-                二维码
+                {{ isEn ? 'QR Code' : '二维码' }}
               </el-button>
               <el-button size="small" @click="copyRoomLink">
-                复制链接
+                {{ isEn ? 'Copy Link' : '复制链接' }}
               </el-button>
-              <el-button size="small" @click="exportMessages" title="导出聊天记录">
-                📥 导出
+              <el-button size="small" @click="exportMessages" :title="isEn ? 'Export chat history' : '导出聊天记录'">
+                {{ isEn ? '📥 Export' : '📥 导出' }}
               </el-button>
               <el-button
                 size="small"
                 @click="toggleMessageSound"
-                :title="messageSoundEnabled ? '关闭音效' : '开启音效'"
+                :title="messageSoundEnabled ? (isEn ? 'Mute sound' : '关闭音效') : (isEn ? 'Unmute sound' : '开启音效')"
               >
                 {{ messageSoundEnabled ? '🔊' : '🔇' }}
               </el-button>
+              <el-button type="danger" plain size="small" @click="showDestroyDialog = true" :title="isEn ? 'Destroy room and all chat history' : '销毁房间及所有聊天记录'">
+                {{ isEn ? '🗑️ Destroy Room' : '🗑️ 销毁房间' }}
+              </el-button>
               <el-button type="danger" size="small" @click="leaveRoom">
-                离开
+                {{ isEn ? 'Leave' : '离开' }}
               </el-button>
             </div>
           </div>
@@ -2160,7 +2216,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         <div v-if="showQrcode" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click="toggleQrcode">
           <div class="bg-white rounded-lg p-6 max-w-sm w-full mx-4" @click.stop>
             <div class="flex justify-between items-center mb-4">
-              <h3 class="text-body-lg font-semibold">扫码加入聊天室</h3>
+              <h3 class="text-body-lg font-semibold">{{ isEn ? 'Scan QR Code to Join' : '扫码加入聊天室' }}</h3>
               <el-button text @click="toggleQrcode">
                 <el-icon :size="20"><Close /></el-icon>
               </el-button>
@@ -2174,8 +2230,8 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
                   :level="'M'"
                 />
               </div>
-              <p class="mt-4 text-body-sm text-gray-500 mb-2">房间号: <span class="font-mono font-bold">{{ roomId }}</span></p>
-              <el-button size="small" @click="copyRoomLink">复制链接分享给好友</el-button>
+              <p class="mt-4 text-body-sm text-gray-500 mb-2">{{ isEn ? 'Room ID:' : '房间号:' }} <span class="font-mono font-bold">{{ roomId }}</span></p>
+              <el-button size="small" @click="copyRoomLink">{{ isEn ? 'Copy Link to Share' : '复制链接分享给好友' }}</el-button>
             </div>
           </div>
         </div>
@@ -2183,21 +2239,21 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         <!-- 昵称修改对话框 -->
         <el-dialog
           v-model="showNicknameDialog"
-          title="修改昵称"
+          :title="isEn ? 'Change Nickname' : '修改昵称'"
           width="400px"
           :close-on-click-modal="false"
         >
           <el-input
             v-model="editingNickname"
-            placeholder="输入新昵称"
+            :placeholder="isEn ? 'Enter new nickname' : '输入新昵称'"
             maxlength="20"
             show-word-limit
             @keyup.enter="changeNickname"
           />
           <template #footer>
-            <el-button @click="showNicknameDialog = false" :disabled="nicknameLoading">取消</el-button>
+            <el-button @click="showNicknameDialog = false" :disabled="nicknameLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
             <el-button type="primary" :loading="nicknameLoading" @click="changeNickname" :disabled="!editingNickname.trim() || nicknameLoading">
-              确定
+              {{ isEn ? 'Confirm' : '确定' }}
             </el-button>
           </template>
         </el-dialog>
@@ -2205,7 +2261,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         <!-- 公告编辑对话框 -->
         <el-dialog
           v-model="showAnnouncementDialog"
-          title="编辑房间公告"
+          :title="isEn ? 'Edit Room Announcement' : '编辑房间公告'"
           width="500px"
           :close-on-click-modal="false"
         >
@@ -2213,15 +2269,15 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
             v-model="editingAnnouncement"
             type="textarea"
             :rows="4"
-            placeholder="输入房间公告内容..."
+            :placeholder="isEn ? 'Enter room announcement...' : '输入房间公告内容...'"
             maxlength="500"
             show-word-limit
             :disabled="announcementLoading"
           />
           <template #footer>
-            <el-button @click="showAnnouncementDialog = false" :disabled="announcementLoading">取消</el-button>
+            <el-button @click="showAnnouncementDialog = false" :disabled="announcementLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
             <el-button type="primary" :loading="announcementLoading" @click="updateAnnouncement">
-              确定
+              {{ isEn ? 'Confirm' : '确定' }}
             </el-button>
           </template>
         </el-dialog>
@@ -2229,22 +2285,22 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         <!-- 房间名称编辑对话框 -->
         <el-dialog
           v-model="showRoomNameDialog"
-          title="修改房间名称"
+          :title="isEn ? 'Rename Room' : '修改房间名称'"
           width="400px"
           :close-on-click-modal="false"
         >
           <el-input
             v-model="editingRoomName"
-            placeholder="输入新的房间名称"
+            :placeholder="isEn ? 'Enter new room name' : '输入新的房间名称'"
             maxlength="30"
             show-word-limit
             :disabled="roomNameLoading"
             @keyup.enter="updateRoomName"
           />
           <template #footer>
-            <el-button @click="showRoomNameDialog = false" :disabled="roomNameLoading">取消</el-button>
+            <el-button @click="showRoomNameDialog = false" :disabled="roomNameLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
             <el-button type="primary" :loading="roomNameLoading" @click="updateRoomName" :disabled="!editingRoomName.trim() || roomNameLoading">
-              确定
+              {{ isEn ? 'Confirm' : '确定' }}
             </el-button>
           </template>
         </el-dialog>
@@ -2252,37 +2308,37 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         <!-- 消息搜索对话框 -->
         <el-dialog
           v-model="showSearchDialog"
-          title="搜索消息"
+          :title="isEn ? 'Search Messages' : '搜索消息'"
           width="500px"
         >
           <div class="space-y-4">
             <el-input
               v-model="searchKeyword"
-              placeholder="输入关键词搜索..."
+              :placeholder="isEn ? 'Enter keyword to search...' : '输入关键词搜索...'"
               class="search-input"
               @keyup.enter="searchMessages"
             >
               <template #append>
                 <el-button @click="searchMessages" :disabled="!searchKeyword.trim()">
-                  搜索
+                  {{ isEn ? 'Search' : '搜索' }}
                 </el-button>
               </template>
             </el-input>
 
             <div v-if="searchResults.length > 0" class="space-y-2">
               <div class="text-body-sm text-gray-500 flex items-center justify-between">
-                <span>找到 {{ searchResults.length }} 条结果</span>
+                <span>{{ isEn ? `Found ${searchResults.length} result(s)` : `找到 ${searchResults.length} 条结果` }}</span>
                 <div class="flex gap-1">
                   <el-button size="small" @click="navigateSearchResult('prev')" :disabled="searchResults.length <= 1">
-                    上一条
+                    {{ isEn ? 'Previous' : '上一条' }}
                   </el-button>
                   <el-button size="small" @click="navigateSearchResult('next')" :disabled="searchResults.length <= 1">
-                    下一条
+                    {{ isEn ? 'Next' : '下一条' }}
                   </el-button>
                 </div>
               </div>
               <div class="text-caption text-gray-400">
-                当前: {{ currentSearchIndex + 1 }} / {{ searchResults.length }}
+                {{ isEn ? 'Current:' : '当前:' }} {{ currentSearchIndex + 1 }} / {{ searchResults.length }}
               </div>
             </div>
           </div>
@@ -2291,14 +2347,39 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         <!-- 消息撤回确认对话框 -->
         <el-dialog
           v-model="showRevokeDialog"
-          title="撤回消息"
+          :title="isEn ? 'Recall Message' : '撤回消息'"
           width="400px"
         >
-          <p class="text-gray-600">确定要撤回这条消息吗？撤回后无法恢复。</p>
+          <p class="text-gray-600">{{ isEn ? 'Are you sure you want to recall this message? This cannot be undone.' : '确定要撤回这条消息吗？撤回后无法恢复。' }}</p>
           <template #footer>
-            <el-button @click="showRevokeDialog = false">取消</el-button>
+            <el-button @click="showRevokeDialog = false">{{ isEn ? 'Cancel' : '取消' }}</el-button>
             <el-button type="danger" @click="confirmRevoke">
-              确定撤回
+              {{ isEn ? 'Recall' : '确定撤回' }}
+            </el-button>
+          </template>
+        </el-dialog>
+
+        <!-- 销毁房间确认对话框 -->
+        <el-dialog
+          v-model="showDestroyDialog"
+          :title="isEn ? 'Destroy Room' : '销毁房间'"
+          width="420px"
+          :close-on-click-modal="false"
+        >
+          <p class="text-gray-600 leading-relaxed">
+            <template v-if="isEn">
+              Are you sure you want to destroy room <span class="font-semibold text-gray-800">{{ roomName }}</span> (<span class="font-mono">{{ roomId }}</span>)?
+              This will permanently delete all chat history and room info, cannot be undone, and all online members will be removed.
+            </template>
+            <template v-else>
+              确定要销毁房间 <span class="font-semibold text-gray-800">{{ roomName }}</span>（<span class="font-mono">{{ roomId }}</span>）吗？
+              此操作将永久删除该房间的所有聊天记录与房间信息，且无法恢复，房间内其他在线成员也将被移出。
+            </template>
+          </p>
+          <template #footer>
+            <el-button @click="showDestroyDialog = false" :disabled="destroyLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+            <el-button type="danger" :loading="destroyLoading" @click="destroyRoom">
+              {{ isEn ? 'Confirm Destroy' : '确认销毁' }}
             </el-button>
           </template>
         </el-dialog>
@@ -2306,36 +2387,36 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
         <!-- 临时模式说明对话框 -->
         <el-dialog
           v-model="showEphemeralModeInfo"
-          title="临时模式说明"
+          :title="isEn ? 'About Ephemeral Mode' : '临时模式说明'"
           width="90%"
           :style="{ maxWidth: '450px' }"
         >
           <div class="space-y-3 text-body-sm text-gray-600">
-            <p class="font-medium text-gray-700">什么是临时模式？</p>
-            <p>临时模式下，消息不会存储到数据库，仅通过实时广播传输。这意味着：</p>
+            <p class="font-medium text-gray-700">{{ isEn ? 'What is Ephemeral Mode?' : '什么是临时模式？' }}</p>
+            <p>{{ isEn ? 'In Ephemeral Mode, messages are not saved to the database and are only transmitted via real-time broadcast. This means:' : '临时模式下，消息不会存储到数据库，仅通过实时广播传输。这意味着：' }}</p>
             <ul class="list-disc list-inside ml-4 space-y-1">
-              <li>刷新页面后，所有消息会消失</li>
-              <li>无法加载历史消息</li>
-              <li>消息更加私密，不留痕迹</li>
-              <li>适合临时聊天、敏感话题讨论</li>
+              <li>{{ isEn ? 'All messages disappear after refreshing the page' : '刷新页面后，所有消息会消失' }}</li>
+              <li>{{ isEn ? 'Chat history cannot be loaded' : '无法加载历史消息' }}</li>
+              <li>{{ isEn ? 'More private, leaving no trace' : '消息更加私密，不留痕迹' }}</li>
+              <li>{{ isEn ? 'Great for quick chats and sensitive discussions' : '适合临时聊天、敏感话题讨论' }}</li>
             </ul>
-            <p class="text-orange-500 mt-3">⚠️ 注意：房间内所有人会同步切换此模式，一人切换，所有人同步。</p>
+            <p class="text-orange-500 mt-3">{{ isEn ? '⚠️ Note: Toggling this mode syncs across everyone in the room.' : '⚠️ 注意：房间内所有人会同步切换此模式，一人切换，所有人同步。' }}</p>
           </div>
           <template #footer>
-            <el-button type="primary" @click="showEphemeralModeInfo = false">知道了</el-button>
+            <el-button type="primary" @click="showEphemeralModeInfo = false">{{ isEn ? 'Got it' : '知道了' }}</el-button>
           </template>
         </el-dialog>
 
         <!-- 在线用户列表和设置 -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2">
           <div class="flex items-center gap-2 text-body-sm text-gray-500 flex-wrap">
-            <span class="flex-shrink-0">在线 ({{ onlineUsers.length }}):</span>
+            <span class="flex-shrink-0">{{ isEn ? `Online (${onlineUsers.length}):` : `在线 (${onlineUsers.length}):` }}</span>
             <template v-if="onlineUsers.length > 5 && !showAllOnlineUsers">
               <span v-for="user in onlineUsers.slice(0, 5)" :key="user" class="px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-caption whitespace-nowrap">
                 {{ user }}
               </span>
               <span class="text-caption text-blue-500 cursor-pointer hover:underline" @click="showAllOnlineUsers = true">
-                还有 {{ onlineUsers.length - 5 }} 人...
+                {{ isEn ? `+${onlineUsers.length - 5} more...` : `还有 ${onlineUsers.length - 5} 人...` }}
               </span>
             </template>
             <template v-else>
@@ -2343,25 +2424,25 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
                 {{ user }}
               </span>
               <span v-if="onlineUsers.length > 5" class="text-caption text-blue-500 cursor-pointer hover:underline" @click="showAllOnlineUsers = false">
-                收起
+                {{ isEn ? 'Collapse' : '收起' }}
               </span>
             </template>
           </div>
 
           <!-- 临时模式开关 -->
           <div class="flex items-center gap-2 text-body-sm">
-            <span class="text-gray-500">临时模式:</span>
+            <span class="text-gray-500">{{ isEn ? 'Ephemeral:' : '临时模式:' }}</span>
             <el-switch
               v-model="ephemeralMode"
-              active-text="开启"
-              inactive-text="关闭"
+              :active-text="isEn ? 'On' : '开启'"
+              :inactive-text="isEn ? 'Off' : '关闭'"
               size="small"
-              title="消息不存储，刷新后消失"
+              :title="isEn ? 'Messages are not saved and disappear on refresh' : '消息不存储，刷新后消失'"
             />
             <el-icon
               class="cursor-pointer text-gray-400 hover:text-gray-600"
               @click="showEphemeralModeInfo = true"
-              title="查看说明"
+              :title="isEn ? 'Learn more' : '查看说明'"
             >
               <QuestionFilled />
             </el-icon>
@@ -2385,20 +2466,20 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
           >
             <div class="text-center text-blue-600">
               <div class="text-4xl mb-2">📷</div>
-              <p class="text-body-lg font-medium">拖拽图片到此处发送</p>
+              <p class="text-body-lg font-medium">{{ isEn ? 'Drop images here to send' : '拖拽图片到此处发送' }}</p>
             </div>
           </div>
           <!-- 加载更多提示 -->
           <div v-if="hasMoreMessages" class="text-center py-2">
             <el-button size="small" text @click="loadMoreMessages" :loading="isLoadingMore">
-              {{ isLoadingMore ? '加载中...' : '加载更多消息' }}
+              {{ isLoadingMore ? (isEn ? 'Loading...' : '加载中...') : (isEn ? 'Load more messages' : '加载更多消息') }}
             </el-button>
           </div>
 
           <div v-if="messages.length === 0" class="flex items-center justify-center h-full text-gray-400">
             <div class="text-center">
               <div class="text-4xl mb-2">🎉</div>
-              <p>聊天室已创建，分享房间号或二维码邀请好友加入吧！</p>
+              <p>{{ isEn ? 'Chat room created! Share the room ID or QR code to invite friends.' : '聊天室已创建，分享房间号或二维码邀请好友加入吧！' }}</p>
             </div>
           </div>
 
@@ -2417,7 +2498,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
                   class="w-8 h-8 rounded-full flex items-center justify-center text-white text-body-sm font-medium flex-shrink-0 cursor-pointer hover:opacity-80"
                   :class="msg.isSelf ? 'bg-blue-500' : 'bg-green-500'"
                   @click="replyToMessage(msg)"
-                  title="点击回复"
+                  :title="isEn ? 'Click to reply' : '点击回复'"
                 >
                   {{ msg.nickname.charAt(0) }}
                 </div>
@@ -2503,12 +2584,12 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
                       v-if="msg.isSelf && !msg.revoked && Date.now() - msg.timestamp < REVOKE_TIME_LIMIT"
                       @click.stop="revokeMessage(msg.id)"
                       class="bg-gray-800 text-white text-caption px-3 py-1 rounded-full flex items-center gap-1 shadow-lg cursor-pointer hover:bg-gray-700 whitespace-nowrap"
-                      title="撤回消息 (2分钟内)"
+                      :title="isEn ? 'Recall message (within 2 min)' : '撤回消息 (2分钟内)'"
                     >
                       <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
                       </svg>
-                      <span>撤回</span>
+                      <span>{{ isEn ? 'Recall' : '撤回' }}</span>
                     </div>
                     <div
                       @click.stop="copyMessage(msg.content)"
@@ -2517,7 +2598,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
                       <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
                       </svg>
-                      <span>复制</span>
+                      <span>{{ isEn ? 'Copy' : '复制' }}</span>
                     </div>
                     <div
                       @click.stop="replyToMessage(msg)"
@@ -2526,7 +2607,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
                       <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
                       </svg>
-                      <span>回复</span>
+                      <span>{{ isEn ? 'Reply' : '回复' }}</span>
                     </div>
                   </div>
 
@@ -2535,7 +2616,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
                     v-if="false"
                     class="md:hidden absolute left-1/2 -translate-x-1/2 -bottom-9 bg-gray-800 text-white text-caption px-3 py-1 rounded-full shadow-lg whitespace-nowrap"
                   >
-                    长按查看操作
+                    {{ isEn ? 'Long press for actions' : '长按查看操作' }}
                   </div>
                 </div>
               </div>
@@ -2550,7 +2631,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
             @click="scrollToBottomAndClear"
             class="absolute bottom-24 left-1/2 -translate-x-1/2 bg-blue-500 text-white px-4 py-2 rounded-full shadow-lg cursor-pointer hover:bg-blue-600 transition-colors z-10 flex items-center gap-2"
           >
-            <span>有新消息</span>
+            <span>{{ isEn ? 'New messages' : '有新消息' }}</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
             </svg>
@@ -2574,13 +2655,13 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
                     : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 ]"
               >
-                {{ cat.name }}
+                {{ isEn ? cat.enName : cat.name }}
               </button>
             </div>
 
             <!-- 最近使用 -->
             <div v-if="recentEmojis.length > 0 && activeEmojiCategory === '笑脸'" class="mb-3">
-              <div class="text-caption text-gray-400 mb-2">最近使用</div>
+              <div class="text-caption text-gray-400 mb-2">{{ isEn ? 'Recently Used' : '最近使用' }}</div>
               <div class="grid grid-cols-8 gap-1">
                 <button
                   v-for="emoji in recentEmojis"
@@ -2611,7 +2692,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
           <!-- 回复提示 -->
           <div v-if="replyingTo" class="mb-2 p-2 bg-blue-50 rounded-lg flex items-center justify-between">
             <div class="flex-1 min-w-0">
-              <div class="text-caption text-gray-500">回复 @{{ replyingTo.nickname }}</div>
+              <div class="text-caption text-gray-500">{{ isEn ? 'Replying to' : '回复' }} @{{ replyingTo.nickname }}</div>
               <div class="text-body-sm text-gray-700 truncate">{{ replyingTo.content.substring(0, 50) }}{{ replyingTo.content.length > 50 ? '...' : '' }}</div>
             </div>
             <el-button size="small" text @click="cancelReply" class="ml-2 flex-shrink-0">
@@ -2626,7 +2707,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
               <span></span>
               <span></span>
             </span>
-            {{ typingUsers.join('、') }} 正在输入...
+            {{ isEn ? `${typingUsers.join(', ')} typing...` : `${typingUsers.join('、')} 正在输入...` }}
           </div>
 
           <!-- 图片预览 -->
@@ -2656,7 +2737,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
               @click="showEmojiPicker = !showEmojiPicker"
               :type="showEmojiPicker ? 'primary' : 'default'"
             >
-              {{ showEmojiPicker ? '收起' : '😊' }}
+              {{ showEmojiPicker ? (isEn ? 'Close' : '收起') : '😊' }}
             </el-button>
             <input ref="imageInputRef" type="file" accept="image/*" multiple class="hidden" @change="handleImageFileSelect" />
             <el-button
@@ -2664,7 +2745,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
               class="!h-10 chat-action-btn"
               @click="imageInputRef?.click()"
               :disabled="isCompressing"
-              title="发送图片"
+              :title="isEn ? 'Send image' : '发送图片'"
             >
               📷
             </el-button>
@@ -2673,7 +2754,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
               type="textarea"
               :rows="1"
               :autosize="{ minRows: 1, maxRows: 5 }"
-              placeholder="输入消息..."
+              :placeholder="isEn ? 'Type a message...' : '输入消息...'"
               maxlength="2000"
               show-word-limit
               @keydown="handleKeydown"
@@ -2689,7 +2770,7 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
               :disabled="(!inputMessage.trim() && pendingImages.length === 0) || isSending"
               :loading="isSending"
             >
-              发送
+              {{ isEn ? 'Send' : '发送' }}
             </el-button>
           </div>
 
@@ -2716,8 +2797,50 @@ SUPABASE_SERVICE_KEY=（service_role 密钥）</code></pre>
     </div>
 
     <!-- 功能说明 -->
-    <ToolDetail title="功能说明" class="mt-4">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Feature Description' : '功能说明'" class="mt-4">
+      <el-text v-if="isEn">
+        <el-text type="danger">
+          ⚠️ <strong>Important Notice:</strong> This feature runs on Supabase's free tier. Due to storage limits, messages older than one month are automatically cleaned up. If storage runs low, the oldest messages will be purged first to keep the service running.
+        </el-text>
+        <br><br>
+        Temporary Chat Room powered by Supabase Realtime for instant messaging.
+        <br>• <strong>No Registration</strong>: Enter a nickname and join right away
+        <br>• <strong>Temporary Rooms</strong>: Use a custom or randomly generated room ID
+        <br>• <strong>QR Code Join</strong>: Generate a QR code for friends to scan and join
+        <br>• <strong>Link Sharing</strong>: Copy the room link to invite friends
+        <br>• <strong>Room Code</strong>: Share the room ID to enter
+        <br>• <strong>Real-time Sync</strong>: Messages sync instantly to all online users
+        <br><br>
+        <strong>How to Use:</strong>
+        <br>1. Create or enter a room ID
+        <br>2. Set your nickname
+        <br>3. Click Join Chat Room
+        <br>4. Invite friends via QR code, link, or room ID
+        <br>5. Start chatting!
+        <br><br>
+        <strong>Shortcuts:</strong>
+        <br>• <strong>Enter</strong>: Send message
+        <br>• <strong>Shift + Enter</strong>: New line
+        <br>• <strong>@</strong>: Mention an online user
+        <br>• <strong>Ctrl + F</strong>: Search messages
+        <br>• <strong>↑ / ↓</strong>: Browse input history
+        <br><br>
+        <strong>Highlights:</strong>
+        <br>• <strong>@Mention</strong>: Type @ to mention online users with a special notification
+        <br>• <strong>Ephemeral Mode</strong>: Messages are not saved to the database and disappear on refresh
+        <br>• <strong>Send Images</strong>: Images are broadcast-only and not stored in the database; they disappear on refresh
+        <br>• <strong>Recall Messages</strong>: Recall your own messages within 2 minutes of sending
+        <br>• <strong>Reply / Quote</strong>: Click a message avatar to quote and reply
+        <br><br>
+        <strong>How It Works:</strong>
+        <br>• Uses <strong>Supabase Realtime</strong> for WebSocket-based real-time message syncing
+        <br>• In normal mode, text messages are stored in the cloud database with history loading
+        <br>• In ephemeral mode, messages are broadcast-only and never stored
+        <br>• Tracks online users and typing status via Presence
+        <br>• Rooms are isolated by unique room IDs
+        <br>• Built with Vue 3 responsive design for desktop and mobile
+      </el-text>
+      <el-text v-else>
         <el-text type="danger">
           ⚠️ <strong>重要提示：</strong>本功能使用 Supabase 免费版提供服务，受存储额度限制，系统会自动清理一个月之前的消息。如存储空间告急，将优先清理最早的消息以保证服务正常运行。
         </el-text>

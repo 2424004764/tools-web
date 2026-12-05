@@ -4,6 +4,9 @@ import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: 'cURL 转代码',
@@ -158,7 +161,7 @@ function parseCurl(raw: string): { parsed: ParsedCurl | null; error: string } {
   }
 
   if (!url) {
-    return { parsed: null, error: '未在命令中识别到请求 URL，请检查 cURL 格式。' }
+    return { parsed: null, error: isEn.value ? 'No request URL detected. Please check the cURL format.' : '未在命令中识别到请求 URL，请检查 cURL 格式。' }
   }
 
   let data: string | null = dataParts.length > 0 ? dataParts.join('&') : null
@@ -447,7 +450,7 @@ const copyCode = () => {
 
 const loadSample = (key: keyof typeof SAMPLES) => {
   curlInput.value = SAMPLES[key]
-  ElMessage.success('已加载示例 cURL')
+  ElMessage.success(isEn.value ? 'Sample cURL loaded' : '已加载示例 cURL')
 }
 </script>
 
@@ -464,21 +467,21 @@ const loadSample = (key: keyof typeof SAMPLES) => {
         </el-radio-group>
 
         <div class="flex flex-wrap gap-2">
-          <el-button size="small" @click="loadSample('postJson')">示例：POST JSON</el-button>
-          <el-button size="small" @click="loadSample('getQuery')">示例：GET 查询</el-button>
-          <el-button size="small" @click="loadSample('formPost')">示例：表单 + Auth</el-button>
-          <el-button size="small" @click="curlInput = ''">清空</el-button>
+          <el-button size="small" @click="loadSample('postJson')">{{ isEn ? 'Sample: POST JSON' : '示例：POST JSON' }}</el-button>
+          <el-button size="small" @click="loadSample('getQuery')">{{ isEn ? 'Sample: GET Query' : '示例：GET 查询' }}</el-button>
+          <el-button size="small" @click="loadSample('formPost')">{{ isEn ? 'Sample: Form + Auth' : '示例：表单 + Auth' }}</el-button>
+          <el-button size="small" @click="curlInput = ''">{{ isEn ? 'Clear' : '清空' }}</el-button>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="flex flex-col gap-2">
-          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">输入 cURL 命令</span>
+          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Input cURL Command' : '输入 cURL 命令' }}</span>
           <el-input
             v-model="curlInput"
             type="textarea"
             :rows="15"
-            placeholder="粘贴浏览器 DevTools 复制的 cURL 命令..."
+            :placeholder="isEn ? 'Paste a cURL command copied from browser DevTools...' : '粘贴浏览器 DevTools 复制的 cURL 命令...'"
             class="font-mono text-sm"
           />
           <el-alert
@@ -500,10 +503,10 @@ const loadSample = (key: keyof typeof SAMPLES) => {
               </span>
             </div>
             <div class="text-gray-500 dark:text-gray-400">
-              Headers: {{ Object.keys(parseResult.parsed.headers).length }} 个
-              <span v-if="parseResult.parsed.basicAuth"> · 含 Basic Auth</span>
+              {{ isEn ? `Headers: ${Object.keys(parseResult.parsed.headers).length}` : `Headers: ${Object.keys(parseResult.parsed.headers).length} 个` }}
+              <span v-if="parseResult.parsed.basicAuth">{{ isEn ? ' · Basic Auth' : ' · 含 Basic Auth' }}</span>
               <span v-if="parseResult.parsed.formFields.length">
-                · 表单字段 {{ parseResult.parsed.formFields.length }} 个
+                {{ isEn ? ` · Form fields: ${parseResult.parsed.formFields.length}` : ` · 表单字段 ${parseResult.parsed.formFields.length} 个` }}
               </span>
               <span v-else-if="parseResult.parsed.data">
                 · Body {{ parseResult.parsed.isJson ? '(JSON)' : '(Raw)' }}
@@ -514,9 +517,9 @@ const loadSample = (key: keyof typeof SAMPLES) => {
 
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">生成代码</span>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Generated Code' : '生成代码' }}</span>
             <el-button size="small" type="primary" :disabled="!outputCode" @click="copyCode">
-              复制代码
+              {{ isEn ? 'Copy Code' : '复制代码' }}
             </el-button>
           </div>
           <el-input
@@ -524,16 +527,19 @@ const loadSample = (key: keyof typeof SAMPLES) => {
             type="textarea"
             :rows="18"
             readonly
-            placeholder="转换后的代码将显示在这里..."
+            :placeholder="isEn ? 'Converted code will appear here...' : '转换后的代码将显示在这里...'"
             class="font-mono text-sm"
           />
         </div>
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <el-text>
-        支持将浏览器 DevTools（Copy as cURL）或终端中的 cURL 命令快速转换为 JavaScript Fetch、Axios、Python Requests、Go net/http 与 PHP cURL 代码，支持解析请求头、JSON/表单 Body、Cookie 与 Basic Auth。纯前端本地解析，不发送任何网络请求。
+        {{ isEn
+          ? 'Convert cURL commands from browser DevTools or terminal into JavaScript Fetch, Axios, Python Requests, Go net/http, and PHP cURL. Parses headers, JSON/form bodies, cookies, and Basic Auth locally in your browser.'
+          : '支持将浏览器 DevTools（Copy as cURL）或终端中的 cURL 命令快速转换为 JavaScript Fetch、Axios、Python Requests、Go net/http 与 PHP cURL 代码，支持解析请求头、JSON/表单 Body、Cookie 与 Basic Auth。纯前端本地解析，不发送任何网络请求。'
+        }}
       </el-text>
     </ToolDetail>
   </div>

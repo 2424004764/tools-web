@@ -11,6 +11,9 @@ import * as parserBabel from 'prettier/parser-babel';
 import * as parserEstree from 'prettier/plugins/estree';
 import { ElMessage } from 'element-plus'
 import { minify } from "terser"
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "JS代码格式化/压缩",
@@ -60,10 +63,10 @@ const formatCode = async () => {
     // 检查代码是否为空
     if (!info.code.trim()) {
       info.isParseErr = true;
-      info.parseErr = '请输入JS代码';
+      info.parseErr = isEn.value ? 'Please enter JavaScript code' : '请输入JS代码';
       ElMessage({
         showClose: true,
-        message: '请输入JS代码',
+        message: isEn.value ? 'Please enter JavaScript code' : '请输入JS代码',
         type: 'warning',
       })
       return;
@@ -72,10 +75,10 @@ const formatCode = async () => {
   } catch (error) {
     console.log('格式化错误:', error);
     info.isParseErr = true;
-    info.parseErr = '请填入正确的JS代码';
+    info.parseErr = isEn.value ? 'Please enter valid JavaScript code' : '请填入正确的JS代码';
     ElMessage({
       showClose: true,
-      message: '请填入正确的JS代码',
+      message: isEn.value ? 'Please enter valid JavaScript code' : '请填入正确的JS代码',
       type: 'error',
     })
   }
@@ -89,10 +92,10 @@ const confuseCompress = async () => {
     // 检查代码是否为空
     if (!info.code.trim()) {
       info.isParseErr = true;
-      info.parseErr = '请输入JS代码';
+      info.parseErr = isEn.value ? 'Please enter JavaScript code' : '请输入JS代码';
       ElMessage({
         showClose: true,
-        message: '请输入JS代码',
+        message: isEn.value ? 'Please enter JavaScript code' : '请输入JS代码',
         type: 'warning',
       })
       return;
@@ -106,10 +109,10 @@ const confuseCompress = async () => {
   } catch(error) {
     console.log('压缩错误:', error);
     info.isParseErr = true;
-    info.parseErr = '请填入正确的JS代码: ' + (error as Error).message;
+    info.parseErr = (isEn.value ? 'Please enter valid JavaScript code: ' : '请填入正确的JS代码: ') + (error as Error).message;
     ElMessage({
       showClose: true,
-      message: '请填入正确的JS代码: ' + (error as Error).message,
+      message: (isEn.value ? 'Please enter valid JavaScript code: ' : '请填入正确的JS代码: ') + (error as Error).message,
       type: 'error',
     })
   }
@@ -129,7 +132,7 @@ const copyRes = async () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'JS Formatter & Minifier' : info.title"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white">
       
@@ -140,15 +143,15 @@ const copyRes = async () => {
           border
           height="400"
           width="100%"
-          placeholder="请输入JS代码..."
+          :placeholder="isEn ? 'Enter JavaScript code...' : '请输入JS代码...'"
         />
       </div>
       
       <div class="mt-4 flex flex-wrap gap-2">
-        <el-button type="primary" @click="formatCode">格式化</el-button>
-        <el-button type="primary" @click="confuseCompress">混淆压缩</el-button>
-        <el-button type="primary" @click="copyRes">复制</el-button>
-        <el-button type="primary" @click="clear">清空</el-button>
+        <el-button type="primary" @click="formatCode">{{ isEn ? 'Format' : '格式化' }}</el-button>
+        <el-button type="primary" @click="confuseCompress">{{ isEn ? 'Minify & Obfuscate' : '混淆压缩' }}</el-button>
+        <el-button type="primary" @click="copyRes">{{ isEn ? 'Copy' : '复制' }}</el-button>
+        <el-button type="primary" @click="clear">{{ isEn ? 'Clear' : '清空' }}</el-button>
       </div>
 
       <div class="mt-3 min-h-md bg-red-100 p-3 mb-3" v-show="info.isParseErr">
@@ -157,9 +160,9 @@ const copyRes = async () => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        JS代码格式化/压缩工具，提供在线JS代码格式化、JS代码压缩、JS代码混淆功能。支持ES6+语法，可以帮助开发者快速格式化代码，提高代码可读性，同时提供代码压缩功能来减小文件体积。
+        {{ isEn ? 'Online JavaScript formatter, minifier, and obfuscator with ES6+ support to improve readability or reduce bundle size.' : 'JS代码格式化/压缩工具，提供在线JS代码格式化、JS代码压缩、JS代码混淆功能。支持ES6+语法，可以帮助开发者快速格式化代码，提高代码可读性，同时提供代码压缩功能来减小文件体积。' }}
       </el-text> 
     </ToolDetail>
   </div>

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info: {
   [key: string]: string|number
@@ -50,11 +53,11 @@ const onInput = (key: string) => {
 <template>
     <div>
       <div>
-        <el-divider content-position="left">国际时间单位</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Time Units' : '国际时间单位' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">年(year)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Year (year)' : '年(year)' }}</el-text>
             <el-input
               v-model="info.year"
               placeholder=""
@@ -63,7 +66,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">月(month)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Month (month)' : '月(month)' }}</el-text>
             <el-input
               v-model="info.month"
               placeholder=""
@@ -76,7 +79,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">日(d)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Day (d)' : '日(d)' }}</el-text>
             <el-input
               v-model="info.d"
               placeholder=""
@@ -85,7 +88,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">时(h)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Hour (h)' : '时(h)' }}</el-text>
             <el-input
               v-model="info.h"
               placeholder=""
@@ -98,7 +101,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">分(min)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Minute (min)' : '分(min)' }}</el-text>
             <el-input
               v-model="info.min"
               placeholder=""
@@ -107,7 +110,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">秒(s)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Second (s)' : '秒(s)' }}</el-text>
             <el-input
               v-model="info.s"
               placeholder=""
@@ -120,7 +123,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">毫秒(ms)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Millisecond (ms)' : '毫秒(ms)' }}</el-text>
             <el-input
               v-model="info.ms"
               placeholder=""
@@ -129,7 +132,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">周(week)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Week (week)' : '周(week)' }}</el-text>
             <el-input
               v-model="info.week"
               placeholder=""
@@ -142,7 +145,7 @@ const onInput = (key: string) => {
       </div>
 
       <div class="w-full text-center">
-        <el-button type="primary" @click="clear">清除全部</el-button>
+        <el-button type="primary" @click="clear">{{ isEn ? 'Clear All' : '清除全部' }}</el-button>
       </div>
     </div>
 </template>

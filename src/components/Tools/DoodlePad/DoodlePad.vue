@@ -14,6 +14,9 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getStroke } from 'perfect-freehand'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 // ============================================================
 // 类型
@@ -444,11 +447,15 @@ function redo() {
 
 function clearCanvas() {
   if (strokes.value.length === 0) return
-  ElMessageBox.confirm('确定清空所有绘制内容？', '清空画板', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
-  }).then(() => {
+  ElMessageBox.confirm(
+    isEn.value ? 'Clear all drawings on the canvas?' : '确定清空所有绘制内容？',
+    isEn.value ? 'Clear Canvas' : '清空画板',
+    {
+      confirmButtonText: isEn.value ? 'Confirm' : '确定',
+      cancelButtonText: isEn.value ? 'Cancel' : '取消',
+      type: 'warning',
+    }
+  ).then(() => {
     strokes.value = []
     redoStack.value = []
     scheduleRender()
@@ -499,7 +506,7 @@ function fitContent() {
   const cv = canvasEl.value
   const b = contentBounds()
   if (!cv || !b) {
-    ElMessage.warning('画布还是空的，先画点什么吧')
+    ElMessage.warning(isEn.value ? 'Canvas is empty. Draw something first!' : '画布还是空的，先画点什么吧')
     return
   }
   const pad = 60
@@ -521,7 +528,7 @@ const MAX_EXPORT_SIDE = 16000
 function composeExportCanvas(): { canvas: HTMLCanvasElement } | null {
   const b = contentBounds()
   if (!b) {
-    ElMessage.warning('画布还是空的，先画点什么吧')
+    ElMessage.warning(isEn.value ? 'Canvas is empty. Draw something first!' : '画布还是空的，先画点什么吧')
     return null
   }
   const margin = 32
@@ -532,7 +539,7 @@ function composeExportCanvas(): { canvas: HTMLCanvasElement } | null {
     scale = MAX_EXPORT_SIDE / Math.max(w, h)
     w *= scale
     h *= scale
-    ElMessage.warning(`内容超出浏览器画布上限，已等比缩小到 ${(scale * 100).toFixed(0)}% 导出`)
+    ElMessage.warning(isEn.value ? `Content exceeds browser canvas limit; scaled to ${(scale * 100).toFixed(0)}% for export` : `内容超出浏览器画布上限，已等比缩小到 ${(scale * 100).toFixed(0)}% 导出`)
   }
   const out = document.createElement('canvas')
   out.width = Math.max(1, Math.round(w))
@@ -555,7 +562,7 @@ function downloadPNG() {
   if (!composed) return
   composed.canvas.toBlob((blob) => {
     if (!blob) {
-      ElMessage.error('生成图片失败')
+      ElMessage.error(isEn.value ? 'Failed to generate image' : '生成图片失败')
       return
     }
     const url = URL.createObjectURL(blob)
@@ -567,7 +574,7 @@ function downloadPNG() {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
-    ElMessage.success('已下载 PNG')
+    ElMessage.success(isEn.value ? 'PNG downloaded' : '已下载 PNG')
   }, 'image/png')
 }
 
@@ -579,20 +586,20 @@ async function copyToClipboard() {
       composed.canvas.toBlob((b) => resolve(b), 'image/png')
     })
     if (!blob) {
-      ElMessage.error('生成图片失败')
+      ElMessage.error(isEn.value ? 'Failed to generate image' : '生成图片失败')
       return
     }
     // @ts-ignore ClipboardItem 可能不在 TS 类型里
     const ClipboardItemCtor = (window as any).ClipboardItem
     if (!ClipboardItemCtor) {
-      ElMessage.warning('当前浏览器不支持复制图片到剪贴板，请使用下载')
+      ElMessage.warning(isEn.value ? 'Your browser does not support copying images; please download instead' : '当前浏览器不支持复制图片到剪贴板，请使用下载')
       return
     }
     const item = new ClipboardItemCtor({ 'image/png': blob })
     await (navigator.clipboard as any).write([item])
-    ElMessage.success('已复制到剪贴板')
+    ElMessage.success(isEn.value ? 'Copied to clipboard' : '已复制到剪贴板')
   } catch (e: any) {
-    ElMessage.warning(`复制失败：${e?.message || e}`)
+    ElMessage.warning(isEn.value ? `Copy failed: ${e?.message || e}` : `复制失败：${e?.message || e}`)
   }
 }
 
@@ -671,11 +678,11 @@ onBeforeUnmount(() => {
       <div class="flex flex-wrap items-center gap-4">
         <!-- 工具切换 -->
         <div class="flex items-center gap-2">
-          <span class="text-body-sm text-slate-600">工具</span>
+          <span class="text-body-sm text-slate-600">{{ isEn ? 'Tool' : '工具' }}</span>
           <el-radio-group v-model="tool" size="default">
-            <el-radio-button label="brush">✏️ 画笔</el-radio-button>
-            <el-radio-button label="eraser">🩹 橡皮</el-radio-button>
-            <el-radio-button label="hand">🖐 移动</el-radio-button>
+            <el-radio-button label="brush">{{ isEn ? '✏️ Brush' : '✏️ 画笔' }}</el-radio-button>
+            <el-radio-button label="eraser">{{ isEn ? '🩹 Eraser' : '🩹 橡皮' }}</el-radio-button>
+            <el-radio-button label="hand">{{ isEn ? '🖐 Pan' : '🖐 移动' }}</el-radio-button>
           </el-radio-group>
         </div>
 
@@ -684,7 +691,7 @@ onBeforeUnmount(() => {
           class="flex items-center gap-2 transition-opacity"
           :class="{ 'opacity-40 pointer-events-none': tool === 'eraser' }"
         >
-          <span class="text-body-sm text-slate-600">颜色</span>
+          <span class="text-body-sm text-slate-600">{{ isEn ? 'Color' : '颜色' }}</span>
           <div class="flex items-center gap-1.5 flex-wrap">
             <button
               v-for="c in PRESET_COLORS"
@@ -700,7 +707,7 @@ onBeforeUnmount(() => {
               class="w-7 h-7 rounded-md border-2 border-slate-300 cursor-pointer relative overflow-hidden hover:scale-110 transition-transform"
               :class="!PRESET_COLORS.includes(color) ? 'ring-2 ring-indigo-200 border-indigo-500' : ''"
               :style="{ backgroundColor: color }"
-              title="自定义颜色"
+              :title="isEn ? 'Custom Color' : '自定义颜色'"
             >
               <input
                 type="color"
@@ -714,7 +721,7 @@ onBeforeUnmount(() => {
 
         <!-- 画笔粗细 -->
         <div class="flex items-center gap-2 min-w-[200px]">
-          <span class="text-body-sm text-slate-600 whitespace-nowrap">画笔粗细</span>
+          <span class="text-body-sm text-slate-600 whitespace-nowrap">{{ isEn ? 'Brush Size' : '画笔粗细' }}</span>
           <el-slider
             v-model="brushSize"
             :min="1"
@@ -727,7 +734,7 @@ onBeforeUnmount(() => {
 
         <!-- 橡皮粗细 -->
         <div class="flex items-center gap-2 min-w-[200px]">
-          <span class="text-body-sm text-slate-600 whitespace-nowrap">橡皮粗细</span>
+          <span class="text-body-sm text-slate-600 whitespace-nowrap">{{ isEn ? 'Eraser Size' : '橡皮粗细' }}</span>
           <el-slider
             v-model="eraserSize"
             :min="4"
@@ -743,12 +750,12 @@ onBeforeUnmount(() => {
       <div class="flex flex-wrap items-center gap-4 pt-3 border-t border-slate-100">
         <!-- 背景 -->
         <div class="flex items-center gap-2">
-          <span class="text-body-sm text-slate-600">画布底色</span>
+          <span class="text-body-sm text-slate-600">{{ isEn ? 'Background' : '画布底色' }}</span>
           <label
             class="w-7 h-7 rounded-md border-2 border-slate-300 cursor-pointer relative overflow-hidden"
             :style="{ backgroundColor: transparentBg ? 'transparent' : canvasBg }"
             :class="{ 'opacity-50': transparentBg }"
-            title="选择画布底色"
+            :title="isEn ? 'Choose background color' : '选择画布底色'"
           >
             <input
               type="color"
@@ -758,37 +765,37 @@ onBeforeUnmount(() => {
               @input="onBgColorPickerInput"
             />
           </label>
-          <el-checkbox v-model="transparentBg">透明背景</el-checkbox>
+          <el-checkbox v-model="transparentBg">{{ isEn ? 'Transparent' : '透明背景' }}</el-checkbox>
         </div>
 
         <!-- 缩放 -->
         <div class="flex items-center gap-2">
-          <span class="text-body-sm text-slate-600">缩放</span>
+          <span class="text-body-sm text-slate-600">{{ isEn ? 'Zoom' : '缩放' }}</span>
           <el-button-group>
-            <el-button size="small" @click="zoomOut" title="缩小">−</el-button>
+            <el-button size="small" @click="zoomOut" :title="isEn ? 'Zoom Out' : '缩小'">−</el-button>
             <el-button size="small" class="!w-14" disabled>{{ zoomPercent }}%</el-button>
-            <el-button size="small" @click="zoomIn" title="放大">＋</el-button>
+            <el-button size="small" @click="zoomIn" :title="isEn ? 'Zoom In' : '放大'">＋</el-button>
           </el-button-group>
           <el-button size="small" @click="resetZoom">100%</el-button>
-          <el-button size="small" @click="fitContent" title="缩放至全部内容可见">⛶ 适配内容</el-button>
+          <el-button size="small" @click="fitContent" :title="isEn ? 'Fit all content in view' : '缩放至全部内容可见'">{{ isEn ? '⛶ Fit' : '⛶ 适配内容' }}</el-button>
         </div>
 
         <!-- 操作按钮 -->
         <div class="flex items-center gap-2 ml-auto">
-          <el-button :disabled="!canUndo" @click="undo" title="撤销 (Ctrl+Z)">
-            ↶ 撤销
+          <el-button :disabled="!canUndo" @click="undo" :title="isEn ? 'Undo (Ctrl+Z)' : '撤销 (Ctrl+Z)'">
+            {{ isEn ? '↶ Undo' : '↶ 撤销' }}
           </el-button>
-          <el-button :disabled="!canRedo" @click="redo" title="重做 (Ctrl+Y)">
-            ↷ 重做
+          <el-button :disabled="!canRedo" @click="redo" :title="isEn ? 'Redo (Ctrl+Y)' : '重做 (Ctrl+Y)'">
+            {{ isEn ? '↷ Redo' : '↷ 重做' }}
           </el-button>
           <el-button type="warning" plain @click="clearCanvas">
-            🗑 清空
+            {{ isEn ? '🗑 Clear' : '🗑 清空' }}
           </el-button>
           <el-button type="primary" plain @click="copyToClipboard">
-            📋 复制
+            {{ isEn ? '📋 Copy' : '📋 复制' }}
           </el-button>
           <el-button type="primary" @click="downloadPNG">
-            ⬇️ 下载 PNG
+            {{ isEn ? '⬇️ Download PNG' : '⬇️ 下载 PNG' }}
           </el-button>
         </div>
       </div>
@@ -815,13 +822,13 @@ onBeforeUnmount(() => {
       ></canvas>
       <!-- 操作提示 -->
       <div class="absolute left-3 bottom-3 pointer-events-none text-caption px-2 py-1 rounded-md bg-white/75 text-slate-500 backdrop-blur">
-        拖拽绘制 · 空格/中键/移动工具平移 · Ctrl+滚轮缩放 · 触屏双指捏合
+        {{ isEn ? 'Drag to draw · Space / Middle-click / Pan tool to move · Ctrl+Scroll to zoom · Pinch on touch' : '拖拽绘制 · 空格/中键/移动工具平移 · Ctrl+滚轮缩放 · 触屏双指捏合' }}
       </div>
     </div>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
+      <el-text v-if="!isEn">
         <p>在线涂鸦画板是一款纯前端的网页画图工具，画布无限大小，支持平移缩放，适合随手涂鸦、画示意图、做标记等场景。</p>
         <p><b>核心功能：</b></p>
         <ul class="list-disc pl-6 space-y-1">
@@ -840,6 +847,16 @@ onBeforeUnmount(() => {
           <li>画歪了用 Ctrl+Z 撤销单笔，比橡皮更快</li>
           <li>选择「透明背景」导出 PNG 可得到镂空图层</li>
           <li>所有操作均在浏览器本地完成，作品不会上传到服务器，隐私安全</li>
+        </ul>
+      </el-text>
+      <el-text v-else>
+        <p>An infinite-canvas online doodle pad running 100% locally in your browser—great for quick sketches, diagrams, and annotations.</p>
+        <p><b>Key Features:</b></p>
+        <ul class="list-disc pl-6 space-y-1">
+          <li><b>Infinite Canvas</b>: Pan freely (Space + drag, middle-click, or Pan tool) and zoom (Ctrl + scroll or pinch, 10%–800%).</li>
+          <li><b>Brush &amp; Eraser</b>: 10 preset colors + custom picker, 1–60px brush with stylus pressure support, 4–80px eraser.</li>
+          <li><b>Unlimited Undo / Redo</b>: Stroke-level history (Ctrl+Z / Ctrl+Y).</li>
+          <li><b>Export</b>: Auto-crops to content bounds, download as PNG (with optional transparent background) or copy to clipboard.</li>
         </ul>
       </el-text>
     </ToolDetail>

@@ -3,6 +3,9 @@ import { reactive, ref, watch, computed, onMounted, onBeforeUnmount } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import html2canvas from "html2canvas"
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 // 模板类型定义
 interface Template {
@@ -15,10 +18,10 @@ interface Template {
 }
 
 // 预设模板
-const templates: Template[] = [
+const templates = computed<Template[]>(() => [
   {
     id: 1,
-    name: '简约白底',
+    name: isEn.value ? 'Simple Purple' : '简约白底',
     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
     textColor: '#ffffff',
     accentColor: '#ffd700',
@@ -26,7 +29,7 @@ const templates: Template[] = [
   },
   {
     id: 3,
-    name: '温暖橙黄',
+    name: isEn.value ? 'Warm Sunset' : '温暖橙黄',
     background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
     textColor: '#ffffff',
     accentColor: '#ffcc00',
@@ -34,7 +37,7 @@ const templates: Template[] = [
   },
   {
     id: 4,
-    name: '商务灰蓝',
+    name: isEn.value ? 'Business Blue' : '商务灰蓝',
     background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
     textColor: '#ffffff',
     accentColor: '#ffffff',
@@ -42,7 +45,7 @@ const templates: Template[] = [
   },
   {
     id: 5,
-    name: '活力绿意',
+    name: isEn.value ? 'Vibrant Green' : '活力绿意',
     background: 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
     textColor: '#ffffff',
     accentColor: '#ffff00',
@@ -50,7 +53,7 @@ const templates: Template[] = [
   },
   {
     id: 6,
-    name: '优雅粉红',
+    name: isEn.value ? 'Elegant Pink' : '优雅粉红',
     background: 'linear-gradient(135deg, #ee9ca7 0%, #ffdde1 100%)',
     textColor: '#ffffff',
     accentColor: '#ff6b6b',
@@ -58,7 +61,7 @@ const templates: Template[] = [
   },
   {
     id: 7,
-    name: '深空午夜',
+    name: isEn.value ? 'Midnight Blue' : '深空午夜',
     background: 'linear-gradient(135deg, #0c3483 0%, #a2b6df 100%)',
     textColor: '#ffffff',
     accentColor: '#ffd700',
@@ -66,7 +69,7 @@ const templates: Template[] = [
   },
   {
     id: 8,
-    name: '日落黄昏',
+    name: isEn.value ? 'Dusk Glow' : '日落黄昏',
     background: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
     textColor: '#ffffff',
     accentColor: '#ffffff',
@@ -74,7 +77,7 @@ const templates: Template[] = [
   },
   {
     id: 9,
-    name: '极简黑白',
+    name: isEn.value ? 'Minimal Black' : '极简黑白',
     background: '#1a1a1a',
     textColor: '#ffffff',
     accentColor: '#00ff88',
@@ -82,7 +85,7 @@ const templates: Template[] = [
   },
   {
     id: 10,
-    name: '纯净白',
+    name: isEn.value ? 'Pure White' : '纯净白',
     background: '#ffffff',
     textColor: '#1a1a1a',
     accentColor: '#667eea',
@@ -90,23 +93,23 @@ const templates: Template[] = [
   },
   {
     id: 999,
-    name: '🎲 随机',
+    name: isEn.value ? '🎲 Random' : '🎲 随机',
     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
     textColor: '#ffffff',
     accentColor: '#ffd700',
     style: 'random'
   }
-]
+])
 
 // 图片比例选项
-const aspectRatios = [
+const aspectRatios = computed(() => [
   { label: '3:4 (750×1000)', value: 750 / 1000, width: 750, height: 1000 },
   { label: '1:1 (1000×1000)', value: 1, width: 1000, height: 1000 },
   { label: '16:9 (750×422)', value: 16 / 9, width: 750, height: 422 },
   { label: '4:3 (750×562)', value: 4 / 3, width: 750, height: 562 },
   { label: '9:16 (422×750)', value: 9 / 16, width: 422, height: 750 },
-  { label: '自定义', value: 'custom', width: 750, height: 1000 }
-]
+  { label: isEn.value ? 'Custom' : '自定义', value: 'custom', width: 750, height: 1000 }
+])
 
 // 随机生成模板
 const generateRandomTemplate = (): Template => {
@@ -140,7 +143,7 @@ const generateRandomTemplate = (): Template => {
 
   return {
     id: 999,
-    name: '🎲 随机',
+    name: isEn.value ? '🎲 Random' : '🎲 随机',
     background: background,
     textColor: textColor,
     accentColor: accentColor,
@@ -214,7 +217,7 @@ const loadInfo = () => {
       selectedAspectRatio:
         Number.isInteger(parsed.selectedAspectRatio) &&
         parsed.selectedAspectRatio >= 0 &&
-        parsed.selectedAspectRatio < aspectRatios.length
+        parsed.selectedAspectRatio < aspectRatios.value.length
           ? parsed.selectedAspectRatio
           : base.selectedAspectRatio,
       isCustomSize: bool(parsed.isCustomSize, base.isCustomSize),
@@ -288,7 +291,7 @@ const selectTemplate = (template: Template, event?: MouseEvent) => {
 
 // 添加标签
 const addTag = () => {
-  const newTag = prompt('请输入新标签：')
+  const newTag = prompt(isEn.value ? 'Enter a new tag:' : '请输入新标签：')
   if (newTag && newTag.trim()) {
     info.tags.push(newTag.trim())
   }
@@ -301,8 +304,8 @@ const removeTag = (index: number) => {
 
 // 监听比例变化，自动更新尺寸
 watch(() => info.selectedAspectRatio, (newIndex) => {
-  if (newIndex !== aspectRatios.length - 1) { // 不是自定义选项
-    const ratio = aspectRatios[newIndex]
+  if (newIndex !== aspectRatios.value.length - 1) { // 不是自定义选项
+    const ratio = aspectRatios.value[newIndex]
     info.posterWidth = ratio.width
     info.posterHeight = ratio.height
     info.isCustomSize = false
@@ -492,7 +495,7 @@ const generatePoster = async () => {
   } catch (error) {
     console.error('生成图片失败:', error)
     console.log(error)
-    alert('生成图片失败，请重试')
+    alert(isEn.value ? 'Failed to generate image, please try again' : '生成图片失败，请重试')
   } finally {
     if (cloneNode && cloneNode.parentNode) {
       cloneNode.parentNode.removeChild(cloneNode)
@@ -504,14 +507,14 @@ const generatePoster = async () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Skill Poster Generator' : info.title"></DetailHeader>
 
     <div class="flex flex-col lg:flex-row gap-4 p-4">
       <!-- 左侧：编辑区 -->
       <div class="w-full lg:w-1/2 flex flex-col gap-4">
         <!-- 模板选择 -->
         <div class="bg-white rounded-2xl p-4 shadow-sm">
-          <h3 class="text-body-lg font-bold mb-3 text-gray-800">选择模板</h3>
+          <h3 class="text-body-lg font-bold mb-3 text-gray-800">{{ isEn ? 'Choose Template' : '选择模板' }}</h3>
           <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
             <div
               v-for="template in templates"
@@ -547,7 +550,7 @@ const generatePoster = async () => {
 
         <!-- 图片比例 -->
         <div class="bg-white rounded-2xl p-4 shadow-sm">
-          <h3 class="text-body-lg font-bold mb-3 text-gray-800">图片比例</h3>
+          <h3 class="text-body-lg font-bold mb-3 text-gray-800">{{ isEn ? 'Aspect Ratio' : '图片比例' }}</h3>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <div
               v-for="(ratio, index) in aspectRatios"
@@ -568,7 +571,7 @@ const generatePoster = async () => {
           <div v-if="info.isCustomSize" class="mt-4 p-4 bg-gray-50 rounded-lg space-y-3">
             <div class="flex items-center gap-4">
               <div class="flex-1">
-                <label class="block text-body-sm font-medium text-gray-700 mb-1">宽度 (px)</label>
+                <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Width (px)' : '宽度 (px)' }}</label>
                 <el-input-number
                   v-model="info.posterWidth"
                   :min="100"
@@ -579,7 +582,7 @@ const generatePoster = async () => {
                 />
               </div>
               <div class="flex-1">
-                <label class="block text-body-sm font-medium text-gray-700 mb-1">高度 (px)</label>
+                <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Height (px)' : '高度 (px)' }}</label>
                 <el-input-number
                   v-model="info.posterHeight"
                   :min="100"
@@ -591,22 +594,22 @@ const generatePoster = async () => {
               </div>
             </div>
             <div class="text-caption text-gray-500">
-              当前尺寸：{{ info.posterWidth }}×{{ info.posterHeight }}px
+              {{ isEn ? 'Current Size: ' : '当前尺寸：' }}{{ info.posterWidth }}×{{ info.posterHeight }}px
             </div>
           </div>
 
           <div v-else class="mt-2 text-caption text-gray-500">
-            当前尺寸：{{ info.posterWidth }}×{{ info.posterHeight }}px
+            {{ isEn ? 'Current Size: ' : '当前尺寸：' }}{{ info.posterWidth }}×{{ info.posterHeight }}px
           </div>
         </div>
 
         <!-- 文字内容编辑 -->
         <div class="bg-white rounded-2xl p-4 shadow-sm">
-          <h3 class="text-body-lg font-bold mb-3 text-gray-800">编辑内容</h3>
+          <h3 class="text-body-lg font-bold mb-3 text-gray-800">{{ isEn ? 'Edit Content' : '编辑内容' }}</h3>
 
           <!-- 对齐方式 -->
           <div class="mb-4 p-3 bg-gray-50 rounded-lg">
-            <label class="block text-body-sm font-medium text-gray-700 mb-2">内容对齐方式</label>
+            <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Text Alignment' : '内容对齐方式' }}</label>
             <div class="flex gap-2">
               <button
                 v-for="align in ['left', 'center', 'right']"
@@ -636,32 +639,32 @@ const generatePoster = async () => {
             <!-- 主标题 -->
             <div>
               <label class="block text-body-sm font-medium text-gray-700 mb-1">
-                主标题 <span class="text-gray-400">（如：Python脚本开发）</span>
+                {{ isEn ? 'Main Title' : '主标题' }} <span class="text-gray-400">{{ isEn ? '(e.g. Python Scripting)' : '（如：Python脚本开发）' }}</span>
               </label>
               <el-input
                 v-model="info.mainTitle"
-                placeholder="请输入主标题"
+                :placeholder="isEn ? 'Enter main title' : '请输入主标题'"
                 maxlength="60"
                 show-word-limit
               />
               <div class="mt-2">
-                <el-text class="text-caption text-gray-500">字体大小：{{ info.fontSize.mainTitle }}px</el-text>
+                <el-text class="text-caption text-gray-500">{{ isEn ? 'Font Size: ' : '字体大小：' }}{{ info.fontSize.mainTitle }}px</el-text>
                 <el-slider v-model="info.fontSize.mainTitle" :min="20" :max="200" show-input size="small" />
               </div>
             </div>
 
             <!-- 副标题 -->
             <div>
-              <el-checkbox v-model="info.showSubTitle" class="mb-2">显示副标题</el-checkbox>
+              <el-checkbox v-model="info.showSubTitle" class="mb-2">{{ isEn ? 'Show Subtitle' : '显示副标题' }}</el-checkbox>
               <div v-if="info.showSubTitle">
                 <el-input
                   v-model="info.subTitle"
-                  placeholder="请输入副标题"
+                  :placeholder="isEn ? 'Enter subtitle' : '请输入副标题'"
                   maxlength="40"
                   show-word-limit
                 />
                 <div class="mt-2">
-                  <el-text class="text-caption text-gray-500">字体大小：{{ info.fontSize.subTitle }}px</el-text>
+                  <el-text class="text-caption text-gray-500">{{ isEn ? 'Font Size: ' : '字体大小：' }}{{ info.fontSize.subTitle }}px</el-text>
                   <el-slider v-model="info.fontSize.subTitle" :min="20" :max="120" show-input size="small" />
                 </div>
               </div>
@@ -669,18 +672,18 @@ const generatePoster = async () => {
 
             <!-- 描述 -->
             <div>
-              <el-checkbox v-model="info.showDescription" class="mb-2">显示详细描述</el-checkbox>
+              <el-checkbox v-model="info.showDescription" class="mb-2">{{ isEn ? 'Show Description' : '显示详细描述' }}</el-checkbox>
               <div v-if="info.showDescription">
                 <el-input
                   v-model="info.description"
                   type="textarea"
                   :rows="4"
-                  placeholder="请输入详细描述"
+                  :placeholder="isEn ? 'Enter detailed description' : '请输入详细描述'"
                   maxlength="200"
                   show-word-limit
                 />
                 <div class="mt-2">
-                  <el-text class="text-caption text-gray-500">字体大小：{{ info.fontSize.description }}px</el-text>
+                  <el-text class="text-caption text-gray-500">{{ isEn ? 'Font Size: ' : '字体大小：' }}{{ info.fontSize.description }}px</el-text>
                   <el-slider v-model="info.fontSize.description" :min="1" :max="70" show-input size="small" />
                 </div>
               </div>
@@ -689,7 +692,7 @@ const generatePoster = async () => {
             <!-- 标签 -->
             <div>
               <label class="block text-body-sm font-medium text-gray-700 mb-1">
-                技能标签 <span class="text-gray-400">（突出你的核心技能）</span>
+                {{ isEn ? 'Skill Tags' : '技能标签' }} <span class="text-gray-400">{{ isEn ? '(Highlight your core skills)' : '（突出你的核心技能）' }}</span>
               </label>
               <div class="flex flex-wrap gap-2 mb-2">
                 <el-tag
@@ -701,17 +704,17 @@ const generatePoster = async () => {
                 >
                   {{ tag }}
                 </el-tag>
-                <el-button size="small" @click="addTag">+ 添加标签</el-button>
+                <el-button size="small" @click="addTag">{{ isEn ? '+ Add Tag' : '+ 添加标签' }}</el-button>
               </div>
             </div>
 
             <!-- 联系方式 -->
             <div class="mb-4">
-              <el-checkbox v-model="info.showContact">显示联系方式</el-checkbox>
+              <el-checkbox v-model="info.showContact">{{ isEn ? 'Show Contact' : '显示联系方式' }}</el-checkbox>
               <el-input
                 v-if="info.showContact"
                 v-model="info.contact"
-                placeholder="请输入联系方式（如：微信：xxx）"
+                :placeholder="isEn ? 'Enter contact info (e.g. WeChat: xxx)' : '请输入联系方式（如：微信：xxx）'"
                 class="mt-2"
                 maxlength="30"
               />
@@ -719,11 +722,11 @@ const generatePoster = async () => {
 
             <!-- 底部标识 -->
             <div>
-              <el-checkbox v-model="info.showFooter">显示底部标识</el-checkbox>
+              <el-checkbox v-model="info.showFooter">{{ isEn ? 'Show Footer' : '显示底部标识' }}</el-checkbox>
               <el-input
                 v-if="info.showFooter"
                 v-model="info.footerText"
-                placeholder="请输入底部标识文字（如：闲鱼技能服务 · 专业可靠）"
+                :placeholder="isEn ? 'Enter footer text (e.g. Professional Skill Service)' : '请输入底部标识文字（如：闲鱼技能服务 · 专业可靠）'"
                 class="mt-2"
                 maxlength="30"
               />
@@ -736,33 +739,33 @@ const generatePoster = async () => {
                   <svg class="w-5 h-5 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
                   </svg>
-                  <span class="text-body font-bold text-gray-800">水印设置</span>
+                  <span class="text-body font-bold text-gray-800">{{ isEn ? 'Watermark Settings' : '水印设置' }}</span>
                 </div>
                 <el-switch v-model="info.watermark.enabled" />
               </div>
 
               <div v-if="info.watermark.enabled" class="space-y-3">
                 <div>
-                  <label class="block text-body-sm font-medium text-gray-700 mb-1">水印文字</label>
-                  <el-input v-model="info.watermark.text" placeholder="请输入水印文字" maxlength="30" />
+                  <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Watermark Text' : '水印文字' }}</label>
+                  <el-input v-model="info.watermark.text" :placeholder="isEn ? 'Enter watermark text' : '请输入水印文字'" maxlength="30" />
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-body-sm font-medium text-gray-700 mb-1">字体大小 ({{ info.watermark.size }}px)</label>
+                    <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Font Size' : '字体大小' }} ({{ info.watermark.size }}px)</label>
                     <el-slider v-model="info.watermark.size" :min="12" :max="72" show-input size="small" />
                   </div>
                   <div>
-                    <label class="block text-body-sm font-medium text-gray-700 mb-1">旋转角度 ({{ info.watermark.angle }}°)</label>
+                    <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Rotation' : '旋转角度' }} ({{ info.watermark.angle }}°)</label>
                     <el-slider v-model="info.watermark.angle" :min="-90" :max="90" show-input size="small" />
                   </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-body-sm font-medium text-gray-700 mb-1">透明度 ({{ info.watermark.opacity }}%)</label>
+                    <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Opacity' : '透明度' }} ({{ info.watermark.opacity }}%)</label>
                     <el-slider v-model="info.watermark.opacity" :min="5" :max="100" show-input size="small" />
                   </div>
                   <div>
-                    <label class="block text-body-sm font-medium text-gray-700 mb-1">疏密度 ({{ info.watermark.density }}x{{ info.watermark.density }})</label>
+                    <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Density' : '疏密度' }} ({{ info.watermark.density }}x{{ info.watermark.density }})</label>
                     <el-slider v-model="info.watermark.density" :min="2" :max="10" show-input size="small" />
                   </div>
                 </div>
@@ -777,7 +780,7 @@ const generatePoster = async () => {
               @click="generatePoster"
               class="w-full !text-body-lg"
             >
-              {{ isGenerating ? '生成中...' : '生成并下载海报' }}
+              {{ isGenerating ? (isEn ? 'Generating...' : '生成中...') : (isEn ? 'Generate & Download Poster' : '生成并下载海报') }}
             </el-button>
           </div>
         </div>
@@ -787,8 +790,8 @@ const generatePoster = async () => {
       <div class="w-full lg:w-1/2 flex flex-col">
         <div class="bg-white rounded-2xl p-4 shadow-sm flex-1">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="text-body-lg font-bold text-gray-800">实时预览</h3>
-            <el-text class="text-caption text-gray-500">缩放：{{ (info.previewScale * 100).toFixed(0) }}%</el-text>
+            <h3 class="text-body-lg font-bold text-gray-800">{{ isEn ? 'Live Preview' : '实时预览' }}</h3>
+            <el-text class="text-caption text-gray-500">{{ isEn ? 'Zoom: ' : '缩放：' }}{{ (info.previewScale * 100).toFixed(0) }}%</el-text>
           </div>
 
           <!-- 缩放控制 -->
@@ -933,14 +936,14 @@ const generatePoster = async () => {
     </div>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <div class="space-y-2">
-        <el-text>1. 选择喜欢的模板风格</el-text>
-        <el-text>2. 填写你的技能信息（主标题、副标题、详细描述）</el-text>
-        <el-text>3. 添加技能标签，突出你的核心能力</el-text>
-        <el-text>4. 可选添加联系方式，方便买家联系</el-text>
-        <el-text>5. 点击"生成并下载海报"按钮，保存图片到本地</el-text>
-        <el-text>6. 将图片上传到闲鱼，吸引更多买家</el-text>
+        <el-text>{{ isEn ? '1. Choose a template style you like' : '1. 选择喜欢的模板风格' }}</el-text>
+        <el-text>{{ isEn ? '2. Fill in your skill details (main title, subtitle, description)' : '2. 填写你的技能信息（主标题、副标题、详细描述）' }}</el-text>
+        <el-text>{{ isEn ? '3. Add skill tags to highlight your core strengths' : '3. 添加技能标签，突出你的核心能力' }}</el-text>
+        <el-text>{{ isEn ? '4. Optionally add contact info so buyers can reach you' : '4. 可选添加联系方式，方便买家联系' }}</el-text>
+        <el-text>{{ isEn ? '5. Click Generate & Download Poster to save the image locally' : '5. 点击"生成并下载海报"按钮，保存图片到本地' }}</el-text>
+        <el-text>{{ isEn ? '6. Upload the poster to your listing to attract more buyers' : '6. 将图片上传到闲鱼，吸引更多买家' }}</el-text>
       </div>
     </ToolDetail>
   </div>

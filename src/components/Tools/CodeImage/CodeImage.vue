@@ -13,8 +13,11 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import html2canvas from 'html2canvas'
 import { ElMessage } from 'element-plus'
+import { useLocale } from '@/i18n'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+
+const { isEn } = useLocale()
 import hljs from 'highlight.js/lib/core'
 import javascript from 'highlight.js/lib/languages/javascript'
 import typescript from 'highlight.js/lib/languages/typescript'
@@ -77,8 +80,8 @@ const themeCssMap: Record<string, string> = {
 }
 
 // 我们精选的 8 套主题
-const THEME_OPTIONS = [
-  { value: 'github',          label: 'GitHub (浅色)' },
+const THEME_OPTIONS = computed(() => [
+  { value: 'github',          label: isEn.value ? 'GitHub (Light)' : 'GitHub (浅色)' },
   { value: 'atom-one-light',  label: 'Atom One Light' },
   { value: 'github-dark',     label: 'GitHub Dark' },
   { value: 'atom-one-dark',   label: 'Atom One Dark' },
@@ -86,7 +89,7 @@ const THEME_OPTIONS = [
   { value: 'nord',            label: 'Nord' },
   { value: 'night-owl',       label: 'Night Owl' },
   { value: 'tokyo-night-dark', label: 'Tokyo Night Dark' },
-]
+])
 
 const DEFAULT_CODE = `// 示例：高亮代码生成图片
 function fib(n) {
@@ -218,7 +221,7 @@ const copyingImg = ref(false)
 
 async function toCanvas(scale = 2) {
   if (!previewRef.value) {
-    ElMessage.warning('预览元素未挂载')
+    ElMessage.warning(isEn.value ? 'Preview element is not mounted' : '预览元素未挂载')
     return null
   }
   // html2canvas 会读取 :root 的 computed style，但我们的主题 CSS 是动态注入 <style id="ci-hljs-theme">，
@@ -267,7 +270,7 @@ async function toCanvas(scale = 2) {
       },
     })
   } catch (e: any) {
-    ElMessage.error('生成图片失败：' + (e?.message || e))
+    ElMessage.error((isEn.value ? 'Failed to generate image: ' : '生成图片失败：') + (e?.message || e))
     return null
   }
   return canvas
@@ -286,7 +289,7 @@ async function downloadPng() {
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
-    ElMessage.success('已下载 PNG')
+    ElMessage.success(isEn.value ? 'PNG downloaded' : '已下载 PNG')
   } finally {
     downloading.value = false
   }
@@ -300,22 +303,22 @@ async function copyImageToClipboard() {
     if (!canvas) return
     canvas.toBlob(async (blob) => {
       if (!blob) {
-        ElMessage.error('生成图片失败')
+        ElMessage.error(isEn.value ? 'Failed to generate image' : '生成图片失败')
         return
       }
       try {
         // @ts-ignore
         if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-          ElMessage.warning('当前浏览器不支持剪贴板图片，请改用下载')
+          ElMessage.warning(isEn.value ? 'Clipboard image copy is not supported in this browser; please download instead' : '当前浏览器不支持剪贴板图片，请改用下载')
           return
         }
         // @ts-ignore
         const item = new ClipboardItem({ 'image/png': blob })
         // @ts-ignore
         await navigator.clipboard.write([item])
-        ElMessage.success('已复制图片到剪贴板')
+        ElMessage.success(isEn.value ? 'Image copied to clipboard' : '已复制图片到剪贴板')
       } catch (e: any) {
-        ElMessage.error('复制到剪贴板失败：' + (e?.message || e))
+        ElMessage.error((isEn.value ? 'Failed to copy to clipboard: ' : '复制到剪贴板失败：') + (e?.message || e))
       }
     }, 'image/png')
   } finally {
@@ -328,18 +331,18 @@ async function copyHighlightedHtml() {
     if (!codeRef.value) return
     const html = codeRef.value.outerHTML
     await navigator.clipboard.writeText(html)
-    ElMessage.success('已复制高亮 HTML')
+    ElMessage.success(isEn.value ? 'Highlighted HTML copied' : '已复制高亮 HTML')
   } catch {
-    ElMessage.error('复制失败，请手动选择')
+    ElMessage.error(isEn.value ? 'Copy failed, please select manually' : '复制失败，请手动选择')
   }
 }
 
 async function copyCode() {
   try {
     await navigator.clipboard.writeText(code.value)
-    ElMessage.success('已复制代码')
+    ElMessage.success(isEn.value ? 'Code copied' : '已复制代码')
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(isEn.value ? 'Copy failed' : '复制失败')
   }
 }
 
@@ -441,7 +444,7 @@ const loadSample = (idx: number) => {
   const s = sampleSnippets[idx]
   code.value = s.code
   language.value = s.lang
-  ElMessage.success(`已加载示例：${s.label}`)
+  ElMessage.success(isEn.value ? `Loaded sample: ${s.label}` : `已加载示例：${s.label}`)
 }
 </script>
 
@@ -457,10 +460,10 @@ const loadSample = (idx: number) => {
         <!-- 代码输入 -->
         <div class="p-4 rounded-2xl bg-white shadow-sm border border-slate-200">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-body font-semibold text-slate-700">代码</span>
+            <span class="text-body font-semibold text-slate-700">{{ isEn ? 'Code' : '代码' }}</span>
             <div class="flex gap-2">
-              <el-button size="small" @click="copyCode" plain>复制代码</el-button>
-              <el-button size="small" type="danger" plain @click="clearAll">清空</el-button>
+              <el-button size="small" @click="copyCode" plain>{{ isEn ? 'Copy Code' : '复制代码' }}</el-button>
+              <el-button size="small" type="danger" plain @click="clearAll">{{ isEn ? 'Clear' : '清空' }}</el-button>
             </div>
           </div>
           <el-select v-model="language" filterable class="w-full mb-2" size="default">
@@ -480,17 +483,17 @@ const loadSample = (idx: number) => {
             autocapitalize="off"
             autocorrect="off"
             class="ci-code-input"
-            placeholder="在此输入要生成图片的代码…"
+            :placeholder="isEn ? 'Enter code to render as an image...' : '在此输入要生成图片的代码…'"
           />
           <div class="mt-1 text-caption text-slate-400 flex justify-between">
-            <span>{{ lineCount }} 行 · {{ language }}</span>
-            <span>实时预览 →</span>
+            <span>{{ isEn ? `${lineCount} lines` : `${lineCount} 行` }} · {{ language }}</span>
+            <span>{{ isEn ? 'Live Preview →' : '实时预览 →' }}</span>
           </div>
         </div>
 
         <!-- 示例代码 -->
         <div class="p-4 rounded-2xl bg-white shadow-sm border border-slate-200">
-          <div class="text-body font-semibold text-slate-700 mb-2">示例</div>
+          <div class="text-body font-semibold text-slate-700 mb-2">{{ isEn ? 'Examples' : '示例' }}</div>
           <div class="flex flex-wrap gap-2">
             <el-button
               v-for="(s, i) in sampleSnippets"
@@ -504,7 +507,7 @@ const loadSample = (idx: number) => {
 
         <!-- 样式控件 -->
         <div class="p-4 rounded-2xl bg-white shadow-sm border border-slate-200 space-y-3">
-          <div class="text-body font-semibold text-slate-700">主题</div>
+          <div class="text-body font-semibold text-slate-700">{{ isEn ? 'Theme' : '主题' }}</div>
           <el-select v-model="theme" class="w-full">
             <el-option
               v-for="opt in THEME_OPTIONS"
@@ -514,69 +517,69 @@ const loadSample = (idx: number) => {
             />
           </el-select>
 
-          <div class="text-body font-semibold text-slate-700 mt-3">外观</div>
+          <div class="text-body font-semibold text-slate-700 mt-3">{{ isEn ? 'Appearance' : '外观' }}</div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <span class="text-caption text-slate-500">字号 {{ fontSize }}px</span>
+              <span class="text-caption text-slate-500">{{ isEn ? 'Font Size' : '字号' }} {{ fontSize }}px</span>
               <el-slider v-model="fontSize" :min="10" :max="24" :step="1" />
             </div>
             <div>
-              <span class="text-caption text-slate-500">行高 {{ lineHeight }}</span>
+              <span class="text-caption text-slate-500">{{ isEn ? 'Line Height' : '行高' }} {{ lineHeight }}</span>
               <el-slider v-model="lineHeight" :min="1.2" :max="2.4" :step="0.1" />
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <span class="text-caption text-slate-500">X 内边距 {{ paddingX }}px</span>
+              <span class="text-caption text-slate-500">{{ isEn ? 'Padding X' : 'X 内边距' }} {{ paddingX }}px</span>
               <el-slider v-model="paddingX" :min="0" :max="64" :step="2" />
             </div>
             <div>
-              <span class="text-caption text-slate-500">Y 内边距 {{ paddingY }}px</span>
+              <span class="text-caption text-slate-500">{{ isEn ? 'Padding Y' : 'Y 内边距' }} {{ paddingY }}px</span>
               <el-slider v-model="paddingY" :min="0" :max="64" :step="2" />
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <span class="text-caption text-slate-500">圆角 {{ borderRadius }}px</span>
+              <span class="text-caption text-slate-500">{{ isEn ? 'Radius' : '圆角' }} {{ borderRadius }}px</span>
               <el-slider v-model="borderRadius" :min="0" :max="32" :step="1" />
             </div>
             <div>
-              <span class="text-caption text-slate-500">阴影强度</span>
+              <span class="text-caption text-slate-500">{{ isEn ? 'Shadow' : '阴影强度' }}</span>
               <el-slider v-model="shadowStrength" :min="0" :max="4" :step="1" />
             </div>
           </div>
 
           <div>
-            <span class="text-caption text-slate-500">字体</span>
+            <span class="text-caption text-slate-500">{{ isEn ? 'Font Family' : '字体' }}</span>
             <el-input v-model="fontFamily" size="small" class="mt-1" />
           </div>
 
           <div>
-            <span class="text-caption text-slate-500">自定义背景（留空用主题色）</span>
+            <span class="text-caption text-slate-500">{{ isEn ? 'Custom Background (leave empty for theme default)' : '自定义背景（留空用主题色）' }}</span>
             <div class="flex items-center gap-2 mt-1">
               <input v-model="bgColor" type="color" class="ci-color-input" />
-              <el-input v-model="bgColor" size="small" placeholder="例 #0d1117 或留空" class="flex-1" />
-              <el-button size="small" plain @click="bgColor = ''">重置</el-button>
+              <el-input v-model="bgColor" size="small" :placeholder="isEn ? 'e.g. #0d1117 or leave empty' : '例 #0d1117 或留空'" class="flex-1" />
+              <el-button size="small" plain @click="bgColor = ''">{{ isEn ? 'Reset' : '重置' }}</el-button>
             </div>
           </div>
 
           <div>
-            <span class="text-caption text-slate-500">水印（可选）</span>
+            <span class="text-caption text-slate-500">{{ isEn ? 'Watermark (Optional)' : '水印（可选）' }}</span>
             <el-input
               v-model="watermark"
               size="small"
               class="mt-1"
-              placeholder="如 © myblog 或 @yourname"
+              :placeholder="isEn ? 'e.g. © myblog or @yourname' : '如 © myblog 或 @yourname'"
             />
           </div>
 
           <div class="grid grid-cols-2 gap-2 pt-1">
-            <el-checkbox v-model="showLineNumbers">显示行号</el-checkbox>
-            <el-checkbox v-model="showLangBadge">显示语言标签</el-checkbox>
-            <el-checkbox v-model="showWindowDots">显示窗口控件</el-checkbox>
+            <el-checkbox v-model="showLineNumbers">{{ isEn ? 'Line numbers' : '显示行号' }}</el-checkbox>
+            <el-checkbox v-model="showLangBadge">{{ isEn ? 'Language badge' : '显示语言标签' }}</el-checkbox>
+            <el-checkbox v-model="showWindowDots">{{ isEn ? 'Window dots' : '显示窗口控件' }}</el-checkbox>
           </div>
         </div>
       </div>
@@ -587,10 +590,10 @@ const loadSample = (idx: number) => {
       <div class="space-y-4">
         <!-- 操作栏 -->
         <div class="p-3 rounded-2xl bg-white shadow-sm border border-slate-200 flex flex-wrap items-center gap-2">
-          <el-button type="primary" :loading="downloading" @click="downloadPng">下载 PNG</el-button>
-          <el-button :loading="copyingImg" @click="copyImageToClipboard">复制图片</el-button>
-          <el-button @click="copyHighlightedHtml">复制 HTML</el-button>
-          <el-button @click="openPreviewDialog">放大预览</el-button>
+          <el-button type="primary" :loading="downloading" @click="downloadPng">{{ isEn ? 'Download PNG' : '下载 PNG' }}</el-button>
+          <el-button :loading="copyingImg" @click="copyImageToClipboard">{{ isEn ? 'Copy Image' : '复制图片' }}</el-button>
+          <el-button @click="copyHighlightedHtml">{{ isEn ? 'Copy HTML' : '复制 HTML' }}</el-button>
+          <el-button @click="openPreviewDialog">{{ isEn ? 'Zoom Preview' : '放大预览' }}</el-button>
         </div>
 
         <!-- 预览区：背景用 slate-50 让透明卡片更立体 -->
@@ -643,7 +646,11 @@ const loadSample = (idx: number) => {
           class="!rounded-2xl"
         >
           <template #title>
-            <span class="text-caption">点击「下载 PNG」即可保存为高清图片（2x 倍率 ≈ Retina）；所有渲染均在浏览器本地完成，代码不会上传到服务器。</span>
+            <span class="text-caption">
+              {{ isEn
+                ? 'Click "Download PNG" to save a crisp 2x Retina image. All rendering happens locally in your browser — no code is uploaded.'
+                : '点击「下载 PNG」即可保存为高清图片（2x 倍率 ≈ Retina）；所有渲染均在浏览器本地完成，代码不会上传到服务器。' }}
+            </span>
           </template>
         </el-alert>
       </div>
@@ -652,7 +659,7 @@ const loadSample = (idx: number) => {
     <!-- 全屏放大预览 -->
     <el-dialog
       v-model="previewDialogVisible"
-      title="预览放大"
+      :title="isEn ? 'Zoom Preview' : '预览放大'"
       width="80%"
       destroy-on-close
     >
@@ -685,25 +692,40 @@ const loadSample = (idx: number) => {
       </div>
     </el-dialog>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        <b>高亮代码生成图片</b> 是一款纯浏览器的代码截图工具：左侧编辑代码、调节样式，右侧实时预览，一键生成可分享的代码长图。
-        <br /><br />
-        <b>功能要点：</b>
-        <ul style="margin: 0.5em 0 0.5em 1.5em; padding: 0;">
-          <li>支持 highlight.js 已注册的常用语言（JavaScript / TypeScript / Python / Go / Rust / Java / C / C++ / C# / SQL / YAML / Bash / JSON / HTML / CSS 等），下拉框可筛选输入</li>
-          <li>8 套精选主题：GitHub / Atom One Light / GitHub Dark / Atom One Dark / Monokai / Nord / Night Owl / Tokyo Night Dark</li>
-          <li>可调字号、行高、内边距、圆角、阴影强度、字体、自定义背景与底部水印</li>
-          <li>显示行号 / 显示语言标签 / 显示窗口红黄绿圆点 → 三组独立开关，可自由组合</li>
-          <li>点击「下载 PNG」即可保存 2x 倍率（Retina）高清图片；也可直接复制图片到剪贴板，或复制完整高亮 HTML 用于嵌入博客/笔记</li>
-        </ul>
-        <b>如何使用：</b>
-        <ol style="margin: 0.5em 0 0.5em 1.5em; padding: 0;">
-          <li>在「代码」框输入或粘贴代码（也可点示例按钮快速体验）</li>
-          <li>选择语言，调节主题与样式参数，预览实时更新</li>
-          <li>满意后点击「下载 PNG」得到带高亮的代码截图</li>
-        </ol>
-        <b>隐私说明：</b>全部渲染与截图均在浏览器本地完成，代码不会上传到任何服务器，适合在分享代码片段时保护隐私。
+        <template v-if="isEn">
+          <b>Code to Image</b> is a browser-based code screenshot generator: edit code and tweak styles on the left, preview live on the right, and export shareable code images in one click.
+          <br /><br />
+          <b>Highlights:</b>
+          <ul style="margin: 0.5em 0 0.5em 1.5em; padding: 0;">
+            <li>Supports common highlight.js languages (JavaScript, TypeScript, Python, Go, Rust, Java, C/C++, C#, SQL, YAML, Bash, JSON, HTML, CSS, etc.)</li>
+            <li>8 curated themes: GitHub, Atom One Light, GitHub Dark, Atom One Dark, Monokai, Nord, Night Owl, Tokyo Night Dark</li>
+            <li>Customize font size, line height, padding, border radius, shadow, font family, background color, and watermark</li>
+            <li>Independent toggles for line numbers, language badge, and macOS-style window dots</li>
+            <li>Download 2x Retina PNG, copy image to clipboard, or copy highlighted HTML</li>
+          </ul>
+          <b>Privacy:</b> All rendering and screenshots happen locally in your browser; your code is never uploaded.
+        </template>
+        <template v-else>
+          <b>高亮代码生成图片</b> 是一款纯浏览器的代码截图工具：左侧编辑代码、调节样式，右侧实时预览，一键生成可分享的代码长图。
+          <br /><br />
+          <b>功能要点：</b>
+          <ul style="margin: 0.5em 0 0.5em 1.5em; padding: 0;">
+            <li>支持 highlight.js 已注册的常用语言（JavaScript / TypeScript / Python / Go / Rust / Java / C / C++ / C# / SQL / YAML / Bash / JSON / HTML / CSS 等），下拉框可筛选输入</li>
+            <li>8 套精选主题：GitHub / Atom One Light / GitHub Dark / Atom One Dark / Monokai / Nord / Night Owl / Tokyo Night Dark</li>
+            <li>可调字号、行高、内边距、圆角、阴影强度、字体、自定义背景与底部水印</li>
+            <li>显示行号 / 显示语言标签 / 显示窗口红黄绿圆点 → 三组独立开关，可自由组合</li>
+            <li>点击「下载 PNG」即可保存 2x 倍率（Retina）高清图片；也可直接复制图片到剪贴板，或复制完整高亮 HTML 用于嵌入博客/笔记</li>
+          </ul>
+          <b>如何使用：</b>
+          <ol style="margin: 0.5em 0 0.5em 1.5em; padding: 0;">
+            <li>在「代码」框输入或粘贴代码（也可点示例按钮快速体验）</li>
+            <li>选择语言，调节主题与样式参数，预览实时更新</li>
+            <li>满意后点击「下载 PNG」得到带高亮的代码截图</li>
+          </ol>
+          <b>隐私说明：</b>全部渲染与截图均在浏览器本地完成，代码不会上传到任何服务器，适合在分享代码片段时保护隐私。
+        </template>
       </el-text>
     </ToolDetail>
   </div>

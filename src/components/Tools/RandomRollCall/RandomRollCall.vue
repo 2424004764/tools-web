@@ -3,6 +3,9 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const title = '随机点名器'
 
@@ -113,12 +116,16 @@ const startRoll = () => {
     const restCount = names.value.filter((n) => !chosen.has(n)).length
     if (restCount < pickCount.value) {
       picked.value = []
-      ElMessage.info('本轮名单已抽完，已自动重置开启新一轮')
+      ElMessage.info(isEn.value ? 'All names picked for this round; reset for a new round' : '本轮名单已抽完，已自动重置开启新一轮')
     }
   }
   const list = pool.value
   if (list.length < pickCount.value) {
-    ElMessage.warning(`名单人数不足（剩余 ${list.length} 人，需要 ${pickCount.value} 人）`)
+    ElMessage.warning(
+      isEn.value
+        ? `Not enough names (${list.length} remaining, ${pickCount.value} required)`
+        : `名单人数不足（剩余 ${list.length} 人，需要 ${pickCount.value} 人）`,
+    )
     return
   }
   rolling.value = true
@@ -153,15 +160,21 @@ const resetPicked = () => {
   picked.value = []
   history.value = []
   display.value = ''
-  ElMessage.success('已重置，所有名字重新进入抽取池')
+  ElMessage.success(isEn.value ? 'Reset complete; all names are back in the pool' : '已重置，所有名字重新进入抽取池')
 }
 
 const clearAll = () => {
   if (!namesText.value && !history.value.length && !picked.value.length) return
   ElMessageBox.confirm(
-    '将清空名单、点名记录，并删除浏览器中本地保存的数据，确定清空吗？',
-    '清空名单',
-    { type: 'warning', confirmButtonText: '清空', cancelButtonText: '取消' },
+    isEn.value
+      ? 'This will clear the name list, roll-call history, and locally saved data in your browser. Continue?'
+      : '将清空名单、点名记录，并删除浏览器中本地保存的数据，确定清空吗？',
+    isEn.value ? 'Clear Name List' : '清空名单',
+    {
+      type: 'warning',
+      confirmButtonText: isEn.value ? 'Clear' : '清空',
+      cancelButtonText: isEn.value ? 'Cancel' : '取消',
+    },
   )
     .then(() => {
       namesText.value = ''
@@ -173,7 +186,7 @@ const clearAll = () => {
       } catch {
         // ignore
       }
-      ElMessage.success('已清空名单与本地保存的数据')
+      ElMessage.success(isEn.value ? 'Cleared name list and locally saved data' : '已清空名单与本地保存的数据')
     })
     .catch(() => {})
 }
@@ -189,13 +202,13 @@ const pickedSummary = computed(() => picked.value.join('、'))
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="title" />
+    <DetailHeader :title="isEn ? 'Random Roll Call' : title" />
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">随机点名器</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'Random Roll Call' : '随机点名器' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          导入名单随机点名，滚动动画抽取，支持一次抽多人、不重复模式、定时自动停止与点名记录，名单本地自动保存，适合课堂提问和活动抽奖。
+          {{ isEn ? 'Import a name list for random roll call with rolling animation, multi-pick, no-repeat mode, auto-stop timer, and history. Saved locally in your browser—great for classrooms and events.' : '导入名单随机点名，滚动动画抽取，支持一次抽多人、不重复模式、定时自动停止与点名记录，名单本地自动保存，适合课堂提问和活动抽奖。' }}
         </p>
       </header>
 
@@ -203,59 +216,59 @@ const pickedSummary = computed(() => picked.value.join('、'))
         <aside class="roll-side">
           <div class="roll-field">
             <div class="roll-field-head">
-              <label>名单（每行一个）</label>
+              <label>{{ isEn ? 'Name List (one per line)' : '名单（每行一个）' }}</label>
               <div class="roll-field-head-right">
-                <span class="text-body-sm text-slate-500">{{ stats.total }} 人</span>
-                <el-button text type="danger" size="small" @click="clearAll">清空</el-button>
+                <span class="text-body-sm text-slate-500">{{ isEn ? `${stats.total} names` : `${stats.total} 人` }}</span>
+                <el-button text type="danger" size="small" @click="clearAll">{{ isEn ? 'Clear' : '清空' }}</el-button>
               </div>
             </div>
             <el-input
               v-model="namesText"
               type="textarea"
               :rows="12"
-              placeholder="每行一个名字，也可粘贴整段用换行分隔"
+              :placeholder="isEn ? 'One name per line, or paste a newline-separated list' : '每行一个名字，也可粘贴整段用换行分隔'"
             />
           </div>
 
           <div class="roll-option">
-            <span class="text-body-sm text-slate-500">一次抽取</span>
+            <span class="text-body-sm text-slate-500">{{ isEn ? 'Pick Count' : '一次抽取' }}</span>
             <el-input-number v-model="pickCount" :min="1" :max="20" />
           </div>
           <div class="roll-option">
-            <span class="text-body-sm text-slate-500">自动停止</span>
+            <span class="text-body-sm text-slate-500">{{ isEn ? 'Auto Stop' : '自动停止' }}</span>
             <div class="roll-option-auto">
               <el-switch v-model="autoStop" />
               <el-input-number v-model="autoStopSeconds" :min="1" :max="120" :disabled="!autoStop" />
-              <span class="text-body-sm text-slate-500">秒</span>
+              <span class="text-body-sm text-slate-500">{{ isEn ? 'sec' : '秒' }}</span>
             </div>
           </div>
-          <el-checkbox v-model="noRepeat">不重复抽取（抽过的人不再进入候选）</el-checkbox>
-          <el-button text type="danger" @click="resetPicked">重置抽取记录</el-button>
+          <el-checkbox v-model="noRepeat">{{ isEn ? 'No repeat (exclude picked names from pool)' : '不重复抽取（抽过的人不再进入候选）' }}</el-checkbox>
+          <el-button text type="danger" @click="resetPicked">{{ isEn ? 'Reset History' : '重置抽取记录' }}</el-button>
         </aside>
 
         <div class="roll-main">
           <div class="roll-display" :class="{ 'roll-display-rolling': rolling }">
             <template v-if="display">{{ display }}</template>
-            <template v-else>点击「开始点名」</template>
+            <template v-else>{{ isEn ? 'Click “Start”' : '点击「开始点名」' }}</template>
           </div>
 
           <div class="roll-actions">
-            <el-button v-if="!rolling" type="primary" size="large" @click="startRoll">开始点名</el-button>
-            <el-button v-else type="danger" size="large" @click="stopRoll">停 止</el-button>
-            <span v-if="rolling && autoStop" class="roll-countdown">{{ countdown }} 秒后自动停止</span>
+            <el-button v-if="!rolling" type="primary" size="large" @click="startRoll">{{ isEn ? 'Start' : '开始点名' }}</el-button>
+            <el-button v-else type="danger" size="large" @click="stopRoll">{{ isEn ? 'Stop' : '停 止' }}</el-button>
+            <span v-if="rolling && autoStop" class="roll-countdown">{{ isEn ? `Auto-stopping in ${countdown}s` : `${countdown} 秒后自动停止` }}</span>
             <span class="text-body-sm text-slate-500">
-              共 {{ stats.total }} 人 · 候选 {{ stats.remaining }} 人 · 已抽 {{ stats.pickedCount }} 人
+              {{ isEn ? `Total ${stats.total} · Pool ${stats.remaining} · Picked ${stats.pickedCount}` : `共 ${stats.total} 人 · 候选 ${stats.remaining} 人 · 已抽 ${stats.pickedCount} 人` }}
             </span>
           </div>
 
           <div v-if="history.length" class="roll-history">
             <div class="roll-history-head">
-              <span>点名记录（{{ history.length }} 次）</span>
-              <span v-if="pickedSummary" class="roll-history-picked">已抽到：{{ pickedSummary }}</span>
+              <span>{{ isEn ? `History (${history.length})` : `点名记录（${history.length} 次）` }}</span>
+              <span v-if="pickedSummary" class="roll-history-picked">{{ isEn ? `Picked: ${pickedSummary}` : `已抽到：${pickedSummary}` }}</span>
             </div>
             <div class="roll-history-list">
               <div v-for="(round, i) in history.slice(0, 30)" :key="i" class="roll-history-row">
-                <span class="roll-history-index">第 {{ history.length - i }} 次</span>
+                <span class="roll-history-index">{{ isEn ? `Round #${history.length - i}` : `第 ${history.length - i} 次` }}</span>
                 <span class="roll-history-names">{{ round.join('、') }}</span>
               </div>
             </div>
@@ -264,9 +277,9 @@ const pickedSummary = computed(() => picked.value.join('、'))
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        在左侧粘贴名单（每行一个名字），设置一次抽取的人数后点击「开始点名」，名字会快速滚动，点击「停止」选出结果。开启「自动停止」并设定秒数（1-120 秒）后，滚动会在倒计时结束时自动停止并公布结果，滚动过程中也会显示剩余秒数，随时仍可手动停止。默认开启「不重复抽取」：抽过的人自动移出候选池，全部抽完会自动回到完整名单并提示；关闭后每次都从全名单抽取。右侧展示每轮点名记录与累计已抽名单。名单与点名记录自动保存在本浏览器中（localStorage），刷新或下次打开不会丢失，也不会上传到服务器。如名单含敏感信息，可点击名单右上角「清空」一键删除名单、记录及本地保存的数据。随机数来自浏览器 crypto 接口，公平且全部本地运行。
+        {{ isEn ? 'Paste your name list on the left (one per line), set how many names to pick at once, and click “Start” to roll. Click “Stop” to select the result. When “Auto Stop” is enabled (1–120 seconds), rolling stops automatically when the countdown finishes (you can still stop manually at any time). “No repeat” is enabled by default so picked names leave the pool until everyone has been picked, at which point it resets automatically. Your list and history are saved locally in localStorage and never uploaded. Randomness uses the browser crypto API for fair local draws.' : '在左侧粘贴名单（每行一个名字），设置一次抽取的人数后点击「开始点名」，名字会快速滚动，点击「停止」选出结果。开启「自动停止」并设定秒数（1-120 秒）后，滚动会在倒计时结束时自动停止并公布结果，滚动过程中也会显示剩余秒数，随时仍可手动停止。默认开启「不重复抽取」：抽过的人自动移出候选池，全部抽完会自动回到完整名单并提示；关闭后每次都从全名单抽取。右侧展示每轮点名记录与累计已抽名单。名单与点名记录自动保存在本浏览器中（localStorage），刷新或下次打开不会丢失，也不会上传到服务器。如名单含敏感信息，可点击名单右上角「清空」一键删除名单、记录及本地保存的数据。随机数来自浏览器 crypto 接口，公平且全部本地运行。' }}
       </el-text>
     </ToolDetail>
   </div>

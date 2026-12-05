@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { reactive, ref, onMounted, onUnmounted } from 'vue'
+import { computed, reactive, ref, onMounted, onUnmounted } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: "俄罗斯方块",
-})
+const { isEn } = useLocale()
+
+const info = computed(() => ({
+  title: isEn.value ? 'Tetris' : '俄罗斯方块',
+}))
 
 // 游戏状态
 const gameState = reactive({
@@ -395,28 +398,28 @@ onUnmounted(() => {
         <!-- 游戏信息 -->
         <div class="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
           <div class="text-center bg-blue-50 p-3 rounded-lg border border-blue-200">
-            <h3 class="text-sm font-medium text-blue-900">得分</h3>
+            <h3 class="text-sm font-medium text-blue-900">{{ isEn ? 'Score' : '得分' }}</h3>
             <p class="text-xl font-bold text-blue-600">{{ gameState.score }}</p>
           </div>
           <div class="text-center bg-green-50 p-3 rounded-lg border border-green-200">
-            <h3 class="text-sm font-medium text-green-900">最高分</h3>
+            <h3 class="text-sm font-medium text-green-900">{{ isEn ? 'Best' : '最高分' }}</h3>
             <p class="text-xl font-bold text-green-600">{{ gameState.highScore }}</p>
           </div>
           <div class="text-center bg-purple-50 p-3 rounded-lg border border-purple-200">
-            <h3 class="text-sm font-medium text-purple-900">等级</h3>
+            <h3 class="text-sm font-medium text-purple-900">{{ isEn ? 'Level' : '等级' }}</h3>
             <p class="text-xl font-bold text-purple-600">{{ gameState.level }}</p>
           </div>
           <div class="text-center bg-orange-50 p-3 rounded-lg border border-orange-200">
-            <h3 class="text-sm font-medium text-orange-900">消除行数</h3>
+            <h3 class="text-sm font-medium text-orange-900">{{ isEn ? 'Lines' : '消除行数' }}</h3>
             <p class="text-xl font-bold text-orange-600">{{ gameState.lines }}</p>
           </div>
           <div class="text-center bg-indigo-50 p-3 rounded-lg border border-indigo-200">
-            <h3 class="text-sm font-medium text-indigo-900">游戏板</h3>
+            <h3 class="text-sm font-medium text-indigo-900">{{ isEn ? 'Board' : '游戏板' }}</h3>
             <p class="text-xl font-bold text-indigo-600">{{ config.boardWidth }}×{{ config.boardHeight }}</p>
           </div>
           <div class="text-center bg-red-50 p-3 rounded-lg border border-red-200">
-            <h3 class="text-sm font-medium text-red-900">速度</h3>
-            <p class="text-xl font-bold text-red-600">{{ config.speedLevel }}级</p>
+            <h3 class="text-sm font-medium text-red-900">{{ isEn ? 'Speed' : '速度' }}</h3>
+            <p class="text-xl font-bold text-red-600">{{ isEn ? `Lv.${config.speedLevel}` : `${config.speedLevel}级` }}</p>
           </div>
         </div>
 
@@ -424,14 +427,14 @@ onUnmounted(() => {
         <div class="flex flex-col sm:flex-row justify-center items-center gap-4 mb-6">
           <!-- 速度控制 -->
           <div class="flex items-center gap-3 bg-gray-50 p-3 rounded-lg border border-gray-200">
-            <span class="text-sm font-medium text-gray-700">速度等级:</span>
+            <span class="text-sm font-medium text-gray-700">{{ isEn ? 'Speed Level:' : '速度等级:' }}</span>
             <el-button 
               size="small" 
               @click="changeSpeedLevel(-1)"
               :disabled="config.speedLevel <= config.minSpeedLevel"
               class="bg-blue-500 hover:bg-blue-600"
             >
-              慢
+              {{ isEn ? 'Slower' : '慢' }}
             </el-button>
             <span class="text-sm font-bold text-gray-800 min-w-[40px] text-center">{{ config.speedLevel }}</span>
             <el-button 
@@ -440,9 +443,9 @@ onUnmounted(() => {
               :disabled="config.speedLevel >= config.maxSpeedLevel"
               class="bg-red-500 hover:bg-red-600"
             >
-              快
+              {{ isEn ? 'Faster' : '快' }}
             </el-button>
-            <span class="text-xs text-gray-500">(1慢-10快)</span>
+            <span class="text-xs text-gray-500">{{ isEn ? '(1 slow - 10 fast)' : '(1慢-10快)' }}</span>
           </div>
           
           <!-- 游戏控制按钮 -->
@@ -454,7 +457,7 @@ onUnmounted(() => {
               :type="gameState.isPaused ? 'success' : 'warning'"
               :class="gameState.isPaused ? 'bg-green-500 hover:bg-green-600' : 'bg-yellow-500 hover:bg-yellow-600'"
             >
-              {{ gameState.isPaused ? '继续 (P)' : '暂停 (P)' }}
+              {{ gameState.isPaused ? (isEn ? 'Resume (P)' : '继续 (P)') : (isEn ? 'Pause (P)' : '暂停 (P)') }}
             </el-button>
             
             <!-- 重新开始按钮 -->
@@ -464,7 +467,7 @@ onUnmounted(() => {
               type="danger"
               class="bg-red-500 hover:bg-red-600 border-red-600"
             >
-              重新开始
+              {{ isEn ? 'Restart' : '重新开始' }}
             </el-button>
           </div>
         </div>
@@ -477,7 +480,7 @@ onUnmounted(() => {
             type="primary"
             class="bg-blue-500 hover:bg-blue-600 border-blue-600"
           >
-            开始游戏
+            {{ isEn ? 'Start Game' : '开始游戏' }}
           </el-button>
           <el-button 
             v-if="gameState.gameOver"
@@ -485,15 +488,15 @@ onUnmounted(() => {
             type="success"
             class="bg-green-500 hover:bg-green-600 border-green-600"
           >
-            重新开始
+            {{ isEn ? 'Play Again' : '重新开始' }}
           </el-button>
         </div>
 
         <!-- 暂停提示 -->
         <div v-if="gameState.isPaused && gameState.isPlaying" class="text-center mb-6">
           <div class="bg-yellow-50 border-2 border-yellow-300 rounded-lg p-4 shadow-md">
-            <h3 class="text-lg font-medium text-yellow-900 mb-2">游戏已暂停</h3>
-            <p class="text-yellow-600">按 P 键或点击继续按钮恢复游戏</p>
+            <h3 class="text-lg font-medium text-yellow-900 mb-2">{{ isEn ? 'Game Paused' : '游戏已暂停' }}</h3>
+            <p class="text-yellow-600">{{ isEn ? 'Press P or click Resume to continue' : '按 P 键或点击继续按钮恢复游戏' }}</p>
           </div>
         </div>
 
@@ -551,7 +554,7 @@ onUnmounted(() => {
 
             <!-- 下一个方块预览 -->
             <div class="bg-gray-100 p-4 rounded-lg shadow-lg">
-              <h3 class="text-lg font-medium text-gray-900 mb-3">下一个</h3>
+              <h3 class="text-lg font-medium text-gray-900 mb-3">{{ isEn ? 'Next' : '下一个' }}</h3>
               <div 
                 class="border-2 border-gray-400 bg-gray-800 p-2"
                 :style="{
@@ -584,29 +587,43 @@ onUnmounted(() => {
         <!-- 游戏结束提示 -->
         <div v-if="gameState.gameOver" class="text-center mb-6">
           <div class="bg-red-50 border-2 border-red-300 rounded-lg p-4 shadow-md">
-            <h3 class="text-lg font-medium text-red-900 mb-2">游戏结束！</h3>
-            <p class="text-red-600">最终得分: {{ gameState.score }}</p>
-            <p class="text-red-600">消除行数: {{ gameState.lines }}</p>
-            <p class="text-red-600">达到等级: {{ gameState.level }}</p>
+            <h3 class="text-lg font-medium text-red-900 mb-2">{{ isEn ? 'Game Over!' : '游戏结束！' }}</h3>
+            <p class="text-red-600">{{ isEn ? 'Final Score:' : '最终得分:' }} {{ gameState.score }}</p>
+            <p class="text-red-600">{{ isEn ? 'Lines Cleared:' : '消除行数:' }} {{ gameState.lines }}</p>
+            <p class="text-red-600">{{ isEn ? 'Level Reached:' : '达到等级:' }} {{ gameState.level }}</p>
             <p v-if="gameState.isNewRecord" class="text-yellow-600 font-medium mt-2">
-              新纪录！恭喜你创造了新的最高分！
+              {{ isEn ? 'New Record! Congratulations on your new high score!' : '新纪录！恭喜你创造了新的最高分！' }}
             </p>
           </div>
         </div>
 
         <!-- 游戏说明 -->
         <div class="bg-gray-50 rounded-lg p-4 border-2 border-gray-200 shadow-sm">
-          <h3 class="text-lg font-medium text-gray-900 mb-3">游戏说明</h3>
+          <h3 class="text-lg font-medium text-gray-900 mb-3">{{ isEn ? 'How to Play' : '游戏说明' }}</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600">
             <div class="bg-white p-3 rounded border border-gray-200">
-              <p><strong class="text-blue-600">游戏目标：</strong>消除完整的横行，获得高分</p>
-              <p><strong class="text-blue-600">操作方式：</strong>方向键或WASD控制，空格键/W键旋转</p>
-              <p><strong class="text-blue-600">游戏控制：</strong>P键暂停/继续，可调节下落速度</p>
+              <template v-if="isEn">
+                <p><strong class="text-blue-600">Goal:</strong> Clear complete horizontal lines to earn high scores</p>
+                <p><strong class="text-blue-600">Controls:</strong> Arrow keys or WASD to move, Space/W to rotate</p>
+                <p><strong class="text-blue-600">Game Control:</strong> Press P to pause/resume, adjust drop speed anytime</p>
+              </template>
+              <template v-else>
+                <p><strong class="text-blue-600">游戏目标：</strong>消除完整的横行，获得高分</p>
+                <p><strong class="text-blue-600">操作方式：</strong>方向键或WASD控制，空格键/W键旋转</p>
+                <p><strong class="text-blue-600">游戏控制：</strong>P键暂停/继续，可调节下落速度</p>
+              </template>
             </div>
             <div class="bg-white p-3 rounded border border-gray-200">
-              <p><strong class="text-green-600">键盘操作：</strong>A/←左移，D/→右移，S/↓快降，W/↑/空格旋转</p>
-              <p><strong class="text-purple-600">得分规则：</strong>每消除一行+100分×当前等级</p>
-              <p><strong class="text-red-600">升级机制：</strong>每消除10行升一级，速度加快</p>
+              <template v-if="isEn">
+                <p><strong class="text-green-600">Keys:</strong> A/← Left, D/→ Right, S/↓ Soft Drop, W/↑/Space Rotate</p>
+                <p><strong class="text-purple-600">Scoring:</strong> +100 points × current level per cleared line</p>
+                <p><strong class="text-red-600">Level Up:</strong> Level increases every 10 lines with faster drop speed</p>
+              </template>
+              <template v-else>
+                <p><strong class="text-green-600">键盘操作：</strong>A/←左移，D/→右移，S/↓快降，W/↑/空格旋转</p>
+                <p><strong class="text-purple-600">得分规则：</strong>每消除一行+100分×当前等级</p>
+                <p><strong class="text-red-600">升级机制：</strong>每消除10行升一级，速度加快</p>
+              </template>
             </div>
           </div>
         </div>
@@ -614,16 +631,26 @@ onUnmounted(() => {
     </div>
 
     <!-- 工具详情 -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        经典俄罗斯方块游戏，考验你的空间思维和反应速度：<br><br>
-        
-        游戏特色：经典俄罗斯方块玩法，7种不同形状的方块，实时得分统计<br>
-        操作方式：方向键控制移动，空格键旋转方块，消除完整横行<br>
-        游戏目标：尽可能多地消除横行，获得高分，挑战更高等级<br>
-        训练效果：锻炼空间思维能力、反应速度和策略规划<br><br>
-        
-        适合所有年龄段，是经典的益智游戏。
+        <template v-if="isEn">
+          Classic Tetris game that tests your spatial thinking and reflexes:<br><br>
+          Features: Classic Tetris gameplay with 7 tetromino shapes and live score tracking<br>
+          Controls: Use arrow keys or WASD to move, Space to rotate, and clear full horizontal lines<br>
+          Goal: Clear as many lines as possible to earn high scores and reach higher levels<br>
+          Benefits: Trains spatial reasoning, reaction speed, and strategic planning<br><br>
+          A timeless puzzle game suitable for all ages.
+        </template>
+        <template v-else>
+          经典俄罗斯方块游戏，考验你的空间思维和反应速度：<br><br>
+          
+          游戏特色：经典俄罗斯方块玩法，7种不同形状的方块，实时得分统计<br>
+          操作方式：方向键控制移动，空格键旋转方块，消除完整横行<br>
+          游戏目标：尽可能多地消除横行，获得高分，挑战更高等级<br>
+          训练效果：锻炼空间思维能力、反应速度和策略规划<br><br>
+          
+          适合所有年龄段，是经典的益智游戏。
+        </template>
       </el-text>
     </ToolDetail>
   </div>

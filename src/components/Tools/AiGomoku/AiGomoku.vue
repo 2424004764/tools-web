@@ -2,7 +2,9 @@
 import { reactive, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 /* ========== 基本配置 ========== */
 const info = reactive({ title: "AI五子棋" })
 
@@ -624,16 +626,19 @@ const coordName = (row: number, col: number) =>
 
 const getStatusText = () => {
   if (gameState.gameOver) {
-    if (gameState.winner === 0) return '游戏结束，平局！'
-    if (gameState.winner === 1) return '恭喜！你赢了！'
-    if (gameState.winner === 2) return 'AI赢了！再试一次吧！'
+    if (gameState.winner === 0) return isEn.value ? 'Game Over — Draw!' : '游戏结束，平局！'
+    if (gameState.winner === 1) return isEn.value ? 'Congratulations! You Win!' : '恭喜！你赢了！'
+    if (gameState.winner === 2) return isEn.value ? 'AI Wins! Try Again!' : 'AI赢了！再试一次吧！'
   }
-  if (aiThinking.value) return 'AI正在思考...'
+  if (aiThinking.value) return isEn.value ? 'AI is thinking...' : 'AI正在思考...'
   if (gameState.currentPlayer === 1) {
-    const hint = lastAiMove.value ? `（AI 刚下在 ${coordName(lastAiMove.value.row, lastAiMove.value.col)}）` : ''
-    return '轮到你了（黑子）' + hint
+    const coord = lastAiMove.value ? coordName(lastAiMove.value.row, lastAiMove.value.col) : ''
+    const hint = lastAiMove.value
+      ? (isEn.value ? ` (AI played ${coord})` : `（AI 刚下在 ${coord}）`)
+      : ''
+    return (isEn.value ? 'Your Turn (Black)' : '轮到你了（黑子）') + hint
   }
-  return '轮到AI（白子）'
+  return isEn.value ? "AI's Turn (White)" : '轮到AI（白子）'
 }
 </script>
 
@@ -653,14 +658,14 @@ const getStatusText = () => {
               @click="resetGame"
               class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
             >
-              重新开始
+              {{ isEn ? 'Restart' : '重新开始' }}
             </button>
             <button
               @click="undoMove"
               :disabled="!canUndo()"
               class="px-4 py-2 bg-amber-500 text-white rounded hover:bg-amber-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
             >
-              悔棋
+              {{ isEn ? 'Undo' : '悔棋' }}
             </button>
           </div>
         </div>
@@ -725,23 +730,56 @@ const getStatusText = () => {
 
         <!-- 游戏说明 -->
         <div class="mt-6 text-center text-gray-600">
-          <p>点击棋盘落子，与AI对战五子棋！</p>
-          <p>黑子先手，先连成五子者获胜。</p>
-          <p>下错或输了别急，点"悔棋"可以撤回你和AI的上一轮。</p>
+          <p>{{ isEn ? 'Click on the board to place a stone and play Gomoku against AI!' : '点击棋盘落子，与AI对战五子棋！' }}</p>
+          <p>{{ isEn ? 'Black plays first. First to get five in a row wins.' : '黑子先手，先连成五子者获胜。' }}</p>
+          <p>{{ isEn ? 'Made a mistake? Click "Undo" to take back the last round.' : '下错或输了别急，点"悔棋"可以撤回你和AI的上一轮。' }}</p>
         </div>
       </div>
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        AI五子棋是一款智能对战游戏，玩家执黑子，AI执白子。游戏采用经典的15×15棋盘，支持鼠标点击落子，具有智能AI对手，能够进行策略性对战。游戏包含胜负判定、平局检测等功能，适合休闲娱乐和策略思维训练。
+        {{ isEn ? 'AI Gomoku is a strategic board game on a classic 15×15 grid where you play Black against an intelligent White AI. Features win/draw detection, undo support, and a fast Negamax + Alpha-Beta search engine.' : 'AI五子棋是一款智能对战游戏，玩家执黑子，AI执白子。游戏采用经典的15×15棋盘，支持鼠标点击落子，具有智能AI对手，能够进行策略性对战。游戏包含胜负判定、平局检测等功能，适合休闲娱乐和策略思维训练。' }}
       </el-text> 
     </ToolDetail>
 
     <!-- AI算法说明 -->
-    <ToolDetail title="AI算法原理">
-      <div class="space-y-4">
+    <ToolDetail :title="isEn ? 'AI Algorithm' : 'AI算法原理'">
+      <div v-if="isEn" class="space-y-4">
+        <div>
+          <h4 class="font-semibold text-lg mb-2">Architecture</h4>
+          <p class="text-gray-700 mb-2">The AI engine is split into two responsibilities:</p>
+          <ul class="list-disc list-inside space-y-1 text-gray-600">
+            <li><strong>Search</strong>: Finds the optimal move using Negamax + Alpha-Beta pruning, iterative deepening, and time limits.</li>
+            <li><strong>Evaluation</strong>: Scores board states at leaf nodes using sliding-window pattern recognition (Open Four, Rush Four, Live Three, Sleep Three, etc.) and positional weights.</li>
+          </ul>
+        </div>
+        <div>
+          <h4 class="font-semibold text-lg mb-2">Key Techniques</h4>
+          <ul class="list-disc list-inside space-y-1 text-gray-600 text-sm">
+            <li>Negamax with Alpha-Beta pruning and iterative deepening</li>
+            <li>Immediate win / must-block tactical detection</li>
+            <li>Incremental sliding-window pattern evaluation (O(1) leaf read)</li>
+            <li>Threat extension (VCF-like) for forced four-in-a-row sequences</li>
+            <li>Transposition table with 53-bit Zobrist hashing and move ordering</li>
+          </ul>
+        </div>
+        <div class="bg-gray-50 p-3 rounded-lg border-l-4 border-gray-400">
+          <p class="text-gray-700 text-sm">
+            <strong>Source Code: </strong>
+            <a 
+              href="https://github.com/2424004764/tools-web/blob/master/src/components/Tools/AiGomoku/AiGomoku.vue" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              class="text-blue-600 hover:text-blue-800 underline"
+            >
+              GitHub - AI Gomoku Component Source
+            </a>
+          </p>
+        </div>
+      </div>
+      <div v-else class="space-y-4">
         <div>
           <h4 class="font-semibold text-lg mb-2">算法架构</h4>
           <p class="text-gray-700 mb-2">我们把AI能力分成两类职责：</p>

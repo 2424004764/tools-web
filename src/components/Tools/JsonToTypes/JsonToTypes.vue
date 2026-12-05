@@ -5,6 +5,9 @@ import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { consumeTransfer } from '@/utils/tool-transfer'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: 'JSON 转代码类型',
@@ -394,7 +397,7 @@ const outputCode = computed(() => {
         return generateZod(parsed, rootName.value, optionalFields.value)
     }
   } catch (e: any) {
-    parseError.value = `JSON 解析失败：${e?.message || e}`
+    parseError.value = isEn.value ? `JSON parse failed: ${e?.message || e}` : `JSON 解析失败：${e?.message || e}`
     return ''
   }
 })
@@ -403,9 +406,9 @@ const formatJson = () => {
   try {
     const parsed = JSON.parse(jsonInput.value)
     jsonInput.value = JSON.stringify(parsed, null, 2)
-    ElMessage.success('已格式化 JSON')
+    ElMessage.success(isEn.value ? 'JSON formatted' : '已格式化 JSON')
   } catch {
-    ElMessage.error('请输入有效的 JSON')
+    ElMessage.error(isEn.value ? 'Please enter valid JSON' : '请输入有效的 JSON')
   }
 }
 
@@ -434,14 +437,14 @@ onMounted(() => {
   const incoming = consumeTransfer('/json-to-types')
   if (incoming?.text) {
     jsonInput.value = incoming.text
-    ElMessage.success(`已接收来自「${incoming.from || '上游工具'}」的 JSON 数据`)
+    ElMessage.success(isEn.value ? `Received JSON from “${incoming.from || 'upstream tool'}”` : `已接收来自「${incoming.from || '上游工具'}」的 JSON 数据`)
   }
 })
 </script>
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'JSON to Types' : info.title" />
 
     <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 space-y-4">
       <!-- 顶部控制栏 -->
@@ -456,7 +459,7 @@ onMounted(() => {
 
         <div class="flex flex-wrap items-center gap-3">
           <div class="flex items-center gap-1.5 text-sm">
-            <span class="text-gray-500">根类型名:</span>
+            <span class="text-gray-500">{{ isEn ? 'Root Name:' : '根类型名:' }}</span>
             <el-input v-model="rootName" size="small" style="width: 120px" placeholder="Root" />
           </div>
           <el-checkbox
@@ -464,10 +467,10 @@ onMounted(() => {
             v-model="optionalFields"
             size="small"
           >
-            字段全部可选
+            {{ isEn ? 'All fields optional' : '字段全部可选' }}
           </el-checkbox>
           <el-checkbox v-if="targetLang === 'go'" v-model="goOmitEmpty" size="small">
-            添加 omitempty
+            {{ isEn ? 'Add omitempty' : '添加 omitempty' }}
           </el-checkbox>
         </div>
       </div>
@@ -476,18 +479,18 @@ onMounted(() => {
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">输入 JSON</span>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Input JSON' : '输入 JSON' }}</span>
             <div class="flex gap-2">
-              <el-button size="small" @click="formatJson">格式化</el-button>
-              <el-button size="small" @click="loadSample">加载示例</el-button>
-              <el-button size="small" @click="jsonInput = ''">清空</el-button>
+              <el-button size="small" @click="formatJson">{{ isEn ? 'Format' : '格式化' }}</el-button>
+              <el-button size="small" @click="loadSample">{{ isEn ? 'Load Sample' : '加载示例' }}</el-button>
+              <el-button size="small" @click="jsonInput = ''">{{ isEn ? 'Clear' : '清空' }}</el-button>
             </div>
           </div>
           <el-input
             v-model="jsonInput"
             type="textarea"
             :rows="18"
-            placeholder="在此粘贴 JSON 数据..."
+            :placeholder="isEn ? 'Paste JSON data here...' : '在此粘贴 JSON 数据...'"
             class="font-mono text-sm"
           />
           <el-alert v-if="parseError" :title="parseError" type="error" :closable="false" show-icon />
@@ -495,13 +498,13 @@ onMounted(() => {
 
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">生成结果</span>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Generated Code' : '生成结果' }}</span>
             <div class="flex gap-2">
               <el-button size="small" type="primary" :disabled="!outputCode" @click="copyOutput">
-                复制代码
+                {{ isEn ? 'Copy Code' : '复制代码' }}
               </el-button>
               <el-button size="small" :disabled="!outputCode" @click="downloadOutput">
-                下载文件
+                {{ isEn ? 'Download' : '下载文件' }}
               </el-button>
             </div>
           </div>
@@ -510,16 +513,16 @@ onMounted(() => {
             type="textarea"
             :rows="18"
             readonly
-            placeholder="生成的代码类型将显示在这里..."
+            :placeholder="isEn ? 'Generated type definitions will appear here...' : '生成的代码类型将显示在这里...'"
             class="font-mono text-sm"
           />
         </div>
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <el-text>
-        粘贴任意接口返回的 JSON 数据，自动递归推断嵌套对象与数组结构，一键生成 TypeScript Interface/Type、Go Struct、Java Class、Python Dataclass 以及 Zod Schema。纯前端本地解析，数据不上传服务器。
+        {{ isEn ? 'Paste any JSON payload to recursively infer nested objects and arrays and generate TypeScript Interface/Type, Go Struct, Java Class, Python Dataclass, or Zod Schema. Runs 100% locally in your browser.' : '粘贴任意接口返回的 JSON 数据，自动递归推断嵌套对象与数组结构，一键生成 TypeScript Interface/Type、Go Struct、Java Class、Python Dataclass 以及 Zod Schema。纯前端本地解析，数据不上传服务器。' }}
       </el-text>
     </ToolDetail>
   </div>

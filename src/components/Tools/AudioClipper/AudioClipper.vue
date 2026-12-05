@@ -9,6 +9,9 @@ import VideoPlay from '~icons/ep/video-play'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { createMp3Encoder, createOggEncoder } from 'wasm-media-encoders'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '音频剪辑器',
@@ -119,7 +122,7 @@ const onBeforeUnloadGuard = (e: BeforeUnloadEvent) => {
 const handleUpload = async (params: any) => {
   const file = params.file as File
   if (file.size > 200 * 1024 * 1024) {
-    ElMessage.error('音频文件超过 200 MB 上限')
+    ElMessage.error(isEn.value ? 'Audio file exceeds 200 MB limit' : '音频文件超过 200 MB 上限')
     return
   }
   stopPlayback()
@@ -135,14 +138,14 @@ const handleUpload = async (params: any) => {
     viewStart.value = 0
     viewEnd.value = decoded.duration
     waveBufRev.value++
-    ElMessage.success('解码成功')
+    ElMessage.success(isEn.value ? 'Decoded successfully' : '解码成功')
     if (decoded.duration > 1800) {
-      ElMessage.warning('音频超过 30 分钟，解码后的内存占用较大，低配设备建议只剪辑短音频')
+      ElMessage.warning(isEn.value ? 'Audio is over 30 minutes; decoded memory usage is high, shorter clips are recommended on low-spec devices' : '音频超过 30 分钟，解码后的内存占用较大，低配设备建议只剪辑短音频')
     }
     await nextTick()
     drawWave(true)
   } catch {
-    ElMessage.error('解码失败：该格式可能不被浏览器支持，请尝试 MP3 / WAV / OGG / M4A / FLAC')
+    ElMessage.error(isEn.value ? 'Decoding failed: format may not be supported by your browser, try MP3 / WAV / OGG / M4A / FLAC' : '解码失败：该格式可能不被浏览器支持，请尝试 MP3 / WAV / OGG / M4A / FLAC')
   } finally {
     decoding.value = false
     window.removeEventListener('beforeunload', onBeforeUnloadGuard)
@@ -778,10 +781,10 @@ const startExport = async () => {
     resultBytes.value = blob.size
     resultDurationSec.value = sliced.duration
     resultExt.value = format.value
-    ElMessage.success('导出成功')
+    ElMessage.success(isEn.value ? 'Exported successfully' : '导出成功')
   } catch (err) {
     console.error('[audio-clipper] export failed:', err)
-    ElMessage.error('导出失败：' + (err instanceof Error ? err.message : '未知错误'))
+    ElMessage.error((isEn.value ? 'Export failed: ' : '导出失败：') + (err instanceof Error ? err.message : (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     exporting.value = false
     window.removeEventListener('beforeunload', onBeforeUnloadGuard)
@@ -792,9 +795,9 @@ const download = () => {
   if (!resultUrl.value) return
   const a = document.createElement('a')
   a.href = resultUrl.value
-  a.download = `音频剪辑_${timestampName()}.${resultExt.value}`
+  a.download = `${isEn.value ? 'audio_clip' : '音频剪辑'}_${timestampName()}.${resultExt.value}`
   a.click()
-  ElMessage.success('下载成功')
+  ElMessage.success(isEn.value ? 'Download started' : '下载成功')
 }
 
 const reset = () => {
@@ -851,27 +854,30 @@ onBeforeUnmount(() => {
         :disabled="decoding"
       >
         <el-icon :size="40" class="text-gray-400"><UploadFilled /></el-icon>
-        <div class="el-upload__text mt-2">
+        <div v-if="isEn" class="el-upload__text mt-2">
+          Drop audio here, or <em>click to upload</em>
+        </div>
+        <div v-else class="el-upload__text mt-2">
           拖拽音频到此处，或 <em>点击上传</em>
         </div>
         <template #tip>
           <div class="el-upload__tip text-gray-400 mt-1">
-            支持 MP3 / WAV / OGG / M4A / AAC / FLAC（以浏览器解码能力为准），最大 200 MB，纯浏览器本地处理
+            {{ isEn ? 'Supports MP3 / WAV / OGG / M4A / AAC / FLAC (browser-dependent), max 200 MB, 100% local processing' : '支持 MP3 / WAV / OGG / M4A / AAC / FLAC（以浏览器解码能力为准），最大 200 MB，纯浏览器本地处理' }}
           </div>
         </template>
       </el-upload>
-      <div v-if="decoding" class="text-body-sm text-gray-400">解码中，请稍候…</div>
+      <div v-if="decoding" class="text-body-sm text-gray-400">{{ isEn ? 'Decoding, please wait…' : '解码中，请稍候…' }}</div>
 
       <template v-if="buffer">
         <!-- 文件信息 + 重选 -->
         <div class="flex items-center gap-2 flex-wrap text-body-sm">
           <el-tag type="info" size="small">{{ fileName }}</el-tag>
-          <el-tag size="small">时长 {{ formatDuration(duration) }}</el-tag>
+          <el-tag size="small">{{ isEn ? 'Duration' : '时长' }} {{ formatDuration(duration) }}</el-tag>
           <el-tag size="small">{{ sampleRate }} Hz</el-tag>
-          <el-tag size="small">{{ channelCount === 1 ? '单声道' : '立体声' }}</el-tag>
+          <el-tag size="small">{{ channelCount === 1 ? (isEn ? 'Mono' : '单声道') : (isEn ? 'Stereo' : '立体声') }}</el-tag>
           <el-button size="small" class="ml-auto" @click="reset">
             <el-icon class="mr-1"><RefreshRight /></el-icon>
-            重新选择文件
+            {{ isEn ? 'Choose Another File' : '重新选择文件' }}
           </el-button>
         </div>
 
@@ -879,17 +885,17 @@ onBeforeUnmount(() => {
         <div class="border rounded-lg overflow-hidden">
           <div class="bg-gray-100 px-3 py-2 text-body-sm flex justify-between items-center gap-2 flex-wrap">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="font-medium">波形（拖拽框选要保留的片段）</span>
-              <span class="text-body-xs text-gray-400">滚轮缩放 · Shift+滚轮/触控板横滑平移 · 拖动下方概览条平移</span>
+              <span class="font-medium">{{ isEn ? 'Waveform (drag to select clip)' : '波形（拖拽框选要保留的片段）' }}</span>
+              <span class="text-body-xs text-gray-400">{{ isEn ? 'Wheel to zoom · Shift+wheel / trackpad to pan · Drag minimap below' : '滚轮缩放 · Shift+滚轮/触控板横滑平移 · 拖动下方概览条平移' }}</span>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <el-tag v-if="playing" type="danger" size="small">▶ {{ formatDuration(playheadSec) }}</el-tag>
               <span class="text-gray-500 font-mono">
-                {{ formatDuration(selStart) }} → {{ formatDuration(selEnd) }}（{{ formatDuration(Math.max(0, selEnd - selStart)) }}）
+                {{ formatDuration(selStart) }} → {{ formatDuration(selEnd) }} ({{ formatDuration(Math.max(0, selEnd - selStart)) }})
               </span>
-              <el-button size="small" @click="zoomOut">缩小</el-button>
-              <el-button size="small" @click="zoomFit">整曲</el-button>
-              <el-button size="small" @click="zoomIn">放大</el-button>
+              <el-button size="small" @click="zoomOut">{{ isEn ? 'Zoom Out' : '缩小' }}</el-button>
+              <el-button size="small" @click="zoomFit">{{ isEn ? 'Fit' : '整曲' }}</el-button>
+              <el-button size="small" @click="zoomIn">{{ isEn ? 'Zoom In' : '放大' }}</el-button>
             </div>
           </div>
           <div
@@ -936,7 +942,7 @@ onBeforeUnmount(() => {
               :style="{ left: playheadLeft + '%' }"
             ></div>
             <div v-if="!waveColumns" class="absolute inset-0 flex items-center justify-center text-gray-400 text-body-sm">
-              波形绘制中…
+              {{ isEn ? 'Drawing waveform…' : '波形绘制中…' }}
             </div>
           </div>
 
@@ -970,34 +976,34 @@ onBeforeUnmount(() => {
         <!-- 选区与播放操作 -->
         <div class="bg-gray-50 rounded-lg p-3 space-y-3">
           <div class="flex items-center gap-x-4 gap-y-2 flex-wrap">
-            <span class="text-body-sm text-gray-500">选区开始（秒）：</span>
+            <span class="text-body-sm text-gray-500">{{ isEn ? 'Start (s):' : '选区开始（秒）：' }}</span>
             <el-input-number v-model="selStart" :min="0" :max="duration" :step="0.1" :precision="2" size="small" class="!w-32" @change="clampSelection" />
-            <span class="text-body-sm text-gray-500">结束（秒）：</span>
+            <span class="text-body-sm text-gray-500">{{ isEn ? 'End (s):' : '结束（秒）：' }}</span>
             <el-input-number v-model="selEnd" :min="0" :max="duration" :step="0.1" :precision="2" size="small" class="!w-32" @change="clampSelection" />
-            <el-button size="small" @click="selectAll">全选</el-button>
+            <el-button size="small" @click="selectAll">{{ isEn ? 'Select All' : '全选' }}</el-button>
           </div>
           <div class="flex items-center gap-x-4 gap-y-2 flex-wrap">
             <el-button type="primary" size="small" @click="playing ? stopPlayback() : startPlayback()">
               <el-icon class="mr-1"><component :is="playing ? SwitchButton : VideoPlay" /></el-icon>
-              {{ playing ? '停止播放' : '播放' + (selEnd - selStart >= 0.05 ? '选区' : '全部') }}
+              {{ playing ? (isEn ? 'Stop' : '停止播放') : (isEn ? (selEnd - selStart >= 0.05 ? 'Play Selection' : 'Play All') : ('播放' + (selEnd - selStart >= 0.05 ? '选区' : '全部'))) }}
             </el-button>
-            <el-checkbox v-model="loopPlay">选区循环</el-checkbox>
+            <el-checkbox v-model="loopPlay">{{ isEn ? 'Loop Selection' : '选区循环' }}</el-checkbox>
           </div>
 
           <!-- 淡入淡出 -->
           <div class="flex items-center gap-x-4 gap-y-2 flex-wrap">
-            <span class="text-body-sm text-gray-500">淡入（秒）：</span>
+            <span class="text-body-sm text-gray-500">{{ isEn ? 'Fade In (s):' : '淡入（秒）：' }}</span>
             <el-input-number v-model="fadeInSec" :min="0" :max="10" :step="0.5" :precision="1" size="small" class="!w-28" />
-            <span class="text-body-sm text-gray-500">淡出（秒）：</span>
+            <span class="text-body-sm text-gray-500">{{ isEn ? 'Fade Out (s):' : '淡出（秒）：' }}</span>
             <el-input-number v-model="fadeOutSec" :min="0" :max="10" :step="0.5" :precision="1" size="small" class="!w-28" />
-            <span class="text-body-xs text-gray-400">0 = 关闭，仅作用于导出结果</span>
+            <span class="text-body-xs text-gray-400">{{ isEn ? '0 = off, applies to exported audio only' : '0 = 关闭，仅作用于导出结果' }}</span>
           </div>
         </div>
 
         <!-- 导出设置 -->
         <div class="bg-gray-50 rounded-lg p-3 space-y-3">
           <div class="flex items-center gap-x-4 gap-y-2 flex-wrap">
-            <span class="text-body-sm text-gray-500">导出格式：</span>
+            <span class="text-body-sm text-gray-500">{{ isEn ? 'Export Format:' : '导出格式：' }}</span>
             <el-radio-group v-model="format">
               <el-radio-button value="mp3">MP3</el-radio-button>
               <el-radio-button value="ogg">OGG</el-radio-button>
@@ -1005,7 +1011,7 @@ onBeforeUnmount(() => {
             </el-radio-group>
 
             <template v-if="format === 'mp3'">
-              <span class="text-body-sm text-gray-500">码率：</span>
+              <span class="text-body-sm text-gray-500">{{ isEn ? 'Bitrate:' : '码率：' }}</span>
               <el-select v-model="mp3Bitrate" class="!w-32">
                 <el-option label="128 kbps" :value="128" />
                 <el-option label="192 kbps" :value="192" />
@@ -1014,22 +1020,22 @@ onBeforeUnmount(() => {
               </el-select>
             </template>
             <template v-else-if="format === 'ogg'">
-              <span class="text-body-sm text-gray-500">质量（VBR）：</span>
+              <span class="text-body-sm text-gray-500">{{ isEn ? 'Quality (VBR):' : '质量（VBR）：' }}</span>
               <el-select v-model="oggQuality" class="!w-40">
-                <el-option label="标准（约 128k）" :value="4" />
-                <el-option label="高（约 192k）" :value="6" />
-                <el-option label="极高（约 256k）" :value="8" />
+                <el-option :label="isEn ? 'Standard (~128k)' : '标准（约 128k）'" :value="4" />
+                <el-option :label="isEn ? 'High (~192k)' : '高（约 192k）'" :value="6" />
+                <el-option :label="isEn ? 'Ultra (~256k)' : '极高（约 256k）'" :value="8" />
               </el-select>
             </template>
             <template v-else>
-              <span class="text-body-xs text-gray-400">WAV 为无损 16-bit PCM，文件较大</span>
+              <span class="text-body-xs text-gray-400">{{ isEn ? 'WAV is lossless 16-bit PCM (larger file size)' : 'WAV 为无损 16-bit PCM，文件较大' }}</span>
             </template>
           </div>
 
           <div class="flex items-center gap-3 flex-wrap">
             <el-button type="primary" :disabled="!canExport" :loading="exporting" @click="startExport">
               <el-icon v-if="!exporting" class="mr-1"><Download /></el-icon>
-              {{ exporting ? '导出中 ' + Math.round(exportProgress * 100) + '%' : '导出选区音频' }}
+              {{ exporting ? (isEn ? 'Exporting ' : '导出中 ') + Math.round(exportProgress * 100) + '%' : (isEn ? 'Export Selection' : '导出选区音频') }}
             </el-button>
             <el-progress
               v-if="exporting"
@@ -1042,10 +1048,10 @@ onBeforeUnmount(() => {
           <div v-if="resultUrl" class="space-y-2">
             <div class="flex items-center gap-2 flex-wrap text-body-sm">
               <el-tag type="success" size="small">{{ resultExt.toUpperCase() }} {{ formatSize(resultBytes) }}</el-tag>
-              <el-tag size="small">时长 {{ formatDuration(resultDurationSec) }}</el-tag>
+              <el-tag size="small">{{ isEn ? 'Duration' : '时长' }} {{ formatDuration(resultDurationSec) }}</el-tag>
               <el-button size="small" type="primary" @click="download">
                 <el-icon class="mr-1"><Download /></el-icon>
-                下载
+                {{ isEn ? 'Download' : '下载' }}
               </el-button>
             </div>
             <audio :src="resultUrl" controls class="w-full" playsinline></audio>
@@ -1055,13 +1061,34 @@ onBeforeUnmount(() => {
 
       <!-- 空状态 -->
       <div v-else-if="!decoding" class="flex items-center justify-center min-h-[80px]">
-        <span class="text-body-sm text-gray-400">上传音频后即可在此裁剪、试听与导出</span>
+        <span class="text-body-sm text-gray-400">{{ isEn ? 'Upload an audio file to trim, preview, and export' : '上传音频后即可在此裁剪、试听与导出' }}</span>
       </div>
     </div>
 
     <!-- desc -->
-    <ToolDetail title="工具说明">
-      <div class="space-y-3">
+    <ToolDetail :title="isEn ? 'Tool Guide' : '工具说明'">
+      <div v-if="isEn" class="space-y-3">
+        <el-text>
+          <strong>Trimming:</strong> Upload audio to draw the waveform automatically. Drag on the waveform to select the clip to keep (or enter start/end seconds). Scroll to zoom (Shift+scroll or drag the minimap below to pan), click Play to preview, and enable "Loop Selection" to check loop seams.
+        </el-text>
+        <el-divider />
+        <el-text>
+          <strong>Fade In/Out:</strong> Applied linearly to the exported audio only (0 = off). Great for smooth ringtone transitions.
+        </el-text>
+        <el-divider />
+        <el-text>
+          <strong>Export Formats:</strong> MP3 (CBR 128–320 kbps) and OGG (Vorbis VBR) are encoded locally via WebAssembly; WAV is lossless 16-bit PCM. No duration limit beyond device memory.
+        </el-text>
+        <el-divider />
+        <el-text>
+          <strong>Privacy:</strong> Decoding, trimming, and encoding all run locally in your browser; audio is never uploaded.
+        </el-text>
+        <el-divider />
+        <el-text>
+          <strong>Compatibility:</strong> Requires a modern browser with Web Audio API. Decoding M4A/AAC/FLAC depends on browser support; convert to MP3 or WAV first if decoding fails.
+        </el-text>
+      </div>
+      <div v-else class="space-y-3">
         <el-text>
           <strong>裁剪流程：</strong>上传音频后自动绘制波形，在波形上拖拽框选要保留的片段（也可直接输入起止秒数）；滚轮缩放波形（Shift+滚轮平移，也可拖动下方概览条），点击播放可试听选区，开启「选区循环」可反复试听衔接效果。
         </el-text>

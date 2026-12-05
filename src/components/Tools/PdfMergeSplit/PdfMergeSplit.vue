@@ -7,6 +7,9 @@ import workerUrl from 'pdfjs-dist/build/pdf.worker?url'
 import JSZip from 'jszip'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -53,7 +56,7 @@ const handleMergeFiles = async (e: Event) => {
   try {
     for (const file of files) {
       if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
-        ElMessage.warning(`跳过非 PDF 文件：${file.name}`)
+        ElMessage.warning(isEn.value ? `Skipped non-PDF file: ${file.name}` : `跳过非 PDF 文件：${file.name}`)
         continue
       }
       const bytes = new Uint8Array(await file.arrayBuffer())
@@ -73,9 +76,13 @@ const handleMergeFiles = async (e: Event) => {
         })
       }
     }
-    ElMessage.success(`已加载，当前共 ${pages.value.length} 页`)
+    ElMessage.success(isEn.value ? `Loaded, ${pages.value.length} pages total` : `已加载，当前共 ${pages.value.length} 页`)
   } catch (err: any) {
-    ElMessage.error(`读取 PDF 失败：${err?.message || '文件可能已加密或损坏'}`)
+    ElMessage.error(
+      isEn.value
+        ? `Failed to read PDF: ${err?.message || 'File may be encrypted or corrupted'}`
+        : `读取 PDF 失败：${err?.message || '文件可能已加密或损坏'}`
+    )
   } finally {
     loadingMerge.value = false
   }
@@ -135,9 +142,9 @@ const exportMergedPdf = async () => {
 
     const outBytes = await outDoc.save()
     downloadBlob(new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' }), `merged-${Date.now()}.pdf`)
-    ElMessage.success('合并 PDF 导出成功')
+    ElMessage.success(isEn.value ? 'Merged PDF exported successfully' : '合并 PDF 导出成功')
   } catch (err: any) {
-    ElMessage.error(`导出失败：${err?.message || err}`)
+    ElMessage.error(isEn.value ? `Export failed: ${err?.message || err}` : `导出失败：${err?.message || err}`)
   } finally {
     exportingMerge.value = false
   }
@@ -162,9 +169,13 @@ const handleSplitFile = async (e: Event) => {
     splitFileName.value = file.name
     splitTotalPages.value = doc.getPageCount()
     splitRange.value = `1-${Math.min(3, doc.getPageCount())}`
-    ElMessage.success(`已加载 ${file.name}（共 ${doc.getPageCount()} 页）`)
+    ElMessage.success(
+      isEn.value
+        ? `Loaded ${file.name} (${doc.getPageCount()} pages)`
+        : `已加载 ${file.name}（共 ${doc.getPageCount()} 页）`
+    )
   } catch (err: any) {
-    ElMessage.error(`读取 PDF 失败：${err?.message || err}`)
+    ElMessage.error(isEn.value ? `Failed to read PDF: ${err?.message || err}` : `读取 PDF 失败：${err?.message || err}`)
   }
 }
 
@@ -197,7 +208,7 @@ const extractByRange = async () => {
   if (!splitFileBytes.value) return
   const indices = parsePageRange(splitRange.value, splitTotalPages.value)
   if (!indices.length) {
-    ElMessage.warning('请输入有效的页码范围，例如：1-3, 5')
+    ElMessage.warning(isEn.value ? 'Please enter a valid page range, e.g., 1-3, 5' : '请输入有效的页码范围，例如：1-3, 5')
     return
   }
   splitLoading.value = true
@@ -209,9 +220,9 @@ const extractByRange = async () => {
     const bytes = await out.save()
     const base = splitFileName.value.replace(/\.pdf$/i, '')
     downloadBlob(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }), `${base}-extract.pdf`)
-    ElMessage.success(`已提取 ${indices.length} 页并导出`)
+    ElMessage.success(isEn.value ? `Extracted ${indices.length} pages and exported` : `已提取 ${indices.length} 页并导出`)
   } catch (err: any) {
-    ElMessage.error(`提取失败：${err?.message || err}`)
+    ElMessage.error(isEn.value ? `Extraction failed: ${err?.message || err}` : `提取失败：${err?.message || err}`)
   } finally {
     splitLoading.value = false
   }
@@ -234,9 +245,13 @@ const splitAllToZip = async () => {
     }
     const zipBlob = await zip.generateAsync({ type: 'blob' })
     downloadBlob(zipBlob, `${base}-split-pages.zip`)
-    ElMessage.success(`已将全部 ${total} 页拆分为独立 PDF 并打包下载`)
+    ElMessage.success(
+      isEn.value
+        ? `Split all ${total} pages into individual PDFs and downloaded as ZIP`
+        : `已将全部 ${total} 页拆分为独立 PDF 并打包下载`
+    )
   } catch (err: any) {
-    ElMessage.error(`拆分失败：${err?.message || err}`)
+    ElMessage.error(isEn.value ? `Split failed: ${err?.message || err}` : `拆分失败：${err?.message || err}`)
   } finally {
     splitLoading.value = false
   }
@@ -337,9 +352,9 @@ const exportImagesToPdf = async () => {
     }
     const outBytes = await out.save()
     downloadBlob(new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' }), `images-${Date.now()}.pdf`)
-    ElMessage.success('图片合成 PDF 成功')
+    ElMessage.success(isEn.value ? 'Images combined into PDF successfully' : '图片合成 PDF 成功')
   } catch (err: any) {
-    ElMessage.error(`合成失败：${err?.message || err}`)
+    ElMessage.error(isEn.value ? `Failed to create PDF: ${err?.message || err}` : `合成失败：${err?.message || err}`)
   } finally {
     exportingImgPdf.value = false
   }
@@ -352,17 +367,17 @@ onUnmounted(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'PDF Merge & Split' : info.title" />
 
     <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 space-y-4">
       <el-tabs v-model="activeMode">
         <!-- Tab 1: 合并 & 重排 -->
-        <el-tab-pane label="PDF 合并与页面重排" name="merge">
+        <el-tab-pane :label="isEn ? 'Merge & Reorder PDF' : 'PDF 合并与页面重排'" name="merge">
           <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-2">
                 <label class="el-button el-button--primary el-button--small cursor-pointer">
-                  选择 PDF 文件（可多选）
+                  {{ isEn ? 'Select PDF Files (Multiple)' : '选择 PDF 文件（可多选）' }}
                   <input
                     type="file"
                     accept=".pdf,application/pdf"
@@ -371,8 +386,8 @@ onUnmounted(() => {
                     @change="handleMergeFiles"
                   />
                 </label>
-                <el-button size="small" :disabled="!pages.length" @click="clearMerge">清空全部</el-button>
-                <span class="text-xs text-gray-500">当前共 {{ pages.length }} 页</span>
+                <el-button size="small" :disabled="!pages.length" @click="clearMerge">{{ isEn ? 'Clear All' : '清空全部' }}</el-button>
+                <span class="text-xs text-gray-500">{{ isEn ? `${pages.length} pages total` : `当前共 ${pages.length} 页` }}</span>
               </div>
               <el-button
                 type="success"
@@ -381,19 +396,19 @@ onUnmounted(() => {
                 :disabled="!pages.length"
                 @click="exportMergedPdf"
               >
-                导出合并后的 PDF
+                {{ isEn ? 'Export Merged PDF' : '导出合并后的 PDF' }}
               </el-button>
             </div>
 
             <div v-if="loadingMerge" class="py-12 text-center text-sm text-gray-500">
-              正在解析 PDF 并生成缩略图...
+              {{ isEn ? 'Parsing PDF and generating thumbnails...' : '正在解析 PDF 并生成缩略图...' }}
             </div>
 
             <div
               v-else-if="!pages.length"
               class="py-14 border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-xl text-center text-gray-400 text-sm"
             >
-              点击上方按钮添加一个或多个 PDF 文件，可自由排序、旋转或删除任意页面
+              {{ isEn ? 'Click the button above to add one or more PDF files. Reorder, rotate, or delete any page freely.' : '点击上方按钮添加一个或多个 PDF 文件，可自由排序、旋转或删除任意页面' }}
             </div>
 
             <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
@@ -414,10 +429,10 @@ onUnmounted(() => {
                   #{{ idx + 1 }} · {{ p.fileName }} (P{{ p.pageIndex + 1 }})
                 </div>
                 <div class="flex flex-wrap justify-center gap-1">
-                  <el-button size="small" circle title="前移" :disabled="idx === 0" @click="movePage(idx, -1)">←</el-button>
-                  <el-button size="small" circle title="后移" :disabled="idx === pages.length - 1" @click="movePage(idx, 1)">→</el-button>
-                  <el-button size="small" circle title="旋转90°" @click="rotatePage(idx, 90)">↻</el-button>
-                  <el-button size="small" circle type="danger" title="删除" @click="removePage(idx)">×</el-button>
+                  <el-button size="small" circle :title="isEn ? 'Move Left' : '前移'" :disabled="idx === 0" @click="movePage(idx, -1)">←</el-button>
+                  <el-button size="small" circle :title="isEn ? 'Move Right' : '后移'" :disabled="idx === pages.length - 1" @click="movePage(idx, 1)">→</el-button>
+                  <el-button size="small" circle :title="isEn ? 'Rotate 90°' : '旋转90°'" @click="rotatePage(idx, 90)">↻</el-button>
+                  <el-button size="small" circle type="danger" :title="isEn ? 'Delete' : '删除'" @click="removePage(idx)">×</el-button>
                 </div>
               </div>
             </div>
@@ -425,35 +440,35 @@ onUnmounted(() => {
         </el-tab-pane>
 
         <!-- Tab 2: 拆分 / 提取 -->
-        <el-tab-pane label="PDF 拆分与提取" name="split">
+        <el-tab-pane :label="isEn ? 'Split & Extract PDF' : 'PDF 拆分与提取'" name="split">
           <div class="space-y-4">
             <div class="flex flex-wrap items-center gap-3">
               <label class="el-button el-button--primary el-button--small cursor-pointer">
-                选择单个 PDF 文件
+                {{ isEn ? 'Select Single PDF File' : '选择单个 PDF 文件' }}
                 <input type="file" accept=".pdf,application/pdf" class="hidden" @change="handleSplitFile" />
               </label>
               <span v-if="splitFileName" class="text-sm text-gray-700 dark:text-gray-200">
-                已选择：<strong>{{ splitFileName }}</strong>（共 {{ splitTotalPages }} 页）
+                {{ isEn ? 'Selected:' : '已选择：' }}<strong>{{ splitFileName }}</strong>{{ isEn ? ` (${splitTotalPages} pages)` : `（共 ${splitTotalPages} 页）` }}
               </span>
             </div>
 
             <div v-if="splitFileBytes" class="p-4 rounded-xl bg-gray-50 dark:bg-slate-800 space-y-4">
               <div class="flex flex-wrap items-center gap-3">
-                <span class="text-sm text-gray-600 dark:text-gray-300">提取页码范围：</span>
+                <span class="text-sm text-gray-600 dark:text-gray-300">{{ isEn ? 'Page Range:' : '提取页码范围：' }}</span>
                 <el-input
                   v-model="splitRange"
                   size="small"
                   style="width: 240px"
-                  placeholder="例如：1-3, 5, 8-10"
+                  :placeholder="isEn ? 'e.g., 1-3, 5, 8-10' : '例如：1-3, 5, 8-10'"
                 />
                 <el-button type="primary" size="small" :loading="splitLoading" @click="extractByRange">
-                  提取为新 PDF
+                  {{ isEn ? 'Extract as New PDF' : '提取为新 PDF' }}
                 </el-button>
               </div>
               <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-gray-200 dark:border-slate-700">
-                <span class="text-sm text-gray-600 dark:text-gray-300">或按单页全部拆分：</span>
+                <span class="text-sm text-gray-600 dark:text-gray-300">{{ isEn ? 'Or split every page individually:' : '或按单页全部拆分：' }}</span>
                 <el-button type="success" size="small" :loading="splitLoading" @click="splitAllToZip">
-                  逐页拆分并打包 ZIP 下载
+                  {{ isEn ? 'Split All Pages & Download ZIP' : '逐页拆分并打包 ZIP 下载' }}
                 </el-button>
               </div>
             </div>
@@ -461,24 +476,24 @@ onUnmounted(() => {
         </el-tab-pane>
 
         <!-- Tab 3: 多图转 PDF -->
-        <el-tab-pane label="多图合成 PDF" name="img2pdf">
+        <el-tab-pane :label="isEn ? 'Images to PDF' : '多图合成 PDF'" name="img2pdf">
           <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex flex-wrap items-center gap-2">
                 <label class="el-button el-button--primary el-button--small cursor-pointer">
-                  添加图片（JPG/PNG/WebP）
+                  {{ isEn ? 'Add Images (JPG/PNG/WebP)' : '添加图片（JPG/PNG/WebP）' }}
                   <input type="file" accept="image/*" multiple class="hidden" @change="handleImgFiles" />
                 </label>
                 <el-select v-model="imgPageSize" size="small" style="width: 150px">
-                  <el-option label="A4 纵向" value="a4-portrait" />
-                  <el-option label="A4 横向" value="a4-landscape" />
-                  <el-option label="自适应图片尺寸" value="fit" />
+                  <el-option :label="isEn ? 'A4 Portrait' : 'A4 纵向'" value="a4-portrait" />
+                  <el-option :label="isEn ? 'A4 Landscape' : 'A4 横向'" value="a4-landscape" />
+                  <el-option :label="isEn ? 'Fit to Image' : '自适应图片尺寸'" value="fit" />
                 </el-select>
                 <div class="flex items-center gap-1.5 text-xs text-gray-500">
-                  <span>边距</span>
+                  <span>{{ isEn ? 'Margin' : '边距' }}</span>
                   <el-input-number v-model="imgMargin" :min="0" :max="80" :step="4" size="small" style="width: 90px" />
                 </div>
-                <el-button size="small" :disabled="!imgList.length" @click="clearImgs">清空</el-button>
+                <el-button size="small" :disabled="!imgList.length" @click="clearImgs">{{ isEn ? 'Clear' : '清空' }}</el-button>
               </div>
               <el-button
                 type="success"
@@ -487,7 +502,7 @@ onUnmounted(() => {
                 :disabled="!imgList.length"
                 @click="exportImagesToPdf"
               >
-                合成并导出 PDF
+                {{ isEn ? 'Combine & Export PDF' : '合成并导出 PDF' }}
               </el-button>
             </div>
 
@@ -495,7 +510,7 @@ onUnmounted(() => {
               v-if="!imgList.length"
               class="py-14 border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-xl text-center text-gray-400 text-sm"
             >
-              上传多张图片，按顺序合成为单个 PDF 文档
+              {{ isEn ? 'Upload multiple images to combine them in order into a single PDF document' : '上传多张图片，按顺序合成为单个 PDF 文档' }}
             </div>
 
             <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
@@ -522,9 +537,9 @@ onUnmounted(() => {
       </el-tabs>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <el-text>
-        纯浏览器本地运行的 PDF 工具箱：支持多个 PDF 合并、逐页缩略图预览、旋转、调整顺序与删除页面；支持按页码范围提取或逐页拆分打包 ZIP；支持多张 JPG/PNG/WebP 图片一键合成为 PDF。所有文件均在本地处理，不上传服务器。
+        {{ isEn ? 'A pure browser-based local PDF toolkit: merge multiple PDFs with page thumbnail previews, rotation, reordering, and deletion; extract pages by range or split every page into a ZIP archive; combine multiple JPG/PNG/WebP images into a single PDF. All files are processed locally and never uploaded.' : '纯浏览器本地运行的 PDF 工具箱：支持多个 PDF 合并、逐页缩略图预览、旋转、调整顺序与删除页面；支持按页码范围提取或逐页拆分打包 ZIP；支持多张 JPG/PNG/WebP 图片一键合成为 PDF。所有文件均在本地处理，不上传服务器。' }}
       </el-text>
     </ToolDetail>
   </div>

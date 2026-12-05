@@ -5,8 +5,10 @@ import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import FlipCard from './FlipCard.vue'
 import FullScreen from '~icons/ep/fullScreen'
 import Refresh from '~icons/ep/refresh'
+import { useLocale } from '@/i18n'
 
-const title = '翻页时钟'
+const { isEn } = useLocale()
+const title = computed(() => (isEn.value ? 'Flip Clock' : '翻页时钟'))
 
 const now = ref(new Date())
 let timer: ReturnType<typeof setInterval> | null = null
@@ -23,8 +25,13 @@ const s1 = computed(() => seconds.value[0])
 const s2 = computed(() => seconds.value[1])
 
 const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+const weekdaysEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const dateString = computed(() => {
   const d = now.value
+  if (isEn.value) {
+    return `${weekdaysEn[d.getDay()]}, ${monthsEn[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
+  }
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${weekdays[d.getDay()]}`
 })
 
@@ -146,8 +153,8 @@ onUnmounted(() => {
 
       <div class="p-4 rounded-2xl bg-white shadow-sm mb-4">
         <div class="flex justify-end gap-3 mb-4">
-          <el-button :icon="Refresh" circle @click="changeTheme" title="切换主题" />
-          <el-button :icon="FullScreen" circle @click="toggleFullscreen" title="全屏显示" />
+          <el-button :icon="Refresh" circle @click="changeTheme" :title="isEn ? 'Switch Theme' : '切换主题'" />
+          <el-button :icon="FullScreen" circle @click="toggleFullscreen" :title="isEn ? 'Fullscreen' : '全屏显示'" />
         </div>
 
         <div ref="clockContainerRef" class="flip-clock-container" :style="{ background: currentTheme.container, border: isFullscreen ? 'none' : '' }">
@@ -159,7 +166,7 @@ onUnmounted(() => {
                 <FlipCard :digit="h1" :cardTopBg="currentTheme.cardTop" :cardBottomBg="currentTheme.cardBottom" :digitColor="currentTheme.digit" />
                 <FlipCard :digit="h2" :cardTopBg="currentTheme.cardTop" :cardBottomBg="currentTheme.cardBottom" :digitColor="currentTheme.digit" />
               </div>
-              <span class="flip-label" :style="{ color: currentTheme.label }">时</span>
+              <span class="flip-label" :style="{ color: currentTheme.label }">{{ isEn ? 'HR' : '时' }}</span>
             </div>
 
             <!-- 冒号 -->
@@ -174,7 +181,7 @@ onUnmounted(() => {
                 <FlipCard :digit="m1" :cardTopBg="currentTheme.cardTop" :cardBottomBg="currentTheme.cardBottom" :digitColor="currentTheme.digit" />
                 <FlipCard :digit="m2" :cardTopBg="currentTheme.cardTop" :cardBottomBg="currentTheme.cardBottom" :digitColor="currentTheme.digit" />
               </div>
-              <span class="flip-label" :style="{ color: currentTheme.label }">分</span>
+              <span class="flip-label" :style="{ color: currentTheme.label }">{{ isEn ? 'MIN' : '分' }}</span>
             </div>
 
             <!-- 冒号 -->
@@ -189,7 +196,7 @@ onUnmounted(() => {
                 <FlipCard :digit="s1" :cardTopBg="currentTheme.cardTop" :cardBottomBg="currentTheme.cardBottom" :digitColor="currentTheme.digit" />
                 <FlipCard :digit="s2" :cardTopBg="currentTheme.cardTop" :cardBottomBg="currentTheme.cardBottom" :digitColor="currentTheme.digit" />
               </div>
-              <span class="flip-label" :style="{ color: currentTheme.label }">秒</span>
+              <span class="flip-label" :style="{ color: currentTheme.label }">{{ isEn ? 'SEC' : '秒' }}</span>
             </div>
           </div>
 
@@ -198,11 +205,11 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <ToolDetail title="使用说明">
+      <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
         <el-text>
-          翻页时钟（Flip Clock）是一款经典的时间显示工具，模拟了机械翻页钟的翻页动画效果。
-          每一秒数字变化时，上方卡片会以 3D 翻转动画过渡到新数字，呈现出优雅流畅的视觉效果。
-          页面会自动与系统时间同步，实时显示当前时间与日期。支持全屏模式和多种配色主题。
+          {{ isEn
+            ? 'Flip Clock is a classic time display tool simulating the mechanical flip animation of vintage clocks. Every second, the upper card smoothly flips in 3D to reveal the new digit. It syncs automatically with your system time, displays the current date, and supports fullscreen mode and multiple color themes.'
+            : '翻页时钟（Flip Clock）是一款经典的时间显示工具，模拟了机械翻页钟的翻页动画效果。每一秒数字变化时，上方卡片会以 3D 翻转动画过渡到新数字，呈现出优雅流畅的视觉效果。页面会自动与系统时间同步，实时显示当前时间与日期。支持全屏模式和多种配色主题。' }}
         </el-text>
       </ToolDetail>
     </div>

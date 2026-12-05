@@ -1,25 +1,24 @@
 <script setup lang="ts">
-import { nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: '截图套壳美化',
-})
+const { isEn } = useLocale()
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const uploadedImg = ref<HTMLImageElement | null>(null)
 const fileName = ref('')
 
-const GRADIENTS = [
-  { name: '极光紫蓝', colors: ['#6366f1', '#ec4899'] },
-  { name: '海洋青蓝', colors: ['#0ea5e9', '#10b981'] },
-  { name: '落日暖橙', colors: ['#f97316', '#ef4444'] },
-  { name: '暗夜深空', colors: ['#0f172a', '#334155'] },
-  { name: '薄荷清新', colors: ['#34d399', '#3b82f6'] },
-  { name: '柔和粉紫', colors: ['#c084fc', '#f472b6'] },
-]
+const GRADIENTS = computed(() => [
+  { name: isEn.value ? 'Aurora Purple' : '极光紫蓝', colors: ['#6366f1', '#ec4899'] },
+  { name: isEn.value ? 'Ocean Teal' : '海洋青蓝', colors: ['#0ea5e9', '#10b981'] },
+  { name: isEn.value ? 'Sunset Orange' : '落日暖橙', colors: ['#f97316', '#ef4444'] },
+  { name: isEn.value ? 'Deep Night' : '暗夜深空', colors: ['#0f172a', '#334155'] },
+  { name: isEn.value ? 'Fresh Mint' : '薄荷清新', colors: ['#34d399', '#3b82f6'] },
+  { name: isEn.value ? 'Soft Lavender' : '柔和粉紫', colors: ['#c084fc', '#f472b6'] },
+])
 
 const config = reactive({
   gradientIdx: 0,
@@ -77,7 +76,7 @@ function renderCanvas() {
   canvas.height = outH
 
   // 背景渐变
-  const gColors = GRADIENTS[config.gradientIdx].colors
+  const gColors = GRADIENTS.value[config.gradientIdx].colors
   const grad = ctx.createLinearGradient(0, 0, outW, outH)
   grad.addColorStop(0, gColors[0])
   grad.addColorStop(1, gColors[1])
@@ -137,7 +136,7 @@ function renderCanvas() {
     ctx.font = '600 24px "Microsoft YaHei", sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText('上传或 Ctrl+V 粘贴任意截图', boxX + srcW / 2, boxY + barH + srcH / 2)
+    ctx.fillText(isEn.value ? 'Upload or Ctrl+V to paste any screenshot' : '上传或 Ctrl+V 粘贴任意截图', boxX + srcW / 2, boxY + barH + srcH / 2)
   }
 
   ctx.restore()
@@ -170,7 +169,7 @@ const handlePaste = (e: ClipboardEvent) => {
       const f = item.getAsFile()
       if (f) {
         loadImageFile(f)
-        ElMessage.success('已从剪贴板粘贴截图')
+        ElMessage.success(isEn.value ? 'Screenshot pasted from clipboard' : '已从剪贴板粘贴截图')
       }
       break
     }
@@ -188,11 +187,11 @@ const downloadPng = () => {
     a.download = `mockup-${Date.now()}.png`
     a.click()
     URL.revokeObjectURL(url)
-    ElMessage.success('高清套壳图已导出')
+    ElMessage.success(isEn.value ? 'HD mockup exported' : '高清套壳图已导出')
   }, 'image/png')
 }
 
-watch(config, () => nextTick(renderCanvas))
+watch([config, isEn], () => nextTick(renderCanvas))
 
 onMounted(() => {
   renderCanvas()
@@ -201,25 +200,25 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1" @paste="handlePaste">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'Screenshot Mockup Beautifier' : '截图套壳美化'" />
 
     <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <label class="el-button el-button--primary el-button--small cursor-pointer">
-            上传截图（或直接 Ctrl+V 粘贴）
+            {{ isEn ? 'Upload Screenshot (or Ctrl+V)' : '上传截图（或直接 Ctrl+V 粘贴）' }}
             <input type="file" accept="image/*" class="hidden" @change="handleFile" />
           </label>
           <span v-if="fileName" class="text-xs text-gray-500">{{ fileName }}</span>
         </div>
-        <el-button type="success" size="small" @click="downloadPng">导出高清 PNG</el-button>
+        <el-button type="success" size="small" @click="downloadPng">{{ isEn ? 'Export HD PNG' : '导出高清 PNG' }}</el-button>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
         <!-- 左侧参数 -->
         <div class="p-3 rounded-xl bg-gray-50 dark:bg-slate-800 space-y-3 text-xs">
           <div>
-            <div class="text-gray-500 mb-1.5">背景渐变</div>
+            <div class="text-gray-500 mb-1.5">{{ isEn ? 'Background Gradient' : '背景渐变' }}</div>
             <div class="grid grid-cols-3 gap-2">
               <button
                 v-for="(g, i) in GRADIENTS"
@@ -234,23 +233,23 @@ onMounted(() => {
           </div>
 
           <div>
-            <div class="text-gray-500 mb-1">窗口边框</div>
+            <div class="text-gray-500 mb-1">{{ isEn ? 'Window Frame' : '窗口边框' }}</div>
             <el-radio-group v-model="config.frameStyle" size="small">
-              <el-radio-button label="macos">浅色栏</el-radio-button>
-              <el-radio-button label="dark-macos">深色栏</el-radio-button>
-              <el-radio-button label="none">无边框</el-radio-button>
+              <el-radio-button label="macos">{{ isEn ? 'Light' : '浅色栏' }}</el-radio-button>
+              <el-radio-button label="dark-macos">{{ isEn ? 'Dark' : '深色栏' }}</el-radio-button>
+              <el-radio-button label="none">{{ isEn ? 'None' : '无边框' }}</el-radio-button>
             </el-radio-group>
           </div>
 
           <div v-if="config.frameStyle !== 'none'">
-            <div class="text-gray-500 mb-1">顶栏标题</div>
-            <el-input v-model="config.titleText" size="small" placeholder="可选标题/网址" />
+            <div class="text-gray-500 mb-1">{{ isEn ? 'Title Bar Text' : '顶栏标题' }}</div>
+            <el-input v-model="config.titleText" size="small" :placeholder="isEn ? 'Optional title or URL' : '可选标题/网址'" />
           </div>
 
           <div>
-            <div class="text-gray-500 mb-1">画布比例</div>
+            <div class="text-gray-500 mb-1">{{ isEn ? 'Aspect Ratio' : '画布比例' }}</div>
             <el-radio-group v-model="config.aspect" size="small">
-              <el-radio-button label="auto">自适应</el-radio-button>
+              <el-radio-button label="auto">{{ isEn ? 'Auto' : '自适应' }}</el-radio-button>
               <el-radio-button label="16:9">16:9</el-radio-button>
               <el-radio-button label="4:3">4:3</el-radio-button>
               <el-radio-button label="3:4">3:4</el-radio-button>
@@ -258,15 +257,15 @@ onMounted(() => {
           </div>
 
           <div>
-            <div class="text-gray-500">内边距：{{ config.padding }}px</div>
+            <div class="text-gray-500">{{ isEn ? 'Padding:' : '内边距：' }}{{ config.padding }}px</div>
             <el-slider v-model="config.padding" :min="16" :max="140" size="small" />
           </div>
           <div>
-            <div class="text-gray-500">圆角：{{ config.radius }}px</div>
+            <div class="text-gray-500">{{ isEn ? 'Border Radius:' : '圆角：' }}{{ config.radius }}px</div>
             <el-slider v-model="config.radius" :min="0" :max="36" size="small" />
           </div>
           <div>
-            <div class="text-gray-500">阴影强度：{{ config.shadow }}</div>
+            <div class="text-gray-500">{{ isEn ? 'Shadow:' : '阴影强度：' }}{{ config.shadow }}</div>
             <el-slider v-model="config.shadow" :min="0" :max="80" size="small" />
           </div>
         </div>
@@ -278,9 +277,9 @@ onMounted(() => {
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'About' : '功能说明'">
       <el-text>
-        支持上传或直接 Ctrl+V 粘贴产品截图，一键添加精美渐变背景、macOS 浅/深色窗口标题栏、圆角与柔和投影，支持 16:9 / 4:3 / 3:4 等比例输出高清 PNG，适合公众号、小红书与技术文档配图。
+        {{ isEn ? 'Upload or paste (Ctrl+V) any product screenshot to add gradient backgrounds, light/dark macOS window title bars, rounded corners, and soft shadows. Supports 16:9, 4:3, and 3:4 HD PNG export for social media and technical docs.' : '支持上传或直接 Ctrl+V 粘贴产品截图，一键添加精美渐变背景、macOS 浅/深色窗口标题栏、圆角与柔和投影，支持 16:9 / 4:3 / 3:4 等比例输出高清 PNG，适合公众号、小红书与技术文档配图。' }}
       </el-text>
     </ToolDetail>
   </div>

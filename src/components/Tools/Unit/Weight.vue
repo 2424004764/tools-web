@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info: {
   [key: string]: string|number
@@ -89,11 +92,11 @@ const onInput = (key: string) => {
 <template>
     <div>
       <div>
-        <el-divider content-position="left">国际重量单位(公制)</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Metric Weight Units' : '国际重量单位(公制)' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">吨(t)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Tonne (t)' : '吨(t)' }}</el-text>
             <el-input
               v-model="info.t"
               placeholder=""
@@ -102,7 +105,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">千克/公斤(kg)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Kilogram (kg)' : '千克/公斤(kg)' }}</el-text>
             <el-input
               v-model="info.kg"
               placeholder=""
@@ -114,7 +117,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">克(g)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Gram (g)' : '克(g)' }}</el-text>
             <el-input
               v-model="info.g"
               placeholder=""
@@ -123,7 +126,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">毫克(mg)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Milligram (mg)' : '毫克(mg)' }}</el-text>
             <el-input
               v-model="info.mg"
               placeholder=""
@@ -134,11 +137,11 @@ const onInput = (key: string) => {
         </div>
 
         <!-- ----- -->
-        <el-divider content-position="left">中国传统重量单位(市制)</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Traditional Chinese Weight Units' : '中国传统重量单位(市制)' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">斤</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Jin' : '斤' }}</el-text>
             <el-input
               v-model="info.jin"
               placeholder=""
@@ -147,7 +150,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">两</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Liang' : '两' }}</el-text>
             <el-input
               v-model="info.liang"
               placeholder=""
@@ -159,7 +162,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">钱</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Qian' : '钱' }}</el-text>
             <el-input
               v-model="info.qian"
               placeholder=""
@@ -168,7 +171,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">担</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Dan' : '担' }}</el-text>
             <el-input
               v-model="info.dan"
               placeholder=""
@@ -178,11 +181,11 @@ const onInput = (key: string) => {
           </div>
         </div>
 
-        <el-divider content-position="left">英制重量单位(常衡制)</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Imperial Weight Units (Avoirdupois)' : '英制重量单位(常衡制)' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">磅(lb)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Pound (lb)' : '磅(lb)' }}</el-text>
             <el-input
               v-model="info.eng_lb"
               placeholder=""
@@ -191,7 +194,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">盎司(oz)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Ounce (oz)' : '盎司(oz)' }}</el-text>
             <el-input
               v-model="info.eng_oz"
               placeholder=""
@@ -203,7 +206,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">英石(st)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Stone (st)' : '英石(st)' }}</el-text>
             <el-input
               v-model="info.eng_st"
               placeholder=""
@@ -212,7 +215,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">英担(cwt)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Hundredweight (cwt)' : '英担(cwt)' }}</el-text>
             <el-input
               v-model="info.eng_cwt"
               placeholder=""
@@ -224,7 +227,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">打兰(dr)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Dram (dr)' : '打兰(dr)' }}</el-text>
             <el-input
               v-model="info.eng_dr"
               placeholder=""
@@ -233,7 +236,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">格令(gr)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Grain (gr)' : '格令(gr)' }}</el-text>
             <el-input
               v-model="info.eng_gr"
               placeholder=""
@@ -245,7 +248,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">长吨(lt)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Long Ton (lt)' : '长吨(lt)' }}</el-text>
             <el-input
               v-model="info.eng_lt"
               placeholder=""
@@ -255,11 +258,11 @@ const onInput = (key: string) => {
           </div>
         </div>
 
-        <el-divider content-position="left">英制重量单位(金衡制)</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Imperial Weight Units (Troy)' : '英制重量单位(金衡制)' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">磅(lbt)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Troy Pound (lbt)' : '磅(lbt)' }}</el-text>
             <el-input
               v-model="info.eng_lbt"
               placeholder=""
@@ -268,7 +271,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">盎司(ozt)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Troy Ounce (ozt)' : '盎司(ozt)' }}</el-text>
             <el-input
               v-model="info.eng_ozt"
               placeholder=""
@@ -280,7 +283,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">格令</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Grain' : '格令' }}</el-text>
             <el-input
               v-model="info.eng_grain"
               placeholder=""
@@ -289,7 +292,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">英钱(dwt)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Pennyweight (dwt)' : '英钱(dwt)' }}</el-text>
             <el-input
               v-model="info.eng_dwt"
               placeholder=""
@@ -301,7 +304,7 @@ const onInput = (key: string) => {
       </div>
 
       <div class="w-full text-center">
-        <el-button type="primary" @click="clear">清除全部</el-button>
+        <el-button type="primary" @click="clear">{{ isEn ? 'Clear All' : '清除全部' }}</el-button>
       </div>
     </div>
 </template>

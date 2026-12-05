@@ -5,6 +5,8 @@
 // 验证对隐私政策的要求（有限披露：访问哪些数据/如何使用/与谁共享；数据保留与删除；
 // 禁止用途声明）。修改数据流向时请同步更新本文案。
 import { ref } from 'vue'
+import { useLocale } from '@/i18n'
+const { isEn } = useLocale()
 const appTitle = import.meta.env.VITE_APP_TITLE || '一方工具箱'
 const siteAddr = ref(import.meta.env.VITE_MY_SITE_ADDR || '')
 const gitUrl = ref(import.meta.env.VITE_GIT_URL || '')
@@ -13,7 +15,7 @@ const updatedDate = '2026-11-29'
 
 <template>
   <div class="flex flex-col mt-8 flex-1 items-center bg-white rounded-md p-4 md:p-10">
-    <div class="p-1 w-full md:p-5 md:w-2/3">
+    <div v-if="!isEn" class="p-1 w-full md:p-5 md:w-2/3">
       <h1 class="text-h2 font-bold">隐私政策</h1>
       <p class="mt-2 text-caption text-gray-500">最后更新：{{ updatedDate }} ｜ 本政策适用于 {{ appTitle }}（tool.fologde.com）及其所有子页面</p>
 
@@ -138,6 +140,84 @@ const updatedDate = '2026-11-29'
       <el-text class="leading-7">
         <p>如您对本政策或数据处理有任何疑问、意见或请求，可通过以下方式联系站长：</p>
         <p class="mt-3">站长主页：<el-link v-if="siteAddr" :href="siteAddr" target="_blank" type="primary">{{ siteAddr }}</el-link>　反馈 / 删除数据：<el-link :href="gitUrl + '/issues/new'" target="_blank" type="primary">GitHub issues</el-link></p>
+      </el-text>
+    </div>
+
+    <div v-else class="p-1 w-full md:p-5 md:w-2/3">
+      <h1 class="text-h2 font-bold">Privacy Policy</h1>
+      <p class="mt-2 text-caption text-gray-500">Last updated: {{ updatedDate }} | Applies to {{ appTitle }} (tool.fologde.com) and all its subpages</p>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">1. About This Policy</h2>
+      <el-text class="leading-7">
+        <p>This Privacy Policy is maintained by the operator of {{ appTitle }} (tool.fologde.com, "this site"). It explains how we collect, use, store, and share information when you visit and use our services, as well as your rights regarding your data.</p>
+        <p class="mt-3">This policy also specifically describes how Google user data is handled when you use "Continue with Google" (Sections 4 &amp; 5). We do not collect any Google account data if you do not use Google Sign-In.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">2. Information We Collect</h2>
+      <el-text class="leading-7">
+        <p>We only collect information necessary to operate the service:</p>
+        <ul class="list-disc list-inside ml-4 mt-2 space-y-1">
+          <li><b>Email Account Info</b>: Email address and username provided during registration/sign-in.</li>
+          <li><b>Google Sign-In Info</b>: Verified Google email address, display name, profile picture URL, and unique Google user ID. We do <b>not</b> request access to Gmail, Drive, Contacts, Photos, or Calendar.</li>
+          <li><b>Other OAuth Providers</b>: Nickname, avatar, and provider user ID from GitHub / LinuxDo / QQ / Gitee.</li>
+          <li><b>Authentication Credentials</b>: Passwords are salted and hashed with PBKDF2 (never stored in plaintext). JWTs and device keys are stored only in your browser's local storage.</li>
+          <li><b>User-Saved Tool Data</b>: Notes, password vault entries (AES-GCM encrypted), logs, and favorites that you explicitly save.</li>
+          <li><b>Logs &amp; Analytics</b>: Page views, tool usage counts, error logs, and IP address (CF-Connecting-IP) solely for login rate-limiting and abuse prevention.</li>
+          <li><b>Cookies &amp; Local Storage</b>: Used for login state, preferences, and favorites. No third-party tracking or advertising cookies are used.</li>
+        </ul>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">3. How We Use Information</h2>
+      <el-text class="leading-7">
+        <ul class="list-disc list-inside ml-4 mt-1 space-y-1">
+          <li>Create and maintain your account and authentication features;</li>
+          <li>Store and sync tool data you explicitly create;</li>
+          <li>Protect account and site security (rate limiting, brute-force protection, debugging);</li>
+          <li>Send necessary transactional emails (verification codes);</li>
+          <li>Analyze aggregated tool usage to improve reliability and features.</li>
+        </ul>
+        <p class="mt-3">We do not build user profiles or serve personalized advertising.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">4. Google User Data (Limited Use)</h2>
+      <el-text class="leading-7">
+        <p>Google user data (email, name, avatar, user ID) is strictly used for sign-in and account display. We do <b>not</b> use it for advertising, sell or transfer it to data brokers, use it for creditworthiness/lending, build public people-search databases, or train general-purpose AI/ML models. You may revoke access anytime in your Google Account security settings.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">5. Data Sharing &amp; Disclosure</h2>
+      <el-text class="leading-7">
+        <p>We do not sell, rent, or trade your personal information. Data is only processed by essential infrastructure providers: Cloudflare (hosting, D1, KV, R2), Resend (verification emails), OAuth providers (sign-in only), and AI providers when you explicitly invoke AI tools (generating NCII / AI NCII is strictly prohibited and results in account ban).</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">6. Data Retention</h2>
+      <el-text class="leading-7">
+        <p>Account and tool data are retained while your account is active until you request deletion. Email verification codes expire after 5 minutes. Error logs and temporary tool content are purged periodically.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">7. Your Rights &amp; Data Deletion</h2>
+      <el-text class="leading-7">
+        <p>You may update your profile, reset your password to invalidate old sessions, clear local browser storage, or revoke Google OAuth access at any time. To request data export or permanent account deletion, contact us via Footer Feedback or GitHub issues with your account email (processed within 15 business days).</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">8. Security Measures</h2>
+      <el-text class="leading-7">
+        <p>All traffic is encrypted via HTTPS; passwords use PBKDF2 salted hashes; sensitive vault data is encrypted with AES-GCM; tokens are bound to device keys (DPoP); login endpoints enforce IP and account rate limiting.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">9. Minors</h2>
+      <el-text class="leading-7">
+        <p>This site is not directed at children under 14 and does not knowingly collect their personal information.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">10. Policy Updates</h2>
+      <el-text class="leading-7">
+        <p>Material changes will be posted on this page with an updated date. Continued use of the site indicates acceptance of the updated policy.</p>
+      </el-text>
+
+      <h2 class="text-h3 font-bold mt-8 mb-3">11. Contact Us</h2>
+      <el-text class="leading-7">
+        <p>If you have any questions or data requests, please reach out:</p>
+        <p class="mt-3">Website: <el-link v-if="siteAddr" :href="siteAddr" target="_blank" type="primary">{{ siteAddr }}</el-link> | Feedback / Data Deletion: <el-link :href="gitUrl + '/issues/new'" target="_blank" type="primary">GitHub issues</el-link></p>
       </el-text>
     </div>
   </div>

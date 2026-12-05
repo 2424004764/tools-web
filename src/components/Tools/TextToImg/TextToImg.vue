@@ -5,7 +5,9 @@ import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import html2canvas from "html2canvas";
 import '@wangeditor/editor/dist/css/style.css' // 引入富文本 css
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue'  //富文本组件
+import { useLocale } from '@/i18n'
 // import { copy } from '@/utils/string'
+const { isEn } = useLocale()
 const info = reactive({
   title: "文本转图片",
   mode: 'default',
@@ -27,7 +29,11 @@ const info = reactive({
 const editorRef = shallowRef()
 
 // 内容 HTML
-const valueHtml = ref(`文字转图片演示😀
+const valueHtml = ref(isEn.value ? `Text to Image Demo 😀
+Rich formatting options
+Customizable width and background color
+One-click export as a long image
+` : `文字转图片演示😀
 拥有丰富的样式选择
 可自由调整宽度背景色
 支持一键导出为长图
@@ -43,7 +49,7 @@ const toolbarConfig = {
 }
 
 //编辑器配置
-const editorConfig = { placeholder: '请输入内容...' }
+const editorConfig = { placeholder: isEn.value ? 'Enter content...' : '请输入内容...' }
 
 const handleCreated = (editor) => {
   editorRef.value = editor // 记录 editor 实例，重要！
@@ -107,20 +113,20 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Text to Image' : '文本转图片'"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white dark:bg-surface-0 border border-transparent dark:border-border-default">
       <div>
         <div class="">
           
           <div class="flex items-center">
-            <el-text class="w-20">宽度：</el-text>
+            <el-text class="w-20">{{ isEn ? 'Width:' : '宽度：' }}</el-text>
             <el-slider v-model="info.convasWidth" show-input size="large" :min="260" :max="1920"/>
           </div>
         </div>
         <div class="mt-3 flex items-center justify-between">
           <div class="">
-            <el-text>背景颜色：</el-text>
+            <el-text>{{ isEn ? 'Background:' : '背景颜色：' }}</el-text>
             <el-color-picker v-model="info.convasBackgroundColor" size="large" />
           </div>
           <div class="flex">
@@ -132,7 +138,7 @@ onBeforeUnmount(() => {
                 :value="item.value"
               />
             </el-select>
-            <el-button type="primary" class="ml-2"  @click="goDown">下载</el-button> 
+            <el-button type="primary" class="ml-2"  @click="goDown">{{ isEn ? 'Download' : '下载' }}</el-button> 
           </div>
         </div>
       </div>
@@ -153,9 +159,9 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        把文本转换成图片，生成长图，富文本自定义文字排版，可导出png，jpeg格式，可更换背景图，设置宽度，是好用的文本转图片工具
+        {{ isEn ? 'Convert text into long images with rich text formatting. Export as PNG or JPEG with customizable background color and width.' : '把文本转换成图片，生成长图，富文本自定义文字排版，可导出png，jpeg格式，可更换背景图，设置宽度，是好用的文本转图片工具' }}
       </el-text> 
     </ToolDetail>
   </div>

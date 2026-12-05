@@ -3,6 +3,9 @@ import { computed, reactive, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: 'CSS 阴影与玻璃拟态',
@@ -24,10 +27,10 @@ const shadow = reactive({
 })
 
 const shadowPresets = [
-  { name: '柔和悬浮', offsetX: 0, offsetY: 16, blur: 40, spread: -6, opacity: 0.2, inset: false },
-  { name: '精致卡片', offsetX: 0, offsetY: 4, blur: 16, spread: 0, opacity: 0.1, inset: false },
-  { name: '硬朗新拟态', offsetX: 8, offsetY: 8, blur: 0, spread: 0, opacity: 0.9, inset: false },
-  { name: '内凹阴影', offsetX: 0, offsetY: 4, blur: 14, spread: 0, opacity: 0.2, inset: true },
+  { name: '柔和悬浮', enName: 'Soft Float', offsetX: 0, offsetY: 16, blur: 40, spread: -6, opacity: 0.2, inset: false },
+  { name: '精致卡片', enName: 'Subtle Card', offsetX: 0, offsetY: 4, blur: 16, spread: 0, opacity: 0.1, inset: false },
+  { name: '硬朗新拟态', enName: 'Hard Brutalist', offsetX: 8, offsetY: 8, blur: 0, spread: 0, opacity: 0.9, inset: false },
+  { name: '内凹阴影', enName: 'Inset Shadow', offsetX: 0, offsetY: 4, blur: 14, spread: 0, opacity: 0.2, inset: true },
 ]
 
 // 玻璃拟态参数
@@ -101,8 +104,8 @@ const applyShadowPreset = (p: (typeof shadowPresets)[number]) => {
     <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <el-radio-group v-model="mode" size="small">
-          <el-radio-button label="shadow">Box Shadow 阴影</el-radio-button>
-          <el-radio-button label="glass">Glassmorphism 玻璃拟态</el-radio-button>
+          <el-radio-button label="shadow">{{ isEn ? 'Box Shadow' : 'Box Shadow 阴影' }}</el-radio-button>
+          <el-radio-button label="glass">{{ isEn ? 'Glassmorphism' : 'Glassmorphism 玻璃拟态' }}</el-radio-button>
         </el-radio-group>
 
         <div v-if="mode === 'shadow'" class="flex flex-wrap gap-1.5">
@@ -112,7 +115,7 @@ const applyShadowPreset = (p: (typeof shadowPresets)[number]) => {
             size="small"
             @click="applyShadowPreset(p)"
           >
-            {{ p.name }}
+            {{ isEn ? p.enName : p.name }}
           </el-button>
         </div>
       </div>
@@ -121,61 +124,61 @@ const applyShadowPreset = (p: (typeof shadowPresets)[number]) => {
         <!-- 左侧调参 -->
         <div v-if="mode === 'shadow'" class="p-4 rounded-xl bg-gray-50 dark:bg-slate-800 space-y-3 text-xs">
           <div>
-            <div class="text-gray-500">水平偏移 X：{{ shadow.offsetX }}px</div>
+            <div class="text-gray-500">{{ isEn ? 'Offset X:' : '水平偏移 X：' }}{{ shadow.offsetX }}px</div>
             <el-slider v-model="shadow.offsetX" :min="-60" :max="60" size="small" />
           </div>
           <div>
-            <div class="text-gray-500">垂直偏移 Y：{{ shadow.offsetY }}px</div>
+            <div class="text-gray-500">{{ isEn ? 'Offset Y:' : '垂直偏移 Y：' }}{{ shadow.offsetY }}px</div>
             <el-slider v-model="shadow.offsetY" :min="-60" :max="60" size="small" />
           </div>
           <div>
-            <div class="text-gray-500">模糊半径 Blur：{{ shadow.blur }}px</div>
+            <div class="text-gray-500">{{ isEn ? 'Blur Radius:' : '模糊半径 Blur：' }}{{ shadow.blur }}px</div>
             <el-slider v-model="shadow.blur" :min="0" :max="120" size="small" />
           </div>
           <div>
-            <div class="text-gray-500">扩散半径 Spread：{{ shadow.spread }}px</div>
+            <div class="text-gray-500">{{ isEn ? 'Spread Radius:' : '扩散半径 Spread：' }}{{ shadow.spread }}px</div>
             <el-slider v-model="shadow.spread" :min="-40" :max="40" size="small" />
           </div>
           <div>
-            <div class="text-gray-500">阴影透明度：{{ Math.round(shadow.opacity * 100) }}%</div>
+            <div class="text-gray-500">{{ isEn ? 'Shadow Opacity:' : '阴影透明度：' }}{{ Math.round(shadow.opacity * 100) }}%</div>
             <el-slider v-model="shadow.opacity" :min="0.02" :max="1" :step="0.02" size="small" />
           </div>
           <div>
-            <div class="text-gray-500">圆角：{{ shadow.radius }}px</div>
+            <div class="text-gray-500">{{ isEn ? 'Border Radius:' : '圆角：' }}{{ shadow.radius }}px</div>
             <el-slider v-model="shadow.radius" :min="0" :max="48" size="small" />
           </div>
           <div class="flex flex-wrap items-center gap-4 pt-1">
             <div class="flex items-center gap-1.5">
-              <span class="text-gray-500">阴影色</span>
+              <span class="text-gray-500">{{ isEn ? 'Shadow Color' : '阴影色' }}</span>
               <el-color-picker v-model="shadow.color" size="small" />
             </div>
             <div class="flex items-center gap-1.5">
-              <span class="text-gray-500">卡片色</span>
+              <span class="text-gray-500">{{ isEn ? 'Card Color' : '卡片色' }}</span>
               <el-color-picker v-model="shadow.cardColor" size="small" />
             </div>
-            <el-checkbox v-model="shadow.inset" size="small">内阴影 (inset)</el-checkbox>
+            <el-checkbox v-model="shadow.inset" size="small">{{ isEn ? 'Inset Shadow' : '内阴影 (inset)' }}</el-checkbox>
           </div>
         </div>
 
         <div v-else class="p-4 rounded-xl bg-gray-50 dark:bg-slate-800 space-y-3 text-xs">
           <div>
-            <div class="text-gray-500">背景模糊 Blur：{{ glass.blur }}px</div>
+            <div class="text-gray-500">{{ isEn ? 'Backdrop Blur:' : '背景模糊 Blur：' }}{{ glass.blur }}px</div>
             <el-slider v-model="glass.blur" :min="0" :max="40" size="small" />
           </div>
           <div>
-            <div class="text-gray-500">背景透明度：{{ Math.round(glass.opacity * 100) }}%</div>
+            <div class="text-gray-500">{{ isEn ? 'Background Opacity:' : '背景透明度：' }}{{ Math.round(glass.opacity * 100) }}%</div>
             <el-slider v-model="glass.opacity" :min="0.02" :max="0.8" :step="0.02" size="small" />
           </div>
           <div>
-            <div class="text-gray-500">边框高光透明度：{{ Math.round(glass.borderOpacity * 100) }}%</div>
+            <div class="text-gray-500">{{ isEn ? 'Border Highlight Opacity:' : '边框高光透明度：' }}{{ Math.round(glass.borderOpacity * 100) }}%</div>
             <el-slider v-model="glass.borderOpacity" :min="0" :max="1" :step="0.05" size="small" />
           </div>
           <div>
-            <div class="text-gray-500">圆角：{{ glass.radius }}px</div>
+            <div class="text-gray-500">{{ isEn ? 'Border Radius:' : '圆角：' }}{{ glass.radius }}px</div>
             <el-slider v-model="glass.radius" :min="0" :max="48" size="small" />
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-gray-500">玻璃底色</span>
+            <span class="text-gray-500">{{ isEn ? 'Glass Tint' : '玻璃底色' }}</span>
             <el-color-picker v-model="glass.tintColor" size="small" />
           </div>
         </div>
@@ -210,14 +213,14 @@ const applyShadowPreset = (p: (typeof shadowPresets)[number]) => {
               :style="glassStyle"
             >
               <div class="text-xs uppercase tracking-widest opacity-80">Glass Card</div>
-              <div class="text-lg font-semibold">毛玻璃拟态预览</div>
+              <div class="text-lg font-semibold">{{ isEn ? 'Glassmorphism Preview' : '毛玻璃拟态预览' }}</div>
             </div>
           </div>
 
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="text-sm font-medium text-gray-700 dark:text-gray-200">CSS 代码</span>
-              <el-button size="small" type="primary" @click="copy(activeCode)">复制 CSS</el-button>
+              <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'CSS Code' : 'CSS 代码' }}</span>
+              <el-button size="small" type="primary" @click="copy(activeCode)">{{ isEn ? 'Copy CSS' : '复制 CSS' }}</el-button>
             </div>
             <el-input :model-value="activeCode" type="textarea" :rows="6" readonly class="font-mono text-xs" />
           </div>
@@ -225,9 +228,12 @@ const applyShadowPreset = (p: (typeof shadowPresets)[number]) => {
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <el-text>
-        可视化调试 CSS box-shadow 阴影与 Glassmorphism 毛玻璃拟态效果，内置多套常用设计预设，实时预览卡片质感并一键复制标准 CSS 样式代码。
+        {{ isEn
+          ? 'Visually tune CSS box-shadow and Glassmorphism effects with built-in presets, live preview, and one-click CSS copy.'
+          : '可视化调试 CSS box-shadow 阴影与 Glassmorphism 毛玻璃拟态效果，内置多套常用设计预设，实时预览卡片质感并一键复制标准 CSS 样式代码。'
+        }}
       </el-text>
     </ToolDetail>
   </div>

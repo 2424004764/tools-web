@@ -2,6 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '键盘测试与打字测速',
@@ -171,21 +174,21 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'Keyboard Test & Typing Speed' : info.title" />
 
     <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 space-y-4">
       <el-tabs v-model="activeTab">
         <!-- Tab 1 -->
-        <el-tab-pane label="键盘按键 / 全键无冲测试" name="keyboard">
+        <el-tab-pane :label="isEn ? 'Key & NKRO Test' : '键盘按键 / 全键无冲测试'" name="keyboard">
           <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-gray-50 dark:bg-slate-800 text-xs">
               <div class="flex flex-wrap gap-4">
-                <span>已测按键：<strong class="text-emerald-600 text-sm">{{ testedKeys.size }}</strong></span>
-                <span>当前同时按下：<strong class="text-blue-600 text-sm">{{ pressedNow.size }}</strong></span>
-                <span>最大同时按下 (NKRO)：<strong class="text-purple-600 text-sm">{{ maxSimultaneous }}</strong></span>
-                <span>最近键码：<code class="font-mono">{{ lastEvent.code }} ({{ lastEvent.keyCode }})</code></span>
+                <span>{{ isEn ? 'Tested Keys: ' : '已测按键：' }}<strong class="text-emerald-600 text-sm">{{ testedKeys.size }}</strong></span>
+                <span>{{ isEn ? 'Pressed Now: ' : '当前同时按下：' }}<strong class="text-blue-600 text-sm">{{ pressedNow.size }}</strong></span>
+                <span>{{ isEn ? 'Max Simultaneous (NKRO): ' : '最大同时按下 (NKRO)：' }}<strong class="text-purple-600 text-sm">{{ maxSimultaneous }}</strong></span>
+                <span>{{ isEn ? 'Last Key: ' : '最近键码：' }}<code class="font-mono">{{ lastEvent.code }} ({{ lastEvent.keyCode }})</code></span>
               </div>
-              <el-button size="small" @click="resetKeyboard">重置记录</el-button>
+              <el-button size="small" @click="resetKeyboard">{{ isEn ? 'Reset' : '重置记录' }}</el-button>
             </div>
 
             <!-- 键盘可视化 -->
@@ -212,26 +215,26 @@ onBeforeUnmount(() => {
             </div>
 
             <div v-if="recentLogs.length" class="flex flex-wrap items-center gap-1.5 text-xs">
-              <span class="text-gray-500">按键历史：</span>
+              <span class="text-gray-500">{{ isEn ? 'Key History:' : '按键历史：' }}</span>
               <el-tag v-for="(log, i) in recentLogs" :key="i" size="small" type="info">{{ log }}</el-tag>
             </div>
           </div>
         </el-tab-pane>
 
         <!-- Tab 2 -->
-        <el-tab-pane label="打字速度测试 (WPM)" name="typing">
+        <el-tab-pane :label="isEn ? 'Typing Speed (WPM)' : '打字速度测试 (WPM)'" name="typing">
           <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <el-radio-group v-model="typingLang" size="small" @change="resetTyping">
-                <el-radio-button label="en">英文测速</el-radio-button>
-                <el-radio-button label="zh">中文测速</el-radio-button>
+                <el-radio-button label="en">{{ isEn ? 'English' : '英文测速' }}</el-radio-button>
+                <el-radio-button label="zh">{{ isEn ? 'Chinese' : '中文测速' }}</el-radio-button>
               </el-radio-group>
 
               <div class="flex items-center gap-4 text-sm">
-                <span>速度：<strong class="text-blue-600 font-mono text-lg">{{ wpm }}</strong> {{ typingLang === 'en' ? 'WPM' : '字/分' }}</span>
-                <span>准确率：<strong class="text-emerald-600 font-mono text-lg">{{ accuracy }}%</strong></span>
-                <span>用时：<strong class="font-mono">{{ elapsedSec.toFixed(1) }}s</strong></span>
-                <el-button size="small" @click="resetTyping">重新开始</el-button>
+                <span>{{ isEn ? 'Speed: ' : '速度：' }}<strong class="text-blue-600 font-mono text-lg">{{ wpm }}</strong> {{ typingLang === 'en' ? 'WPM' : (isEn ? 'CPM' : '字/分') }}</span>
+                <span>{{ isEn ? 'Accuracy: ' : '准确率：' }}<strong class="text-emerald-600 font-mono text-lg">{{ accuracy }}%</strong></span>
+                <span>{{ isEn ? 'Time: ' : '用时：' }}<strong class="font-mono">{{ elapsedSec.toFixed(1) }}s</strong></span>
+                <el-button size="small" @click="resetTyping">{{ isEn ? 'Restart' : '重新开始' }}</el-button>
               </div>
             </div>
 
@@ -253,7 +256,7 @@ onBeforeUnmount(() => {
               v-model="typedText"
               type="textarea"
               :rows="4"
-              placeholder="在此处照着上方范文开始输入，首次按键自动计时..."
+              :placeholder="isEn ? 'Start typing the passage above; timer starts on first keystroke...' : '在此处照着上方范文开始输入，首次按键自动计时...'"
               class="font-mono text-base"
               @input="onTypingInput"
             />
@@ -262,9 +265,9 @@ onBeforeUnmount(() => {
       </el-tabs>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <el-text>
-        支持机械键盘/笔记本按键逐个触发检测、最大同时按下键数（全键无冲 NKRO）统计与实时键码查看，并内置中英文打字测速（WPM 与准确率统计）。
+        {{ isEn ? 'Test individual keys on mechanical or laptop keyboards, check N-Key Rollover (NKRO) and live key codes, and practice English or Chinese typing speed (WPM and accuracy).' : '支持机械键盘/笔记本按键逐个触发检测、最大同时按下键数（全键无冲 NKRO）统计与实时键码查看，并内置中英文打字测速（WPM 与准确率统计）。' }}
       </el-text>
     </ToolDetail>
   </div>

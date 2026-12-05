@@ -2,48 +2,51 @@
 import { reactive } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 // import { copy } from '@/utils/string'
 const info = reactive({
   title: "ASCII码表",
 })
 // ascii: https://ascii.co.uk/table
 const tableDataControlCodes = reactive([
-  {dec:"0",oct:"000",hex:"0",code:"NUL",desc:"空字符"},
-  {dec:"1",oct:"001",hex:"1",code:"SOH",desc:"标题开始"},
-  {dec:"2",oct:"002",hex:"2",code:"STX",desc:"正文开始"},
-  {dec:"3",oct:"003",hex:"3",code:"ETX",desc:"正文结束"},
-  {dec:"4",oct:"004",hex:"4",code:"EOT",desc:"传输结束"},
-  {dec:"5",oct:"005",hex:"5",code:"ENQ",desc:"询问"},
-  {dec:"6",oct:"006",hex:"6",code:"ACK",desc:"收到通知"},
-  {dec:"7",oct:"007",hex:"7",code:"BEL",desc:"铃"},
-  {dec:"8",oct:"010",hex:"8",code:"BS",desc:"退格"},
-  {dec:"9",oct:"011",hex:"9",code:"HT",desc:"水平制表符"},
-  {dec:"10",oct:"012",hex:"A",code:"LF",desc:"换行键"},
-  {dec:"11",oct:"013",hex:"B",code:"VT",desc:"垂直制表符"},
-  {dec:"12",oct:"014",hex:"C",code:"FF",desc:"换页键"},
-  {dec:"13",oct:"015",hex:"D",code:"CR",desc:"回车键"},
-  {dec:"14",oct:"016",hex:"E",code:"SO",desc:"移出"},
-  {dec:"15",oct:"017",hex:"F",code:"SI",desc:"移入"},
-  {dec:"16",oct:"020",hex:"10",code:"DLE",desc:"数据链路转义"},
-  {dec:"17",oct:"021",hex:"11",code:"DC1",desc:"设备控制 1"},
-  {dec:"18",oct:"022",hex:"12",code:"DC2",desc:"设备控制 2"},
-  {dec:"19",oct:"023",hex:"13",code:"DC3",desc:"设备控制 3"},
-  {dec:"20",oct:"024",hex:"14",code:"DC4",desc:"设备控制 4"},
-  {dec:"21",oct:"025",hex:"15",code:"NAK",desc:"拒绝接收"},
-  {dec:"22",oct:"026",hex:"16",code:"SYN",desc:"同步空闲"},
-  {dec:"23",oct:"027",hex:"17",code:"ETB",desc:"传输块结束"},
-  {dec:"24",oct:"030",hex:"18",code:"CAN",desc:"取消"},
-  {dec:"25",oct:"031",hex:"19",code:"EM",desc:"介质中断"},
-  {dec:"26",oct:"032",hex:"1A",code:"SUB",desc:"替换"},
-  {dec:"27",oct:"033",hex:"1B",code:"ESC",desc:"换码符"},
-  {dec:"28",oct:"034",hex:"1C",code:"FS",desc:"文件分隔符"},
-  {dec:"29",oct:"035",hex:"1D",code:"GS",desc:"组分隔符"},
-  {dec:"30",oct:"036",hex:"1E",code:"RS",desc:"记录分离符"},
-  {dec:"31",oct:"037",hex:"1F",code:"US",desc:"单元分隔符"}
+  {dec:"0",oct:"000",hex:"0",code:"NUL",desc:"空字符",descEn:"Null"},
+  {dec:"1",oct:"001",hex:"1",code:"SOH",desc:"标题开始",descEn:"Start of Heading"},
+  {dec:"2",oct:"002",hex:"2",code:"STX",desc:"正文开始",descEn:"Start of Text"},
+  {dec:"3",oct:"003",hex:"3",code:"ETX",desc:"正文结束",descEn:"End of Text"},
+  {dec:"4",oct:"004",hex:"4",code:"EOT",desc:"传输结束",descEn:"End of Transmission"},
+  {dec:"5",oct:"005",hex:"5",code:"ENQ",desc:"询问",descEn:"Enquiry"},
+  {dec:"6",oct:"006",hex:"6",code:"ACK",desc:"收到通知",descEn:"Acknowledge"},
+  {dec:"7",oct:"007",hex:"7",code:"BEL",desc:"铃",descEn:"Bell"},
+  {dec:"8",oct:"010",hex:"8",code:"BS",desc:"退格",descEn:"Backspace"},
+  {dec:"9",oct:"011",hex:"9",code:"HT",desc:"水平制表符",descEn:"Horizontal Tab"},
+  {dec:"10",oct:"012",hex:"A",code:"LF",desc:"换行键",descEn:"Line Feed"},
+  {dec:"11",oct:"013",hex:"B",code:"VT",desc:"垂直制表符",descEn:"Vertical Tab"},
+  {dec:"12",oct:"014",hex:"C",code:"FF",desc:"换页键",descEn:"Form Feed"},
+  {dec:"13",oct:"015",hex:"D",code:"CR",desc:"回车键",descEn:"Carriage Return"},
+  {dec:"14",oct:"016",hex:"E",code:"SO",desc:"移出",descEn:"Shift Out"},
+  {dec:"15",oct:"017",hex:"F",code:"SI",desc:"移入",descEn:"Shift In"},
+  {dec:"16",oct:"020",hex:"10",code:"DLE",desc:"数据链路转义",descEn:"Data Link Escape"},
+  {dec:"17",oct:"021",hex:"11",code:"DC1",desc:"设备控制 1",descEn:"Device Control 1"},
+  {dec:"18",oct:"022",hex:"12",code:"DC2",desc:"设备控制 2",descEn:"Device Control 2"},
+  {dec:"19",oct:"023",hex:"13",code:"DC3",desc:"设备控制 3",descEn:"Device Control 3"},
+  {dec:"20",oct:"024",hex:"14",code:"DC4",desc:"设备控制 4",descEn:"Device Control 4"},
+  {dec:"21",oct:"025",hex:"15",code:"NAK",desc:"拒绝接收",descEn:"Negative Acknowledge"},
+  {dec:"22",oct:"026",hex:"16",code:"SYN",desc:"同步空闲",descEn:"Synchronous Idle"},
+  {dec:"23",oct:"027",hex:"17",code:"ETB",desc:"传输块结束",descEn:"End of Transmission Block"},
+  {dec:"24",oct:"030",hex:"18",code:"CAN",desc:"取消",descEn:"Cancel"},
+  {dec:"25",oct:"031",hex:"19",code:"EM",desc:"介质中断",descEn:"End of Medium"},
+  {dec:"26",oct:"032",hex:"1A",code:"SUB",desc:"替换",descEn:"Substitute"},
+  {dec:"27",oct:"033",hex:"1B",code:"ESC",desc:"换码符",descEn:"Escape"},
+  {dec:"28",oct:"034",hex:"1C",code:"FS",desc:"文件分隔符",descEn:"File Separator"},
+  {dec:"29",oct:"035",hex:"1D",code:"GS",desc:"组分隔符",descEn:"Group Separator"},
+  {dec:"30",oct:"036",hex:"1E",code:"RS",desc:"记录分离符",descEn:"Record Separator"},
+  {dec:"31",oct:"037",hex:"1F",code:"US",desc:"单元分隔符",descEn:"Unit Separator"}
 ])
 
 const tableDataStandard = reactive([
-  {dec:"32",oct:"040",hex:"20",code:"Space",desc:"空格"},
+  {dec:"32",oct:"040",hex:"20",code:"Space",desc:"空格",descEn:"Space"},
   {dec:"33",oct:"041",hex:"21",code:"!",desc:""},
   {dec:"34",oct:"042",hex:"22",code:"\"",desc:""},
   {dec:"35",oct:"043",hex:"23",code:"#",desc:""},
@@ -138,7 +141,7 @@ const tableDataStandard = reactive([
   {dec:"124",oct:"174",hex:"7C",code:"|",desc:""},
   {dec:"125",oct:"175",hex:"7D",code:"}",desc:""},
   {dec:"126",oct:"176",hex:"7E",code:"~",desc:""},
-  {dec:"127",oct:"177",hex:"7F",code:"DEL",desc:"删除"},
+  {dec:"127",oct:"177",hex:"7F",code:"DEL",desc:"删除",descEn:"Delete"},
 ])
 
 const tableDataNonStandard = reactive([
@@ -174,7 +177,7 @@ const tableDataNonStandard = reactive([
   {dec:"157",oct:"235",hex:"9D",code:"\u009d",desc:""},
   {dec:"158",oct:"236",hex:"9E",code:"\u017e",desc:""},
   {dec:"159",oct:"237",hex:"9F",code:"\u0178",desc:""},
-  {dec:"160",oct:"240",hex:"A0",code:" ",desc:"\u63d2\u5165\u7a7a\u683c"},
+  {dec:"160",oct:"240",hex:"A0",code:" ",desc:"\u63d2\u5165\u7a7a\u683c",descEn:"Non-breaking space"},
   {dec:"161",oct:"241",hex:"A1",code:"\u00a1",desc:""},
   {dec:"162",oct:"242",hex:"A2",code:"\u00a2",desc:""},
   {dec:"163",oct:"243",hex:"A3",code:"\u00a3",desc:""},
@@ -284,40 +287,46 @@ const tableDataNonStandard = reactive([
 
     <div class="p-4 rounded-2xl bg-white">
       <el-table :data="tableDataControlCodes" class="w-full">
-        <el-table-column label="ASCII 控制字符 (字符编码: 0-31)" align="center">
-          <el-table-column prop="dec" label="十进制DEC" width="120" />
-          <el-table-column prop="oct" label="八进制OCT" width="120" />
-          <el-table-column prop="hex" label="十六进制HEX" width="120" />
-          <el-table-column prop="code" label="符号" width="120" />
-          <el-table-column prop="desc" label="描述" />
+        <el-table-column :label="isEn ? 'ASCII Control Characters (Code: 0-31)' : 'ASCII 控制字符 (字符编码: 0-31)'" align="center">
+          <el-table-column prop="dec" :label="isEn ? 'Decimal (DEC)' : '十进制DEC'" width="120" />
+          <el-table-column prop="oct" :label="isEn ? 'Octal (OCT)' : '八进制OCT'" width="120" />
+          <el-table-column prop="hex" :label="isEn ? 'Hex (HEX)' : '十六进制HEX'" width="120" />
+          <el-table-column prop="code" :label="isEn ? 'Symbol' : '符号'" width="120" />
+          <el-table-column prop="desc" :label="isEn ? 'Description' : '描述'">
+            <template #default="{ row }">{{ isEn ? (row.descEn ?? row.desc) : row.desc }}</template>
+          </el-table-column>
         </el-table-column>
       </el-table>
 
       <el-table :data="tableDataStandard" class="w-full mt-3">
-        <el-table-column label="ASCII 打印字符 (字符编码: 32-127)" align="center">
-          <el-table-column prop="dec" label="十进制DEC" width="120" />
-          <el-table-column prop="oct" label="八进制OCT" width="120" />
-          <el-table-column prop="hex" label="十六进制HEX" width="120" />
-          <el-table-column prop="code" label="符号" width="120" />
-          <el-table-column prop="desc" label="描述" />
+        <el-table-column :label="isEn ? 'ASCII Printable Characters (Code: 32-127)' : 'ASCII 打印字符 (字符编码: 32-127)'" align="center">
+          <el-table-column prop="dec" :label="isEn ? 'Decimal (DEC)' : '十进制DEC'" width="120" />
+          <el-table-column prop="oct" :label="isEn ? 'Octal (OCT)' : '八进制OCT'" width="120" />
+          <el-table-column prop="hex" :label="isEn ? 'Hex (HEX)' : '十六进制HEX'" width="120" />
+          <el-table-column prop="code" :label="isEn ? 'Symbol' : '符号'" width="120" />
+          <el-table-column prop="desc" :label="isEn ? 'Description' : '描述'">
+            <template #default="{ row }">{{ isEn ? (row.descEn ?? row.desc) : row.desc }}</template>
+          </el-table-column>
         </el-table-column>
       </el-table>
 
       <el-table :data="tableDataNonStandard" class="w-full mt-3">
-        <el-table-column label="ASCII扩展码 (字符编码: 128-255)" align="center">
-          <el-table-column prop="dec" label="十进制DEC" width="120" />
-          <el-table-column prop="oct" label="八进制OCT" width="120" />
-          <el-table-column prop="hex" label="十六进制HEX" width="120" />
-          <el-table-column prop="code" label="符号" width="120" />
-          <el-table-column prop="desc" label="描述" />
+        <el-table-column :label="isEn ? 'Extended ASCII Codes (Code: 128-255)' : 'ASCII扩展码 (字符编码: 128-255)'" align="center">
+          <el-table-column prop="dec" :label="isEn ? 'Decimal (DEC)' : '十进制DEC'" width="120" />
+          <el-table-column prop="oct" :label="isEn ? 'Octal (OCT)' : '八进制OCT'" width="120" />
+          <el-table-column prop="hex" :label="isEn ? 'Hex (HEX)' : '十六进制HEX'" width="120" />
+          <el-table-column prop="code" :label="isEn ? 'Symbol' : '符号'" width="120" />
+          <el-table-column prop="desc" :label="isEn ? 'Description' : '描述'">
+            <template #default="{ row }">{{ isEn ? (row.descEn ?? row.desc) : row.desc }}</template>
+          </el-table-column>
         </el-table-column>
       </el-table>
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        ASCII（American Standard Code for Information Interchange，美国信息交换标准代码）是一种字符编码标准，它使用一个字节（8位二进制数）来表示128个不同的字符。这些字符包括33个控制字符（具有特殊功能但不可直接显示的字符）和95个可打印字符。ASCII码表中的字符从0到127编号，其中0代表空字符（NULL），1代表开始头（SOH），2代表正文开始（STX），依此类推。ASCII码表的最小值是0，代表空字符。
+        {{ isEn ? 'ASCII (American Standard Code for Information Interchange) is a character encoding standard that uses 7 bits to represent 128 characters, including 33 non-printing control characters and 95 printable characters. Codes range from 0 (NULL) to 127 (DEL), with extended ASCII covering 128 to 255.' : 'ASCII（American Standard Code for Information Interchange，美国信息交换标准代码）是一种字符编码标准，它使用一个字节（8位二进制数）来表示128个不同的字符。这些字符包括33个控制字符（具有特殊功能但不可直接显示的字符）和95个可打印字符。ASCII码表中的字符从0到127编号，其中0代表空字符（NULL），1代表开始头（SOH），2代表正文开始（STX），依此类推。ASCII码表的最小值是0，代表空字符。' }}
       </el-text> 
     </ToolDetail>
 

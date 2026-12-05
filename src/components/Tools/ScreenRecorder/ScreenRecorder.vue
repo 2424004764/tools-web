@@ -9,6 +9,9 @@ import VideoPause from '~icons/ep/video-pause'
 import VideoPlay from '~icons/ep/video-play'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '屏幕录制',
@@ -129,15 +132,15 @@ const startErrorText = (err: unknown) => {
   const name = err instanceof DOMException ? err.name : ''
   switch (name) {
     case 'NotAllowedError':
-      return '已取消屏幕选择或未授权录制'
+      return isEn.value ? 'Screen selection cancelled or permission denied' : '已取消屏幕选择或未授权录制'
     case 'NotFoundError':
-      return '没有可用的屏幕录制源'
+      return isEn.value ? 'No available screen recording source' : '没有可用的屏幕录制源'
     case 'NotSupportedError':
-      return '当前浏览器不支持屏幕捕获'
+      return isEn.value ? 'Screen capture is not supported in this browser' : '当前浏览器不支持屏幕捕获'
     case 'SecurityError':
-      return '屏幕捕获需要 HTTPS 或 localhost 环境'
+      return isEn.value ? 'Screen capture requires HTTPS or localhost' : '屏幕捕获需要 HTTPS 或 localhost 环境'
     default:
-      return err instanceof Error ? err.message : '启动录制失败'
+      return err instanceof Error ? err.message : (isEn.value ? 'Failed to start recording' : '启动录制失败')
   }
 }
 
@@ -151,7 +154,7 @@ const tick = () => {
 // —— 开始（点击即发起 getDisplayMedia，必须保持在用户手势内） ——
 const startCapture = async () => {
   if (!supported) {
-    ElMessage.error('当前浏览器不支持屏幕录制，请使用桌面版 Chrome / Edge / Firefox / Safari')
+    ElMessage.error(isEn.value ? 'Screen recording is not supported in this browser. Please use desktop Chrome / Edge / Firefox / Safari.' : '当前浏览器不支持屏幕录制，请使用桌面版 Chrome / Edge / Firefox / Safari')
     return
   }
 
@@ -169,18 +172,22 @@ const startCapture = async () => {
     try {
       mic = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
-      ElMessage.warning('无法获取麦克风，将继续录制' + (display.getAudioTracks().length ? '（仅系统声音）' : '无声视频'))
+      ElMessage.warning(
+        isEn.value
+          ? 'Could not access microphone; continuing recording ' + (display.getAudioTracks().length ? '(system audio only)' : 'without audio')
+          : '无法获取麦克风，将继续录制' + (display.getAudioTracks().length ? '（仅系统声音）' : '无声视频')
+      )
     }
   }
 
   if (includeSystemAudio.value && display.getAudioTracks().length === 0) {
-    ElMessage.warning('未捕获到系统声音：浏览器弹窗中需选择标签页/整块屏幕并勾选「同时分享音频」')
+    ElMessage.warning(isEn.value ? 'No system audio captured: select a tab or entire screen and check “Share audio” in the browser dialog' : '未捕获到系统声音：浏览器弹窗中需选择标签页/整块屏幕并勾选「同时分享音频」')
   }
 
   const videoTrack = display.getVideoTracks()[0]
   if (!videoTrack) {
     display.getTracks().forEach((t) => t.stop())
-    ElMessage.error('未获取到画面轨道，请重试')
+    ElMessage.error(isEn.value ? 'No video track captured, please try again' : '未获取到画面轨道，请重试')
     return
   }
 
@@ -240,7 +247,7 @@ const beginRecording = () => {
   try {
     recorder = new MediaRecorder(pendingStream, recorderOpts())
   } catch {
-    ElMessage.error('无法启动录制器，请重试')
+    ElMessage.error(isEn.value ? 'Failed to start recorder, please try again' : '无法启动录制器，请重试')
     teardownCapture()
     phase.value = 'idle'
     return
@@ -320,7 +327,7 @@ const finishRecording = () => {
   resultDurationMs.value = durationMs
   resultExt.value = actualMime.includes('mp4') ? 'mp4' : 'webm'
   phase.value = 'done'
-  ElMessage.success('录制完成')
+  ElMessage.success(isEn.value ? 'Recording finished' : '录制完成')
 }
 
 const cancelCapture = () => {
@@ -369,9 +376,9 @@ const download = () => {
   if (!resultUrl.value) return
   const a = document.createElement('a')
   a.href = resultUrl.value
-  a.download = `屏幕录制_${timestampName()}.${resultExt.value}`
+  a.download = `${isEn.value ? 'screen-recording' : '屏幕录制'}_${timestampName()}.${resultExt.value}`
   a.click()
-  ElMessage.success('下载成功')
+  ElMessage.success(isEn.value ? 'Download started' : '下载成功')
 }
 
 const reset = () => {
@@ -395,60 +402,60 @@ const controlsDisabled = computed(() => !supported)
 const statusText = computed(() => {
   switch (phase.value) {
     case 'countdown':
-      return '准备开始'
+      return isEn.value ? 'Starting soon' : '准备开始'
     case 'recording':
-      return '录制中'
+      return isEn.value ? 'Recording' : '录制中'
     case 'paused':
-      return '已暂停'
+      return isEn.value ? 'Paused' : '已暂停'
     case 'done':
-      return '录制完成'
+      return isEn.value ? 'Completed' : '录制完成'
     default:
-      return '待开始'
+      return isEn.value ? 'Ready' : '待开始'
   }
 })
 </script>
 
 <template>
   <div class="screen-recorder-page flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Screen Recorder' : info.title"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white space-y-4">
       <!-- 录制选项 -->
       <div class="bg-gray-50 rounded-lg p-3 space-y-3">
         <div class="flex items-center gap-x-4 gap-y-2 flex-wrap">
-          <el-checkbox v-model="includeSystemAudio" :disabled="phase !== 'idle'">系统声音</el-checkbox>
-          <el-checkbox v-model="includeMicAudio" :disabled="phase !== 'idle'">麦克风</el-checkbox>
-          <el-checkbox v-model="withCountdown" :disabled="phase !== 'idle'">3 秒倒计时</el-checkbox>
+          <el-checkbox v-model="includeSystemAudio" :disabled="phase !== 'idle'">{{ isEn ? 'System Audio' : '系统声音' }}</el-checkbox>
+          <el-checkbox v-model="includeMicAudio" :disabled="phase !== 'idle'">{{ isEn ? 'Microphone' : '麦克风' }}</el-checkbox>
+          <el-checkbox v-model="withCountdown" :disabled="phase !== 'idle'">{{ isEn ? '3s Countdown' : '3 秒倒计时' }}</el-checkbox>
         </div>
         <div class="flex items-center gap-x-4 gap-y-2 flex-wrap">
-          <span class="text-body-sm text-gray-500">清晰度：</span>
+          <span class="text-body-sm text-gray-500">{{ isEn ? 'Quality:' : '清晰度：' }}</span>
           <el-select v-model="quality" :disabled="phase !== 'idle'" class="!w-32">
-            <el-option label="原始画质" value="original" />
+            <el-option :label="isEn ? 'Original' : '原始画质'" value="original" />
             <el-option label="1080P" value="1080" />
             <el-option label="720P" value="720" />
             <el-option label="480P" value="480" />
           </el-select>
 
-          <span class="text-body-sm text-gray-500">帧率：</span>
+          <span class="text-body-sm text-gray-500">{{ isEn ? 'Frame Rate:' : '帧率：' }}</span>
           <el-select v-model="fps" :disabled="phase !== 'idle'" class="!w-32">
-            <el-option label="原始帧率" :value="0" />
+            <el-option :label="isEn ? 'Original' : '原始帧率'" :value="0" />
             <el-option label="60 fps" :value="60" />
             <el-option label="30 fps" :value="30" />
             <el-option label="24 fps" :value="24" />
           </el-select>
 
-          <span class="text-body-sm text-gray-500">码率：</span>
+          <span class="text-body-sm text-gray-500">{{ isEn ? 'Bitrate:' : '码率：' }}</span>
           <el-select v-model="bitrateMbps" :disabled="phase !== 'idle'" class="!w-32">
-            <el-option label="自动" :value="0" />
+            <el-option :label="isEn ? 'Auto' : '自动'" :value="0" />
             <el-option label="4 Mbps" :value="4" />
             <el-option label="8 Mbps" :value="8" />
             <el-option label="16 Mbps" :value="16" />
           </el-select>
         </div>
         <div class="flex items-center gap-2 flex-wrap text-body-sm">
-          <el-tag v-if="supported" type="info" size="small">输出格式：{{ resultExt === 'mp4' || supportedMime.includes('mp4') ? 'MP4' : 'WebM' }}</el-tag>
-          <el-tag v-else type="danger" size="small">当前浏览器不支持屏幕录制，请使用桌面版 Chrome / Edge / Firefox / Safari</el-tag>
-          <el-tag v-if="captureSize" type="success" size="small">画面 {{ captureSize }}</el-tag>
+          <el-tag v-if="supported" type="info" size="small">{{ isEn ? 'Format: ' : '输出格式：' }}{{ resultExt === 'mp4' || supportedMime.includes('mp4') ? 'MP4' : 'WebM' }}</el-tag>
+          <el-tag v-else type="danger" size="small">{{ isEn ? 'Screen recording is not supported in this browser. Please use desktop Chrome / Edge / Firefox / Safari.' : '当前浏览器不支持屏幕录制，请使用桌面版 Chrome / Edge / Firefox / Safari' }}</el-tag>
+          <el-tag v-if="captureSize" type="success" size="small">{{ isEn ? 'Resolution ' : '画面 ' }}{{ captureSize }}</el-tag>
         </div>
       </div>
 
@@ -459,21 +466,21 @@ const statusText = computed(() => {
             <span
               v-if="phase === 'recording'"
               class="rec-dot"
-              title="录制中"
+              :title="isEn ? 'Recording' : '录制中'"
             ></span>
             <span
               v-else-if="phase === 'paused'"
               class="rec-dot rec-dot--paused"
-              title="已暂停"
+              :title="isEn ? 'Paused' : '已暂停'"
             ></span>
             <span class="font-medium">{{ statusText }}</span>
           </div>
           <div class="flex items-center gap-2 text-gray-500">
             <span v-if="phase === 'recording' || phase === 'paused' || phase === 'done'">
-              时长 {{ formatDuration(phase === 'done' ? resultDurationMs : elapsedMs) }}
+              {{ isEn ? 'Duration' : '时长' }} {{ formatDuration(phase === 'done' ? resultDurationMs : elapsedMs) }}
             </span>
             <span v-if="phase === 'recording' || phase === 'paused' || phase === 'done'">
-              大小 {{ formatSize(phase === 'done' ? resultBytes : recordedBytes) }}
+              {{ isEn ? 'Size' : '大小' }} {{ formatSize(phase === 'done' ? resultBytes : recordedBytes) }}
             </span>
             <span v-if="captureSize && phase !== 'idle' && phase !== 'done'">{{ captureSize }}</span>
           </div>
@@ -483,22 +490,22 @@ const statusText = computed(() => {
           <!-- 待开始 -->
           <div v-if="phase === 'idle'" class="flex flex-col items-center justify-center min-h-[280px] gap-4 p-6">
             <el-empty
-              :description="supported ? '点击下方按钮，在浏览器弹窗中选择要录制的屏幕、窗口或标签页' : '当前环境不支持屏幕录制'"
+              :description="supported ? (isEn ? 'Click the button below to choose a screen, window, or tab to record' : '点击下方按钮，在浏览器弹窗中选择要录制的屏幕、窗口或标签页') : (isEn ? 'Screen recording is not supported in this environment' : '当前环境不支持屏幕录制')"
               :image-size="80"
             />
             <el-button type="primary" size="large" :disabled="controlsDisabled" @click="startCapture">
               <el-icon class="mr-1"><VideoCamera /></el-icon>
-              开始录制
+              {{ isEn ? 'Start Recording' : '开始录制' }}
             </el-button>
             <div v-if="supported" class="text-body-sm text-gray-400 text-center max-w-[480px]">
-              需要系统声音时，请在浏览器分享弹窗中勾选「同时分享标签页 / 系统音频」（Chrome / Edge 支持）
+              {{ isEn ? 'To capture system audio, check “Share tab/system audio” in the browser dialog (Chrome / Edge)' : '需要系统声音时，请在浏览器分享弹窗中勾选「同时分享标签页 / 系统音频」（Chrome / Edge 支持）' }}
             </div>
           </div>
 
           <!-- 倒计时 -->
           <div v-else-if="phase === 'countdown'" class="flex flex-col items-center justify-center min-h-[280px] gap-4">
             <div class="countdown-num">{{ countdown }}</div>
-            <el-button size="small" @click="cancelCapture">取消</el-button>
+            <el-button size="small" @click="cancelCapture">{{ isEn ? 'Cancel' : '取消' }}</el-button>
           </div>
 
           <!-- 实时预览 -->
@@ -527,39 +534,39 @@ const statusText = computed(() => {
         <template v-if="phase === 'recording'">
           <el-button @click="pauseRecording">
             <el-icon class="mr-1"><VideoPause /></el-icon>
-            暂停
+            {{ isEn ? 'Pause' : '暂停' }}
           </el-button>
           <el-button type="danger" @click="stopRecording">
             <el-icon class="mr-1"><SwitchButton /></el-icon>
-            停止并生成视频
+            {{ isEn ? 'Stop & Save Video' : '停止并生成视频' }}
           </el-button>
         </template>
         <template v-else-if="phase === 'paused'">
           <el-button type="primary" @click="resumeRecording">
             <el-icon class="mr-1"><VideoPlay /></el-icon>
-            继续
+            {{ isEn ? 'Resume' : '继续' }}
           </el-button>
           <el-button type="danger" @click="stopRecording">
             <el-icon class="mr-1"><SwitchButton /></el-icon>
-            停止并生成视频
+            {{ isEn ? 'Stop & Save Video' : '停止并生成视频' }}
           </el-button>
         </template>
         <template v-else-if="phase === 'done'">
           <el-button type="primary" @click="download">
             <el-icon class="mr-1"><Download /></el-icon>
-            下载视频（{{ resultExt.toUpperCase() }} · {{ formatSize(resultBytes) }}）
+            {{ isEn ? `Download Video (${resultExt.toUpperCase()} · ${formatSize(resultBytes)})` : `下载视频（${resultExt.toUpperCase()} · ${formatSize(resultBytes)}）` }}
           </el-button>
           <el-button @click="reset">
             <el-icon class="mr-1"><RefreshRight /></el-icon>
-            重新录制
+            {{ isEn ? 'Record Again' : '重新录制' }}
           </el-button>
         </template>
       </div>
     </div>
 
     <!-- desc -->
-    <ToolDetail title="工具说明">
-      <div class="space-y-3">
+    <ToolDetail :title="isEn ? 'Instructions' : '工具说明'">
+      <div v-if="!isEn" class="space-y-3">
         <el-text>
           <strong>使用方法：</strong>点击「开始录制」，浏览器会弹出选择框，可选择整块屏幕、应用窗口或浏览器标签页；点击浏览器自带的「停止分享」按钮同样会结束录制并生成视频。
         </el-text>
@@ -578,6 +585,27 @@ const statusText = computed(() => {
         <el-divider />
         <el-text>
           <strong>兼容说明：</strong>需要桌面版 Chrome / Edge / Firefox / Safari 14.1+，且页面运行在 HTTPS 或 localhost 环境；大部分移动端浏览器不支持屏幕捕获。清晰度与帧率为「期望值」，实际以系统与屏幕源能力为准。
+        </el-text>
+      </div>
+      <div v-else class="space-y-3">
+        <el-text>
+          <strong>How to Use:</strong> Click “Start Recording” and select an entire screen, application window, or browser tab in the browser prompt. Clicking the browser’s “Stop sharing” button will also finish recording and generate the video.
+        </el-text>
+        <el-divider />
+        <el-text>
+          <strong>Audio Recording:</strong> For “System Audio”, check “Share tab/system audio” in the browser prompt (supported in Chrome and Edge). “Microphone” can be enabled independently; when both are enabled, they are mixed into a single audio track.
+        </el-text>
+        <el-divider />
+        <el-text>
+          <strong>Output Format:</strong> Outputs WebM (VP9/VP8) by default and falls back to MP4 on Safari. Compatible with VLC, major media players, and video editors. Pausing stops writing frames and pauses the timer.
+        </el-text>
+        <el-divider />
+        <el-text>
+          <strong>Privacy & Security:</strong> Recording runs entirely locally in your browser. Videos are never uploaded and stay in device memory until you click download. Ensure sufficient memory and disk space for long recordings.
+        </el-text>
+        <el-divider />
+        <el-text>
+          <strong>Compatibility:</strong> Requires desktop Chrome / Edge / Firefox / Safari 14.1+ over HTTPS or localhost. Most mobile browsers do not support screen capture. Quality and frame rate are target preferences; actual output depends on your system and capture source.
         </el-text>
       </div>
     </ToolDetail>

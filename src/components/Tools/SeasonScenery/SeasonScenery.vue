@@ -9,22 +9,31 @@ import ArrowLeft from '~icons/ep/arrowLeft'
 import ArrowRight from '~icons/ep/arrowRight'
 import { useUserStore } from '@/store/modules/user'
 import functionsRequest from '@/utils/functionsRequest'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const userStore = useUserStore()
 const STORAGE_KEY = 'tools-web-season-scenery'
 const SELECTION_KEY = 'tools-web-season-scenery-selection'
 
-const info = reactive({
-  title: "四季景色",
-})
-
 // 四季数据
-const seasonsData = [
-  { id: 1, name: '春天', icon: '🌸', color: '#FF9AA2', key: 'spring' },
-  { id: 2, name: '夏天', icon: '☀️', color: '#FFD93D', key: 'summer' },
-  { id: 3, name: '秋天', icon: '🍂', color: '#FF8C42', key: 'autumn' },
-  { id: 4, name: '冬天', icon: '❄️', color: '#A8DADC', key: 'winter' }
-]
+const seasonsData = computed(() => [
+  { id: 1, name: isEn.value ? 'Spring' : '春天', icon: '🌸', color: '#FF9AA2', key: 'spring' },
+  { id: 2, name: isEn.value ? 'Summer' : '夏天', icon: '☀️', color: '#FFD93D', key: 'summer' },
+  { id: 3, name: isEn.value ? 'Autumn' : '秋天', icon: '🍂', color: '#FF8C42', key: 'autumn' },
+  { id: 4, name: isEn.value ? 'Winter' : '冬天', icon: '❄️', color: '#A8DADC', key: 'winter' }
+])
+
+const builtInI18n: Record<string, { name: string; desc: string }> = {
+  'builtin-1': { name: 'West Lake, Hangzhou', desc: 'Graceful in every season, whether lightly dressed or richly adorned.' },
+  'builtin-2': { name: 'Forbidden City, Beijing', desc: 'The imperial palace reveals a distinct charm in every season.' },
+  'builtin-3': { name: 'Jiuzhaigou, Sichuan', desc: 'A fairytale wonderland of turquoise lakes and forested valleys.' },
+  'builtin-4': { name: 'Rime Island, Jilin', desc: 'City of rime frost, draped in silver willow branches.' },
+  'builtin-5': { name: 'Dali, Yunnan', desc: 'Wind, flowers, snow, and moon along Erhai Lake.' },
+  'builtin-6': { name: 'Zhangjiajie', desc: 'Three thousand towering peaks and eight hundred clear streams.' },
+}
+const displayLocName = (loc?: Location) => (loc ? (isEn.value && builtInI18n[loc.id] ? builtInI18n[loc.id].name : loc.name) : '')
+const displayLocDesc = (loc?: Location) => (loc ? (isEn.value && builtInI18n[loc.id] ? builtInI18n[loc.id].desc : loc.desc) : '')
 
 // 内置地点 - 使用 seed 固定图片，确保每次刷新相同
 const builtInLocations = [
@@ -248,18 +257,18 @@ const getFormDataKey = (seasonKey: string): keyof typeof formData => {
 const addImageToSeason = (seasonKey: string) => {
   const inputUrl = seasonInputUrls[seasonKey as keyof typeof seasonInputUrls]
   if (!inputUrl.trim()) {
-    ElMessage.warning('请输入图片URL')
+    ElMessage.warning(isEn.value ? 'Please enter an image URL' : '请输入图片URL')
     return
   }
   const formDataKey = getFormDataKey(seasonKey)
   const images = formData[formDataKey] as string[]
   if (images.includes(inputUrl.trim())) {
-    ElMessage.warning('该图片已添加')
+    ElMessage.warning(isEn.value ? 'This image has already been added' : '该图片已添加')
     return
   }
   images.push(inputUrl.trim())
   seasonInputUrls[seasonKey as keyof typeof seasonInputUrls] = ''
-  ElMessage.success('图片添加成功')
+  ElMessage.success(isEn.value ? 'Image added' : '图片添加成功')
 }
 
 // 添加图片到当前地点的指定季节（从管理图片对话框）
@@ -284,7 +293,7 @@ const currentLocation = computed(() => {
 // 当前季节的图片列表
 const currentSeasonImages = computed(() => {
   if (!currentLocation.value) return []
-  const key = seasonsData[currentSeasonId.value - 1].key
+  const key = seasonsData.value[currentSeasonId.value - 1].key
   return currentLocation.value.images[key as keyof SeasonImages] || []
 })
 
@@ -466,7 +475,7 @@ const goToLogin = () => {
 // 打开添加地点对话框
 const openAddDialog = () => {
   if (!userStore.isLoggedIn) {
-    ElMessage.warning('请先登录后再添加地点')
+    ElMessage.warning(isEn.value ? 'Please sign in first to add a location' : '请先登录后再添加地点')
     goToLogin()
     return
   }
@@ -495,22 +504,26 @@ const openEditDialog = (location: Location) => {
 // 删除地点
 const deleteLocation = async (location: Location) => {
   if (location.isBuiltIn) {
-    ElMessage.warning('内置地点不能删除')
+    ElMessage.warning(isEn.value ? 'Built-in locations cannot be deleted' : '内置地点不能删除')
     return
   }
   try {
-    await ElMessageBox.confirm('确定要删除这个地点吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? 'Are you sure you want to delete this location?' : '确定要删除这个地点吗？',
+      isEn.value ? 'Confirm' : '提示',
+      {
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning'
+      }
+    )
     locations.value = locations.value.filter(l => l.id !== location.id)
     if (currentLocationId.value === location.id) {
       currentLocationId.value = locations.value[0]?.id || ''
     }
     saveData()
     syncToCloud()
-    ElMessage.success('删除成功')
+    ElMessage.success(isEn.value ? 'Deleted' : '删除成功')
   } catch {
     // 用户取消
   }
@@ -519,7 +532,7 @@ const deleteLocation = async (location: Location) => {
 // 保存地点
 const saveLocation = () => {
   if (!formData.name.trim()) {
-    ElMessage.warning('请输入地点名称')
+    ElMessage.warning(isEn.value ? 'Please enter a location name' : '请输入地点名称')
     return
   }
 
@@ -530,7 +543,7 @@ const saveLocation = () => {
     l.name === trimmedName && l.id !== editingLocation.value?.id
   )
   if (isDuplicate) {
-    ElMessage.warning('该地点名称已存在，请勿重复添加')
+    ElMessage.warning(isEn.value ? 'This location name already exists' : '该地点名称已存在，请勿重复添加')
     return
   }
 
@@ -559,13 +572,13 @@ const saveLocation = () => {
   showAddDialog.value = false
   saveData()
   syncToCloud()
-  ElMessage.success(editingLocation.value ? '修改成功' : '添加成功')
+  ElMessage.success(editingLocation.value ? (isEn.value ? 'Updated' : '修改成功') : (isEn.value ? 'Added' : '添加成功'))
 }
 
 // 打开图片管理对话框
 const openImageDialog = (seasonKey: string) => {
   if (!userStore.isLoggedIn) {
-    ElMessage.warning('请先登录后再管理图片')
+    ElMessage.warning(isEn.value ? 'Please sign in first to manage images' : '请先登录后再管理图片')
     goToLogin()
     return
   }
@@ -601,19 +614,19 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Four Seasons Scenery' : '四季景色'"></DetailHeader>
 
     <!-- 添加地点按钮 -->
     <div class="px-4">
       <el-button type="primary" :icon="userStore.isLoggedIn ? Plus : undefined" @click="userStore.isLoggedIn ? openAddDialog() : goToLogin()">
-        {{ userStore.isLoggedIn ? '添加地点' : '登录后添加地点' }}
+        {{ userStore.isLoggedIn ? (isEn ? 'Add Location' : '添加地点') : (isEn ? 'Sign in to Add Location' : '登录后添加地点') }}
       </el-button>
     </div>
 
     <!-- 季节选择 -->
     <div class="p-4 rounded-2xl bg-white mt-3">
       <div class="flex items-center justify-between mb-3">
-        <span class="text-body-lg font-medium text-gray-700">选择季节</span>
+        <span class="text-body-lg font-medium text-gray-700">{{ isEn ? 'Select Season' : '选择季节' }}</span>
       </div>
       <div class="grid grid-cols-4 gap-3">
         <div
@@ -635,8 +648,8 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
     <!-- 地点选择 -->
     <div class="p-4 rounded-2xl bg-white mt-3">
       <div class="flex items-center justify-between mb-3">
-        <span class="text-body-lg font-medium text-gray-700">选择地点</span>
-        <span class="text-body-sm text-gray-500">{{ currentLocation?.name }}</span>
+        <span class="text-body-lg font-medium text-gray-700">{{ isEn ? 'Select Location' : '选择地点' }}</span>
+        <span class="text-body-sm text-gray-500">{{ displayLocName(currentLocation) }}</span>
       </div>
       <div class="flex flex-wrap gap-2">
         <el-tag
@@ -649,11 +662,11 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
           :closable="!location.isBuiltIn && !location.id.startsWith('builtin-')"
           @close="deleteLocation(location)"
         >
-          {{ location.name }}
+          {{ displayLocName(location) }}
         </el-tag>
       </div>
       <div v-if="currentLocation && !currentLocation.isBuiltIn && !currentLocation.id.startsWith('builtin-')" class="mt-3">
-        <el-button size="small" @click="openEditDialog(currentLocation!)">编辑地点</el-button>
+        <el-button size="small" @click="openEditDialog(currentLocation!)">{{ isEn ? 'Edit Location' : '编辑地点' }}</el-button>
       </div>
     </div>
 
@@ -661,13 +674,13 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
     <div class="p-4 rounded-2xl bg-white mt-3">
       <div class="flex items-center justify-between mb-3">
         <span class="text-body-lg font-medium text-gray-700">
-          {{ currentLocation?.name }} - {{ seasonsData[currentSeasonId - 1]?.name }}
-          <span class="text-body-sm text-gray-500 ml-2">({{ currentSeasonImages.length }}张)</span>
+          {{ displayLocName(currentLocation) }} - {{ seasonsData[currentSeasonId - 1]?.name }}
+          <span class="text-body-sm text-gray-500 ml-2">({{ currentSeasonImages.length }}{{ isEn ? ' photos' : '张' }})</span>
         </span>
         <div class="flex items-center gap-2">
           <span class="text-h2">{{ seasonsData[currentSeasonId - 1]?.icon }}</span>
           <el-button size="small" @click="openImageDialog(seasonsData[currentSeasonId - 1]?.key)" type="primary">
-            管理图片
+            {{ isEn ? 'Manage Images' : '管理图片' }}
           </el-button>
         </div>
       </div>
@@ -680,7 +693,7 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
       >
         <img
           :src="currentImage"
-          :alt="currentLocation?.name"
+          :alt="displayLocName(currentLocation)"
           class="w-full h-[400px] object-cover transition-all duration-500"
         />
 
@@ -697,7 +710,7 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
         <!-- 自动播放指示器 -->
         <div v-if="autoPlayTimer !== null" class="absolute top-4 right-4 bg-black/60 text-white px-2 py-1 rounded text-caption flex items-center gap-1">
           <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
-          自动轮播
+          {{ isEn ? 'Autoplay' : '自动轮播' }}
         </div>
 
         <!-- 图片计数器 -->
@@ -707,14 +720,14 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
 
         <!-- 底部描述 -->
         <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-4">
-          <p class="text-white text-body-sm">{{ currentLocation?.desc }}</p>
+          <p class="text-white text-body-sm">{{ displayLocDesc(currentLocation) }}</p>
         </div>
       </div>
 
       <div v-else class="w-full h-[400px] flex items-center justify-center bg-gray-100 rounded-xl">
-        <el-empty description="暂无图片，请添加">
+        <el-empty :description="isEn ? 'No images yet, please add some' : '暂无图片，请添加'">
           <el-button type="primary" @click="openImageDialog(seasonsData[currentSeasonId - 1]?.key)">
-            添加图片
+            {{ isEn ? 'Add Image' : '添加图片' }}
           </el-button>
         </el-empty>
       </div>
@@ -723,7 +736,7 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
     <!-- 四季对比图 -->
     <div v-if="currentLocation" class="p-4 rounded-2xl bg-white mt-3">
       <div class="flex items-center justify-between mb-3">
-        <span class="text-body-lg font-medium text-gray-700">{{ currentLocation.name }} 四季对比</span>
+        <span class="text-body-lg font-medium text-gray-700">{{ displayLocName(currentLocation) }} {{ isEn ? 'Four-Season Comparison' : '四季对比' }}</span>
       </div>
       <div class="grid grid-cols-4 gap-2">
         <div
@@ -740,7 +753,7 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
             class="w-full h-32 object-cover"
           />
           <div v-else class="w-full h-32 bg-gray-200 flex items-center justify-center text-gray-400">
-            暂无图片
+            {{ isEn ? 'No Image' : '暂无图片' }}
           </div>
           <div class="text-center py-2 bg-gray-50">
             <span class="text-body-sm">{{ season.icon }} {{ season.name }}</span>
@@ -751,27 +764,27 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        展示不同地方一年四季的变化。支持添加自定义地点，每个季节可上传多张图片进行对比。内置杭州西湖、北京故宫、四川九寨沟等多个著名景点的四季照片。登录后可同步数据到云端。
+        {{ isEn ? 'Explore how places transform across the four seasons. Add custom locations with multiple photos per season for side-by-side comparison. Includes built-in scenic spots and cloud sync when signed in.' : '展示不同地方一年四季的变化。支持添加自定义地点，每个季节可上传多张图片进行对比。内置杭州西湖、北京故宫、四川九寨沟等多个著名景点的四季照片。登录后可同步数据到云端。' }}
       </el-text>
     </ToolDetail>
 
     <!-- 添加/编辑地点对话框 -->
     <el-dialog
       v-model="showAddDialog"
-      :title="editingLocation ? '编辑地点' : '添加地点'"
+      :title="editingLocation ? (isEn ? 'Edit Location' : '编辑地点') : (isEn ? 'Add Location' : '添加地点')"
       width="600px"
     >
-      <el-form label-width="80px">
-        <el-form-item label="地点名称">
-          <el-input v-model="formData.name" placeholder="请输入地点名称" />
+      <el-form label-width="100px">
+        <el-form-item :label="isEn ? 'Name' : '地点名称'">
+          <el-input v-model="formData.name" :placeholder="isEn ? 'Enter location name' : '请输入地点名称'" />
         </el-form-item>
-        <el-form-item label="地点描述">
-          <el-input v-model="formData.desc" placeholder="请输入地点描述" />
+        <el-form-item :label="isEn ? 'Description' : '地点描述'">
+          <el-input v-model="formData.desc" :placeholder="isEn ? 'Enter location description' : '请输入地点描述'" />
         </el-form-item>
 
-        <el-divider>四季图片（每季至少添加一张）</el-divider>
+        <el-divider>{{ isEn ? 'Seasonal Images (at least one per season)' : '四季图片（每季至少添加一张）' }}</el-divider>
 
         <el-form-item v-for="season in seasonsData" :key="season.id" :label="`${season.icon} ${season.name}`">
           <div class="w-full">
@@ -784,7 +797,7 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
                 <img
                   :src="img"
                   class="w-full h-full object-cover rounded border border-gray-200"
-                  @error="(e) => ((e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22%3E%3Crect width=%2280%22 height=%2280%22 fill=%22%23f3f4f6%22/%3E%3Ctext x=%2240%22 y=%2245%22 font-size=%2210%22 fill=%22%239ca3af%22 text-anchor=%22middle%22%3E加载失败%3C/text%3E%3C/svg%3E')"
+                  @error="(e) => ((e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22%3E%3Crect width=%2280%22 height=%2280%22 fill=%22%23f3f4f6%22/%3E%3Ctext x=%2240%22 y=%2245%22 font-size=%2210%22 fill=%22%239ca3af%22 text-anchor=%22middle%22%3EError%3C/text%3E%3C/svg%3E')"
                 />
                 <div
                   class="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center cursor-pointer text-caption hover:bg-red-600"
@@ -797,32 +810,32 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
             <div class="flex gap-2">
               <el-input
                 v-model="seasonInputUrls[season.key]"
-                :placeholder="`输入 ${season.name} 图片URL后回车添加`"
+                :placeholder="isEn ? `Enter ${season.name} image URL and press Enter` : `输入 ${season.name} 图片URL后回车添加`"
                 @keyup.enter="addImageToSeason(season.key)"
                 class="flex-1"
               />
-              <el-button @click="addImageToSeason(season.key)">添加</el-button>
+              <el-button @click="addImageToSeason(season.key)">{{ isEn ? 'Add' : '添加' }}</el-button>
             </div>
           </div>
         </el-form-item>
       </el-form>
 
       <template #footer>
-        <el-button @click="showAddDialog = false">取消</el-button>
-        <el-button type="primary" @click="saveLocation">保存</el-button>
+        <el-button @click="showAddDialog = false">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" @click="saveLocation">{{ isEn ? 'Save' : '保存' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 管理单季图片对话框 -->
     <el-dialog
       v-model="showImageDialog"
-      :title="`管理 ${seasonsData.find(s => s.key === editingSeasonKey)?.name} 图片`"
+      :title="isEn ? `Manage ${seasonsData.find(s => s.key === editingSeasonKey)?.name} Images` : `管理 ${seasonsData.find(s => s.key === editingSeasonKey)?.name} 图片`"
       width="600px"
     >
       <div class="mb-4">
         <el-input
           v-model="tempImageUrl"
-          placeholder="输入图片URL后按回车添加"
+          :placeholder="isEn ? 'Enter image URL and press Enter to add' : '输入图片URL后按回车添加'"
           @keyup.enter="addImageToCurrentLocation(editingSeasonKey)"
         />
       </div>
@@ -849,8 +862,8 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
       </div>
 
       <template #footer>
-        <el-button @click="showImageDialog = false">关闭</el-button>
-        <el-button type="primary" @click="() => { showImageDialog = false; saveData(); syncToCloud() }">保存</el-button>
+        <el-button @click="showImageDialog = false">{{ isEn ? 'Close' : '关闭' }}</el-button>
+        <el-button type="primary" @click="() => { showImageDialog = false; saveData(); syncToCloud() }">{{ isEn ? 'Save' : '保存' }}</el-button>
       </template>
     </el-dialog>
   </div>

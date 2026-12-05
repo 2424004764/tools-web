@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: '康威生命游戏（Game of Life）',
-})
+const { isEn } = useLocale()
 
 const COLS = 72
 const ROWS = 42
@@ -20,7 +19,11 @@ const speedMs = ref(100)
 const generation = ref(0)
 const aliveCount = ref(0)
 const stamp = ref<StampType>('glider')
-const currentDesc = ref('「滑翔机枪」：每隔 30 代自动发射一艘向右下方飞行的滑翔机！')
+const currentDesc = ref(
+  isEn.value
+    ? 'Glider Gun: fires a glider diagonally every 30 generations!'
+    : '「滑翔机枪」：每隔 30 代自动发射一艘向右下方飞行的滑翔机！'
+)
 
 // 0=死细胞，>=1 表示活细胞存活代数（用于年龄渐变着色）
 let grid = new Uint8Array(COLS * ROWS)
@@ -112,14 +115,18 @@ const step = () => {
 const randomize = () => {
   generation.value = 0
   for (let i = 0; i < grid.length; i++) grid[i] = Math.random() < 0.25 ? 1 : 0
-  currentDesc.value = '「随机生态」：观察混乱细胞如何自发演化出稳定结构与飞行器！'
+  currentDesc.value = isEn.value
+    ? 'Random Soup: watch chaos self-organize into stable structures and gliders!'
+    : '「随机生态」：观察混乱细胞如何自发演化出稳定结构与飞行器！'
   render()
 }
 
 const clearAll = () => {
   grid.fill(0)
   generation.value = 0
-  currentDesc.value = '画布已清空：点画布空投「滑翔机/飞船」，或切换「手绘画笔」自由创作！'
+  currentDesc.value = isEn.value
+    ? 'Canvas cleared: click to drop a Glider/Spaceship or switch to Draw Pen!'
+    : '画布已清空：点画布空投「滑翔机/飞船」，或切换「手绘画笔」自由创作！'
   render()
 }
 
@@ -132,7 +139,9 @@ const loadPattern = (name: 'gun' | 'pulsar' | 'spaceships') => {
     })
   }
   if (name === 'gun') {
-    currentDesc.value = '「滑翔机枪」：每隔 30 代自动发射一艘向右下方飞行的滑翔机！'
+    currentDesc.value = isEn.value
+      ? 'Glider Gun: fires a glider diagonally every 30 generations!'
+      : '「滑翔机枪」：每隔 30 代自动发射一艘向右下方飞行的滑翔机！'
     set(
       [
         [0, 4], [0, 5], [1, 4], [1, 5],
@@ -146,7 +155,9 @@ const loadPattern = (name: 'gun' | 'pulsar' | 'spaceships') => {
       6
     )
   } else if (name === 'pulsar') {
-    currentDesc.value = '「脉冲星」：经典 3 周期对称振荡器，像宇宙心脏一样规律搏动！'
+    currentDesc.value = isEn.value
+      ? 'Pulsar: classic period-3 symmetric oscillator pulsing like a cosmic heart!'
+      : '「脉冲星」：经典 3 周期对称振荡器，像宇宙心脏一样规律搏动！'
     const q: [number, number][] = [
       [2, 0], [3, 0], [4, 0], [0, 2], [0, 3], [0, 4],
       [5, 2], [5, 3], [5, 4], [2, 5], [3, 5], [4, 5],
@@ -160,7 +171,9 @@ const loadPattern = (name: 'gun' | 'pulsar' | 'spaceships') => {
       grid[idx(cx - x, cy - y)] = 1
     })
   } else {
-    currentDesc.value = '「星际舰队」：三艘轻量级宇宙飞船编队向左巡航！'
+    currentDesc.value = isEn.value
+      ? 'Star Fleet: three lightweight spaceships cruising in formation!'
+      : '「星际舰队」：三艘轻量级宇宙飞船编队向左巡航！'
     set(STAMPS.lwss, 48, 8)
     set(STAMPS.lwss, 54, 19)
     set(STAMPS.lwss, 48, 30)
@@ -201,7 +214,9 @@ const restartTimer = () => {
 watch(stamp, (val) => {
   if (val === 'pen' && running.value) {
     running.value = false
-    currentDesc.value = '「手绘画笔」：已自动暂停演化，自由绘制图案后点击「▶ 开始演化」即可观察！'
+    currentDesc.value = isEn.value
+      ? 'Draw Pen: paused automatically. Draw freely, then click ▶ Start to watch it evolve!'
+      : '「手绘画笔」：已自动暂停演化，自由绘制图案后点击「▶ 开始演化」即可观察！'
   }
 })
 
@@ -225,23 +240,27 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'Conway’s Game of Life' : '康威生命游戏（Game of Life）'" />
 
     <div class="p-4 rounded-2xl bg-white space-y-4">
       <!-- 3秒看懂玩法 -->
       <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 text-xs sm:text-sm text-gray-700 space-y-1">
-        <div>
+        <div v-if="isEn">
+          <strong class="text-emerald-700">Quick Guide: </strong>
+          Each cell is alive or dead. <strong>Click anywhere on the grid</strong> to drop a Glider/Spaceship or draw cells, and watch them evolve by 3 simple rules!
+        </div>
+        <div v-else>
           <strong class="text-emerald-700">3 秒看懂玩法：</strong>
           每个格子都是一个细胞。<strong>点击下方黑屏任意位置</strong>可以空投「滑翔机/宇宙飞船」或手绘细胞，看它们按 3 条生命法则自动繁衍、飞行、碰撞！
         </div>
         <div class="text-xs text-gray-500 flex flex-wrap gap-x-4 gap-y-1">
-          <span>① 邻居 &lt;2 个：孤单死亡</span>
-          <span>② 邻居 &gt;3 个：拥挤死亡</span>
-          <span>③ 空位恰好 3 邻居：诞生新细胞</span>
+          <span>{{ isEn ? '① <2 neighbors: dies of underpopulation' : '① 邻居 <2 个：孤单死亡' }}</span>
+          <span>{{ isEn ? '② >3 neighbors: dies of overpopulation' : '② 邻居 >3 个：拥挤死亡' }}</span>
+          <span>{{ isEn ? '③ Exactly 3 neighbors: new cell born' : '③ 空位恰好 3 邻居：诞生新细胞' }}</span>
           <span class="flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block" />新生
-            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block" />稳定
-            <span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block" />长寿
+            <span class="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block" />{{ isEn ? 'New' : '新生' }}
+            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block" />{{ isEn ? 'Stable' : '稳定' }}
+            <span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block" />{{ isEn ? 'Old' : '长寿' }}
           </span>
         </div>
       </div>
@@ -249,37 +268,38 @@ onBeforeUnmount(() => {
       <!-- 投放印章 & 预设奇观 -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs text-gray-500">点击画布投放：</span>
+          <span class="text-xs text-gray-500">{{ isEn ? 'Click to Place:' : '点击画布投放：' }}</span>
           <el-radio-group v-model="stamp" size="small">
-            <el-radio-button label="glider">✈️ 滑翔机</el-radio-button>
-            <el-radio-button label="lwss">🚀 宇宙飞船</el-radio-button>
-            <el-radio-button label="blinker">✨ 闪烁器</el-radio-button>
-            <el-radio-button label="pen">✏️ 手绘画笔</el-radio-button>
+            <el-radio-button label="glider">{{ isEn ? '✈️ Glider' : '✈️ 滑翔机' }}</el-radio-button>
+            <el-radio-button label="lwss">{{ isEn ? '🚀 Spaceship' : '🚀 宇宙飞船' }}</el-radio-button>
+            <el-radio-button label="blinker">{{ isEn ? '✨ Blinker' : '✨ 闪烁器' }}</el-radio-button>
+            <el-radio-button label="pen">{{ isEn ? '✏️ Draw Pen' : '✏️ 手绘画笔' }}</el-radio-button>
           </el-radio-group>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs text-gray-500">经典奇观：</span>
-          <el-button size="small" @click="loadPattern('gun')">滑翔机枪</el-button>
-          <el-button size="small" @click="loadPattern('pulsar')">脉冲星</el-button>
-          <el-button size="small" @click="loadPattern('spaceships')">星际舰队</el-button>
-          <el-button size="small" @click="randomize">随机生态</el-button>
+          <span class="text-xs text-gray-500">{{ isEn ? 'Presets:' : '经典奇观：' }}</span>
+          <el-button size="small" @click="loadPattern('gun')">{{ isEn ? 'Glider Gun' : '滑翔机枪' }}</el-button>
+          <el-button size="small" @click="loadPattern('pulsar')">{{ isEn ? 'Pulsar' : '脉冲星' }}</el-button>
+          <el-button size="small" @click="loadPattern('spaceships')">{{ isEn ? 'Star Fleet' : '星际舰队' }}</el-button>
+          <el-button size="small" @click="randomize">{{ isEn ? 'Random' : '随机生态' }}</el-button>
         </div>
       </div>
 
       <!-- 播放控制 -->
       <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600">
         <div class="flex items-center gap-2">
-          <el-button size="small" type="primary" @click="running = !running">{{ running ? '⏸ 暂停' : '▶ 开始演化' }}</el-button>
-          <el-button size="small" :disabled="running" @click="step">⏭ 单步</el-button>
-          <el-button size="small" type="danger" plain @click="clearAll">清空</el-button>
+          <el-button size="small" type="primary" @click="running = !running">{{ running ? (isEn ? '⏸ Pause' : '⏸ 暂停') : (isEn ? '▶ Start' : '▶ 开始演化') }}</el-button>
+          <el-button size="small" :disabled="running" @click="step">{{ isEn ? '⏭ Step' : '⏭ 单步' }}</el-button>
+          <el-button size="small" type="danger" plain @click="clearAll">{{ isEn ? 'Clear' : '清空' }}</el-button>
           <span class="ml-2 text-emerald-700 font-medium">{{ currentDesc }}</span>
         </div>
 
         <div class="flex items-center gap-3">
-          <el-checkbox v-model="wrapEdges" size="small">环绕边界</el-checkbox>
-          <span>第 <strong>{{ generation }}</strong> 代</span>
-          <span>存活 <strong>{{ aliveCount }}</strong></span>
+          <el-checkbox v-model="wrapEdges" size="small">{{ isEn ? 'Wrap Edges' : '环绕边界' }}</el-checkbox>
+          <span v-if="isEn">Gen <strong>{{ generation }}</strong></span>
+          <span v-else>第 <strong>{{ generation }}</strong> 代</span>
+          <span>{{ isEn ? 'Alive' : '存活' }} <strong>{{ aliveCount }}</strong></span>
           <el-slider v-model="speedMs" :min="30" :max="280" :step="10" style="width: 85px" @change="restartTimer" />
         </div>
       </div>
@@ -294,9 +314,9 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        约翰·康威（John Conway）在 1970 年发明的零玩家元胞自动机：仅凭极简的三条生存法则，就能涌现出滑翔机、宇宙飞船、脉冲星乃至图灵完备的复杂生命系统。
+        {{ isEn ? 'Invented by John Conway in 1970, the Game of Life is a zero-player cellular automaton where three simple rules give rise to gliders, spaceships, pulsars, and even Turing-complete systems.' : '约翰·康威（John Conway）在 1970 年发明的零玩家元胞自动机：仅凭极简的三条生存法则，就能涌现出滑翔机、宇宙飞船、脉冲星乃至图灵完备的复杂生命系统。' }}
       </el-text>
     </ToolDetail>
   </div>

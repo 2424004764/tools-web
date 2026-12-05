@@ -3,10 +3,9 @@ import { computed, reactive } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: 'Nginx 配置生成器',
-})
+const { isEn } = useLocale()
 
 const cfg = reactive({
   mode: 'proxy' as 'proxy' | 'spa' | 'hybrid',
@@ -148,62 +147,62 @@ const downloadConf = () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'Nginx Config Generator' : 'Nginx 配置生成器'" />
 
     <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
         <!-- 左侧表单 -->
         <div class="lg:col-span-2 p-4 rounded-xl bg-gray-50 dark:bg-slate-800 space-y-3 text-sm">
           <div>
-            <div class="text-xs text-gray-500 mb-1">部署模式</div>
+            <div class="text-xs text-gray-500 mb-1">{{ isEn ? 'Deployment Mode' : '部署模式' }}</div>
             <el-radio-group v-model="cfg.mode" size="small">
-              <el-radio-button label="proxy">纯反向代理</el-radio-button>
-              <el-radio-button label="spa">前端 SPA</el-radio-button>
-              <el-radio-button label="hybrid">前端 + API 反代</el-radio-button>
+              <el-radio-button label="proxy">{{ isEn ? 'Reverse Proxy' : '纯反向代理' }}</el-radio-button>
+              <el-radio-button label="spa">{{ isEn ? 'Frontend SPA' : '前端 SPA' }}</el-radio-button>
+              <el-radio-button label="hybrid">{{ isEn ? 'SPA + API Proxy' : '前端 + API 反代' }}</el-radio-button>
             </el-radio-group>
           </div>
 
           <div>
-            <div class="text-xs text-gray-500 mb-1">域名 (server_name)</div>
+            <div class="text-xs text-gray-500 mb-1">{{ isEn ? 'Domain (server_name)' : '域名 (server_name)' }}</div>
             <el-input v-model="cfg.domain" size="small" />
           </div>
 
           <div v-if="cfg.mode !== 'proxy'">
-            <div class="text-xs text-gray-500 mb-1">静态文件根目录 (root)</div>
+            <div class="text-xs text-gray-500 mb-1">{{ isEn ? 'Static Root Directory (root)' : '静态文件根目录 (root)' }}</div>
             <el-input v-model="cfg.rootDir" size="small" />
           </div>
 
           <div v-if="cfg.mode !== 'spa'">
-            <div class="text-xs text-gray-500 mb-1">上游后端地址 (proxy_pass)</div>
+            <div class="text-xs text-gray-500 mb-1">{{ isEn ? 'Upstream Backend (proxy_pass)' : '上游后端地址 (proxy_pass)' }}</div>
             <el-input v-model="cfg.proxyPass" size="small" />
           </div>
 
           <div v-if="cfg.mode === 'hybrid'">
-            <div class="text-xs text-gray-500 mb-1">API 代理前缀</div>
+            <div class="text-xs text-gray-500 mb-1">{{ isEn ? 'API Proxy Prefix' : 'API 代理前缀' }}</div>
             <el-input v-model="cfg.apiPrefix" size="small" />
           </div>
 
           <div>
-            <div class="text-xs text-gray-500 mb-1">最大上传体积 (client_max_body_size)</div>
+            <div class="text-xs text-gray-500 mb-1">{{ isEn ? 'Max Body Size (client_max_body_size)' : '最大上传体积 (client_max_body_size)' }}</div>
             <el-input v-model="cfg.maxBodySize" size="small" style="width: 140px" />
           </div>
 
           <div class="grid grid-cols-2 gap-2 pt-1">
-            <el-checkbox v-model="cfg.enableHttps" size="small">HTTPS + 80 跳转</el-checkbox>
-            <el-checkbox v-model="cfg.enableHttp2" :disabled="!cfg.enableHttps" size="small">启用 HTTP/2</el-checkbox>
-            <el-checkbox v-model="cfg.enableGzip" size="small">开启 Gzip 压缩</el-checkbox>
-            <el-checkbox v-model="cfg.enableWs" :disabled="cfg.mode === 'spa'" size="small">WebSocket 支持</el-checkbox>
-            <el-checkbox v-model="cfg.enableCors" :disabled="cfg.mode === 'spa'" size="small">允许跨域 CORS</el-checkbox>
-            <el-checkbox v-model="cfg.enableStaticCache" :disabled="cfg.mode === 'proxy'" size="small">静态资源 30 天缓存</el-checkbox>
+            <el-checkbox v-model="cfg.enableHttps" size="small">{{ isEn ? 'HTTPS + HTTP Redirect' : 'HTTPS + 80 跳转' }}</el-checkbox>
+            <el-checkbox v-model="cfg.enableHttp2" :disabled="!cfg.enableHttps" size="small">{{ isEn ? 'Enable HTTP/2' : '启用 HTTP/2' }}</el-checkbox>
+            <el-checkbox v-model="cfg.enableGzip" size="small">{{ isEn ? 'Enable Gzip' : '开启 Gzip 压缩' }}</el-checkbox>
+            <el-checkbox v-model="cfg.enableWs" :disabled="cfg.mode === 'spa'" size="small">{{ isEn ? 'WebSocket Support' : 'WebSocket 支持' }}</el-checkbox>
+            <el-checkbox v-model="cfg.enableCors" :disabled="cfg.mode === 'spa'" size="small">{{ isEn ? 'Enable CORS' : '允许跨域 CORS' }}</el-checkbox>
+            <el-checkbox v-model="cfg.enableStaticCache" :disabled="cfg.mode === 'proxy'" size="small">{{ isEn ? '30-Day Static Cache' : '静态资源 30 天缓存' }}</el-checkbox>
           </div>
 
           <template v-if="cfg.enableHttps">
             <div>
-              <div class="text-xs text-gray-500 mb-1">SSL 证书路径</div>
+              <div class="text-xs text-gray-500 mb-1">{{ isEn ? 'SSL Certificate Path' : 'SSL 证书路径' }}</div>
               <el-input v-model="cfg.sslCert" size="small" />
             </div>
             <div>
-              <div class="text-xs text-gray-500 mb-1">SSL 私钥路径</div>
+              <div class="text-xs text-gray-500 mb-1">{{ isEn ? 'SSL Private Key Path' : 'SSL 私钥路径' }}</div>
               <el-input v-model="cfg.sslKey" size="small" />
             </div>
           </template>
@@ -212,10 +211,10 @@ const downloadConf = () => {
         <!-- 右侧配置代码 -->
         <div class="lg:col-span-3 flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">生成的 nginx.conf</span>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Generated nginx.conf' : '生成的 nginx.conf' }}</span>
             <div class="flex gap-2">
-              <el-button size="small" type="primary" @click="copy(nginxConfig)">复制配置</el-button>
-              <el-button size="small" @click="downloadConf">下载 site.conf</el-button>
+              <el-button size="small" type="primary" @click="copy(nginxConfig)">{{ isEn ? 'Copy Config' : '复制配置' }}</el-button>
+              <el-button size="small" @click="downloadConf">{{ isEn ? 'Download site.conf' : '下载 site.conf' }}</el-button>
             </div>
           </div>
           <el-input
@@ -229,9 +228,9 @@ const downloadConf = () => {
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <el-text>
-        可视化生成生产可用的 Nginx 站点配置，支持反向代理、Vue/React SPA 静态托管与前后端混合代理三种模式，一键开关 HTTPS 强制跳转、HTTP/2、Gzip、WebSocket、CORS 跨域与静态资源缓存。
+        {{ isEn ? 'Visually generate production-ready Nginx site configurations supporting reverse proxy, Vue/React SPA static hosting, and hybrid SPA + API proxy modes, with one-click toggles for HTTPS redirect, HTTP/2, Gzip, WebSocket, CORS, and static asset caching.' : '可视化生成生产可用的 Nginx 站点配置，支持反向代理、Vue/React SPA 静态托管与前后端混合代理三种模式，一键开关 HTTPS 强制跳转、HTTP/2、Gzip、WebSocket、CORS 跨域与静态资源缓存。' }}
       </el-text>
     </ToolDetail>
   </div>

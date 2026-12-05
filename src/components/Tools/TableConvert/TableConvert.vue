@@ -5,10 +5,13 @@ import * as XLSX from 'xlsx'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: 'Excel / CSV 多格式转换',
-})
+const { isEn } = useLocale()
+
+const info = computed(() => ({
+  title: isEn.value ? 'Excel / CSV Format Converter' : 'Excel / CSV 多格式转换',
+}))
 
 type OutputFormat = 'markdown' | 'sql' | 'json' | 'html' | 'csv'
 
@@ -24,13 +27,13 @@ const sqlTableName = ref('my_table')
 const hasHeader = ref(true)
 const fileName = ref('')
 
-const formatOptions: { value: OutputFormat; label: string; ext: string }[] = [
-  { value: 'markdown', label: 'Markdown 表格', ext: 'md' },
+const formatOptions = computed<{ value: OutputFormat; label: string; ext: string }[]>(() => [
+  { value: 'markdown', label: isEn.value ? 'Markdown Table' : 'Markdown 表格', ext: 'md' },
   { value: 'sql', label: 'SQL INSERT', ext: 'sql' },
-  { value: 'json', label: 'JSON 数组', ext: 'json' },
-  { value: 'html', label: 'HTML 表格', ext: 'html' },
-  { value: 'csv', label: '标准 CSV', ext: 'csv' },
-]
+  { value: 'json', label: isEn.value ? 'JSON Array' : 'JSON 数组', ext: 'json' },
+  { value: 'html', label: isEn.value ? 'HTML Table' : 'HTML 表格', ext: 'html' },
+  { value: 'csv', label: isEn.value ? 'Standard CSV' : '标准 CSV', ext: 'csv' },
+])
 
 // 解析粘贴的 TSV / CSV / Markdown 表格为二维数组
 function parseTableText(text: string): string[][] {
@@ -199,9 +202,9 @@ const handleFileUpload = async (e: Event) => {
       .map((row) => (row as unknown[]).map((c) => String(c ?? '')).join('\t'))
       .join('\n')
     fileName.value = file.name
-    ElMessage.success(`已导入 ${file.name}（${aoa.length} 行）`)
+    ElMessage.success(isEn.value ? `Imported ${file.name} (${aoa.length} rows)` : `已导入 ${file.name}（${aoa.length} 行）`)
   } catch (err: any) {
-    ElMessage.error(`解析文件失败：${err?.message || err}`)
+    ElMessage.error(isEn.value ? `Failed to parse file: ${err?.message || err}` : `解析文件失败：${err?.message || err}`)
   }
 }
 
@@ -212,7 +215,7 @@ const copyOutput = () => {
 
 const downloadOutput = () => {
   if (!outputText.value) return
-  const ext = formatOptions.find((f) => f.value === outputFormat.value)?.ext || 'txt'
+  const ext = formatOptions.value.find((f) => f.value === outputFormat.value)?.ext || 'txt'
   const blob = new Blob([outputText.value], { type: 'text/plain;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -231,7 +234,7 @@ const downloadOutput = () => {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <label class="el-button el-button--primary el-button--small cursor-pointer">
-            上传 Excel / CSV
+            {{ isEn ? 'Upload Excel / CSV' : '上传 Excel / CSV' }}
             <input
               type="file"
               accept=".xlsx,.xls,.csv,.tsv"
@@ -239,8 +242,8 @@ const downloadOutput = () => {
               @change="handleFileUpload"
             />
           </label>
-          <el-checkbox v-model="hasHeader" size="small">首行为表头</el-checkbox>
-          <span v-if="fileName" class="text-xs text-gray-500">当前文件：{{ fileName }}</span>
+          <el-checkbox v-model="hasHeader" size="small">{{ isEn ? 'First row as header' : '首行为表头' }}</el-checkbox>
+          <span v-if="fileName" class="text-xs text-gray-500">{{ isEn ? 'File:' : '当前文件：' }} {{ fileName }}</span>
         </div>
 
         <el-radio-group v-model="outputFormat" size="small">
@@ -253,19 +256,19 @@ const downloadOutput = () => {
       <!-- 特定格式配置 -->
       <div class="flex flex-wrap items-center gap-4 text-sm">
         <div v-if="outputFormat === 'markdown'" class="flex items-center gap-2">
-          <span class="text-gray-500">对齐方式：</span>
+          <span class="text-gray-500">{{ isEn ? 'Alignment:' : '对齐方式：' }}</span>
           <el-radio-group v-model="mdAlign" size="small">
-            <el-radio-button label="left">左对齐</el-radio-button>
-            <el-radio-button label="center">居中</el-radio-button>
-            <el-radio-button label="right">右对齐</el-radio-button>
+            <el-radio-button label="left">{{ isEn ? 'Left' : '左对齐' }}</el-radio-button>
+            <el-radio-button label="center">{{ isEn ? 'Center' : '居中' }}</el-radio-button>
+            <el-radio-button label="right">{{ isEn ? 'Right' : '右对齐' }}</el-radio-button>
           </el-radio-group>
         </div>
         <div v-if="outputFormat === 'sql'" class="flex items-center gap-2">
-          <span class="text-gray-500">目标表名：</span>
+          <span class="text-gray-500">{{ isEn ? 'Table Name:' : '目标表名：' }}</span>
           <el-input v-model="sqlTableName" size="small" style="width: 160px" />
         </div>
         <span class="text-xs text-gray-400">
-          已识别 {{ headers.length }} 列 × {{ dataRows.length }} 条数据
+          {{ isEn ? `Detected ${headers.length} columns × ${dataRows.length} rows` : `已识别 ${headers.length} 列 × ${dataRows.length} 条数据` }}
         </span>
       </div>
 
@@ -273,31 +276,31 @@ const downloadOutput = () => {
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
             <span class="text-sm font-medium text-gray-700 dark:text-gray-200">
-              粘贴表格数据（支持直接从 Excel 复制、CSV、TSV、Markdown 表格）
+              {{ isEn ? 'Paste Table Data (Excel copy, CSV, TSV, Markdown table)' : '粘贴表格数据（支持直接从 Excel 复制、CSV、TSV、Markdown 表格）' }}
             </span>
             <div class="flex gap-2">
-              <el-button size="small" @click="rawInput = SAMPLE_TSV">示例</el-button>
-              <el-button size="small" @click="rawInput = ''">清空</el-button>
+              <el-button size="small" @click="rawInput = SAMPLE_TSV">{{ isEn ? 'Sample' : '示例' }}</el-button>
+              <el-button size="small" @click="rawInput = ''">{{ isEn ? 'Clear' : '清空' }}</el-button>
             </div>
           </div>
           <el-input
             v-model="rawInput"
             type="textarea"
             :rows="15"
-            placeholder="直接从 Excel 复制粘贴，或上传 .xlsx/.csv 文件..."
+            :placeholder="isEn ? 'Paste directly from Excel, or upload a .xlsx/.csv file...' : '直接从 Excel 复制粘贴，或上传 .xlsx/.csv 文件...'"
             class="font-mono text-sm"
           />
         </div>
 
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">转换结果</span>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Converted Result' : '转换结果' }}</span>
             <div class="flex gap-2">
               <el-button size="small" type="primary" :disabled="!outputText" @click="copyOutput">
-                复制结果
+                {{ isEn ? 'Copy' : '复制结果' }}
               </el-button>
               <el-button size="small" :disabled="!outputText" @click="downloadOutput">
-                下载文件
+                {{ isEn ? 'Download' : '下载文件' }}
               </el-button>
             </div>
           </div>
@@ -313,7 +316,7 @@ const downloadOutput = () => {
 
       <!-- 实时表格预览 -->
       <div v-if="rows.length" class="space-y-2">
-        <div class="text-sm font-medium text-gray-700 dark:text-gray-200">数据预览（前 20 行）</div>
+        <div class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Data Preview (first 20 rows)' : '数据预览（前 20 行）' }}</div>
         <div class="overflow-x-auto border border-gray-200 dark:border-slate-700 rounded-xl">
           <table class="w-full text-xs text-left border-collapse">
             <thead class="bg-gray-50 dark:bg-slate-800">
@@ -341,9 +344,13 @@ const downloadOutput = () => {
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <el-text>
-        支持上传 Excel（.xlsx/.xls）和 CSV/TSV 文件，或直接从 Excel / WPS / 飞书表格复制粘贴，一键转换为 Markdown 表格、SQL INSERT 语句、JSON 数组、HTML 表格或标准 CSV。纯前端本地解析，保护数据隐私。
+        {{
+          isEn
+            ? 'Upload Excel (.xlsx/.xls) and CSV/TSV files or paste directly from Excel, WPS, or Lark Sheets to convert into Markdown tables, SQL INSERT statements, JSON arrays, HTML tables, or standard CSV. Runs locally in your browser to protect data privacy.'
+            : '支持上传 Excel（.xlsx/.xls）和 CSV/TSV 文件，或直接从 Excel / WPS / 飞书表格复制粘贴，一键转换为 Markdown 表格、SQL INSERT 语句、JSON 数组、HTML 表格或标准 CSV。纯前端本地解析，保护数据隐私。'
+        }}
       </el-text>
     </ToolDetail>
   </div>

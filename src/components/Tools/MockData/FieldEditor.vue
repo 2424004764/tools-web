@@ -3,6 +3,9 @@ import { computed } from 'vue'
 import { v4 as uuidv4 } from 'uuid'
 import Plus from '~icons/ep/plus'
 import Delete from '~icons/ep/delete'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 defineOptions({ name: 'FieldEditor' })
 
@@ -20,46 +23,46 @@ interface Field {
   itemChildren?: Field[]
 }
 
-const FIELD_TYPES = [
-  { value: 'string', label: '字符串' },
-  { value: 'integer', label: '整数' },
-  { value: 'float', label: '小数' },
-  { value: 'boolean', label: '布尔' },
-  { value: 'email', label: '邮箱' },
-  { value: 'name', label: '中文姓名' },
-  { value: 'phone', label: '手机号' },
-  { value: 'url', label: '网址' },
-  { value: 'date', label: '日期' },
-  { value: 'datetime', label: '日期时间' },
-  { value: 'color', label: '颜色(hex)' },
-  { value: 'avatar', label: '头像URL' },
-  { value: 'address', label: '地址' },
-  { value: 'company', label: '公司名' },
-  { value: 'lorem', label: '随机文本' },
+const FIELD_TYPES = computed(() => [
+  { value: 'string', label: isEn.value ? 'String' : '字符串' },
+  { value: 'integer', label: isEn.value ? 'Integer' : '整数' },
+  { value: 'float', label: isEn.value ? 'Float' : '小数' },
+  { value: 'boolean', label: isEn.value ? 'Boolean' : '布尔' },
+  { value: 'email', label: isEn.value ? 'Email' : '邮箱' },
+  { value: 'name', label: isEn.value ? 'Chinese Name' : '中文姓名' },
+  { value: 'phone', label: isEn.value ? 'Phone' : '手机号' },
+  { value: 'url', label: isEn.value ? 'URL' : '网址' },
+  { value: 'date', label: isEn.value ? 'Date' : '日期' },
+  { value: 'datetime', label: isEn.value ? 'DateTime' : '日期时间' },
+  { value: 'color', label: isEn.value ? 'Color (hex)' : '颜色(hex)' },
+  { value: 'avatar', label: isEn.value ? 'Avatar URL' : '头像URL' },
+  { value: 'address', label: isEn.value ? 'Address' : '地址' },
+  { value: 'company', label: isEn.value ? 'Company' : '公司名' },
+  { value: 'lorem', label: isEn.value ? 'Lorem Text' : '随机文本' },
   { value: 'id', label: 'UUID' },
-  { value: 'object', label: '对象(嵌套)' },
-  { value: 'array', label: '数组' }
-]
+  { value: 'object', label: isEn.value ? 'Object (Nested)' : '对象(嵌套)' },
+  { value: 'array', label: isEn.value ? 'Array' : '数组' }
+])
 
-const ARRAY_ITEM_TYPES = [
-  { value: 'string', label: '字符串' },
-  { value: 'integer', label: '整数' },
-  { value: 'float', label: '小数' },
-  { value: 'boolean', label: '布尔' },
-  { value: 'email', label: '邮箱' },
-  { value: 'name', label: '中文姓名' },
-  { value: 'phone', label: '手机号' },
-  { value: 'url', label: '网址' },
-  { value: 'date', label: '日期' },
-  { value: 'datetime', label: '日期时间' },
-  { value: 'color', label: '颜色(hex)' },
-  { value: 'avatar', label: '头像URL' },
-  { value: 'address', label: '地址' },
-  { value: 'company', label: '公司名' },
-  { value: 'lorem', label: '随机文本' },
+const ARRAY_ITEM_TYPES = computed(() => [
+  { value: 'string', label: isEn.value ? 'String' : '字符串' },
+  { value: 'integer', label: isEn.value ? 'Integer' : '整数' },
+  { value: 'float', label: isEn.value ? 'Float' : '小数' },
+  { value: 'boolean', label: isEn.value ? 'Boolean' : '布尔' },
+  { value: 'email', label: isEn.value ? 'Email' : '邮箱' },
+  { value: 'name', label: isEn.value ? 'Chinese Name' : '中文姓名' },
+  { value: 'phone', label: isEn.value ? 'Phone' : '手机号' },
+  { value: 'url', label: isEn.value ? 'URL' : '网址' },
+  { value: 'date', label: isEn.value ? 'Date' : '日期' },
+  { value: 'datetime', label: isEn.value ? 'DateTime' : '日期时间' },
+  { value: 'color', label: isEn.value ? 'Color (hex)' : '颜色(hex)' },
+  { value: 'avatar', label: isEn.value ? 'Avatar URL' : '头像URL' },
+  { value: 'address', label: isEn.value ? 'Address' : '地址' },
+  { value: 'company', label: isEn.value ? 'Company' : '公司名' },
+  { value: 'lorem', label: isEn.value ? 'Lorem Text' : '随机文本' },
   { value: 'id', label: 'UUID' },
-  { value: 'object', label: '对象' }
-]
+  { value: 'object', label: isEn.value ? 'Object' : '对象' }
+])
 
 const props = withDefaults(defineProps<{
   modelValue: Field
@@ -125,7 +128,7 @@ function removeItemChild(idx: number) {
       <el-input
         :model-value="modelValue.name"
         @update:model-value="(v: string) => update({ name: v })"
-        :placeholder="isRoot ? '根对象字段（自动）' : '字段名（如 city）'"
+        :placeholder="isRoot ? (isEn ? 'Root object field (auto)' : '根对象字段（自动）') : (isEn ? 'Field name (e.g. city)' : '字段名（如 city）')"
         size="small"
         :disabled="isRoot"
         class="!flex-1 fe-name"
@@ -142,7 +145,7 @@ function removeItemChild(idx: number) {
         :model-value="!!modelValue.required"
         @update:model-value="(v: any) => update({ required: v })"
         size="small"
-      >必填</el-checkbox>
+      >{{ isEn ? 'Required' : '必填' }}</el-checkbox>
       <el-button
         v-if="isObject"
         size="small"
@@ -150,7 +153,7 @@ function removeItemChild(idx: number) {
         plain
         :icon="Plus"
         @click="addChild"
-      >子字段</el-button>
+      >{{ isEn ? 'Sub-field' : '子字段' }}</el-button>
       <el-button
         v-if="isArrayOfObject"
         size="small"
@@ -158,7 +161,7 @@ function removeItemChild(idx: number) {
         plain
         :icon="Plus"
         @click="addItemChild"
-      >子字段</el-button>
+      >{{ isEn ? 'Sub-field' : '子字段' }}</el-button>
       <el-button
         v-if="!isRoot"
         size="small"
@@ -171,13 +174,13 @@ function removeItemChild(idx: number) {
 
     <!-- 类型专属配置 -->
     <div v-if="isNumeric" class="fe-config">
-      <span class="fe-config-label">取值范围：</span>
+      <span class="fe-config-label">{{ isEn ? 'Range:' : '取值范围：' }}</span>
       <el-input-number
         :model-value="modelValue.min ?? 0"
         @update:model-value="(v: any) => update({ min: v })"
         :min="-1e9" :max="1e9"
         size="small"
-        placeholder="最小"
+        :placeholder="isEn ? 'Min' : '最小'"
       />
       <span class="fe-config-sep">~</span>
       <el-input-number
@@ -185,7 +188,7 @@ function removeItemChild(idx: number) {
         @update:model-value="(v: any) => update({ max: v })"
         :min="-1e9" :max="1e9"
         size="small"
-        placeholder="最大"
+        :placeholder="isEn ? 'Max' : '最大'"
       />
     </div>
     <div v-else-if="modelValue.type === 'string'" class="fe-config">
@@ -193,25 +196,25 @@ function removeItemChild(idx: number) {
         :model-value="modelValue.prefix"
         @update:model-value="(v: string) => update({ prefix: v })"
         size="small"
-        placeholder="字符串前缀（可选）"
+        :placeholder="isEn ? 'Prefix (optional)' : '字符串前缀（可选）'"
         class="!w-40"
       />
       <el-input
         :model-value="(modelValue.options || []).join(',')"
         @update:model-value="(v: string) => update({ options: v ? v.split(/[,，\s]+/).filter(Boolean) : [] })"
         size="small"
-        placeholder="枚举值：男,女（可选）"
+        :placeholder="isEn ? 'Enum values: e.g. A,B (optional)' : '枚举值：男,女（可选）'"
         class="!flex-1"
       />
     </div>
     <div v-else-if="isArray" class="fe-config">
-      <span class="fe-config-label">数组长度：</span>
+      <span class="fe-config-label">{{ isEn ? 'Length:' : '数组长度：' }}</span>
       <el-input-number
         :model-value="modelValue.min ?? 1"
         @update:model-value="(v: any) => update({ min: v })"
         :min="0" :max="100"
         size="small"
-        placeholder="最少"
+        :placeholder="isEn ? 'Min' : '最少'"
       />
       <span class="fe-config-sep">~</span>
       <el-input-number
@@ -219,9 +222,9 @@ function removeItemChild(idx: number) {
         @update:model-value="(v: any) => update({ max: v })"
         :min="0" :max="100"
         size="small"
-        placeholder="最多"
+        :placeholder="isEn ? 'Max' : '最多'"
       />
-      <span class="fe-config-label ml-2">元素类型：</span>
+      <span class="fe-config-label ml-2">{{ isEn ? 'Item Type:' : '元素类型：' }}</span>
       <el-select
         :model-value="modelValue.itemType || 'string'"
         @update:model-value="(v: string) => update({ itemType: v })"
@@ -246,7 +249,7 @@ function removeItemChild(idx: number) {
 
     <!-- array of object 的子字段 -->
     <div v-else-if="isArrayOfObject" class="fe-children">
-      <div class="fe-children-hint">↓ 数组元素的字段（每项都按此结构生成）：</div>
+      <div class="fe-children-hint">{{ isEn ? '↓ Array item fields (each item follows this schema):' : '↓ 数组元素的字段（每项都按此结构生成）：' }}</div>
       <FieldEditor
         v-for="(child, idx) in (modelValue.itemChildren || [])"
         :key="child.id || idx"

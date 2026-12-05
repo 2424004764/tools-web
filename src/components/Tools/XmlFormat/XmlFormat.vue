@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const title = 'XML 格式化'
+const { isEn } = useLocale()
+const title = computed(() => (isEn.value ? 'XML Formatter' : 'XML 格式化'))
 
 const source = ref('')
 const result = ref('')
@@ -36,17 +38,17 @@ function tokenize(xml: string): Token[] {
     if (xml[i] === LT) {
       if (xml.startsWith(COMMENT_OPEN, i)) {
         const end = xml.indexOf(COMMENT_CLOSE, i + 4)
-        if (end < 0) throw new Error('注释未闭合')
+        if (end < 0) throw new Error(isEn.value ? 'Unclosed comment' : '注释未闭合')
         tokens.push({ type: 'comment', value: xml.slice(i, end + 3) })
         i = end + 3
       } else if (xml.startsWith(CDATA_OPEN, i)) {
         const end = xml.indexOf(CDATA_CLOSE, i + 9)
-        if (end < 0) throw new Error('CDATA 未闭合')
+        if (end < 0) throw new Error(isEn.value ? 'Unclosed CDATA' : 'CDATA 未闭合')
         tokens.push({ type: 'cdata', value: xml.slice(i, end + 3) })
         i = end + 3
       } else if (xml.startsWith(PI_OPEN, i)) {
         const end = xml.indexOf(PI_CLOSE, i + 2)
-        if (end < 0) throw new Error('处理指令未闭合')
+        if (end < 0) throw new Error(isEn.value ? 'Unclosed processing instruction' : '处理指令未闭合')
         tokens.push({ type: 'pi', value: xml.slice(i, end + 2) })
         i = end + 2
       } else if (xml.startsWith(DOCTYPE_OPEN, i)) {
@@ -58,17 +60,17 @@ function tokenize(xml: string): Token[] {
           else if (xml[j] === ']') depth--
           else if (xml[j] === '>' && depth <= 0) break
         }
-        if (j >= n) throw new Error('DOCTYPE 未闭合')
+        if (j >= n) throw new Error(isEn.value ? 'Unclosed DOCTYPE' : 'DOCTYPE 未闭合')
         tokens.push({ type: 'doctype', value: xml.slice(i, j + 1) })
         i = j + 1
       } else if (xml.startsWith(TAG_CLOSE_OPEN, i)) {
         const end = xml.indexOf('>', i + 2)
-        if (end < 0) throw new Error('结束标签未闭合')
+        if (end < 0) throw new Error(isEn.value ? 'Unclosed closing tag' : '结束标签未闭合')
         tokens.push({ type: 'tag-close', value: xml.slice(i, end + 1) })
         i = end + 1
       } else {
         const end = xml.indexOf('>', i + 1)
-        if (end < 0) throw new Error('标签未闭合')
+        if (end < 0) throw new Error(isEn.value ? 'Unclosed tag' : '标签未闭合')
         const inner = xml.slice(i + 1, end)
         const selfClosing = inner.endsWith('/')
         tokens.push({
@@ -130,37 +132,37 @@ function minify(xml: string): string {
 const doFormat = () => {
   errorMessage.value = ''
   if (!source.value.trim()) {
-    ElMessage.warning('请输入 XML 内容')
+    ElMessage.warning(isEn.value ? 'Please enter XML content' : '请输入 XML 内容')
     return
   }
   try {
     result.value = format(source.value, indentSize.value)
   } catch (e) {
     errorMessage.value = e instanceof Error ? e.message : String(e)
-    ElMessage.error('XML 解析失败：' + errorMessage.value)
+    ElMessage.error((isEn.value ? 'XML parse failed: ' : 'XML 解析失败：') + errorMessage.value)
   }
 }
 
 const doMinify = () => {
   errorMessage.value = ''
   if (!source.value.trim()) {
-    ElMessage.warning('请输入 XML 内容')
+    ElMessage.warning(isEn.value ? 'Please enter XML content' : '请输入 XML 内容')
     return
   }
   try {
     result.value = minify(source.value)
   } catch (e) {
     errorMessage.value = e instanceof Error ? e.message : String(e)
-    ElMessage.error('XML 解析失败：' + errorMessage.value)
+    ElMessage.error((isEn.value ? 'XML parse failed: ' : 'XML 解析失败：') + errorMessage.value)
   }
 }
 
 const copy = async () => {
   try {
     await navigator.clipboard.writeText(result.value)
-    ElMessage.success('已复制到剪贴板')
+    ElMessage.success(isEn.value ? 'Copied to clipboard' : '已复制到剪贴板')
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(isEn.value ? 'Copy failed' : '复制失败')
   }
 }
 
@@ -178,26 +180,26 @@ const sample = [
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">XML 格式化</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'XML Formatter' : 'XML 格式化' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          XML 在线格式化与压缩，支持缩进设置、注释/CDATA/DOCTYPE 保留与语法错误提示。
+          {{ isEn ? 'Format and minify XML online with customizable indentation, comment/CDATA/DOCTYPE preservation, and syntax error alerts.' : 'XML 在线格式化与压缩，支持缩进设置、注释/CDATA/DOCTYPE 保留与语法错误提示。' }}
         </p>
       </header>
 
       <div class="xml-toolbar">
         <div class="flex items-center gap-3">
-          <span class="text-body-sm text-slate-500">缩进</span>
+          <span class="text-body-sm text-slate-500">{{ isEn ? 'Indent' : '缩进' }}</span>
           <el-radio-group v-model="indentSize">
-            <el-radio-button :value="2">2 空格</el-radio-button>
-            <el-radio-button :value="4">4 空格</el-radio-button>
+            <el-radio-button :value="2">{{ isEn ? '2 spaces' : '2 空格' }}</el-radio-button>
+            <el-radio-button :value="4">{{ isEn ? '4 spaces' : '4 空格' }}</el-radio-button>
           </el-radio-group>
         </div>
         <div class="flex flex-wrap gap-2">
-          <el-button type="primary" @click="doFormat">格式化</el-button>
-          <el-button @click="doMinify">压缩</el-button>
-          <el-button :disabled="!result" @click="copy">复制结果</el-button>
-          <el-button @click="source = sample; result = ''">示例</el-button>
-          <el-button @click="source = ''; result = ''; errorMessage = ''">清空</el-button>
+          <el-button type="primary" @click="doFormat">{{ isEn ? 'Format' : '格式化' }}</el-button>
+          <el-button @click="doMinify">{{ isEn ? 'Minify' : '压缩' }}</el-button>
+          <el-button :disabled="!result" @click="copy">{{ isEn ? 'Copy Result' : '复制结果' }}</el-button>
+          <el-button @click="source = sample; result = ''">{{ isEn ? 'Sample' : '示例' }}</el-button>
+          <el-button @click="source = ''; result = ''; errorMessage = ''">{{ isEn ? 'Clear' : '清空' }}</el-button>
         </div>
       </div>
 
@@ -205,19 +207,19 @@ const sample = [
 
       <div class="xml-layout">
         <div class="xml-pane">
-          <div class="xml-pane-head"><span>输入</span><span class="text-body-sm text-slate-500">{{ source.length.toLocaleString() }} 字符</span></div>
-          <el-input v-model="source" type="textarea" :rows="16" placeholder="粘贴 XML 内容…" spellcheck="false" />
+          <div class="xml-pane-head"><span>{{ isEn ? 'Input' : '输入' }}</span><span class="text-body-sm text-slate-500">{{ source.length.toLocaleString() }} {{ isEn ? 'chars' : '字符' }}</span></div>
+          <el-input v-model="source" type="textarea" :rows="16" :placeholder="isEn ? 'Paste XML content...' : '粘贴 XML 内容…'" spellcheck="false" />
         </div>
         <div class="xml-pane">
-          <div class="xml-pane-head"><span>输出</span><span class="text-body-sm text-slate-500">{{ result.length.toLocaleString() }} 字符</span></div>
-          <el-input v-model="result" type="textarea" :rows="16" readonly placeholder="格式化结果…" spellcheck="false" />
+          <div class="xml-pane-head"><span>{{ isEn ? 'Output' : '输出' }}</span><span class="text-body-sm text-slate-500">{{ result.length.toLocaleString() }} {{ isEn ? 'chars' : '字符' }}</span></div>
+          <el-input v-model="result" type="textarea" :rows="16" readonly :placeholder="isEn ? 'Formatted result...' : '格式化结果…'" spellcheck="false" />
         </div>
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        粘贴 XML 后点击「格式化」按选定缩进重新排版，短文本节点（如 &lt;a&gt;text&lt;/a&gt;）会保持在同一行；「压缩」移除标签间空白得到单行 XML。注释、CDATA、处理指令与 DOCTYPE 均会原样保留；标签未闭合、注释未闭合等语法问题会在上方给出提示。格式化基于内置解析器完成，内容不会上传服务器。
+        {{ isEn ? 'Paste XML and click Format to indent it cleanly; short text nodes (e.g. <a>text</a>) stay on a single line. Click Minify to remove whitespace between tags. Comments, CDATA, processing instructions, and DOCTYPE are preserved, and unclosed tags or comments are highlighted above. All processing runs locally in your browser.' : '粘贴 XML 后点击「格式化」按选定缩进重新排版，短文本节点（如 <a>text</a>）会保持在同一行；「压缩」移除标签间空白得到单行 XML。注释、CDATA、处理指令与 DOCTYPE 均会原样保留；标签未闭合、注释未闭合等语法问题会在上方给出提示。格式化基于内置解析器完成，内容不会上传服务器。' }}
       </el-text>
     </ToolDetail>
   </div>

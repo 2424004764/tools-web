@@ -3,8 +3,10 @@ import { computed, ref } from 'vue'
 import solarLunar from 'solarlunar'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const title = '农历/万年历'
+const { isEn } = useLocale()
+const title = computed(() => (isEn.value ? 'Chinese Lunar Calendar' : '农历/万年历'))
 
 const today = new Date()
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -166,7 +168,9 @@ const dayOptions = computed(() =>
   })),
 )
 
-const weekHeaders = ['日', '一', '二', '三', '四', '五', '六']
+const weekHeaders = computed(() =>
+  isEn.value ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['日', '一', '二', '三', '四', '五', '六']
+)
 </script>
 
 <template>
@@ -175,23 +179,23 @@ const weekHeaders = ['日', '一', '二', '三', '四', '五', '六']
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">农历/万年历</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'Chinese Lunar Calendar' : '农历/万年历' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          公农历对照万年历，展示干支纪年、生肖与二十四节气，支持农历生日反查公历日期。
+          {{ isEn ? 'Solar and Chinese lunar calendar showing Heavenly Stems & Earthly Branches, zodiac, 24 solar terms, and lunar-to-solar conversion.' : '公农历对照万年历，展示干支纪年、生肖与二十四节气，支持农历生日反查公历日期。' }}
         </p>
       </header>
 
       <div class="lunar-layout">
         <div class="lunar-calendar">
           <div class="lunar-toolbar">
-            <el-button size="small" @click="prevMonth">‹ 上月</el-button>
-            <span class="lunar-title">{{ viewYear }} 年 {{ viewMonth }} 月</span>
-            <el-button size="small" @click="nextMonth">下月 ›</el-button>
-            <el-button size="small" text type="primary" @click="backToday">今天</el-button>
+            <el-button size="small" @click="prevMonth">{{ isEn ? '‹ Prev' : '‹ 上月' }}</el-button>
+            <span class="lunar-title">{{ isEn ? `${viewYear}-${pad(viewMonth)}` : `${viewYear} 年 ${viewMonth} 月` }}</span>
+            <el-button size="small" @click="nextMonth">{{ isEn ? 'Next ›' : '下月 ›' }}</el-button>
+            <el-button size="small" text type="primary" @click="backToday">{{ isEn ? 'Today' : '今天' }}</el-button>
           </div>
 
           <div class="lunar-grid lunar-grid-head">
-            <div v-for="w in weekHeaders" :key="w" class="lunar-week-header" :class="{ 'lunar-weekend': w === '日' || w === '六' }">
+            <div v-for="(w, idx) in weekHeaders" :key="w" class="lunar-week-header" :class="{ 'lunar-weekend': idx === 0 || idx === 6 }">
               {{ w }}
             </div>
           </div>
@@ -220,14 +224,14 @@ const weekHeaders = ['日', '一', '二', '三', '四', '五', '六']
             <div class="lunar-detail-solar">{{ selectedInfo.solar }}</div>
             <div class="lunar-detail-week">{{ selectedInfo.week }}</div>
             <dl class="lunar-detail-list">
-              <div><dt>农历</dt><dd>{{ selectedInfo.lunarDate }}</dd></div>
-              <div><dt>干支</dt><dd>{{ selectedInfo.gz }}</dd></div>
-              <div><dt>生肖</dt><dd>{{ selectedInfo.animal }}</dd></div>
-              <div v-if="selectedInfo.term"><dt>节气</dt><dd>{{ selectedInfo.term }}</dd></div>
+              <div><dt>{{ isEn ? 'Lunar' : '农历' }}</dt><dd>{{ selectedInfo.lunarDate }}</dd></div>
+              <div><dt>{{ isEn ? 'Ganzhi' : '干支' }}</dt><dd>{{ selectedInfo.gz }}</dd></div>
+              <div><dt>{{ isEn ? 'Zodiac' : '生肖' }}</dt><dd>{{ selectedInfo.animal }}</dd></div>
+              <div v-if="selectedInfo.term"><dt>{{ isEn ? 'Term' : '节气' }}</dt><dd>{{ selectedInfo.term }}</dd></div>
             </dl>
           </div>
 
-          <el-divider>农历 → 公历</el-divider>
+          <el-divider>{{ isEn ? 'Lunar → Solar' : '农历 → 公历' }}</el-divider>
 
           <div class="lunar-convert">
             <div class="lunar-convert-row">
@@ -244,19 +248,19 @@ const weekHeaders = ['日', '一', '二', '三', '四', '五', '六']
               :disabled="leapMonthOfYear === 0 || leapMonthOfYear !== lunarMonth"
               @change="convertLunarToSolar()"
             >
-              闰月{{ leapMonthOfYear ? `（今年闰${leapMonthOfYear} 月）` : '（今年无闰月）' }}
+              {{ isEn ? `Leap Month${leapMonthOfYear ? ` (Leap Month ${leapMonthOfYear})` : ' (None this year)'}` : `闰月${leapMonthOfYear ? `（今年闰${leapMonthOfYear} 月）` : '（今年无闰月）'}` }}
             </el-checkbox>
             <div v-if="lunarToSolarResult" class="lunar-convert-result">
-              对应公历：{{ lunarToSolarResult }}
+              {{ isEn ? 'Solar Date: ' : '对应公历：' }}{{ lunarToSolarResult }}
             </div>
           </div>
         </aside>
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        左侧为公农历对照的月历，每天下方显示农历日、农历月初一显示月名、节气当天显示节气名；点击任意日期可在右侧查看农历、干支、生肖等详情。右下角支持农历转公历，适合查询农历生日对应的公历日期，闰月年份会自动提供闰月选项。支持 1900–2100 年，数据来自内置历法库，全部在浏览器本地计算。
+        {{ isEn ? 'Browse solar and Chinese lunar dates side by side (1900–2100), view Ganzhi, zodiac, and 24 solar terms, and convert lunar dates to solar dates locally in your browser.' : '左侧为公农历对照的月历，每天下方显示农历日、农历月初一显示月名、节气当天显示节气名；点击任意日期可在右侧查看农历、干支、生肖等详情。右下角支持农历转公历，适合查询农历生日对应的公历日期，闰月年份会自动提供闰月选项。支持 1900–2100 年，数据来自内置历法库，全部在浏览器本地计算。' }}
       </el-text>
     </ToolDetail>
   </div>

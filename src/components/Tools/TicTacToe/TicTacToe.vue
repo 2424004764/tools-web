@@ -2,6 +2,9 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 /* ========== 基本配置 ========== */
 const info = reactive({ title: "井字棋" })
@@ -15,19 +18,19 @@ const difficulty = ref<Difficulty>('hard')
 // 人机模式下玩家执子：1 = X 先手，2 = O 后手
 const playerSide = ref<1 | 2>(1)
 
-const modeOptions: { value: Mode, label: string }[] = [
-  { value: 'ai', label: '🤖 人机对战' },
-  { value: 'pvp', label: '👥 双人同屏' },
-]
-const difficultyOptions: { value: Difficulty, label: string, desc: string }[] = [
-  { value: 'easy', label: '简单', desc: 'AI 随意走，适合练手' },
-  { value: 'medium', label: '中等', desc: '会抓机会也会防守' },
-  { value: 'hard', label: '困难', desc: '完美求解，无法战胜' },
-]
-const sideOptions: { value: 1 | 2, label: string }[] = [
-  { value: 1, label: '你先手（X）' },
-  { value: 2, label: 'AI 先手（X）' },
-]
+const modeOptions = computed<{ value: Mode, label: string }[]>(() => [
+  { value: 'ai', label: isEn.value ? '🤖 vs AI' : '🤖 人机对战' },
+  { value: 'pvp', label: isEn.value ? '👥 2 Players' : '👥 双人同屏' },
+])
+const difficultyOptions = computed<{ value: Difficulty, label: string, desc: string }[]>(() => [
+  { value: 'easy', label: isEn.value ? 'Easy' : '简单', desc: isEn.value ? 'AI plays casually, great for practice' : 'AI 随意走，适合练手' },
+  { value: 'medium', label: isEn.value ? 'Medium' : '中等', desc: isEn.value ? 'Spots wins and blocks threats' : '会抓机会也会防守' },
+  { value: 'hard', label: isEn.value ? 'Hard' : '困难', desc: isEn.value ? 'Perfect play, unbeatable' : '完美求解，无法战胜' },
+])
+const sideOptions = computed<{ value: 1 | 2, label: string }[]>(() => [
+  { value: 1, label: isEn.value ? 'You First (X)' : '你先手（X）' },
+  { value: 2, label: isEn.value ? 'AI First (X)' : 'AI 先手（X）' },
+])
 
 /* ========== 游戏状态 ========== */
 // 棋盘：0 空，1 = X，2 = O（下标 0-8，行优先）
@@ -276,22 +279,32 @@ const ghostMark = computed<1 | 2>(() => (mode.value === 'ai' ? playerSide.value 
 
 const statusText = computed(() => {
   if (gameOver.value) {
-    if (winner.value === 0) return '平局！棋逢对手 🤝'
+    if (winner.value === 0) return isEn.value ? 'Draw! Well matched 🤝' : '平局！棋逢对手 🤝'
     if (mode.value === 'pvp') {
-      return `玩家${winner.value === 1 ? '一（X）' : '二（O）'}获胜！🎉`
+      return isEn.value
+        ? `Player ${winner.value === 1 ? '1 (X)' : '2 (O)'} wins! 🎉`
+        : `玩家${winner.value === 1 ? '一（X）' : '二（O）'}获胜！🎉`
     }
-    return winner.value === playerSide.value ? '恭喜，你赢了！🎉' : 'AI 赢了，再来一局？'
+    return winner.value === playerSide.value
+      ? (isEn.value ? 'Congrats, you win! 🎉' : '恭喜，你赢了！🎉')
+      : (isEn.value ? 'AI wins! Play again?' : 'AI 赢了，再来一局？')
   }
-  if (aiThinking.value) return 'AI 思考中…'
-  if (mode.value === 'ai') return `轮到你落子（${markOf(playerSide.value)}）`
-  return `轮到玩家${currentPlayer.value === 1 ? '一' : '二'}落子（${markOf(currentPlayer.value)}）`
+  if (aiThinking.value) return isEn.value ? 'AI is thinking…' : 'AI 思考中…'
+  if (mode.value === 'ai') return isEn.value ? `Your turn (${markOf(playerSide.value)})` : `轮到你落子（${markOf(playerSide.value)}）`
+  return isEn.value
+    ? `Player ${currentPlayer.value === 1 ? '1' : '2'} turn (${markOf(currentPlayer.value)})`
+    : `轮到玩家${currentPlayer.value === 1 ? '一' : '二'}落子（${markOf(currentPlayer.value)}）`
 })
 
 const scoreLabelX = computed(() =>
-  mode.value === 'ai' ? (playerSide.value === 1 ? '你' : 'AI') : '玩家一',
+  mode.value === 'ai'
+    ? (playerSide.value === 1 ? (isEn.value ? 'You' : '你') : 'AI')
+    : (isEn.value ? 'Player 1' : '玩家一'),
 )
 const scoreLabelO = computed(() =>
-  mode.value === 'ai' ? (playerSide.value === 2 ? '你' : 'AI') : '玩家二',
+  mode.value === 'ai'
+    ? (playerSide.value === 2 ? (isEn.value ? 'You' : '你') : 'AI')
+    : (isEn.value ? 'Player 2' : '玩家二'),
 )
 
 const isXTurn = computed(() => !gameOver.value && currentPlayer.value === 1)
@@ -307,7 +320,7 @@ const strike = computed(() => {
 })
 
 const difficultyDesc = computed(() =>
-  difficultyOptions.find(d => d.value === difficulty.value)?.desc || '',
+  difficultyOptions.value.find(d => d.value === difficulty.value)?.desc || '',
 )
 
 // 调整模式 / 难度 / 先手 = 换一种玩法：清空比分并开新局
@@ -323,7 +336,7 @@ onBeforeUnmount(clearAiTimer)
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Tic-Tac-Toe' : '井字棋'"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white">
       <div class="flex flex-col items-center">
@@ -347,7 +360,7 @@ onBeforeUnmount(clearAiTimer)
 
           <template v-if="mode === 'ai'">
             <div class="flex items-center gap-3">
-              <span class="text-sm text-gray-500 shrink-0 w-10">难度</span>
+              <span class="text-sm text-gray-500 shrink-0 w-10">{{ isEn ? 'Level' : '难度' }}</span>
               <div class="flex bg-gray-100 rounded-lg p-1 flex-1">
                 <button
                   v-for="opt in difficultyOptions"
@@ -364,7 +377,7 @@ onBeforeUnmount(clearAiTimer)
               </div>
             </div>
             <div class="flex items-center gap-3">
-              <span class="text-sm text-gray-500 shrink-0 w-10">先手</span>
+              <span class="text-sm text-gray-500 shrink-0 w-10">{{ isEn ? 'First' : '先手' }}</span>
               <div class="flex bg-gray-100 rounded-lg p-1 flex-1">
                 <button
                   v-for="opt in sideOptions"
@@ -380,9 +393,9 @@ onBeforeUnmount(clearAiTimer)
                 </button>
               </div>
             </div>
-            <p class="text-xs text-gray-400 text-center">{{ difficultyDesc }}；调整设置会开新局并清空比分</p>
+            <p class="text-xs text-gray-400 text-center">{{ difficultyDesc }}{{ isEn ? '; changing settings starts a new match and resets score' : '；调整设置会开新局并清空比分' }}</p>
           </template>
-          <p v-else class="text-xs text-gray-400 text-center">两位好友轮流用同一台电脑落子，比分自动累计</p>
+          <p v-else class="text-xs text-gray-400 text-center">{{ isEn ? 'Two players take turns on the same device with automatic score tracking' : '两位好友轮流用同一台电脑落子，比分自动累计' }}</p>
         </div>
 
         <!-- 状态 -->
@@ -398,7 +411,7 @@ onBeforeUnmount(clearAiTimer)
             <div class="text-xl font-bold text-blue-700">{{ score.x }}</div>
           </div>
           <div class="min-w-[72px] px-3 py-2 rounded-xl bg-gray-100 text-center">
-            <div class="text-xs text-gray-500">平局</div>
+            <div class="text-xs text-gray-500">{{ isEn ? 'Draw' : '平局' }}</div>
             <div class="text-xl font-bold text-gray-600">{{ score.draw }}</div>
           </div>
           <div
@@ -423,7 +436,7 @@ onBeforeUnmount(clearAiTimer)
                 lastMove === i ? 'last-move' : '',
               ]"
               :disabled="!canPlay(i)"
-              :aria-label="`第 ${i + 1} 格`"
+              :aria-label="isEn ? `Cell ${i + 1}` : `第 ${i + 1} 格`"
               @click="makeMove(i)"
             >
               <!-- 悬停预览：当前执子方的浅色虚影 -->
@@ -467,7 +480,7 @@ onBeforeUnmount(clearAiTimer)
             class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
             @click="resetGame"
           >
-            重新开始
+            {{ isEn ? 'Restart' : '重新开始' }}
           </button>
           <button
             type="button"
@@ -475,67 +488,65 @@ onBeforeUnmount(clearAiTimer)
             :disabled="!canUndo"
             @click="undoMove"
           >
-            悔棋
+            {{ isEn ? 'Undo' : '悔棋' }}
           </button>
         </div>
 
         <!-- 游戏说明 -->
         <div class="mt-5 text-center text-gray-600 text-sm space-y-1">
           <template v-if="mode === 'ai'">
-            <p>X 先手，横、竖、斜先连成三子者获胜。</p>
-            <p>困难难度的 AI 是完美玩家——你最多能逼平它，想赢就选前两档。</p>
+            <p>{{ isEn ? 'X goes first. Connect 3 in a row horizontally, vertically, or diagonally to win.' : 'X 先手，横、竖、斜先连成三子者获胜。' }}</p>
+            <p>{{ isEn ? 'Hard AI plays optimally — at best you can force a draw. Choose Easy or Medium to win.' : '困难难度的 AI 是完美玩家——你最多能逼平它，想赢就选前两档。' }}</p>
           </template>
           <template v-else>
-            <p>玩家一执 X 先手，玩家二执 O，轮流点击落子。</p>
-            <p>先连成三子者获胜；下满未分胜负为平局。</p>
+            <p>{{ isEn ? 'Player 1 plays X first, Player 2 plays O. Take turns clicking cells.' : '玩家一执 X 先手，玩家二执 O，轮流点击落子。' }}</p>
+            <p>{{ isEn ? 'First to connect 3 wins; a full board with no winner is a draw.' : '先连成三子者获胜；下满未分胜负为平局。' }}</p>
           </template>
         </div>
       </div>
     </div>
 
     <!-- 玩法说明 -->
-    <ToolDetail title="玩法说明">
+    <ToolDetail :title="isEn ? 'How to Play' : '玩法说明'">
       <el-text>
-        井字棋（Tic-Tac-Toe，又叫圈叉棋、三子棋）在 3×3 棋盘上进行：双方轮流落子，X 先手，任意一方率先在横、竖或斜方向连成三子即获胜，棋盘下满仍未分出胜负则为平局。
-        本工具支持两种模式：人机对战可选简单 / 中等 / 困难三档 AI 难度，也可以选择自己先手或让 AI 先手；双人同屏模式无需联网，两位好友在同一台电脑上轮流点击即可对弈，比分自动累计，随时悔棋。
+        {{ isEn ? 'Tic-Tac-Toe is played on a 3×3 grid. Players take turns placing X and O (X goes first). The first to get 3 in a row horizontally, vertically, or diagonally wins; if all 9 cells are filled with no winner, it is a draw. Supports vs AI (Easy / Medium / Hard, choose who goes first) and local 2-player mode with score tracking and undo.' : '井字棋（Tic-Tac-Toe，又叫圈叉棋、三子棋）在 3×3 棋盘上进行：双方轮流落子，X 先手，任意一方率先在横、竖或斜方向连成三子即获胜，棋盘下满仍未分出胜负则为平局。本工具支持两种模式：人机对战可选简单 / 中等 / 困难三档 AI 难度，也可以选择自己先手或让 AI 先手；双人同屏模式无需联网，两位好友在同一台电脑上轮流点击即可对弈，比分自动累计，随时悔棋。' }}
       </el-text>
     </ToolDetail>
 
     <!-- AI 算法说明 -->
-    <ToolDetail title="AI算法原理">
+    <ToolDetail :title="isEn ? 'AI Algorithm' : 'AI算法原理'">
       <div class="space-y-4">
         <div>
-          <h4 class="font-semibold text-lg mb-2">核心算法</h4>
+          <h4 class="font-semibold text-lg mb-2">{{ isEn ? 'Core Techniques' : '核心算法' }}</h4>
           <div class="space-y-3">
             <div>
-              <h5 class="font-medium text-blue-600">1. Minimax 完全搜索</h5>
+              <h5 class="font-medium text-blue-600">{{ isEn ? '1. Minimax Complete Search' : '1. Minimax 完全搜索' }}</h5>
               <p class="text-gray-600 text-sm">
-                井字棋是一个「完全可解」的游戏：整局最多只有 9! = 362880 种落子序列，状态空间极小，AI 可以把每一步之后的胜负彻底算完。
-                Minimax 递归模拟「我方挑最有利的、对方挑对我最不利的」交替决策，从而得到当前局面的精确胜负结论，而不只是启发式估计。
+                {{ isEn ? 'Tic-Tac-Toe is a completely solved game with at most 9! = 362,880 move sequences. Minimax recursively evaluates optimal alternating moves to determine the exact outcome.' : '井字棋是一个「完全可解」的游戏：整局最多只有 9! = 362880 种落子序列，状态空间极小，AI 可以把每一步之后的胜负彻底算完。Minimax 递归模拟「我方挑最有利的、对方挑对我最不利的」交替决策，从而得到当前局面的精确胜负结论，而不只是启发式估计。' }}
               </p>
             </div>
             <div>
-              <h5 class="font-medium text-blue-600">2. Alpha-Beta 剪枝</h5>
+              <h5 class="font-medium text-blue-600">{{ isEn ? '2. Alpha-Beta Pruning' : '2. Alpha-Beta 剪枝' }}</h5>
               <p class="text-gray-600 text-sm">
-                搜索时维护上下界（alpha / beta），一旦某分支的结果不可能影响根节点决策就立即剪掉，绝大多数无效分支不再展开，搜索量大幅下降，落子几乎瞬间完成。
+                {{ isEn ? 'Maintains alpha/beta bounds during search to prune branches that cannot affect the root decision, making AI moves nearly instantaneous.' : '搜索时维护上下界（alpha / beta），一旦某分支的结果不可能影响根节点决策就立即剪掉，绝大多数无效分支不再展开，搜索量大幅下降，落子几乎瞬间完成。' }}
               </p>
             </div>
             <div>
-              <h5 class="font-medium text-blue-600">3. 深度加权评分</h5>
+              <h5 class="font-medium text-blue-600">{{ isEn ? '3. Depth-Weighted Scoring' : '3. 深度加权评分' }}</h5>
               <p class="text-gray-600 text-sm">
-                胜局计 10 - depth、负局计 depth - 10：同样是赢，步数越少分越高；同样是输，撑得越久分越高。因此 AI 会主动抢最快取胜的路线，处于劣势时也会选择最顽强的抵抗。
+                {{ isEn ? 'Wins score 10 - depth and losses score depth - 10, so the AI prefers faster wins and longer resistance.' : '胜局计 10 - depth、负局计 depth - 10：同样是赢，步数越少分越高；同样是输，撑得越久分越高。因此 AI 会主动抢最快取胜的路线，处于劣势时也会选择最顽强的抵抗。' }}
               </p>
             </div>
             <div>
-              <h5 class="font-medium text-blue-600">4. 同分随机选路</h5>
+              <h5 class="font-medium text-blue-600">{{ isEn ? '4. Random Tie-Breaking' : '4. 同分随机选路' }}</h5>
               <p class="text-gray-600 text-sm">
-                多个走法评分相同时随机挑选其一，避免每一局都走出完全相同的棋谱，对局更有变化。
+                {{ isEn ? 'Randomly selects among equally optimal moves to keep games varied.' : '多个走法评分相同时随机挑选其一，避免每一局都走出完全相同的棋谱，对局更有变化。' }}
               </p>
             </div>
             <div>
-              <h5 class="font-medium text-blue-600">5. 难度分级</h5>
+              <h5 class="font-medium text-blue-600">{{ isEn ? '5. Difficulty Levels' : '5. 难度分级' }}</h5>
               <p class="text-gray-600 text-sm">
-                简单档大部分随机、偶尔抓一下成三点；中等档必胜点必抓、必堵点必堵，其余一半概率走最优；困难档永远走 Minimax 最优解。通过「战术检测 + 概率切换」在同一个引擎上实现平滑的难度梯度。
+                {{ isEn ? 'Easy plays mostly randomly; Medium always takes winning moves and blocks threats; Hard always plays the optimal Minimax move.' : '简单档大部分随机、偶尔抓一下成三点；中等档必胜点必抓、必堵点必堵，其余一半概率走最优；困难档永远走 Minimax 最优解。通过「战术检测 + 概率切换」在同一个引擎上实现平滑的难度梯度。' }}
               </p>
             </div>
           </div>
@@ -543,24 +554,23 @@ onBeforeUnmount(clearAiTimer)
 
         <div class="bg-blue-50 p-3 rounded-lg">
           <p class="text-blue-800 text-sm">
-            <strong>你知道吗：</strong>在双方都不失误的情况下，井字棋的最终结果必然是平局。
-            困难难度的 AI 就是这样一个「完美玩家」——战胜它是不可能的，你能达到的最好成绩就是逼平它。
+            <strong>{{ isEn ? 'Did you know: ' : '你知道吗：' }}</strong>{{ isEn ? 'With perfect play from both sides, Tic-Tac-Toe always ends in a draw. Hard AI plays perfectly — forcing a draw is the best possible result.' : '在双方都不失误的情况下，井字棋的最终结果必然是平局。困难难度的 AI 就是这样一个「完美玩家」——战胜它是不可能的，你能达到的最好成绩就是逼平它。' }}
           </p>
         </div>
 
         <div class="bg-gray-50 p-3 rounded-lg border-l-4 border-gray-400">
           <p class="text-gray-700 text-sm">
-            <strong>源码地址：</strong>
+            <strong>{{ isEn ? 'Source Code: ' : '源码地址：' }}</strong>
             <a
               href="https://github.com/2424004764/tools-web/blob/master/src/components/Tools/TicTacToe/TicTacToe.vue"
               target="_blank"
               rel="noopener noreferrer"
               class="text-blue-600 hover:text-blue-800 underline"
             >
-              GitHub - 井字棋组件源码
+              {{ isEn ? 'GitHub - TicTacToe.vue' : 'GitHub - 井字棋组件源码' }}
             </a>
             <br>
-            <span class="text-gray-500 text-xs">欢迎查看完整实现，了解算法细节和代码结构</span>
+            <span class="text-gray-500 text-xs">{{ isEn ? 'Check out the full implementation and algorithm details' : '欢迎查看完整实现，了解算法细节和代码结构' }}</span>
           </p>
         </div>
       </div>

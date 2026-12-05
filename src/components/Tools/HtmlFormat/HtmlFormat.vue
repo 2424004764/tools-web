@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { reactive, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string';
@@ -10,9 +10,12 @@ import '@codemirror/commands';
 import * as prettier from "prettier/standalone";
 import * as parserHtml from 'prettier/parser-html';
 import { ElMessage } from 'element-plus';
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
+const pageTitle = computed(() => isEn.value ? 'HTML Format / Minify' : 'html格式化/压缩')
 
 const info = reactive({
-  title: "html格式化/压缩",
   code: '',
   isParseErr: false,
   parseErr: '',
@@ -25,7 +28,7 @@ const formatCode = async () => {
   } catch (error) {
     ElMessage({
       showClose: true,
-      message: '请填入正确代码格式',
+      message: isEn.value ? 'Please enter valid HTML code' : '请填入正确代码格式',
       type: 'error',
     })
   }
@@ -43,14 +46,14 @@ const copyRes = async () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="pageTitle"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white ">
       
       <div>
         <codemirror
           v-model="info.code"
-          placeholder="这里是代码..."
+          :placeholder="isEn ? 'Enter code here...' : '这里是代码...'"
           :style="{ height: '400px' }"
           :autofocus="true"
           :indent-with-tab="true" 
@@ -59,9 +62,9 @@ const copyRes = async () => {
       </div>
       
       <div class="mt-4">
-        <el-button type="primary" @click="formatCode">格式化</el-button>
-        <el-button type="primary" @click="copyRes">复制</el-button>
-        <el-button type="primary" @click="clear">清空</el-button>
+        <el-button type="primary" @click="formatCode">{{ isEn ? 'Format' : '格式化' }}</el-button>
+        <el-button type="primary" @click="copyRes">{{ isEn ? 'Copy' : '复制' }}</el-button>
+        <el-button type="primary" @click="clear">{{ isEn ? 'Clear' : '清空' }}</el-button>
       </div>
 
       <div class="mt-3 min-h-md bg-red-100 p-3 mb-3" v-show="info.isParseErr">
@@ -70,9 +73,9 @@ const copyRes = async () => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        提供在线html、xml格式化
+        {{ isEn ? 'Online HTML and XML code formatter' : '提供在线html、xml格式化' }}
       </el-text> 
     </ToolDetail>
   </div>

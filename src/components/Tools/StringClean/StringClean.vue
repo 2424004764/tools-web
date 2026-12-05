@@ -3,6 +3,9 @@ import { ref, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 // 去空格模式类型
 type CleanMode = 'all' | 'edges' | 'extra' | 'lines'
@@ -67,41 +70,41 @@ const copyResult = async () => {
 }
 
 // 模式配置
-const modeOptions = [
+const modeOptions = computed(() => [
   {
     value: 'all' as CleanMode,
-    label: '去除所有空格',
-    desc: '删除文本中的所有空白字符（包括空格、制表符、换行符等）',
+    label: isEn.value ? 'Remove All Whitespace' : '去除所有空格',
+    desc: isEn.value ? 'Remove all whitespace characters (spaces, tabs, newlines, etc.)' : '删除文本中的所有空白字符（包括空格、制表符、换行符等）',
     icon: '🗑️',
     color: 'from-red-500 to-pink-500'
   },
   {
     value: 'edges' as CleanMode,
-    label: '去除首尾空格',
-    desc: '仅删除文本开头和结尾的空白字符',
+    label: isEn.value ? 'Trim Leading & Trailing' : '去除首尾空格',
+    desc: isEn.value ? 'Remove whitespace only from the start and end of text' : '仅删除文本开头和结尾的空白字符',
     icon: '✂️',
     color: 'from-blue-500 to-cyan-500'
   },
   {
     value: 'extra' as CleanMode,
-    label: '去除多余空格',
-    desc: '将多个连续空格合并为一个，并删除首尾空格',
+    label: isEn.value ? 'Remove Extra Spaces' : '去除多余空格',
+    desc: isEn.value ? 'Collapse consecutive spaces into one and trim edges' : '将多个连续空格合并为一个，并删除首尾空格',
     icon: '🔧',
     color: 'from-green-500 to-emerald-500'
   },
   {
     value: 'lines' as CleanMode,
-    label: '去除空行',
-    desc: '删除文本中的所有空行，保留非空内容',
+    label: isEn.value ? 'Remove Blank Lines' : '去除空行',
+    desc: isEn.value ? 'Delete all empty lines while keeping non-empty lines' : '删除文本中的所有空行，保留非空内容',
     icon: '📝',
     color: 'from-purple-500 to-violet-500'
   }
-]
+])
 </script>
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader title="字符串去空格"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Remove Whitespace' : '字符串去空格'"></DetailHeader>
 
     <!-- 模式选择卡片 -->
     <div class="mb-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -170,15 +173,15 @@ const modeOptions = [
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-body-lg font-bold text-gray-800 flex items-center">
             <span class="w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></span>
-            原始文本
+            {{ isEn ? 'Original Text' : '原始文本' }}
           </h3>
-          <el-tag size="small" type="info">{{ originalStats.chars }} 字符</el-tag>
+          <el-tag size="small" type="info">{{ originalStats.chars }} {{ isEn ? 'chars' : '字符' }}</el-tag>
         </div>
         <el-input
           type="textarea"
           :rows="10"
           v-model="inputText"
-          placeholder="请输入需要处理的文本内容..."
+          :placeholder="isEn ? 'Enter text to clean...' : '请输入需要处理的文本内容...'"
           class="custom-textarea"
         ></el-input>
 
@@ -186,15 +189,15 @@ const modeOptions = [
         <div class="mt-3 grid grid-cols-3 gap-2">
           <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-3 text-center">
             <div class="text-h2 font-bold text-blue-600">{{ originalStats.chars }}</div>
-            <div class="text-caption text-gray-600 mt-1">总字符数</div>
+            <div class="text-caption text-gray-600 mt-1">{{ isEn ? 'Characters' : '总字符数' }}</div>
           </div>
           <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-3 text-center">
             <div class="text-h2 font-bold text-green-600">{{ originalStats.lines }}</div>
-            <div class="text-caption text-gray-600 mt-1">行数</div>
+            <div class="text-caption text-gray-600 mt-1">{{ isEn ? 'Lines' : '行数' }}</div>
           </div>
           <div class="bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg p-3 text-center">
             <div class="text-h2 font-bold text-orange-600">{{ originalStats.spaces }}</div>
-            <div class="text-caption text-gray-600 mt-1">空格数</div>
+            <div class="text-caption text-gray-600 mt-1">{{ isEn ? 'Spaces' : '空格数' }}</div>
           </div>
         </div>
       </div>
@@ -204,9 +207,9 @@ const modeOptions = [
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-body-lg font-bold text-gray-800 flex items-center">
             <span class="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></span>
-            处理结果
+            {{ isEn ? 'Result' : '处理结果' }}
           </h3>
-          <el-tag size="small" type="success">{{ cleanedStats.chars }} 字符</el-tag>
+          <el-tag size="small" type="success">{{ cleanedStats.chars }} {{ isEn ? 'chars' : '字符' }}</el-tag>
         </div>
         <div class="relative">
           <el-input
@@ -214,7 +217,7 @@ const modeOptions = [
             :rows="10"
             :model-value="cleanedText"
             readonly
-            placeholder="处理结果将实时显示在这里..."
+            :placeholder="isEn ? 'Cleaned result will appear here...' : '处理结果将实时显示在这里...'"
             class="custom-textarea"
           ></el-input>
 
@@ -238,7 +241,7 @@ const modeOptions = [
                   />
                 </svg>
               </template>
-              复制
+              {{ isEn ? 'Copy' : '复制' }}
             </el-button>
           </transition>
         </div>
@@ -247,15 +250,15 @@ const modeOptions = [
         <div class="mt-3 grid grid-cols-3 gap-2">
           <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-3 text-center">
             <div class="text-h2 font-bold text-purple-600">{{ cleanedStats.chars }}</div>
-            <div class="text-caption text-gray-600 mt-1">总字符数</div>
+            <div class="text-caption text-gray-600 mt-1">{{ isEn ? 'Characters' : '总字符数' }}</div>
           </div>
           <div class="bg-gradient-to-br from-pink-50 to-pink-100 rounded-lg p-3 text-center">
             <div class="text-h2 font-bold text-pink-600">{{ cleanedStats.lines }}</div>
-            <div class="text-caption text-gray-600 mt-1">行数</div>
+            <div class="text-caption text-gray-600 mt-1">{{ isEn ? 'Lines' : '行数' }}</div>
           </div>
           <div class="bg-gradient-to-br from-cyan-50 to-cyan-100 rounded-lg p-3 text-center">
             <div class="text-h2 font-bold text-cyan-600">{{ cleanedStats.spaces }}</div>
-            <div class="text-caption text-gray-600 mt-1">剩余空格</div>
+            <div class="text-caption text-gray-600 mt-1">{{ isEn ? 'Remaining Spaces' : '剩余空格' }}</div>
           </div>
         </div>
       </div>
@@ -271,15 +274,16 @@ const modeOptions = [
           <div class="flex items-center">
             <div class="text-4xl mr-4">✨</div>
             <div>
-              <div class="text-h2 font-bold">优化完成！</div>
+              <div class="text-h2 font-bold">{{ isEn ? 'Cleaned!' : '优化完成！' }}</div>
               <div class="text-white/90 mt-1">
-                成功减少了 <span class="text-h1 font-bold mx-1">{{ savedChars }}</span> 个字符
+                <template v-if="isEn">Removed <span class="text-h1 font-bold mx-1">{{ savedChars }}</span> characters</template>
+                <template v-else>成功减少了 <span class="text-h1 font-bold mx-1">{{ savedChars }}</span> 个字符</template>
               </div>
             </div>
           </div>
           <div class="text-right">
             <div class="text-5xl font-bold">{{ ((savedChars / originalStats.chars) * 100).toFixed(1) }}%</div>
-            <div class="text-white/90 text-body-sm">压缩率</div>
+            <div class="text-white/90 text-body-sm">{{ isEn ? 'Reduction' : '压缩率' }}</div>
           </div>
         </div>
       </div>
@@ -305,7 +309,7 @@ const modeOptions = [
             />
           </svg>
         </template>
-        复制结果
+        {{ isEn ? 'Copy Result' : '复制结果' }}
       </el-button>
       <el-button
         @click="clearContent"
@@ -324,85 +328,89 @@ const modeOptions = [
             />
           </svg>
         </template>
-        清空内容
+        {{ isEn ? 'Clear' : '清空内容' }}
       </el-button>
     </div>
 
     <!-- 功能说明 -->
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <div class="space-y-4">
         <div class="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl p-4 border-l-4 border-blue-500">
           <h4 class="font-bold text-gray-800 mb-2 flex items-center">
-            <span class="mr-2">🗑️</span> 去除所有空格
+            <span class="mr-2">🗑️</span> {{ isEn ? 'Remove All Whitespace' : '去除所有空格' }}
           </h4>
           <p class="text-gray-700 text-body-sm leading-relaxed">
-            删除文本中的所有空白字符，包括空格、制表符（Tab）、换行符等。适用于需要紧凑文本的场景。
+            {{ isEn ? 'Removes all whitespace characters including spaces, tabs, and newlines. Ideal when compact text is needed.' : '删除文本中的所有空白字符，包括空格、制表符（Tab）、换行符等。适用于需要紧凑文本的场景。' }}
           </p>
           <div class="mt-2 bg-white rounded-lg p-3 text-caption font-mono">
-            <div class="text-gray-500 mb-1">示例：</div>
+            <div class="text-gray-500 mb-1">{{ isEn ? 'Example:' : '示例：' }}</div>
             <div>"Hello  World!" → "HelloWorld!"</div>
           </div>
         </div>
 
         <div class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-xl p-4 border-l-4 border-green-500">
           <h4 class="font-bold text-gray-800 mb-2 flex items-center">
-            <span class="mr-2">✂️</span> 去除首尾空格
+            <span class="mr-2">✂️</span> {{ isEn ? 'Trim Leading & Trailing' : '去除首尾空格' }}
           </h4>
           <p class="text-gray-700 text-body-sm leading-relaxed">
-            仅删除文本开头和结尾的空白字符，保留文本内部的空格。适用于清理用户输入或格式化文本。
+            {{ isEn ? 'Removes whitespace only at the beginning and end while preserving internal spaces. Useful for cleaning user input.' : '仅删除文本开头和结尾的空白字符，保留文本内部的空格。适用于清理用户输入或格式化文本。' }}
           </p>
           <div class="mt-2 bg-white rounded-lg p-3 text-caption font-mono">
-            <div class="text-gray-500 mb-1">示例：</div>
+            <div class="text-gray-500 mb-1">{{ isEn ? 'Example:' : '示例：' }}</div>
             <div>"  Hello World!  " → "Hello World!"</div>
           </div>
         </div>
 
         <div class="bg-gradient-to-r from-purple-50 to-violet-50 rounded-xl p-4 border-l-4 border-purple-500">
           <h4 class="font-bold text-gray-800 mb-2 flex items-center">
-            <span class="mr-2">🔧</span> 去除多余空格
+            <span class="mr-2">🔧</span> {{ isEn ? 'Remove Extra Spaces' : '去除多余空格' }}
           </h4>
           <p class="text-gray-700 text-body-sm leading-relaxed">
-            将多个连续的空格合并为一个空格，并删除首尾空格。适用于规范化文本格式，保持可读性。
+            {{ isEn ? 'Collapses consecutive spaces into a single space and trims leading/trailing whitespace. Great for normalizing text.' : '将多个连续的空格合并为一个空格，并删除首尾空格。适用于规范化文本格式，保持可读性。' }}
           </p>
           <div class="mt-2 bg-white rounded-lg p-3 text-caption font-mono">
-            <div class="text-gray-500 mb-1">示例：</div>
+            <div class="text-gray-500 mb-1">{{ isEn ? 'Example:' : '示例：' }}</div>
             <div>"Hello    World!  " → "Hello World!"</div>
           </div>
         </div>
 
         <div class="bg-gradient-to-r from-pink-50 to-rose-50 rounded-xl p-4 border-l-4 border-pink-500">
           <h4 class="font-bold text-gray-800 mb-2 flex items-center">
-            <span class="mr-2">📝</span> 去除空行
+            <span class="mr-2">📝</span> {{ isEn ? 'Remove Blank Lines' : '去除空行' }}
           </h4>
           <p class="text-gray-700 text-body-sm leading-relaxed">
-            删除文本中的所有空行，只保留包含内容的行。适用于清理段落之间的多余空行。
+            {{ isEn ? 'Deletes all empty lines and keeps only lines with content. Ideal for cleaning up extra paragraph breaks.' : '删除文本中的所有空行，只保留包含内容的行。适用于清理段落之间的多余空行。' }}
           </p>
           <div class="mt-2 bg-white rounded-lg p-3 text-caption font-mono">
-            <div class="text-gray-500 mb-1">示例：</div>
+            <div class="text-gray-500 mb-1">{{ isEn ? 'Example:' : '示例：' }}</div>
             <div>"Line 1\n\n\nLine 2" → "Line 1\nLine 2"</div>
           </div>
         </div>
 
         <div class="bg-gradient-to-r from-yellow-50 to-orange-50 rounded-xl p-4 border-l-4 border-yellow-500">
           <h4 class="font-bold text-gray-800 mb-2 flex items-center">
-            <span class="mr-2">💡</span> 使用场景
+            <span class="mr-2">💡</span> {{ isEn ? 'Use Cases' : '使用场景' }}
           </h4>
           <ul class="text-gray-700 text-body-sm space-y-2 leading-relaxed">
             <li class="flex items-start">
               <span class="text-yellow-500 mr-2">•</span>
-              <span><strong>数据清洗：</strong>清理Excel、CSV等数据源中的不规则空格</span>
+              <span v-if="isEn"><strong>Data Cleaning: </strong>Clean irregular spaces in Excel, CSV, and other data sources</span>
+              <span v-else><strong>数据清洗：</strong>清理Excel、CSV等数据源中的不规则空格</span>
             </li>
             <li class="flex items-start">
               <span class="text-yellow-500 mr-2">•</span>
-              <span><strong>代码优化：</strong>删除代码中的多余空格，减小文件体积</span>
+              <span v-if="isEn"><strong>Code Optimization: </strong>Remove redundant spaces to reduce file size</span>
+              <span v-else><strong>代码优化：</strong>删除代码中的多余空格，减小文件体积</span>
             </li>
             <li class="flex items-start">
               <span class="text-yellow-500 mr-2">•</span>
-              <span><strong>文本处理：</strong>规范化用户输入，提升数据质量</span>
+              <span v-if="isEn"><strong>Text Processing: </strong>Normalize user input and improve data quality</span>
+              <span v-else><strong>文本处理：</strong>规范化用户输入，提升数据质量</span>
             </li>
             <li class="flex items-start">
               <span class="text-yellow-500 mr-2">•</span>
-              <span><strong>格式转换：</strong>为后续文本处理准备干净的数据</span>
+              <span v-if="isEn"><strong>Format Conversion: </strong>Prepare clean text for downstream processing</span>
+              <span v-else><strong>格式转换：</strong>为后续文本处理准备干净的数据</span>
             </li>
           </ul>
         </div>

@@ -7,6 +7,9 @@ import ArrowDown from '~icons/ep/arrowDown'
 import ArrowRight from '~icons/ep/arrowRight'
 import Menu from '~icons/ep/menu'
 import Close from '~icons/ep/close'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 const gitUrl = ref(import.meta.env.VITE_GIT_URL || '')
 
 const info = reactive({
@@ -506,7 +509,7 @@ const filteredPrompts = computed(() => {
 const getCurrentCategoryName = computed(() => {
   if (activeCategoryType.value === 'group') {
     const group = categoryGroups.find(g => g.id === activeCategory.value)
-    return group ? group.name : '未知分组'
+    return group ? group.name : (isEn.value ? 'Unknown Group' : '未知分组')
   } else {
     for (const group of categoryGroups) {
       const child = group.children.find(c => c.id === activeCategory.value)
@@ -514,7 +517,7 @@ const getCurrentCategoryName = computed(() => {
         return `${group.name} - ${child.name}`
       }
     }
-    return '未知分类'
+    return isEn.value ? 'Unknown Category' : '未知分类'
   }
 })
 
@@ -526,6 +529,12 @@ const getDifficultyColor = (difficulty: string) => {
     '高级': 'danger'
   }
   return colors[difficulty] || 'primary'
+}
+
+const getDifficultyLabel = (difficulty: string) => {
+  if (!isEn.value) return difficulty
+  const map: Record<string, string> = { '初级': 'Beginner', '中级': 'Intermediate', '高级': 'Advanced' }
+  return map[difficulty] || difficulty
 }
 
 // 跳转到AI生图页面并带上提示词（新页面打开）
@@ -556,6 +565,7 @@ const generateTextAndClose = (prompt: string) => {
 
 // 根据提示词类型显示对应的按钮文本
 const getActionButtonText = (type: string) => {
+  if (isEn.value) return type === 'image' ? 'Generate Image' : 'Try in Chat'
   return type === 'image' ? '生成图片' : '文生文'
 }
 
@@ -637,7 +647,7 @@ const openImagePreview = (url: string, title: string) => {
       >
         <div class="h-full overflow-y-auto p-4" @touchmove.stop>
           <h3 class="text-body-lg font-semibold mb-4 text-gray-700 flex items-center justify-between">
-            <span>分类导航</span>
+            <span>{{ isEn ? 'Categories' : '分类导航' }}</span>
             <el-button 
               v-if="isMobile && sidebarExpanded" 
               type="text" 
@@ -727,7 +737,7 @@ const openImagePreview = (url: string, title: string) => {
         <!-- 标题 -->
         <div class="mb-6">
           <h2 class="text-h3 font-semibold text-gray-800 mb-2">{{ getCurrentCategoryName }}</h2>
-          <p class="text-gray-600 text-body-sm">共 {{ filteredPrompts.length }} 个精选提示词</p>
+          <p class="text-gray-600 text-body-sm">{{ isEn ? `${filteredPrompts.length} curated prompts` : `共 ${filteredPrompts.length} 个精选提示词` }}</p>
         </div>
 
         <!-- 提示词列表 -->
@@ -754,10 +764,10 @@ const openImagePreview = (url: string, title: string) => {
                   size="small"
                   effect="plain"
                 >
-                  {{ item.type === 'image' ? '文生图' : '文生文' }}
+                  {{ item.type === 'image' ? (isEn ? 'Text-to-Image' : '文生图') : (isEn ? 'Text-to-Text' : '文生文') }}
                 </el-tag>
                 <el-tag :type="getDifficultyColor(item.difficulty)" size="small">
-                  {{ item.difficulty }}
+                  {{ getDifficultyLabel(item.difficulty) }}
                 </el-tag>
               </div>
             </div>
@@ -799,7 +809,7 @@ const openImagePreview = (url: string, title: string) => {
                   @click="showFullPrompt(item.title, item.prompt)"
                   class="text-blue-600 hover:text-blue-800"
                 >
-                  查看完整提示词
+                  {{ isEn ? 'View Full Prompt' : '查看完整提示词' }}
                 </el-button>
               </div>
             </div>
@@ -807,7 +817,7 @@ const openImagePreview = (url: string, title: string) => {
             <!-- 操作按钮 -->
             <div class="flex flex-wrap justify-end gap-2">
               <el-button type="primary" size="default" @click="copyPrompt(item.prompt)">
-                复制提示词
+                {{ isEn ? 'Copy Prompt' : '复制提示词' }}
               </el-button>
               <el-button 
                 :type="item.type === 'image' ? 'success' : 'warning'" 
@@ -822,8 +832,8 @@ const openImagePreview = (url: string, title: string) => {
 
         <div v-else class="text-center py-12 text-gray-500">
           <div class="text-4xl mb-4">📝</div>
-          <p class="text-body-lg mb-2">该分类下的提示词正在整理中</p>
-          <p class="text-body-sm">敬请期待更多精彩内容...</p>
+          <p class="text-body-lg mb-2">{{ isEn ? 'Prompts for this category are coming soon' : '该分类下的提示词正在整理中' }}</p>
+          <p class="text-body-sm">{{ isEn ? 'Stay tuned for more...' : '敬请期待更多精彩内容...' }}</p>
         </div>
       </div>
     </div>
@@ -845,9 +855,9 @@ const openImagePreview = (url: string, title: string) => {
       
       <template #footer>
         <div class="flex justify-end gap-3">
-          <el-button @click="dialogVisible = false">关闭</el-button>
+          <el-button @click="dialogVisible = false">{{ isEn ? 'Close' : '关闭' }}</el-button>
           <el-button type="primary" @click="copyPromptAndClose(currentDialogPrompt)">
-            复制提示词
+            {{ isEn ? 'Copy Prompt' : '复制提示词' }}
           </el-button>
           <!-- 根据当前显示的提示词类型动态显示按钮 -->
           <el-button 
@@ -864,7 +874,7 @@ const openImagePreview = (url: string, title: string) => {
     <!-- 效果图预览对话框 -->
     <el-dialog
       v-model="previewImageVisible"
-      :title="previewImageTitle ? previewImageTitle + ' 效果图' : '效果图预览'"
+      :title="previewImageTitle ? `${previewImageTitle} ${isEn ? 'Preview' : '效果图'}` : (isEn ? 'Sample Preview' : '效果图预览')"
       width="min(90vw, 720px)"
       top="8vh"
       :close-on-click-modal="true"
@@ -873,15 +883,21 @@ const openImagePreview = (url: string, title: string) => {
         <img
           v-if="previewImageUrl"
           :src="previewImageUrl"
-          :alt="previewImageTitle + '效果图'"
+          :alt="previewImageTitle + (isEn ? ' preview' : '效果图')"
           class="max-h-[75vh] max-w-full object-contain rounded-md"
         />
       </div>
     </el-dialog>
 
     <!-- 描述 -->
-    <ToolDetail title="功能说明" class="mt-4">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'" class="mt-4">
+      <el-text v-if="isEn">
+        AI Prompt Repository collects curated prompts across writing, coding, design, business, and image generation.
+        <br>• <strong>Hierarchical Categories</strong>: Expand/collapse groups or browse subcategories
+        <br>• <strong>Smart Actions</strong>: Automatically distinguishes Text-to-Image and Text-to-Text prompts
+        <br>• <strong>One-Click Use</strong>: Copy any prompt or launch it directly in AI Image Edit or AI Chat
+      </el-text>
+      <el-text v-else>
         AI提示词仓库收录了各个领域的顶级提示词，帮助你更好地与AI进行对话。
         <br>• <strong>层级分类</strong>：支持分组展开/收起，可查看分组或子分类
         <br>• <strong>统计准确</strong>：实时显示各分类和分组的提示词数量

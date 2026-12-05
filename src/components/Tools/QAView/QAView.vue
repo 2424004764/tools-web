@@ -7,6 +7,9 @@ import QuestionFilled from '~icons/ep/questionFilled'
 import ChatDotRound from '~icons/ep/chatDotRound'
 import Share from '~icons/ep/share'
 import CopyDocument from '~icons/ep/copyDocument'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface QAItem {
   id: string
@@ -38,11 +41,11 @@ const fetchQA = async () => {
     if (response.status === 200) {
       qa.value = response.data
     } else {
-      ElMessage.error('QA页面不存在或未公开')
+      ElMessage.error(isEn.value ? 'Q&A page does not exist or is not public' : 'QA页面不存在或未公开')
     }
   } catch (error) {
     console.error('获取QA页面失败:', error)
-    ElMessage.error('获取QA页面失败')
+    ElMessage.error(isEn.value ? 'Failed to load Q&A page' : '获取QA页面失败')
   } finally {
     loading.value = false
   }
@@ -52,9 +55,9 @@ const fetchQA = async () => {
 const copyLink = async () => {
   try {
     await navigator.clipboard.writeText(window.location.href)
-    ElMessage.success('链接已复制到剪贴板')
+    ElMessage.success(isEn.value ? 'Link copied to clipboard' : '链接已复制到剪贴板')
   } catch (err) {
-    ElMessage.error('复制失败')
+    ElMessage.error(isEn.value ? 'Failed to copy' : '复制失败')
   }
 }
 
@@ -99,14 +102,14 @@ onMounted(() => {
               :icon="CopyDocument"
               @click="copyLink"
             >
-              复制链接
+              {{ isEn ? 'Copy Link' : '复制链接' }}
             </el-button>
             <el-button 
               type="success" 
               :icon="Share"
               @click="shareToSocial('weibo')"
             >
-              分享到微博
+              {{ isEn ? 'Share to Weibo' : '分享到微博' }}
             </el-button>
           </div>
         </div>
@@ -128,7 +131,7 @@ onMounted(() => {
               <div class="qa-question-section">
                 <div class="section-header">
                   <el-icon class="section-icon"><QuestionFilled /></el-icon>
-                  <h2 class="section-title">问题 {{ index + 1 }}</h2>
+                  <h2 class="section-title">{{ isEn ? `Question ${index + 1}` : `问题 ${index + 1}` }}</h2>
                 </div>
                 <div class="section-content">
                   <div class="question-content">{{ item.question }}</div>
@@ -138,7 +141,7 @@ onMounted(() => {
               <div class="qa-answer-section">
                 <div class="section-header">
                   <el-icon class="section-icon"><ChatDotRound /></el-icon>
-                  <h2 class="section-title">答案 {{ index + 1 }}</h2>
+                  <h2 class="section-title">{{ isEn ? `Answer ${index + 1}` : `答案 ${index + 1}` }}</h2>
                 </div>
                 <div class="section-content">
                   <div class="answer-content">{{ item.answer }}</div>
@@ -152,20 +155,20 @@ onMounted(() => {
             <div class="qa-question-section">
               <div class="section-header">
                 <el-icon class="section-icon"><QuestionFilled /></el-icon>
-                <h2 class="section-title">问题</h2>
+                <h2 class="section-title">{{ isEn ? 'Question' : '问题' }}</h2>
               </div>
               <div class="section-content">
-                <div class="question-content">{{ qa.question || '暂无问题' }}</div>
+                <div class="question-content">{{ qa.question || (isEn ? 'No question' : '暂无问题') }}</div>
               </div>
             </div>
             
             <div class="qa-answer-section">
               <div class="section-header">
                 <el-icon class="section-icon"><ChatDotRound /></el-icon>
-                <h2 class="section-title">答案</h2>
+                <h2 class="section-title">{{ isEn ? 'Answer' : '答案' }}</h2>
               </div>
               <div class="section-content">
-                <div class="answer-content">{{ qa.answer || '暂无答案' }}</div>
+                <div class="answer-content">{{ qa.answer || (isEn ? 'No answer' : '暂无答案') }}</div>
               </div>
             </div>
           </div>
@@ -179,16 +182,16 @@ onMounted(() => {
         <!-- 页面信息 -->
         <div class="qa-page-info">
           <div class="page-meta">
-            <span class="meta-item">创建时间：{{ new Date(qa.createTime).toLocaleString('zh-CN') }}</span>
-            <span class="meta-item">更新时间：{{ new Date(qa.updateTime).toLocaleString('zh-CN') }}</span>
+            <span class="meta-item">{{ isEn ? 'Created:' : '创建时间：' }} {{ new Date(qa.createTime).toLocaleString(isEn ? 'en-US' : 'zh-CN') }}</span>
+            <span class="meta-item">{{ isEn ? 'Updated:' : '更新时间：' }} {{ new Date(qa.updateTime).toLocaleString(isEn ? 'en-US' : 'zh-CN') }}</span>
           </div>
         </div>
       </div>
       
       <div v-else-if="!loading" class="qa-not-found">
         <el-icon class="not-found-icon"><QuestionFilled /></el-icon>
-        <h2 class="not-found-title">QA页面不存在</h2>
-        <p class="not-found-desc">该QA页面可能已被删除或未公开</p>
+        <h2 class="not-found-title">{{ isEn ? 'Q&A Page Not Found' : 'QA页面不存在' }}</h2>
+        <p class="not-found-desc">{{ isEn ? 'This Q&A page may have been deleted or is not public' : '该QA页面可能已被删除或未公开' }}</p>
       </div>
     </div>
   </div>

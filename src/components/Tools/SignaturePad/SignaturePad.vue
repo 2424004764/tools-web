@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getStroke } from 'perfect-freehand'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '电子手写签名板',
@@ -22,11 +25,11 @@ const strokes = ref<StrokeRecord[]>([])
 const currentPoints = ref<number[][]>([])
 const isDrawing = ref(false)
 
-const colorPresets = [
-  { label: '经典黑', value: '#111827' },
-  { label: '签字蓝', value: '#1d4ed8' },
-  { label: '印章红', value: '#dc2626' },
-]
+const colorPresets = computed(() => [
+  { label: isEn.value ? 'Classic Black' : '经典黑', value: '#111827' },
+  { label: isEn.value ? 'Signature Blue' : '签字蓝', value: '#1d4ed8' },
+  { label: isEn.value ? 'Stamp Red' : '印章红', value: '#dc2626' },
+])
 
 function getSvgPathFromStroke(stroke: number[][]): string {
   if (!stroke.length) return ''
@@ -125,7 +128,7 @@ const clearCanvas = () => {
 const exportPng = (trimmed: boolean) => {
   const canvas = canvasRef.value
   if (!canvas || !strokes.value.length) {
-    ElMessage.warning('请先在画板中手写签名')
+    ElMessage.warning(isEn.value ? 'Please draw your signature on the pad first' : '请先在画板中手写签名')
     return
   }
 
@@ -167,14 +170,14 @@ const exportPng = (trimmed: boolean) => {
     a.download = `signature-${Date.now()}.png`
     a.click()
     URL.revokeObjectURL(url)
-    ElMessage.success('透明背景 PNG 签名已导出')
+    ElMessage.success(isEn.value ? 'Transparent PNG signature exported' : '透明背景 PNG 签名已导出')
   }, 'image/png')
 }
 
 const exportSvg = () => {
   const canvas = canvasRef.value
   if (!canvas || !strokes.value.length) {
-    ElMessage.warning('请先在画板中手写签名')
+    ElMessage.warning(isEn.value ? 'Please draw your signature on the pad first' : '请先在画板中手写签名')
     return
   }
   const paths = strokes.value
@@ -198,7 +201,7 @@ const exportSvg = () => {
   a.download = `signature-${Date.now()}.svg`
   a.click()
   URL.revokeObjectURL(url)
-  ElMessage.success('矢量 SVG 签名已导出')
+  ElMessage.success(isEn.value ? 'Vector SVG signature exported' : '矢量 SVG 签名已导出')
 }
 
 onMounted(() => {
@@ -208,13 +211,13 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'Electronic Signature Pad' : info.title" />
 
     <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3">
           <div class="flex items-center gap-1.5">
-            <span class="text-xs text-gray-500">笔迹颜色：</span>
+            <span class="text-xs text-gray-500">{{ isEn ? 'Ink Color:' : '笔迹颜色：' }}</span>
             <button
               v-for="c in colorPresets"
               :key="c.value"
@@ -228,18 +231,18 @@ onMounted(() => {
           </div>
 
           <div class="flex items-center gap-2 w-40">
-            <span class="text-xs text-gray-500 whitespace-nowrap">笔锋 {{ penSize }}</span>
+            <span class="text-xs text-gray-500 whitespace-nowrap">{{ isEn ? 'Stroke' : '笔锋' }} {{ penSize }}</span>
             <el-slider v-model="penSize" :min="3" :max="18" size="small" />
           </div>
         </div>
 
         <div class="flex flex-wrap gap-2">
-          <el-button size="small" :disabled="!strokes.length" @click="undo">撤销</el-button>
-          <el-button size="small" :disabled="!strokes.length" @click="clearCanvas">清空</el-button>
+          <el-button size="small" :disabled="!strokes.length" @click="undo">{{ isEn ? 'Undo' : '撤销' }}</el-button>
+          <el-button size="small" :disabled="!strokes.length" @click="clearCanvas">{{ isEn ? 'Clear' : '清空' }}</el-button>
           <el-button size="small" type="primary" :disabled="!strokes.length" @click="exportPng(true)">
-            导出透明 PNG（自动裁边）
+            {{ isEn ? 'Export Transparent PNG (Auto-Crop)' : '导出透明 PNG（自动裁边）' }}
           </el-button>
-          <el-button size="small" :disabled="!strokes.length" @click="exportSvg">导出 SVG</el-button>
+          <el-button size="small" :disabled="!strokes.length" @click="exportSvg">{{ isEn ? 'Export SVG' : '导出 SVG' }}</el-button>
         </div>
       </div>
 
@@ -258,14 +261,14 @@ onMounted(() => {
           v-if="!strokes.length && !isDrawing"
           class="absolute inset-0 flex items-center justify-center pointer-events-none text-gray-300 text-lg select-none"
         >
-          请在此区域使用鼠标或手指手写签名
+          {{ isEn ? 'Draw your signature here with mouse or touch' : '请在此区域使用鼠标或手指手写签名' }}
         </div>
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <el-text>
-        支持电脑鼠标、触控板、手写笔与手机触屏手写签名，采用自然笔锋平滑算法，支持一键导出自动裁剪留白的透明背景 PNG 或矢量 SVG，方便直接插入 Word、PDF 合同与审批单。
+        {{ isEn ? 'Supports mouse, trackpad, stylus, and touchscreen signatures with natural stroke smoothing. Export auto-cropped transparent PNG or vector SVG with one click for Word, PDF contracts, and approval forms.' : '支持电脑鼠标、触控板、手写笔与手机触屏手写签名，采用自然笔锋平滑算法，支持一键导出自动裁剪留白的透明背景 PNG 或矢量 SVG，方便直接插入 Word、PDF 合同与审批单。' }}
       </el-text>
     </ToolDetail>
   </div>

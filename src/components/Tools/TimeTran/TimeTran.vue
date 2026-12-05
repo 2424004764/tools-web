@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive } from 'vue'
+import { computed, onMounted, onUnmounted, reactive } from 'vue'
 import VideoPause from '~icons/ep/videoPause'
 import VideoPlay from '~icons/ep/videoPlay'
 import CopyDocument from '~icons/ep/copyDocument'
@@ -8,6 +8,21 @@ import { Jh_getTimeStamp,Jh_timeStampToTime,Jh_convertTimeStamp,Jh_getUtcISO8601
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
+
+const tranOptions = computed(() => [
+  {
+    value: '0',
+    label: isEn.value ? 'ms' : '毫秒(ms)'
+  },
+  {
+    value: '1',
+    label: isEn.value ? 's' : '秒(s)'
+  }
+])
+
 const info = reactive({
   title: "时间戳转换",
   nowTime: Jh_getTimeStamp(),
@@ -106,42 +121,42 @@ const copyUtcTime = async () => {
 
 <template>
   <div class="flex flex-col mt-3 ml-4 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Timestamp Converter' : '时间戳转换'"></DetailHeader>
     <div class="flex flex-col p-4 rounded-2xl bg-white">
       <div class="flex flex-direction">
-        <el-text class="mr-2 w-12">现在</el-text>
+        <el-text class="mr-2 w-12">{{ isEn ? 'Now' : '现在' }}</el-text>
         <el-button class="mr-3" link @click="copyRes()">{{ info.nowTime }} <el-icon class="ml-1 mr-1"><CopyDocument /></el-icon></el-button>
-        <el-button v-if="info.isPlay" type="danger" link class="flex items-center" @click="isPlayChange()"><el-icon class="mr-1" size="16"><VideoPause/></el-icon>停止</el-button>
-        <el-button v-else type="primary" link class="flex items-center" @click="isPlayChange()"><el-icon class="mr-1" size="16"><VideoPlay /></el-icon>开始</el-button>
+        <el-button v-if="info.isPlay" type="danger" link class="flex items-center" @click="isPlayChange()"><el-icon class="mr-1" size="16"><VideoPause/></el-icon>{{ isEn ? 'Stop' : '停止' }}</el-button>
+        <el-button v-else type="primary" link class="flex items-center" @click="isPlayChange()"><el-icon class="mr-1" size="16"><VideoPlay /></el-icon>{{ isEn ? 'Start' : '开始' }}</el-button>
       </div>
 
       <!-- 新增UTC时间显示 -->
       <div class="flex flex-direction mt-2">
         <el-text class="mr-2 w-12">UTC</el-text>
         <el-button class="mr-3" link @click="copyUtcTime()">{{ info.nowUtcTime }} <el-icon class="ml-1 mr-1"><CopyDocument /></el-icon></el-button>
-        <el-text class="text-gray-500 text-body-sm flex items-center">ISO 8601 标准格式</el-text>
+        <el-text class="text-gray-500 text-body-sm flex items-center">{{ isEn ? 'ISO 8601 Standard Format' : 'ISO 8601 标准格式' }}</el-text>
       </div>
 
       <div class="flex flex-direction mt-4 justify-start">
-        <el-text class="mr-2 w-12">时间戳</el-text>
-        <el-input v-model="info.waitTimeStamp" class="h-8 mr-2 w-60 max-w-[30%]" placeholder="毫秒/秒">
+        <el-text class="mr-2 w-12">{{ isEn ? 'Stamp' : '时间戳' }}</el-text>
+        <el-input v-model="info.waitTimeStamp" class="h-8 mr-2 w-60 max-w-[30%]" :placeholder="isEn ? 'ms / s' : '毫秒/秒'">
           <template #append>
-            <el-button @click="syncNow"><el-icon class="mr-1"><Refresh /></el-icon>现在</el-button>
+            <el-button @click="syncNow"><el-icon class="mr-1"><Refresh /></el-icon>{{ isEn ? 'Now' : '现在' }}</el-button>
           </template>
         </el-input> 
-        <el-button class="mr-2 max-w-[25%]" @click="timeTran('toDate')">转换</el-button>
-        <el-input v-model="info.tranDate" class="h-8 w-72 mr-2 max-w-[30%]" placeholder="北京时间"></el-input>
+        <el-button class="mr-2 max-w-[25%]" @click="timeTran('toDate')">{{ isEn ? 'Convert' : '转换' }}</el-button>
+        <el-input v-model="info.tranDate" class="h-8 w-72 mr-2 max-w-[30%]" :placeholder="isEn ? 'Local Time' : '北京时间'"></el-input>
       </div>
 
       <div class="flex flex-direction mt-4 justify-start">
-        <el-text class="mr-2 w-12">时间</el-text>
+        <el-text class="mr-2 w-12">{{ isEn ? 'Time' : '时间' }}</el-text>
         <el-input v-model="info.waitDate" class="h-8 mr-2 w-60 max-w-[30%]"></el-input> 
-        <el-button class="mr-2 max-w-[25%]" @click="timeTran('toStamp')">转换</el-button>
-        <el-input v-model="info.tranTimeStamp" class="h-8 w-72 mr-2 max-w-[30%]" placeholder="时间戳">
+        <el-button class="mr-2 max-w-[25%]" @click="timeTran('toStamp')">{{ isEn ? 'Convert' : '转换' }}</el-button>
+        <el-input v-model="info.tranTimeStamp" class="h-8 w-72 mr-2 max-w-[30%]" :placeholder="isEn ? 'Timestamp' : '时间戳'">
           <template #prepend>
             <el-select v-model="info.chooseTranStampOption" placeholder="Select"  class="trantimestamp-select">
               <el-option
-                v-for="item in info.tranOptions"
+                v-for="item in tranOptions"
                 :key="item.value"
                 :label="item.label"
                 :value="item.value"
@@ -153,11 +168,11 @@ const copyUtcTime = async () => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        时间戳，是从1970年1月1日（UTC/GMT的午夜）开始所经过的秒数（不考虑闰秒），用于表示一个时间点。然而，这种格式对于人类阅读并不友好，因此需要转换成可读的日期和时间格式。这个工具能够将时间戳快速转换为人类可读的日期时间格式，同时也支持反向转换，即将日期时间转换为时间戳。<br>
+        {{ isEn ? 'A Unix timestamp is the number of seconds elapsed since January 1, 1970 (UTC/GMT midnight). This tool converts Unix timestamps (ms or s) to human-readable date/time and vice versa.' : '时间戳，是从1970年1月1日（UTC/GMT的午夜）开始所经过的秒数（不考虑闰秒），用于表示一个时间点。然而，这种格式对于人类阅读并不友好，因此需要转换成可读的日期和时间格式。这个工具能够将时间戳快速转换为人类可读的日期时间格式，同时也支持反向转换，即将日期时间转换为时间戳。' }}<br>
         <br>
-        现在还支持显示UTC时间的ISO 8601标准格式（YYYYMMDD'T'HHMMSS'Z'），这种格式常用于国际化应用和API接口中。
+        {{ isEn ? 'Also displays current UTC time in ISO 8601 format, commonly used in international applications and APIs.' : '现在还支持显示UTC时间的ISO 8601标准格式（YYYYMMDD\'T\'HHMMSS\'Z\'），这种格式常用于国际化应用和API接口中。' }}
       </el-text> 
     </ToolDetail>
 

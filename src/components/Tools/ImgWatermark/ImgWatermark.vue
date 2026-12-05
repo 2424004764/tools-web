@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { UploadProps, UploadRawFile, genFileId } from 'element-plus'
 import Download from '~icons/ep/download'
 import Plus from '~icons/ep/plus'
 import Delete from '~icons/ep/delete'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "图片水印",
@@ -56,12 +59,12 @@ const watermarkList = ref<WatermarkItem[]>([])
 const editingWatermarkId = ref<string | null>(null)
 
 // 输出尺寸选项
-const outputSizeOptions = [
-  { label: '保持原尺寸', value: 'original' },
+const outputSizeOptions = computed(() => [
+  { label: isEn.value ? 'Original Size' : '保持原尺寸', value: 'original' },
   { label: '1080p (1920)', value: '1920' },
   { label: '720p (1280)', value: '1280' },
   { label: '480p (854)', value: '854' },
-]
+])
 const outputSize = ref('original')
 
 // 生成唯一ID
@@ -108,7 +111,7 @@ const addTextWatermark = () => {
     type: 'text',
     visible: true,
     opacity: 0.6,
-    content: '水印文字',
+    content: isEn.value ? 'Watermark' : '水印文字',
     color: '#000000',
     fontSize: 24,
     bold: false,
@@ -479,14 +482,14 @@ onUnmounted(() => {
         :on-exceed="handleExceed"
         :limit="1"
       >
-        <el-button type="primary">请上传需要添加水印的图片</el-button>
+        <el-button type="primary">{{ isEn ? 'Upload Image to Watermark' : '请上传需要添加水印的图片' }}</el-button>
       </el-upload>
 
       <!-- 添加水印按钮 -->
       <div class="flex gap-2 mb-3">
         <el-button type="primary" @click="addTextWatermark">
           <el-icon class="mr-1"><Plus /></el-icon>
-          添加文字水印
+          {{ isEn ? 'Add Text Watermark' : '添加文字水印' }}
         </el-button>
         <el-upload
           ref="watermarkFileRef"
@@ -498,7 +501,7 @@ onUnmounted(() => {
         >
           <el-button type="primary">
             <el-icon class="mr-1"><Plus /></el-icon>
-            添加图片水印
+            {{ isEn ? 'Add Image Watermark' : '添加图片水印' }}
           </el-button>
         </el-upload>
       </div>
@@ -507,7 +510,7 @@ onUnmounted(() => {
       <div class="flex flex-col lg:flex-row gap-4">
         <!-- 左侧：水印列表 -->
         <div v-if="watermarkList.length > 0" class="w-full lg:w-72 border rounded-lg p-3 flex-shrink-0 overflow-y-auto max-h-[600px]">
-          <div class="text-body-sm text-gray-500 mb-2">水印列表</div>
+          <div class="text-body-sm text-gray-500 mb-2">{{ isEn ? 'Watermark List' : '水印列表' }}</div>
           <div class="flex flex-wrap gap-2">
             <div
               v-for="item in watermarkList"
@@ -518,7 +521,7 @@ onUnmounted(() => {
             >
               <el-checkbox v-model="item.visible" size="small" @click.stop />
               <span class="text-body-sm flex-1 truncate">
-                {{ item.type === 'text' ? (item.content || '文字水印') : '图片水印' }}
+                {{ item.type === 'text' ? (item.content || (isEn ? 'Text Watermark' : '文字水印')) : (isEn ? 'Image Watermark' : '图片水印') }}
               </span>
               <el-button size="small" type="danger" text @click.stop="removeWatermark(item.id)">
                 <el-icon><Delete /></el-icon>
@@ -531,23 +534,23 @@ onUnmounted(() => {
             <template v-for="item in watermarkList" :key="item.id">
               <div v-if="editingWatermarkId === item.id" class="flex flex-wrap gap-3 items-start">
                 <template v-if="item.type === 'text'">
-                  <el-input v-model="item.content" placeholder="水印文字" class="!w-full" size="small" />
+                  <el-input v-model="item.content" :placeholder="isEn ? 'Watermark text' : '水印文字'" class="!w-full" size="small" />
                   <el-color-picker v-model="item.color" size="small" />
-                  <el-checkbox v-model="item.bold" size="small">加粗</el-checkbox>
+                  <el-checkbox v-model="item.bold" size="small">{{ isEn ? 'Bold' : '加粗' }}</el-checkbox>
                 </template>
                 <div class="flex items-center gap-1 w-full">
-                  <span class="text-body-sm text-gray-500">透明度:</span>
+                  <span class="text-body-sm text-gray-500">{{ isEn ? 'Opacity:' : '透明度:' }}</span>
                   <el-slider v-model="item.opacity" :min="0.05" :max="1" :step="0.05" :format-tooltip="(v: number) => `${Math.round(v * 100)}%`" class="flex-1" size="small" />
                 </div>
                 <template v-if="item.type === 'text'">
                   <div class="flex items-center gap-1 w-full">
-                    <span class="text-body-sm text-gray-500">字体:</span>
+                    <span class="text-body-sm text-gray-500">{{ isEn ? 'Font:' : '字体:' }}</span>
                     <el-slider v-model="item.fontSize" :min="12" :max="100" class="flex-1" size="small" />
                   </div>
                 </template>
                 <template v-if="item.type === 'image'">
                   <div class="flex items-center gap-1 w-full">
-                    <span class="text-body-sm text-gray-500">缩放:</span>
+                    <span class="text-body-sm text-gray-500">{{ isEn ? 'Scale:' : '缩放:' }}</span>
                     <el-slider v-model="item.scale" :min="0.05" :max="1" :step="0.05" :format-tooltip="(v: number) => `${Math.round(v * 100)}%`" class="flex-1" size="small" />
                   </div>
                 </template>
@@ -560,14 +563,14 @@ onUnmounted(() => {
         <div class="flex-1 flex flex-col gap-2">
           <!-- 预览控制条 -->
           <div class="flex justify-between items-center flex-wrap gap-2 bg-gray-50 rounded p-2">
-            <el-text>预览（拖动水印调整位置）</el-text>
+            <el-text>{{ isEn ? 'Preview (Drag watermark to reposition)' : '预览（拖动水印调整位置）' }}</el-text>
             <div class="flex items-center gap-2">
               <el-select v-model="outputSize" size="small" class="!w-36">
                 <el-option v-for="opt in outputSizeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
               </el-select>
               <el-button type="primary" size="small" @click="download" :disabled="!baseImageSrc">
                 <el-icon class="mr-1"><Download /></el-icon>
-                下载
+                {{ isEn ? 'Download' : '下载' }}
               </el-button>
             </div>
           </div>
@@ -582,7 +585,7 @@ onUnmounted(() => {
               <img
                 v-if="baseImageSrc"
                 :src="baseImageSrc"
-                alt="底图"
+                :alt="isEn ? 'Base image' : '底图'"
                 class="max-w-full max-h-[600px] h-auto block select-none"
                 draggable="false"
                 @load="updatePreviewImgSize"
@@ -627,7 +630,7 @@ onUnmounted(() => {
                 </div>
               </template>
 
-              <el-empty v-if="!baseImageSrc" :image-size="100" description="上传图片后可预览水印效果" />
+              <el-empty v-if="!baseImageSrc" :image-size="100" :description="isEn ? 'Upload an image to preview watermarks' : '上传图片后可预览水印效果'" />
             </div>
           </div>
         </div>
@@ -635,14 +638,24 @@ onUnmounted(() => {
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        图片水印添加工具，支持添加多个文字水印和图片水印。<br>
-        点击"添加文字水印"或"添加图片水印"可新增水印；<br>
-        在预览区直接拖动水印到任意位置；<br>
-        点击水印列表中的项目可编辑该水印的透明度、字体大小等属性；<br>
-        勾选复选框可显示/隐藏单个水印。<br>
-        纯前端处理，无需上传到服务器，保护您的隐私。
+        <template v-if="isEn">
+          Image watermark tool supporting multiple text and image watermarks.<br>
+          Click "Add Text Watermark" or "Add Image Watermark" to add new watermarks;<br>
+          Drag watermarks directly in the preview area to reposition them;<br>
+          Click an item in the watermark list to edit its opacity, font size, scale, and other properties;<br>
+          Toggle the checkbox to show/hide individual watermarks.<br>
+          Pure client-side processing with no server uploads, protecting your privacy.
+        </template>
+        <template v-else>
+          图片水印添加工具，支持添加多个文字水印和图片水印。<br>
+          点击"添加文字水印"或"添加图片水印"可新增水印；<br>
+          在预览区直接拖动水印到任意位置；<br>
+          点击水印列表中的项目可编辑该水印的透明度、字体大小等属性；<br>
+          勾选复选框可显示/隐藏单个水印。<br>
+          纯前端处理，无需上传到服务器，保护您的隐私。
+        </template>
       </el-text>
     </ToolDetail>
   </div>

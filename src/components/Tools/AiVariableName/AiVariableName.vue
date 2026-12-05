@@ -4,6 +4,9 @@ import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { chat } from '@/components/Tools/AiTextToVideo/api'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: 'AI起变量名',
@@ -19,21 +22,34 @@ const results = ref<string[]>([])
 
 const canGenerate = computed(() => !!description.value.trim() && !isLoading.value)
 
-const examples: string[] = [
-  '为订单金额生成有语义的变量名',
-  '用户登录状态布尔值变量',
-  '商品库存数量',
-  '文件上传进度百分比',
-  '用户上次登录时间',
-  '购物车商品列表',
-  '是否开启暗色主题开关',
-  '最大重试次数',
-]
+const examples = computed<string[]>(() =>
+  isEn.value
+    ? [
+        'Semantic variable name for order total amount',
+        'Boolean flag for user login status',
+        'Product inventory count',
+        'File upload progress percentage',
+        'User last login timestamp',
+        'Shopping cart item list',
+        'Dark theme toggle switch',
+        'Maximum retry attempts',
+      ]
+    : [
+        '为订单金额生成有语义的变量名',
+        '用户登录状态布尔值变量',
+        '商品库存数量',
+        '文件上传进度百分比',
+        '用户上次登录时间',
+        '购物车商品列表',
+        '是否开启暗色主题开关',
+        '最大重试次数',
+      ]
+)
 
 const fillExample = () => {
-  if (!examples.length) return
-  const i = Math.floor(Math.random() * examples.length)
-  description.value = examples[i]
+  if (!examples.value.length) return
+  const i = Math.floor(Math.random() * examples.value.length)
+  description.value = examples.value[i]
 }
 
 const buildPrompt = () => {
@@ -67,7 +83,7 @@ const generate = async () => {
     results.value = (Array.from(new Set(lines)) as string[]).slice(0, count.value)
   } catch (e) {
     console.error('生成失败:', e)
-    alert('生成失败，请稍后重试')
+    alert(isEn.value ? 'Generation failed, please try again later' : '生成失败，请稍后重试')
   } finally {
     isLoading.value = false
   }
@@ -94,25 +110,25 @@ const handleButtonPress = (event: Event) => {
         <div class="space-y-4">
           <div>
             <div class="flex items-center justify-between mb-2">
-              <label class="block text-body-sm text-ink-700">需求描述</label>
+              <label class="block text-body-sm text-ink-700">{{ isEn ? 'Description' : '需求描述' }}</label>
               <button
                 type="button"
                 class="px-2 py-1 text-caption rounded-lg bg-surface-2 text-ink-700 hover:bg-accent-50 hover:text-accent-600 dark:bg-surface-2 dark:hover:bg-surface-3"
                 @click="fillExample"
               >
-                示例
+                {{ isEn ? 'Example' : '示例' }}
               </button>
             </div>
             <textarea
               v-model="description"
               class="w-full p-3 min-h-[120px] rounded-lg border border-border-default bg-surface-1 text-ink-900 placeholder:text-ink-400 focus:outline-none focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20"
-              placeholder="例如：为订单金额生成有语义的变量名"
+              :placeholder="isEn ? 'e.g. Semantic variable name for order total amount' : '例如：为订单金额生成有语义的变量名'"
             />
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div>
-              <label class="block text-body-sm text-ink-700 mb-2">命名风格</label>
+              <label class="block text-body-sm text-ink-700 mb-2">{{ isEn ? 'Naming Style' : '命名风格' }}</label>
               <select
                 v-model="style"
                 class="w-full p-2 rounded-lg border border-border-default bg-surface-1 text-ink-900 focus:outline-none focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20"
@@ -124,17 +140,17 @@ const handleButtonPress = (event: Event) => {
               </select>
             </div>
             <div>
-              <label class="block text-body-sm text-ink-700 mb-2">语言</label>
+              <label class="block text-body-sm text-ink-700 mb-2">{{ isEn ? 'Language' : '语言' }}</label>
               <select
                 v-model="lang"
                 class="w-full p-2 rounded-lg border border-border-default bg-surface-1 text-ink-900 focus:outline-none focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20"
               >
-                <option value="en">英文</option>
-                <option value="pinyin">拼音</option>
+                <option value="en">{{ isEn ? 'English' : '英文' }}</option>
+                <option value="pinyin">{{ isEn ? 'Pinyin' : '拼音' }}</option>
               </select>
             </div>
             <div>
-              <label class="block text-body-sm text-ink-700 mb-2">数量</label>
+              <label class="block text-body-sm text-ink-700 mb-2">{{ isEn ? 'Count' : '数量' }}</label>
               <input
                 v-model.number="count"
                 type="number"
@@ -156,13 +172,13 @@ const handleButtonPress = (event: Event) => {
                 : 'bg-accent-600 hover:bg-accent-700 text-white'
             ]"
           >
-            {{ isLoading ? '生成中...' : '生成变量名' }}
+            {{ isLoading ? (isEn ? 'Generating...' : '生成中...') : (isEn ? 'Generate Names' : '生成变量名') }}
           </button>
         </div>
 
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <div class="text-body-sm text-ink-600">生成结果</div>
+            <div class="text-body-sm text-ink-600">{{ isEn ? 'Results' : '生成结果' }}</div>
             <button
               type="button"
               class="px-3 py-1 text-body-sm rounded-lg bg-emerald-600 text-white transition-all duration-150 hover:bg-emerald-500 disabled:bg-surface-3 disabled:text-ink-400 disabled:cursor-not-allowed"
@@ -171,12 +187,12 @@ const handleButtonPress = (event: Event) => {
               @mousedown="handleButtonPress"
               @touchstart="handleButtonPress"
             >
-              复制全部
+              {{ isEn ? 'Copy All' : '复制全部' }}
             </button>
           </div>
 
           <div class="min-h-[220px] rounded-lg p-3 border border-border-default bg-surface-1">
-            <div v-if="isLoading" class="text-ink-500">生成中...</div>
+            <div v-if="isLoading" class="text-ink-500">{{ isEn ? 'Generating...' : '生成中...' }}</div>
             <ul v-else class="space-y-2">
               <li
                 v-for="(r, i) in results"
@@ -191,18 +207,18 @@ const handleButtonPress = (event: Event) => {
                   @mousedown="handleButtonPress"
                   @touchstart="handleButtonPress"
                 >
-                  复制
+                  {{ isEn ? 'Copy' : '复制' }}
                 </button>
               </li>
-              <div v-if="!results.length" class="text-ink-400 text-body-sm">暂无结果</div>
+              <div v-if="!results.length" class="text-ink-400 text-body-sm">{{ isEn ? 'No results yet' : '暂无结果' }}</div>
             </ul>
           </div>
         </div>
       </div>
     </div>
 
-    <ToolDetail title="描述">
-      <el-text>{{ info.desc }}</el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text>{{ isEn ? 'Automatically generate semantic variable names from descriptions with multiple naming styles and languages.' : info.desc }}</el-text>
     </ToolDetail>
   </div>
 </template>

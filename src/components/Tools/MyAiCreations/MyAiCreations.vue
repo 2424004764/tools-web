@@ -37,11 +37,13 @@ import { Pagination } from 'swiper/modules'
 import 'swiper/css'
 import 'swiper/css/pagination'
 import 'swiper/css/navigation'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const router = useRouter()
 const route = useRoute()
 
-const info = reactive({ title: '我的 AI 创作' })
+const info = reactive({ title: computed(() => isEn.value ? 'My AI Creations' : '我的 AI 创作') })
 
 // ============ 列表筛选状态（分类 / 标签 / 页码 / 搜索 / 只看收藏）============
 // 这些都会同步到 URL query（category/tag/page/q/fav），刷新或分享链接后状态可恢复。
@@ -186,12 +188,14 @@ const handleBatchDelete = async () => {
   const totalImages = selGroups.reduce((s, g) => s + g.image_count, 0)
   try {
     await ElMessageBox.confirm(
-      `确定要删除选中的 ${ids.length} 个合集（共 ${totalImages} 张图）吗？将同时删除 R2 存储中的对象，无法撤销。`,
-      '批量删除',
+      isEn.value
+        ? `Delete ${ids.length} selected collection(s) (${totalImages} image(s) total)? Objects in R2 storage will also be deleted and cannot be undone.`
+        : `确定要删除选中的 ${ids.length} 个合集（共 ${totalImages} 张图）吗？将同时删除 R2 存储中的对象，无法撤销。`,
+      isEn.value ? 'Batch Delete' : '批量删除',
       {
         type: 'warning',
-        confirmButtonText: '删除',
-        cancelButtonText: '取消',
+        confirmButtonText: isEn.value ? 'Delete' : '删除',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
         confirmButtonClass: 'el-button--danger',
       },
     )
@@ -215,13 +219,19 @@ const handleBatchDelete = async () => {
     )
     for (const id of removedImgs) claimsByImageId.delete(id)
     selectedGroupIds.clear()
-    const skippedNote = res.skipped_ids.length ? `，跳过 ${res.skipped_ids.length} 个（不存在或无权限）` : ''
-    ElMessage.success(`已删除 ${res.groups_deleted} 个合集（R2 ${res.r2_deleted}/${res.images}）${skippedNote}`)
+    const skippedNote = res.skipped_ids.length
+      ? (isEn.value ? `, skipped ${res.skipped_ids.length} (not found or no permission)` : `，跳过 ${res.skipped_ids.length} 个（不存在或无权限）`)
+      : ''
+    ElMessage.success(
+      isEn.value
+        ? `Deleted ${res.groups_deleted} collection(s) (R2 ${res.r2_deleted}/${res.images})${skippedNote}`
+        : `已删除 ${res.groups_deleted} 个合集（R2 ${res.r2_deleted}/${res.images}）${skippedNote}`,
+    )
     // 重新拉取当前页，补上因删除空出的位置，保证整页是满的
     await refreshPageAfterDelete()
   } catch (e: any) {
     console.error('[my-ai-creations] batch delete error:', e)
-    ElMessage.error(e?.response?.data?.error || e?.message || '批量删除失败')
+    ElMessage.error(e?.response?.data?.error || e?.message || (isEn.value ? 'Batch delete failed' : '批量删除失败'))
   } finally {
     batchDeleting.value = false
   }
@@ -245,7 +255,7 @@ const handleDownloadImage = async (img: AiCreationImage) => {
     setTimeout(() => URL.revokeObjectURL(objUrl), 1000)
   } catch (e: any) {
     console.error('[my-ai-creations] download image error:', e)
-    ElMessage.error('下载失败：' + (e?.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Download failed: ' : '下载失败：') + (e?.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     downloadingImageIds.delete(img.id)
   }
@@ -272,7 +282,7 @@ const downloadGroupsAsZip = async (
     })
   }
   if (tasks.length === 0) {
-    ElMessage.warning('没有可下载的图片')
+    ElMessage.warning(isEn.value ? 'No downloadable images' : '没有可下载的图片')
     return null
   }
   let done = 0
@@ -295,7 +305,7 @@ const downloadGroupsAsZip = async (
   }
   await Promise.all(Array.from({ length: 4 }, worker))
   if (done === 0) {
-    ElMessage.error('图片全部拉取失败，无法打包')
+    ElMessage.error(isEn.value ? 'All images failed to fetch, cannot package' : '图片全部拉取失败，无法打包')
     return null
   }
   const blob = await zip.generateAsync({ type: 'blob' })
@@ -319,13 +329,13 @@ const handleBatchDownload = async () => {
     if (res) {
       ElMessage.success(
         res.failed > 0
-          ? `已打包 ${res.done} 张图（${res.failed} 张拉取失败已跳过）`
-          : `已打包 ${res.done} 张图`,
+          ? (isEn.value ? `Packaged ${res.done} image(s) (${res.failed} failed and skipped)` : `已打包 ${res.done} 张图（${res.failed} 张拉取失败已跳过）`)
+          : (isEn.value ? `Packaged ${res.done} image(s)` : `已打包 ${res.done} 张图`),
       )
     }
   } catch (e: any) {
     console.error('[my-ai-creations] batch download error:', e)
-    ElMessage.error('打包下载失败：' + (e?.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'ZIP download failed: ' : '打包下载失败：') + (e?.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     batchDownloading.value = false
   }
@@ -391,14 +401,14 @@ const toggleFavorite = async (g: AiCreationGroup) => {
     }
   } catch (e: any) {
     g.favorited = !target
-    ElMessage.error(e?.response?.data?.error || '收藏操作失败')
+    ElMessage.error(e?.response?.data?.error || (isEn.value ? 'Favorite action failed' : '收藏操作失败'))
   } finally {
     favoritingGroups.delete(g.id)
   }
 }
 
 // ============ 通用复制（提示词 / URL 共用）============
-const copyText = async (text?: string | null, successMsg = '已复制') => {
+const copyText = async (text?: string | null, successMsg?: string) => {
   if (!text) return
   try {
     if (navigator.clipboard?.writeText) {
@@ -414,9 +424,9 @@ const copyText = async (text?: string | null, successMsg = '已复制') => {
       document.execCommand('copy')
       document.body.removeChild(ta)
     }
-    ElMessage.success(successMsg)
+    ElMessage.success(successMsg ?? (isEn.value ? 'Copied' : '已复制'))
   } catch {
-    ElMessage.error('复制失败，请手动复制')
+    ElMessage.error(isEn.value ? 'Copy failed, please copy manually' : '复制失败，请手动复制')
   }
 }
 
@@ -559,7 +569,7 @@ const cancelOneClaim = async (imageId: number, platform: string) => {
       claimsOf(imageId).filter((p) => p !== platform),
     )
   } catch {
-    ElMessage.error('取消认领失败')
+    ElMessage.error(isEn.value ? 'Failed to remove claim' : '取消认领失败')
   }
 }
 
@@ -656,7 +666,7 @@ const openInImgCut = (img: AiCreationImage) => {
   const url = img.media_url
   const isShortHttpUrl = /^https?:\/\//i.test(url) && url.length <= 4000
   if (!isShortHttpUrl) {
-    ElMessage.warning('该图片 URL 过长，无法直接跳转，请用「复制链接」手动处理')
+    ElMessage.warning(isEn.value ? 'Image URL is too long to open directly; please use Copy Link instead' : '该图片 URL 过长，无法直接跳转，请用「复制链接」手动处理')
     return
   }
   const params = new URLSearchParams({ url })
@@ -681,7 +691,7 @@ const enterFullscreenViewer = (startIndex: number, group?: AiCreationGroup | nul
   openViewer(list, startIndex)
 }
 
-const copyImageUrl = (url?: string | null) => copyText(url, '已复制图片链接')
+const copyImageUrl = (url?: string | null) => copyText(url, isEn.value ? 'Image URL copied' : '已复制图片链接')
 
 // ============ 删除 ============
 // 列表局部状态：保存每行是否在删除中（避免重复点击）
@@ -693,12 +703,14 @@ const handleDeleteGroup = async (g: AiCreationGroup) => {
   if (!g || deletingGroupIds.has(g.id)) return
   try {
     await ElMessageBox.confirm(
-      `确定要删除该组及其下全部 ${g.image_count} 张图吗？该操作将同时删除 R2 存储中的对象，无法撤销。`,
-      '删除整组',
+      isEn.value
+        ? `Delete this group and all ${g.image_count} image(s)? Objects in R2 storage will also be deleted and cannot be undone.`
+        : `确定要删除该组及其下全部 ${g.image_count} 张图吗？该操作将同时删除 R2 存储中的对象，无法撤销。`,
+      isEn.value ? 'Delete Group' : '删除整组',
       {
         type: 'warning',
-        confirmButtonText: '删除',
-        cancelButtonText: '取消',
+        confirmButtonText: isEn.value ? 'Delete' : '删除',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
         confirmButtonClass: 'el-button--danger',
       },
     )
@@ -721,7 +733,7 @@ const handleDeleteGroup = async (g: AiCreationGroup) => {
       )
       for (const id of imageIds) claimsByImageId.delete(id)
     }
-    ElMessage.success(`已删除（清理 R2 ${res.r2_deleted}/${res.images}）`)
+    ElMessage.success(isEn.value ? `Deleted (cleaned R2 ${res.r2_deleted}/${res.images})` : `已删除（清理 R2 ${res.r2_deleted}/${res.images}）`)
     // 关弹窗
     if (selectedGroup.value && selectedGroup.value.id === g.id) {
       closeGroupDetail()
@@ -730,7 +742,7 @@ const handleDeleteGroup = async (g: AiCreationGroup) => {
     await refreshPageAfterDelete()
   } catch (e: any) {
     console.error('[my-ai-creations] delete group error:', e)
-    ElMessage.error(e?.response?.data?.error || e?.message || '删除失败')
+    ElMessage.error(e?.response?.data?.error || e?.message || (isEn.value ? 'Delete failed' : '删除失败'))
   } finally {
     deletingGroupIds.delete(g.id)
   }
@@ -741,12 +753,14 @@ const handleDeleteImage = async (img: AiCreationImage, parentGroup?: AiCreationG
   if (!img || deletingImageIds.has(img.id)) return
   try {
     await ElMessageBox.confirm(
-      '确定删除这张图吗？该操作将删除 R2 存储中的对象，无法撤销。',
-      '删除图片',
+      isEn.value
+        ? 'Delete this image? Objects in R2 storage will also be deleted and cannot be undone.'
+        : '确定删除这张图吗？该操作将删除 R2 存储中的对象，无法撤销。',
+      isEn.value ? 'Delete Image' : '删除图片',
       {
         type: 'warning',
-        confirmButtonText: '删除',
-        cancelButtonText: '取消',
+        confirmButtonText: isEn.value ? 'Delete' : '删除',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
         confirmButtonClass: 'el-button--danger',
       },
     )
@@ -763,7 +777,7 @@ const handleDeleteImage = async (img: AiCreationImage, parentGroup?: AiCreationG
     )
     // 本地缓存也清掉，避免「图已删但认领 tag 还显示」不一致
     claimsByImageId.delete(img.id)
-    ElMessage.success('已删除')
+    ElMessage.success(isEn.value ? 'Deleted' : '已删除')
     pagination.value.totalImages = Math.max(0, pagination.value.totalImages - 1)
     // 详情弹窗打开时，弹窗内的 images 也要更新
     if (parentGroup) {
@@ -805,7 +819,7 @@ const handleDeleteImage = async (img: AiCreationImage, parentGroup?: AiCreationG
     }
   } catch (e: any) {
     console.error('[my-ai-creations] delete image error:', e)
-    ElMessage.error(e?.response?.data?.error || e?.message || '删除失败')
+    ElMessage.error(e?.response?.data?.error || e?.message || (isEn.value ? 'Delete failed' : '删除失败'))
   } finally {
     deletingImageIds.delete(img.id)
   }
@@ -864,7 +878,7 @@ const loadGroups = async () => {
     if (seq !== groupsSeq) return
     console.error('load ai-creations fail', e)
     if (e?.response?.status === 401) {
-      ElMessage.warning('请先登录')
+      ElMessage.warning(isEn.value ? 'Please sign in first' : '请先登录')
     }
   } finally {
     if (seq === groupsSeq) loading.value = false
@@ -941,11 +955,11 @@ const formatTime = (s: string) => {
   if (Number.isNaN(d.getTime())) return s
   const now = Date.now()
   const diff = now - d.getTime()
-  if (diff < 60_000) return '刚刚'
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前`
-  if (diff < 7 * 86_400_000) return `${Math.floor(diff / 86_400_000)} 天前`
-  return d.toLocaleDateString('zh-CN')
+  if (diff < 60_000) return isEn.value ? 'Just now' : '刚刚'
+  if (diff < 3_600_000) return isEn.value ? `${Math.floor(diff / 60_000)}m ago` : `${Math.floor(diff / 60_000)} 分钟前`
+  if (diff < 86_400_000) return isEn.value ? `${Math.floor(diff / 3_600_000)}h ago` : `${Math.floor(diff / 3_600_000)} 小时前`
+  if (diff < 7 * 86_400_000) return isEn.value ? `${Math.floor(diff / 86_400_000)}d ago` : `${Math.floor(diff / 86_400_000)} 天前`
+  return d.toLocaleDateString(isEn.value ? 'en-US' : 'zh-CN')
 }
 
 const markCoverLoaded = (id: number) => loadedCoverIds.add(id)
@@ -959,27 +973,31 @@ const groupPromptText = (g: AiCreationGroup) =>
   g.prompt?.content || g.images[0]?.prompt || ''
 
 const groupTitle = (g: AiCreationGroup) =>
-  g.title || g.prompt?.title || `任务 #${g.id}`
+  g.title || g.prompt?.title || (isEn.value ? `Task #${g.id}` : `任务 #${g.id}`)
 
 const onImageError = (e: Event, id: number) => {
   const img = e.target as HTMLImageElement
   if (img.dataset.fallback) return
   img.dataset.fallback = '1'
   markFailed(id)
+  const fallbackText = isEn.value ? 'Failed to load image' : '图片加载失败'
   img.src =
     'data:image/svg+xml;utf8,' +
     encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#f3f4f6"/><text x="200" y="155" font-size="18" fill="#9ca3af" text-anchor="middle" font-family="sans-serif">图片加载失败</text></svg>',
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#f3f4f6"/><text x="200" y="155" font-size="18" fill="#9ca3af" text-anchor="middle" font-family="sans-serif">${fallbackText}</text></svg>`,
     )
 }
 
 const currentCategoryName = computed(() => {
-  if (!activeCategory.value) return '全部分类'
+  if (!activeCategory.value) return isEn.value ? 'All Categories' : '全部分类'
   const c = categories.value.find((c) => c.name === activeCategory.value)
   return c ? c.name : activeCategory.value
 })
 
-const sourceLabel = (source: AiCreationGroup['source_type']) => source === 'manual_upload' ? '手动上传' : 'AI 生成'
+const sourceLabel = (source: AiCreationGroup['source_type']) =>
+  source === 'manual_upload'
+    ? (isEn.value ? 'Manual Upload' : '手动上传')
+    : (isEn.value ? 'AI Generated' : 'AI 生成')
 
 // 跳转到 /ai-image-edit/ 任务入口
 const goCreate = () => {
@@ -1011,11 +1029,10 @@ onUnmounted(() => {
       <div class="rounded-2xl bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50 p-4 border border-indigo-100">
         <div class="flex items-center gap-2 mb-1">
           <span class="text-2xl">🖼️</span>
-          <h2 class="text-base font-semibold text-gray-800">我的 AI 创作素材</h2>
+          <h2 class="text-base font-semibold text-gray-800">{{ isEn ? 'My AI Creation Assets' : '我的 AI 创作素材' }}</h2>
         </div>
         <p class="text-sm text-gray-600 leading-relaxed">
-          仅展示当前登录用户在 AI 工具中生成或上传的图片素材，按任务分组浏览。
-          点击任意图片可全屏查看与切换。
+          {{ isEn ? 'Shows only images generated or uploaded by your signed-in account in AI tools, grouped by task. Click any image to view and switch in fullscreen.' : '仅展示当前登录用户在 AI 工具中生成或上传的图片素材，按任务分组浏览。点击任意图片可全屏查看与切换。' }}
         </p>
           <div class="mt-3 flex items-center gap-2">
             <button
@@ -1023,9 +1040,9 @@ onUnmounted(() => {
               class="inline-flex h-8 items-center gap-1 text-sm px-3.5 rounded-md bg-indigo-500 text-white hover:bg-indigo-600 active:scale-95 transition-all"
               @click="goCreate"
             >
-              去 AI 图片编辑 →
+              {{ isEn ? 'Go to AI Image Edit →' : '去 AI 图片编辑 →' }}
             </button>
-            <el-button type="primary" plain @click="openUploadDialog">上传图片</el-button>
+            <el-button type="primary" plain @click="openUploadDialog">{{ isEn ? 'Upload Images' : '上传图片' }}</el-button>
           </div>
       </div>
     </div>
@@ -1037,13 +1054,13 @@ onUnmounted(() => {
         <div class="flex items-center gap-2 mb-2 flex-wrap">
           <el-input
             v-model="searchInput"
-            placeholder="搜索提示词 / 标题 / 模型 / 分类"
+            :placeholder="isEn ? 'Search prompt / title / model / category' : '搜索提示词 / 标题 / 模型 / 分类'"
             clearable
             class="!w-60"
             @keyup.enter="handleSearch"
             @clear="clearSearch"
           />
-          <el-button size="default" @click="handleSearch">搜索</el-button>
+          <el-button size="default" @click="handleSearch">{{ isEn ? 'Search' : '搜索' }}</el-button>
           <el-button
             size="default"
             :type="favOnly ? 'warning' : 'default'"
@@ -1054,7 +1071,7 @@ onUnmounted(() => {
               <StarFilled v-if="favOnly" />
               <Star v-else />
             </el-icon>
-            只看收藏
+            {{ isEn ? 'Favorites Only' : '只看收藏' }}
           </el-button>
           <el-button
             class="!ml-auto"
@@ -1063,17 +1080,17 @@ onUnmounted(() => {
             :plain="!batchMode"
             @click="toggleBatchMode"
           >
-            {{ batchMode ? '退出批量管理' : '批量管理' }}
+            {{ batchMode ? (isEn ? 'Exit Batch Mode' : '退出批量管理') : (isEn ? 'Batch Manage' : '批量管理') }}
           </el-button>
           <el-radio-group
             v-model="sourceFilter"
             class="source-filter"
-            aria-label="来源筛选"
+            :aria-label="isEn ? 'Source filter' : '来源筛选'"
             @change="handleSourceChange"
           >
-            <el-radio-button label="all">全部来源</el-radio-button>
-            <el-radio-button label="ai_generated">AI 生成</el-radio-button>
-            <el-radio-button label="manual_upload">手动上传</el-radio-button>
+            <el-radio-button label="all">{{ isEn ? 'All Sources' : '全部来源' }}</el-radio-button>
+            <el-radio-button label="ai_generated">{{ isEn ? 'AI Generated' : 'AI 生成' }}</el-radio-button>
+            <el-radio-button label="manual_upload">{{ isEn ? 'Manual Upload' : '手动上传' }}</el-radio-button>
           </el-radio-group>
         </div>
 
@@ -1082,9 +1099,9 @@ onUnmounted(() => {
           v-if="batchMode"
           class="flex items-center gap-2 mb-2 flex-wrap rounded-lg bg-amber-50 border border-amber-200 px-3 py-2"
         >
-          <span class="text-xs text-amber-700 font-medium">已选 {{ selectedGroupIds.size }} 个合集</span>
-          <el-button size="small" :disabled="groups.length === 0" @click="selectAllOnPage">全选本页</el-button>
-          <el-button size="small" :disabled="selectedGroupIds.size === 0" @click="clearSelection">清空</el-button>
+          <span class="text-xs text-amber-700 font-medium">{{ isEn ? `${selectedGroupIds.size} collection(s) selected` : `已选 ${selectedGroupIds.size} 个合集` }}</span>
+          <el-button size="small" :disabled="groups.length === 0" @click="selectAllOnPage">{{ isEn ? 'Select Page' : '全选本页' }}</el-button>
+          <el-button size="small" :disabled="selectedGroupIds.size === 0" @click="clearSelection">{{ isEn ? 'Clear' : '清空' }}</el-button>
           <el-button
             size="small"
             type="primary"
@@ -1093,7 +1110,7 @@ onUnmounted(() => {
             :loading="batchDownloading"
             @click="handleBatchDownload"
           >
-            打包下载 ZIP
+            {{ isEn ? 'Download ZIP' : '打包下载 ZIP' }}
           </el-button>
           <el-button
             size="small"
@@ -1102,18 +1119,18 @@ onUnmounted(() => {
             :loading="batchDeleting"
             @click="handleBatchDelete"
           >
-            删除所选
+            {{ isEn ? 'Delete Selected' : '删除所选' }}
           </el-button>
-          <span class="ml-auto text-[11px] text-amber-600">批量操作以「合集」为单位</span>
+          <span class="ml-auto text-[11px] text-amber-600">{{ isEn ? 'Batch actions apply per collection' : '批量操作以「合集」为单位' }}</span>
         </div>
 
         <!-- 分类 -->
         <template v-if="categories.length > 0">
           <div class="flex items-center gap-2 mb-2">
-            <span class="text-sm text-gray-500">分类</span>
-            <span class="text-xs text-gray-400">当前：{{ currentCategoryName }}</span>
+            <span class="text-sm text-gray-500">{{ isEn ? 'Category' : '分类' }}</span>
+            <span class="text-xs text-gray-400">{{ isEn ? 'Current: ' : '当前：' }}{{ currentCategoryName }}</span>
             <span class="ml-auto text-xs text-gray-400">
-              共 {{ pagination.total }} 个任务 · {{ pagination.totalImages }} 张图
+              {{ isEn ? `${pagination.total} tasks · ${pagination.totalImages} images` : `共 ${pagination.total} 个任务 · ${pagination.totalImages} 张图` }}
             </span>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -1122,7 +1139,7 @@ onUnmounted(() => {
               :class="!activeCategory ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
               @click="handleCategoryChange('')"
             >
-              全部
+              {{ isEn ? 'All' : '全部' }}
             </button>
             <button
               v-for="c in categories"
@@ -1139,14 +1156,14 @@ onUnmounted(() => {
         <!-- 标签筛选（AI 生成 / 手动上传合集的标签聚合；没有任何标签时整段隐藏） -->
         <template v-if="allTags.length > 0">
           <div class="flex items-center gap-2 mb-2 mt-2">
-            <span class="text-sm text-gray-500">标签</span>
-            <span v-if="activeTag" class="text-xs text-gray-400">当前：{{ activeTag }}</span>
+            <span class="text-sm text-gray-500">{{ isEn ? 'Tags' : '标签' }}</span>
+            <span v-if="activeTag" class="text-xs text-gray-400">{{ isEn ? 'Current: ' : '当前：' }}{{ activeTag }}</span>
             <button
               v-if="activeTag"
               class="text-xs text-gray-400 hover:text-indigo-600 underline underline-offset-2"
               @click="handleTagFilterChange('')"
             >
-              清除筛选
+              {{ isEn ? 'Clear filter' : '清除筛选' }}
             </button>
           </div>
           <div class="flex flex-wrap gap-2 mb-2">
@@ -1155,7 +1172,7 @@ onUnmounted(() => {
               :key="t.name"
               class="px-3 py-1 rounded-full text-xs transition-all"
               :class="activeTag === t.name ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
-              :title="`按标签「${t.name}」筛选`"
+              :title="isEn ? `Filter by tag ${t.name}` : `按标签「${t.name}」筛选`"
               @click="handleTagFilterChange(t.name)"
             >
               # {{ t.name }}
@@ -1171,7 +1188,7 @@ onUnmounted(() => {
           class="flex items-center gap-2 mt-2 pt-2 border-t border-gray-100"
         >
           <span class="text-xs text-gray-500">
-            {{ showAllImages ? '已拆为独立图片卡片' : '默认合集横向滑动展示' }}
+            {{ showAllImages ? (isEn ? 'Expanded into individual image cards' : '已拆为独立图片卡片') : (isEn ? 'Default horizontal carousel per collection' : '默认合集横向滑动展示') }}
           </span>
           <el-button
             class="!ml-auto"
@@ -1184,7 +1201,7 @@ onUnmounted(() => {
               <Fold v-if="showAllImages" />
               <Expand v-else />
             </el-icon>
-            {{ showAllImages ? '一键收起' : '一键全部展开' }}
+            {{ showAllImages ? (isEn ? 'Collapse All' : '一键收起') : (isEn ? 'Expand All' : '一键全部展开') }}
           </el-button>
         </div>
       </div>
@@ -1195,16 +1212,16 @@ onUnmounted(() => {
       <div v-loading="loading" class="rounded-2xl bg-white p-4">
         <div v-if="groups.length === 0 && !loading" class="py-16 text-center text-gray-400">
           <div class="text-5xl mb-2">📭</div>
-          <p class="mb-3">{{ sourceFilter === 'manual_upload' ? '还没有手动上传的图片' : sourceFilter === 'ai_generated' ? '还没有 AI 生成的图片' : '还没有任何创作记录' }}</p>
+          <p class="mb-3">{{ sourceFilter === 'manual_upload' ? (isEn ? 'No manually uploaded images yet' : '还没有手动上传的图片') : sourceFilter === 'ai_generated' ? (isEn ? 'No AI-generated images yet' : '还没有 AI 生成的图片') : (isEn ? 'No creation records yet' : '还没有任何创作记录') }}</p>
           <button
             v-if="sourceFilter !== 'manual_upload'"
             type="button"
             class="text-sm px-4 py-2 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600 active:scale-95 transition-all"
             @click="goCreate"
           >
-            去 AI 图片编辑生成一张
+            {{ isEn ? 'Generate one in AI Image Edit' : '去 AI 图片编辑生成一张' }}
           </button>
-          <el-button v-if="sourceFilter === 'manual_upload'" type="primary" plain @click="openUploadDialog">上传图片</el-button>
+          <el-button v-if="sourceFilter === 'manual_upload'" type="primary" plain @click="openUploadDialog">{{ isEn ? 'Upload Images' : '上传图片' }}</el-button>
         </div>
 
         <!-- 合集列表。
@@ -1241,7 +1258,7 @@ onUnmounted(() => {
                   aria-hidden="true"
                 >
                   <span class="cover-loading-dot"></span>
-                  <span class="ml-2 text-xs font-medium text-gray-400">封面加载中</span>
+                  <span class="ml-2 text-xs font-medium text-gray-400">{{ isEn ? 'Loading cover' : '封面加载中' }}</span>
                 </div>
                 <!-- 左上角：认领 tag -->
                 <div
@@ -1252,7 +1269,7 @@ onUnmounted(() => {
                     v-for="p in claimsOf(item.image.id)"
                     :key="p"
                     class="bg-blue-600/85 text-white text-[10px] px-1.5 py-0.5 rounded backdrop-blur font-medium shadow-sm"
-                    :title="`已认领平台：${p}`"
+                    :title="isEn ? `Claimed platform: ${p}` : `已认领平台：${p}`"
                   >
                     🏷 {{ p }}
                   </span>
@@ -1263,7 +1280,7 @@ onUnmounted(() => {
               <div class="p-3">
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                   <span class="text-xs px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 truncate">
-                    {{ item.parent.category || '未分类' }}
+                    {{ item.parent.category || (isEn ? 'Uncategorized' : '未分类') }}
                   </span>
                   <span class="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 shrink-0">{{ sourceLabel(item.parent.source_type) }}</span>
                   <span class="text-[11px] text-gray-400 shrink-0">{{ formatTime(item.parent.created_at) }}</span>
@@ -1277,8 +1294,8 @@ onUnmounted(() => {
                     v-if="groupPromptText(item.parent)"
                     type="button"
                     class="mac-copy-prompt shrink-0 w-5 h-5 flex items-center justify-center rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
-                    title="复制提示词"
-                    @click="copyText(groupPromptText(item.parent), '已复制提示词')"
+                    :title="isEn ? 'Copy prompt' : '复制提示词'"
+                    @click="copyText(groupPromptText(item.parent), isEn ? 'Prompt copied' : '已复制提示词')"
                   >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2v-2m-6-2h8a2 2 0 002-2V5a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -1307,10 +1324,10 @@ onUnmounted(() => {
                     type="button"
                     class="text-[11px] px-1.5 py-0.5 rounded transition-colors"
                     :class="(item.parent.tags || []).length > 0 ? 'text-gray-400 hover:text-purple-600' : 'border border-dashed border-gray-300 text-gray-400 hover:border-purple-400 hover:text-purple-600'"
-                    :title="(item.parent.tags || []).length > 0 ? '编辑标签' : '添加标签'"
+                    :title="(item.parent.tags || []).length > 0 ? (isEn ? 'Edit tags' : '编辑标签') : (isEn ? 'Add tags' : '添加标签')"
                     @click="openTagDialog(item.parent)"
                   >
-                    {{ (item.parent.tags || []).length > 0 ? '✏️' : '+ 标签' }}
+                    {{ (item.parent.tags || []).length > 0 ? '✏️' : (isEn ? '+ Tag' : '+ 标签') }}
                   </button>
                 </div>
                 <!-- 按钮行不用 justify-between：换行后会把按钮撑开到整行，显得散；ml-auto 负责右对齐 -->
@@ -1329,25 +1346,25 @@ onUnmounted(() => {
                         : 'border-gray-200 text-gray-500 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-600',
                       item.parent.model_name ? '' : 'mr-auto',
                     ]"
-                    :title="item.parent.favorited ? '取消收藏该合集' : '收藏该合集'"
+                    :title="item.parent.favorited ? (isEn ? 'Unfavorite this collection' : '取消收藏该合集') : (isEn ? 'Favorite this collection' : '收藏该合集')"
                     @click="toggleFavorite(item.parent)"
                   >
                     <el-icon>
                       <StarFilled v-if="item.parent.favorited" />
                       <Star v-else />
                     </el-icon>
-                    {{ item.parent.favorited ? '已收藏' : '收藏' }}
+                    {{ item.parent.favorited ? (isEn ? 'Favorited' : '已收藏') : (isEn ? 'Favorite' : '收藏') }}
                   </button>
                   <button
                     type="button"
                     class="ml-auto text-xs px-2 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-indigo-300 hover:text-indigo-600 transition-all flex items-center gap-1"
-                    title="复制这张图的 URL"
+                    :title="isEn ? 'Copy image URL' : '复制这张图的 URL'"
                     @click="copyImageUrl(item.image.media_url)"
                   >
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2v-2m-6-2h8a2 2 0 002-2V5a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                     </svg>
-                    复制URL
+                    {{ isEn ? 'Copy URL' : '复制URL' }}
                   </button>
                   <!-- 下载这张图（image-proxy 拉原图，跨域直链 a[download] 不生效）；
                        下载中保持文案不变只换旋转图标，避免按钮宽度变化挤变形 -->
@@ -1355,26 +1372,26 @@ onUnmounted(() => {
                     type="button"
                     class="text-xs px-2 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-indigo-300 hover:text-indigo-600 transition-all flex items-center gap-1"
                     :disabled="downloadingImageIds.has(item.image.id)"
-                    title="下载这张图"
+                    :title="isEn ? 'Download this image' : '下载这张图'"
                     @click="handleDownloadImage(item.image)"
                   >
                     <el-icon v-if="downloadingImageIds.has(item.image.id)" class="is-loading"><LoadingIcon /></el-icon>
                     <svg v-else class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                     </svg>
-                    下载
+                    {{ isEn ? 'Download' : '下载' }}
                   </button>
                   <!-- 发送至「图片切割」：单图卡片没有画廊/详情弹窗入口，操作栏直接给一个 -->
                   <button
                     type="button"
                     class="text-xs px-2 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-indigo-300 hover:text-indigo-600 transition-all flex items-center gap-1"
-                    title="把这张图发送到「图片切割」工具"
+                    :title="isEn ? 'Send this image to Image Splitter' : '把这张图发送到「图片切割」工具'"
                     @click="openInImgCut(item.image)"
                   >
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121M12 12l2.879-2.879M12 12L9.121 14.879M21 3v6h-6M3 21v-6h6" />
                     </svg>
-                    分割
+                    {{ isEn ? 'Split' : '分割' }}
                   </button>
                   <button
                     type="button"
@@ -1385,30 +1402,30 @@ onUnmounted(() => {
                         : 'border border-blue-200 text-blue-600 hover:bg-blue-50',
                     ]"
                     :title="claimsOf(item.image.id).length > 0
-                      ? `已认领：${claimsOf(item.image.id).join('、')}`
-                      : '标记这张图已发布到哪些平台'"
+                      ? (isEn ? `Claimed: ${claimsOf(item.image.id).join(', ')}` : `已认领：${claimsOf(item.image.id).join('、')}`)
+                      : (isEn ? 'Mark platforms where this image was published' : '标记这张图已发布到哪些平台')"
                     @click="openClaimDialog(item.image)"
                   >
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                     </svg>
-                    认领<span v-if="claimsOf(item.image.id).length > 0"> ({{ claimsOf(item.image.id).length }})</span>
+                    {{ isEn ? 'Claim' : '认领' }}<span v-if="claimsOf(item.image.id).length > 0"> ({{ claimsOf(item.image.id).length }})</span>
                   </button>
                   <!-- 展开态下不显示「查看 N 张图」(单图本身就是) -->
                   <button
                     type="button"
                     class="mac-card-del text-xs px-2 py-1 rounded-md text-red-500 hover:bg-red-50 border border-red-200 hover:border-red-400 transition-all"
                     :disabled="deletingImageIds.has(item.image.id)"
-                    title="只删除这张图"
+                    :title="isEn ? 'Delete only this image' : '只删除这张图'"
                     @click="handleDeleteImage(item.image, item.parent)"
                   >
-                    {{ deletingImageIds.has(item.image.id) ? '删除中…' : '删除' }}
+                    {{ deletingImageIds.has(item.image.id) ? (isEn ? 'Deleting...' : '删除中…') : (isEn ? 'Delete' : '删除') }}
                   </button>
                 </div>
               </div>
               <div v-if="deletingImageIds.has(item.image.id)" class="mac-del-overlay" role="status" aria-live="polite">
                 <div class="mac-del-spinner" aria-hidden="true"></div>
-                <span class="text-xs font-medium text-gray-700 mt-2">正在删除…</span>
+                <span class="text-xs font-medium text-gray-700 mt-2">{{ isEn ? 'Deleting...' : '正在删除…' }}</span>
               </div>
             </div>
 
@@ -1440,10 +1457,10 @@ onUnmounted(() => {
                   type="button"
                   class="text-[11px] px-1.5 py-0.5 rounded transition-colors"
                   :class="(item.group.tags || []).length > 0 ? 'text-gray-500 hover:text-purple-600' : 'border border-dashed border-gray-300 text-gray-500 hover:border-purple-400 hover:text-purple-600'"
-                  :title="(item.group.tags || []).length > 0 ? '编辑标签' : '添加标签'"
+                  :title="(item.group.tags || []).length > 0 ? (isEn ? 'Edit tags' : '编辑标签') : (isEn ? 'Add tags' : '添加标签')"
                   @click="openTagDialog(item.group)"
                 >
-                  {{ (item.group.tags || []).length > 0 ? '✏️' : '+ 标签' }}
+                  {{ (item.group.tags || []).length > 0 ? '✏️' : (isEn ? '+ Tag' : '+ 标签') }}
                 </button>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1470,7 +1487,7 @@ onUnmounted(() => {
                     aria-hidden="true"
                   >
                     <span class="cover-loading-dot"></span>
-                    <span class="ml-2 text-[10px] font-medium text-gray-400">封面加载中</span>
+                    <span class="ml-2 text-[10px] font-medium text-gray-400">{{ isEn ? 'Loading cover' : '封面加载中' }}</span>
                   </div>
                   <!-- 认领 tag（左上角，已有认领时显示） -->
                   <div
@@ -1481,7 +1498,7 @@ onUnmounted(() => {
                       v-for="p in claimsOf(img.id)"
                       :key="p"
                       class="bg-blue-600/85 text-white text-[9px] px-1 py-0.5 rounded backdrop-blur font-medium shadow-sm"
-                      :title="`已认领平台：${p}`"
+                      :title="isEn ? `Claimed platform: ${p}` : `已认领平台：${p}`"
                     >
                       🏷 {{ p }}
                     </span>
@@ -1491,7 +1508,7 @@ onUnmounted(() => {
                     type="button"
                     class="mac-card-del absolute top-1 right-1 w-6 h-6 flex items-center justify-center rounded-full bg-black/55 hover:bg-red-500 text-white text-xs backdrop-blur active:scale-90 transition-all z-10"
                     :disabled="deletingImageIds.has(img.id)"
-                    title="只删除这张图"
+                    :title="isEn ? 'Delete only this image' : '只删除这张图'"
                     @click.stop="handleDeleteImage(img, item.group)"
                   >
                     <span v-if="deletingImageIds.has(img.id)">…</span>
@@ -1502,18 +1519,18 @@ onUnmounted(() => {
                     <button
                       type="button"
                       class="mac-img-copy text-[10px] px-1.5 py-0.5 rounded bg-black/55 text-white border border-gray-200/40 backdrop-blur hover:bg-indigo-500 active:scale-95 transition-all flex items-center gap-0.5 opacity-0 group-hover/img:opacity-100"
-                      title="复制这张图的 URL"
+                      :title="isEn ? 'Copy image URL' : '复制这张图的 URL'"
                       @click.stop="copyImageUrl(img.media_url)"
                     >
                       <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.4" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2v-2m-6-2h8a2 2 0 002-2V5a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                       </svg>
-                      复制URL
+                      {{ isEn ? 'Copy URL' : '复制URL' }}
                     </button>
                     <button
                       type="button"
                       class="mac-img-download text-[10px] px-1.5 py-0.5 rounded bg-black/55 text-white border border-gray-200/40 backdrop-blur hover:bg-indigo-500 active:scale-95 transition-all flex items-center gap-0.5 opacity-0 group-hover/img:opacity-100"
-                      title="下载这张图"
+                      :title="isEn ? 'Download this image' : '下载这张图'"
                       :disabled="downloadingImageIds.has(img.id)"
                       @click.stop="handleDownloadImage(img)"
                     >
@@ -1521,7 +1538,7 @@ onUnmounted(() => {
                       <svg v-else class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.4" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                       </svg>
-                      下载
+                      {{ isEn ? 'Download' : '下载' }}
                     </button>
                   </div>
                   <!-- 右下角认领操作按钮：打开认领弹窗 -->
@@ -1534,21 +1551,21 @@ onUnmounted(() => {
                         : 'bg-black/55 text-white border border-blue-200 hover:bg-blue-500',
                     ]"
                     :title="claimsOf(img.id).length > 0
-                      ? `已认领：${claimsOf(img.id).join('、')}`
-                      : '标记这张图已发布到哪些平台'"
+                      ? (isEn ? `Claimed: ${claimsOf(img.id).join(', ')}` : `已认领：${claimsOf(img.id).join('、')}`)
+                      : (isEn ? 'Mark platforms where this image was published' : '标记这张图已发布到哪些平台')"
                     @click.stop="openClaimDialog(img)"
                   >
                     <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.4" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
-                    认领<span v-if="claimsOf(img.id).length > 0"> ({{ claimsOf(img.id).length }})</span>
+                    {{ isEn ? 'Claim' : '认领' }}<span v-if="claimsOf(img.id).length > 0"> ({{ claimsOf(img.id).length }})</span>
                   </button>
                 </div>
               </div>
               <!-- 删除整组遮罩 -->
               <div v-if="deletingGroupIds.has(item.group.id)" class="mac-del-overlay" role="status" aria-live="polite">
                 <div class="mac-del-spinner" aria-hidden="true"></div>
-                <span class="text-xs font-medium text-gray-700 mt-2">正在删除…</span>
+                <span class="text-xs font-medium text-gray-700 mt-2">{{ isEn ? 'Deleting...' : '正在删除…' }}</span>
               </div>
             </div>
 
@@ -1569,8 +1586,8 @@ onUnmounted(() => {
                 :class="isSelectedGroup(item.group.id)
                   ? 'bg-indigo-500 border-indigo-500 text-white'
                   : 'bg-white/85 border-gray-300 text-transparent hover:border-indigo-400'"
-                :title="isSelectedGroup(item.group.id) ? '取消选择该合集' : '选择该合集'"
-                :aria-label="isSelectedGroup(item.group.id) ? '取消选择该合集' : '选择该合集'"
+                :title="isSelectedGroup(item.group.id) ? (isEn ? 'Deselect this collection' : '取消选择该合集') : (isEn ? 'Select this collection' : '选择该合集')"
+                :aria-label="isSelectedGroup(item.group.id) ? (isEn ? 'Deselect this collection' : '取消选择该合集') : (isEn ? 'Select this collection' : '选择该合集')"
                 @click.stop="toggleSelectGroup(item.group)"
               >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3" aria-hidden="true">
@@ -1599,7 +1616,7 @@ onUnmounted(() => {
                   >
                     <img
                       :src="img.thumbnail_url || img.media_url"
-                      :alt="`第 ${idx + 1} 张`"
+                      :alt="isEn ? `Image ${idx + 1}` : `第 ${idx + 1} 张`"
                       loading="lazy"
                       class="w-full h-full object-cover transition-opacity duration-300"
                       :class="loadedCoverIds.has(img.id) ? 'opacity-100' : 'opacity-0'"
@@ -1613,7 +1630,7 @@ onUnmounted(() => {
                       aria-hidden="true"
                     >
                       <span class="cover-loading-dot"></span>
-                      <span class="ml-2 text-xs font-medium text-gray-400">封面加载中</span>
+                      <span class="ml-2 text-xs font-medium text-gray-400">{{ isEn ? 'Loading cover' : '封面加载中' }}</span>
                     </div>
                   </SwiperSlide>
                 </Swiper>
@@ -1628,7 +1645,7 @@ onUnmounted(() => {
                     v-for="p in claimsOf(item.group.cover.id)"
                     :key="p"
                     class="bg-blue-600/85 text-white text-[10px] px-1.5 py-0.5 rounded backdrop-blur font-medium shadow-sm"
-                    :title="`已认领平台：${p}`"
+                    :title="isEn ? `Claimed platform: ${p}` : `已认领平台：${p}`"
                   >
                     🏷 {{ p }}
                   </span>
@@ -1636,7 +1653,7 @@ onUnmounted(() => {
                 <!-- 右上角：图数徽标 -->
                 <div class="absolute top-2 right-2 z-10">
                   <span class="bg-black/60 text-white text-xs px-1.5 py-0.5 rounded backdrop-blur">
-                    🖼 {{ item.group.image_count }} 张
+                    🖼 {{ isEn ? `${item.group.image_count}` : `${item.group.image_count} 张` }}
                   </span>
                 </div>
               </div>
@@ -1660,7 +1677,7 @@ onUnmounted(() => {
                   aria-hidden="true"
                 >
                   <span class="cover-loading-dot"></span>
-                  <span class="ml-2 text-xs font-medium text-gray-400">封面加载中</span>
+                  <span class="ml-2 text-xs font-medium text-gray-400">{{ isEn ? 'Loading cover' : '封面加载中' }}</span>
                 </div>
                 <div
                   v-if="claimsOf(item.group.cover.id).length > 0"
@@ -1671,7 +1688,7 @@ onUnmounted(() => {
                     v-for="p in claimsOf(item.group.cover.id)"
                     :key="p"
                     class="bg-blue-600/85 text-white text-[10px] px-1.5 py-0.5 rounded backdrop-blur font-medium shadow-sm"
-                    :title="`已认领平台：${p}`"
+                    :title="isEn ? `Claimed platform: ${p}` : `已认领平台：${p}`"
                   >
                     🏷 {{ p }}
                   </span>
@@ -1682,7 +1699,7 @@ onUnmounted(() => {
               <div class="p-3">
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                   <span class="text-xs px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 truncate">
-                    {{ item.group.category || '未分类' }}
+                    {{ item.group.category || (isEn ? 'Uncategorized' : '未分类') }}
                   </span>
                   <span class="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 shrink-0">{{ sourceLabel(item.group.source_type) }}</span>
                   <span class="text-[11px] text-gray-400 shrink-0">{{ formatTime(item.group.created_at) }}</span>
@@ -1697,8 +1714,8 @@ onUnmounted(() => {
                     v-if="groupPromptText(item.group)"
                     type="button"
                     class="mac-copy-prompt shrink-0 w-5 h-5 flex items-center justify-center rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
-                    title="复制提示词"
-                    @click="copyText(groupPromptText(item.group), '已复制提示词')"
+                    :title="isEn ? 'Copy prompt' : '复制提示词'"
+                    @click="copyText(groupPromptText(item.group), isEn ? 'Prompt copied' : '已复制提示词')"
                   >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2v-2m-6-2h8a2 2 0 002-2V5a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -1727,10 +1744,10 @@ onUnmounted(() => {
                     type="button"
                     class="text-[11px] px-1.5 py-0.5 rounded transition-colors"
                     :class="(item.group.tags || []).length > 0 ? 'text-gray-400 hover:text-purple-600' : 'border border-dashed border-gray-300 text-gray-400 hover:border-purple-400 hover:text-purple-600'"
-                    :title="(item.group.tags || []).length > 0 ? '编辑标签' : '添加标签'"
+                    :title="(item.group.tags || []).length > 0 ? (isEn ? 'Edit tags' : '编辑标签') : (isEn ? 'Add tags' : '添加标签')"
                     @click="openTagDialog(item.group)"
                   >
-                    {{ (item.group.tags || []).length > 0 ? '✏️' : '+ 标签' }}
+                    {{ (item.group.tags || []).length > 0 ? '✏️' : (isEn ? '+ Tag' : '+ 标签') }}
                   </button>
                 </div>
                 <!-- 按钮行不用 justify-between：换行后会把按钮撑开到整行；ml-auto 负责右对齐 -->
@@ -1748,14 +1765,14 @@ onUnmounted(() => {
                         : 'border-gray-200 text-gray-500 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-600',
                       item.group.model_name ? '' : 'mr-auto',
                     ]"
-                    :title="item.group.favorited ? '取消收藏该合集' : '收藏该合集'"
+                    :title="item.group.favorited ? (isEn ? 'Unfavorite this collection' : '取消收藏该合集') : (isEn ? 'Favorite this collection' : '收藏该合集')"
                     @click="toggleFavorite(item.group)"
                   >
                     <el-icon>
                       <StarFilled v-if="item.group.favorited" />
                       <Star v-else />
                     </el-icon>
-                    {{ item.group.favorited ? '已收藏' : '收藏' }}
+                    {{ item.group.favorited ? (isEn ? 'Favorited' : '已收藏') : (isEn ? 'Favorite' : '收藏') }}
                   </button>
                   <button
                     v-if="item.group.cover"
@@ -1767,27 +1784,27 @@ onUnmounted(() => {
                         : 'border border-blue-200 text-blue-600 hover:bg-blue-50',
                     ]"
                     :title="claimsOf(item.group.cover.id).length > 0
-                      ? `已认领：${claimsOf(item.group.cover.id).join('、')}`
-                      : '标记这张图已发布到哪些平台'"
+                      ? (isEn ? `Claimed: ${claimsOf(item.group.cover.id).join(', ')}` : `已认领：${claimsOf(item.group.cover.id).join('、')}`)
+                      : (isEn ? 'Mark platforms where this image was published' : '标记这张图已发布到哪些平台')"
                     @click="openClaimDialog(coverAsImage(item.group.cover))"
                   >
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                     </svg>
-                    认领<span v-if="claimsOf(item.group.cover.id).length > 0"> ({{ claimsOf(item.group.cover.id).length }})</span>
+                    {{ isEn ? 'Claim' : '认领' }}<span v-if="claimsOf(item.group.cover.id).length > 0"> ({{ claimsOf(item.group.cover.id).length }})</span>
                   </button>
                   <!-- 复制封面图 URL -->
                   <button
                     v-if="item.group.cover"
                     type="button"
                     class="text-xs px-2 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-indigo-300 hover:text-indigo-600 transition-all flex items-center gap-1"
-                    title="复制封面图的 URL"
+                    :title="isEn ? 'Copy cover image URL' : '复制封面图的 URL'"
                     @click="copyImageUrl(item.group.cover.media_url)"
                   >
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2v-2m-6-2h8a2 2 0 002-2V5a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                     </svg>
-                    复制URL
+                    {{ isEn ? 'Copy URL' : '复制URL' }}
                   </button>
                   <!-- 下载：多图合集打包 zip，单图直接下载；批量模式下隐藏（顶部批量条已有打包入口）；
                        下载中保持文案不变只换旋转图标，避免按钮宽度变化挤变形 -->
@@ -1796,14 +1813,14 @@ onUnmounted(() => {
                     type="button"
                     class="text-xs px-2 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-indigo-300 hover:text-indigo-600 transition-all flex items-center gap-1"
                     :disabled="downloadingGroupIds.has(item.group.id)"
-                    :title="item.group.image_count > 1 ? '把该合集全部图片打包成 zip 下载' : '下载这张图'"
+                    :title="item.group.image_count > 1 ? (isEn ? 'Download all images in this collection as ZIP' : '把该合集全部图片打包成 zip 下载') : (isEn ? 'Download this image' : '下载这张图')"
                     @click="handleGroupDownload(item.group)"
                   >
                     <el-icon v-if="downloadingGroupIds.has(item.group.id)" class="is-loading"><LoadingIcon /></el-icon>
                     <svg v-else class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                     </svg>
-                    {{ item.group.image_count > 1 ? '打包下载' : '下载' }}
+                    {{ item.group.image_count > 1 ? (isEn ? 'ZIP' : '打包下载') : (isEn ? 'Download' : '下载') }}
                   </button>
                   <!-- 发送至「图片切割」：单图合集点图直接进全屏 viewer，没有画廊/详情里的分割入口，操作栏补一个；
                        多图合集在画廊里有每张图的分割按钮，这里不重复显示 -->
@@ -1811,13 +1828,13 @@ onUnmounted(() => {
                     v-if="item.group.image_count <= 1 && item.group.cover"
                     type="button"
                     class="text-xs px-2 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-indigo-300 hover:text-indigo-600 transition-all flex items-center gap-1"
-                    title="把这张图发送到「图片切割」工具"
+                    :title="isEn ? 'Send this image to Image Splitter' : '把这张图发送到「图片切割」工具'"
                     @click="openInImgCut(coverAsImage(item.group.cover))"
                   >
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121M12 12l2.879-2.879M12 12L9.121 14.879M21 3v6h-6M3 21v-6h6" />
                     </svg>
-                    分割
+                    {{ isEn ? 'Split' : '分割' }}
                   </button>
                   <!-- 仅当合集有 >1 张图才显示「查看 N 张图」（单图合集点图片直接进 viewer，不需要这个按钮） -->
                   <button
@@ -1826,22 +1843,22 @@ onUnmounted(() => {
                     class="text-xs px-2.5 py-1 rounded-md bg-indigo-500 text-white hover:bg-indigo-600 active:scale-95 transition-all"
                     @click="openGallery(item.group)"
                   >
-                    查看 {{ item.group.image_count }} 张图 →
+                    {{ isEn ? `View ${item.group.image_count} →` : `查看 ${item.group.image_count} 张图 →` }}
                   </button>
                   <button
                     type="button"
                     class="mac-card-del text-xs px-2 py-1 rounded-md text-red-500 hover:bg-red-50 border border-red-200 hover:border-red-400 transition-all"
                     :disabled="deletingGroupIds.has(item.group.id)"
-                    :title="`删除该组（含 ${item.group.image_count} 张图）`"
+                    :title="isEn ? `Delete this group (${item.group.image_count} image(s))` : `删除该组（含 ${item.group.image_count} 张图）`"
                     @click="handleDeleteGroup(item.group)"
                   >
-                    {{ deletingGroupIds.has(item.group.id) ? '删除中…' : '删除' }}
+                    {{ deletingGroupIds.has(item.group.id) ? (isEn ? 'Deleting...' : '删除中…') : (isEn ? 'Delete' : '删除') }}
                   </button>
                 </div>
               </div>
               <div v-if="deletingGroupIds.has(item.group.id)" class="mac-del-overlay" role="status" aria-live="polite">
                 <div class="mac-del-spinner" aria-hidden="true"></div>
-                <span class="text-xs font-medium text-gray-700 mt-2">正在删除…</span>
+                <span class="text-xs font-medium text-gray-700 mt-2">{{ isEn ? 'Deleting...' : '正在删除…' }}</span>
               </div>
             </div>
           </template>
@@ -1881,7 +1898,7 @@ onUnmounted(() => {
         class="relative flex flex-col md:flex-row h-[82vh] md:h-[86vh] overflow-hidden"
       >
         <!-- 关闭按钮 -->
-        <button type="button" class="mac-close" aria-label="关闭" @click="closeGroupDetail">
+        <button type="button" class="mac-close" :aria-label="isEn ? 'Close' : '关闭'" @click="closeGroupDetail">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path
               d="M6 6l12 12M18 6L6 18"
@@ -1903,7 +1920,7 @@ onUnmounted(() => {
             @click="enterFullscreenViewer(selectedGroup.images.findIndex(i => i.id === selectedImage?.id))"
             @error="onImageError($event, selectedImage.id)"
           />
-          <div v-else class="text-white/70 text-sm">无可显示的图片</div>
+          <div v-else class="text-white/70 text-sm">{{ isEn ? 'No image to display' : '无可显示的图片' }}</div>
         </div>
 
         <!-- 右侧信息 -->
@@ -1911,10 +1928,10 @@ onUnmounted(() => {
           <div class="flex-1 min-h-0 overflow-y-auto p-5">
             <div class="flex flex-wrap items-center gap-2 mb-3">
               <el-tag size="small" type="primary" effect="plain">
-                {{ selectedGroup.category || '未分类' }}
+                {{ selectedGroup.category || (isEn ? 'Uncategorized' : '未分类') }}
               </el-tag>
               <el-tag size="small" type="success" effect="plain">
-                🖼 {{ selectedGroup.image_count }} 张
+                🖼 {{ isEn ? `${selectedGroup.image_count}` : `${selectedGroup.image_count} 张` }}
               </el-tag>
               <el-tag size="small" type="info" effect="plain">
                 {{ sourceLabel(selectedGroup.source_type) }}
@@ -1928,10 +1945,10 @@ onUnmounted(() => {
                 :type="selectedGroup.favorited ? 'warning' : 'info'"
                 :effect="selectedGroup.favorited ? 'light' : 'plain'"
                 class="cursor-pointer select-none"
-                :title="selectedGroup.favorited ? '点击取消收藏' : '点击收藏该合集'"
+                :title="selectedGroup.favorited ? (isEn ? 'Click to unfavorite' : '点击取消收藏') : (isEn ? 'Click to favorite this collection' : '点击收藏该合集')"
                 @click="toggleFavorite(selectedGroup)"
               >
-                {{ selectedGroup.favorited ? '★ 已收藏' : '☆ 收藏' }}
+                {{ selectedGroup.favorited ? (isEn ? '★ Favorited' : '★ 已收藏') : (isEn ? '☆ Favorite' : '☆ 收藏') }}
               </el-tag>
             </div>
 
@@ -1944,8 +1961,8 @@ onUnmounted(() => {
                 v-if="groupPromptText(selectedGroup)"
                 type="button"
                 class="shrink-0 w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
-                title="复制提示词"
-                @click="copyText(groupPromptText(selectedGroup), '已复制提示词')"
+                :title="isEn ? 'Copy prompt' : '复制提示词'"
+                @click="copyText(groupPromptText(selectedGroup), isEn ? 'Prompt copied' : '已复制提示词')"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2v-2m-6-2h8a2 2 0 002-2V5a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -1959,12 +1976,12 @@ onUnmounted(() => {
               v-if="selectedImage"
               class="flex flex-wrap items-center gap-1.5 mb-3"
             >
-              <span class="text-xs text-gray-500 mr-0.5">已认领：</span>
+              <span class="text-xs text-gray-500 mr-0.5">{{ isEn ? 'Claimed:' : '已认领：' }}</span>
               <span
                 v-for="p in claimsOf(selectedImage.id)"
                 :key="p"
                 class="mac-claim-tag inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-xs cursor-pointer hover:bg-blue-200 transition-colors"
-                :title="`点击取消认领「${p}」`"
+                :title="isEn ? `Click to remove claim ${p}` : `点击取消认领「${p}」`"
                 role="button"
                 tabindex="0"
                 @click="cancelOneClaim(selectedImage.id, p)"
@@ -1981,12 +1998,12 @@ onUnmounted(() => {
                 class="text-xs text-blue-600 hover:text-blue-700 hover:underline"
                 @click="openClaimDialog(selectedImage)"
               >
-                + 标记已发布的平台
+                {{ isEn ? '+ Mark published platforms' : '+ 标记已发布的平台' }}
               </button>
             </div>
             <!-- 标签：整个合集共用，点「编辑」打开标签弹窗（AI 生成 / 手动上传通用，默认空） -->
             <div class="flex flex-wrap items-center gap-1.5 mb-3">
-              <span class="text-xs text-gray-500 mr-0.5">标签：</span>
+              <span class="text-xs text-gray-500 mr-0.5">{{ isEn ? 'Tags:' : '标签：' }}</span>
               <span
                 v-for="t in selectedGroup.tags || []"
                 :key="t"
@@ -1997,10 +2014,10 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="text-xs text-purple-600 hover:text-purple-700 hover:underline"
-                :title="(selectedGroup.tags || []).length > 0 ? '编辑标签' : '添加标签'"
+                :title="(selectedGroup.tags || []).length > 0 ? (isEn ? 'Edit tags' : '编辑标签') : (isEn ? 'Add tags' : '添加标签')"
                 @click="openTagDialog(selectedGroup)"
               >
-                {{ (selectedGroup.tags || []).length > 0 ? '✏️ 编辑' : '+ 添加标签' }}
+                {{ (selectedGroup.tags || []).length > 0 ? (isEn ? '✏️ Edit' : '✏️ 编辑') : (isEn ? '+ Add Tags' : '+ 添加标签') }}
               </button>
             </div>
             <!-- 描述：与标题完全一致时省略，避免视觉重复；右上角复制按钮一键复制提示词 -->
@@ -2011,8 +2028,8 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="absolute top-2 right-2 w-6 h-6 flex items-center justify-center rounded-md text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
-                title="复制提示词"
-                @click="copyText(groupPromptText(selectedGroup), '已复制提示词')"
+                :title="isEn ? 'Copy prompt' : '复制提示词'"
+                @click="copyText(groupPromptText(selectedGroup), isEn ? 'Prompt copied' : '已复制提示词')"
               >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2v-2m-6-2h8a2 2 0 002-2V5a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -2022,7 +2039,7 @@ onUnmounted(() => {
             </div>
 
             <!-- 组内小图网格 -->
-            <h4 class="text-xs font-semibold text-gray-500 mb-2">组内图片</h4>
+            <h4 class="text-xs font-semibold text-gray-500 mb-2">{{ isEn ? 'Images in Group' : '组内图片' }}</h4>
             <div class="grid grid-cols-4 gap-2 mb-4">
               <div
                 v-for="(img, idx) in selectedGroup.images"
@@ -2033,7 +2050,7 @@ onUnmounted(() => {
                   type="button"
                   class="aspect-square w-full rounded overflow-hidden border-2 transition-all"
                   :class="img.id === selectedImageId ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-gray-100 hover:border-indigo-300'"
-                  :title="`第 ${idx + 1} 张`"
+                  :title="isEn ? `Image ${idx + 1}` : `第 ${idx + 1} 张`"
                   @click="setSelectedImage(img)"
                 >
                   <img
@@ -2049,7 +2066,7 @@ onUnmounted(() => {
                   type="button"
                   class="mac-img-del absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/65 text-white text-xs leading-none flex items-center justify-center opacity-0 group-hover/thumb:opacity-100 transition-opacity hover:bg-red-500"
                   :disabled="deletingImageIds.has(img.id)"
-                  :title="`删除第 ${idx + 1} 张`"
+                  :title="isEn ? `Delete image ${idx + 1}` : `删除第 ${idx + 1} 张`"
                   @click.stop="handleDeleteImage(img, selectedGroup ?? undefined)"
                 >
                   ×
@@ -2058,22 +2075,22 @@ onUnmounted(() => {
             </div>
 
             <el-descriptions :column="1" border size="small" class="mb-2">
-              <el-descriptions-item v-if="selectedGroup.model_name" label="模型">
+              <el-descriptions-item v-if="selectedGroup.model_name" :label="isEn ? 'Model' : '模型'">
                 {{ selectedGroup.model_name }}
               </el-descriptions-item>
-              <el-descriptions-item label="分类">
-                {{ selectedGroup.category || '未分类' }}
+              <el-descriptions-item :label="isEn ? 'Category' : '分类'">
+                {{ selectedGroup.category || (isEn ? 'Uncategorized' : '未分类') }}
               </el-descriptions-item>
-              <el-descriptions-item label="图片数">
+              <el-descriptions-item :label="isEn ? 'Images' : '图片数'">
                 {{ selectedGroup.image_count }}
               </el-descriptions-item>
-              <el-descriptions-item v-if="selectedImage?.filename" label="文件名">
+              <el-descriptions-item v-if="selectedImage?.filename" :label="isEn ? 'Filename' : '文件名'">
                 {{ selectedImage.filename }}
               </el-descriptions-item>
-              <el-descriptions-item v-if="selectedImage?.width && selectedImage?.height" label="图片尺寸">
+              <el-descriptions-item v-if="selectedImage?.width && selectedImage?.height" :label="isEn ? 'Dimensions' : '图片尺寸'">
                 {{ selectedImage.width }} × {{ selectedImage.height }}
               </el-descriptions-item>
-              <el-descriptions-item label="创建时间">
+              <el-descriptions-item :label="isEn ? 'Created At' : '创建时间'">
                 {{ formatTime(selectedGroup.created_at) }}
               </el-descriptions-item>
             </el-descriptions>
@@ -2088,7 +2105,7 @@ onUnmounted(() => {
                 class="!flex-1"
                 @click="enterFullscreenViewer(0)"
               >
-                全屏浏览
+                {{ isEn ? 'Fullscreen' : '全屏浏览' }}
               </el-button>
               <el-button
                 v-if="selectedImage"
@@ -2096,7 +2113,7 @@ onUnmounted(() => {
                 class="!flex-1"
                 @click="copyImageUrl(selectedImage.media_url)"
               >
-                复制链接
+                {{ isEn ? 'Copy Link' : '复制链接' }}
               </el-button>
               <!-- 下载当前主图：走 image-proxy 拉原图 -->
               <el-button
@@ -2108,7 +2125,7 @@ onUnmounted(() => {
                 :loading="downloadingImageIds.has(selectedImage.id)"
                 @click="handleDownloadImage(selectedImage)"
               >
-                下载图片
+                {{ isEn ? 'Download' : '下载图片' }}
               </el-button>
               <!-- 发送至「图片切割」：跟画廊里的 hover 入口功能一致，
                    这里放在详情面板让用户在不打开画廊时也能一键跳转 -->
@@ -2118,14 +2135,14 @@ onUnmounted(() => {
                 type="primary"
                 plain
                 class="!flex-1"
-                :title="`把当前大图发送到「图片切割」工具`"
+                :title="isEn ? 'Send current image to Image Splitter' : '把当前大图发送到「图片切割」工具'"
                 @click="openInImgCut(selectedImage)"
               >
                 <span class="inline-flex items-center gap-1">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121M12 12l2.879-2.879M12 12L9.121 14.879M21 3v6h-6M3 21v-6h6" />
                   </svg>
-                  发送至分割
+                  {{ isEn ? 'Send to Split' : '发送至分割' }}
                 </span>
               </el-button>
               <!-- 认领：详情弹窗内的当前主图认领，按钮文字带 N 显示。
@@ -2136,14 +2153,14 @@ onUnmounted(() => {
                 :type="claimsOf(selectedImage.id).length > 0 ? 'primary' : 'default'"
                 :plain="claimsOf(selectedImage.id).length === 0"
                 class="!flex-1"
-                :title="claimsOf(selectedImage.id).length > 0 ? `已认领：${claimsOf(selectedImage.id).join('、')}` : '标记这张图已发布到哪些平台'"
+                :title="claimsOf(selectedImage.id).length > 0 ? (isEn ? `Claimed: ${claimsOf(selectedImage.id).join(', ')}` : `已认领：${claimsOf(selectedImage.id).join('、')}`) : (isEn ? 'Mark platforms where this image was published' : '标记这张图已发布到哪些平台')"
                 @click="openClaimDialog(selectedImage)"
               >
                 <span class="inline-flex items-center gap-1">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                   </svg>
-                  认领<span v-if="claimsOf(selectedImage.id).length > 0"> ({{ claimsOf(selectedImage.id).length }})</span>
+                  {{ isEn ? 'Claim' : '认领' }}<span v-if="claimsOf(selectedImage.id).length > 0"> ({{ claimsOf(selectedImage.id).length }})</span>
                 </span>
               </el-button>
             </div>
@@ -2155,10 +2172,10 @@ onUnmounted(() => {
               :disabled="deletingGroupIds.has(selectedGroup.id)"
               @click="handleDeleteGroup(selectedGroup)"
             >
-              {{ deletingGroupIds.has(selectedGroup.id) ? '删除中…' : `删除该组（${selectedGroup.image_count} 张）` }}
+              {{ deletingGroupIds.has(selectedGroup.id) ? (isEn ? 'Deleting...' : '删除中…') : (isEn ? `Delete Group (${selectedGroup.image_count})` : `删除该组（${selectedGroup.image_count} 张）`) }}
             </el-button>
             <el-button class="!w-full !ml-0 mt-2 md:!hidden" size="small" @click="closeGroupDetail">
-              关闭
+              {{ isEn ? 'Close' : '关闭' }}
             </el-button>
           </div>
         </div>
@@ -2184,7 +2201,7 @@ onUnmounted(() => {
     >
       <div v-if="galleryGroup" class="flex flex-col max-h-[88vh] overflow-hidden">
         <!-- 关闭按钮 -->
-        <button type="button" class="mac-close" aria-label="关闭" @click="closeGallery">
+        <button type="button" class="mac-close" :aria-label="isEn ? 'Close' : '关闭'" @click="closeGallery">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
           </svg>
@@ -2193,8 +2210,8 @@ onUnmounted(() => {
         <!-- 头部信息条 -->
         <header class="px-5 py-4 border-b border-gray-100">
           <div class="flex items-center gap-2 mb-1.5 flex-wrap">
-            <el-tag size="small" type="primary" effect="plain">{{ galleryGroup.category || '未分类' }}</el-tag>
-            <el-tag size="small" type="success" effect="plain">🖼 {{ galleryImages.length }} 张</el-tag>
+            <el-tag size="small" type="primary" effect="plain">{{ galleryGroup.category || (isEn ? 'Uncategorized' : '未分类') }}</el-tag>
+            <el-tag size="small" type="success" effect="plain">🖼 {{ isEn ? `${galleryImages.length}` : `${galleryImages.length} 张` }}</el-tag>
             <el-tag size="small" type="info" effect="plain">{{ sourceLabel(galleryGroup.source_type) }}</el-tag>
             <el-tag v-if="galleryGroup.scene" size="small" type="info" effect="plain">{{ galleryGroup.scene }}</el-tag>
             <!-- 标签 chips + 编辑入口（AI 生成 / 手动上传通用） -->
@@ -2211,10 +2228,10 @@ onUnmounted(() => {
               size="small"
               effect="plain"
               class="cursor-pointer select-none !border-purple-300 !text-purple-700 !bg-purple-50"
-              :title="(galleryGroup.tags || []).length > 0 ? '编辑标签' : '添加标签'"
+              :title="(galleryGroup.tags || []).length > 0 ? (isEn ? 'Edit tags' : '编辑标签') : (isEn ? 'Add tags' : '添加标签')"
               @click="openTagDialog(galleryGroup)"
             >
-              {{ (galleryGroup.tags || []).length > 0 ? '✏️ 标签' : '+ 标签' }}
+              {{ (galleryGroup.tags || []).length > 0 ? (isEn ? '✏️ Tags' : '✏️ 标签') : (isEn ? '+ Tag' : '+ 标签') }}
             </el-tag>
             <!-- 整组的认领统计：聚合所有图的所有平台去重后的数量。
                  0 时整段不渲染，不打扰未认领的组。 -->
@@ -2223,9 +2240,9 @@ onUnmounted(() => {
               size="small"
               effect="plain"
               class="!border-blue-300 !text-blue-700 !bg-blue-50"
-              :title="`该组所有图共认领 ${galleryClaimTotalCount} 个平台 · ${galleryClaimPlatforms.join('、')}`"
+              :title="isEn ? `Claimed on ${galleryClaimTotalCount} platform(s) · ${galleryClaimPlatforms.join(', ')}` : `该组所有图共认领 ${galleryClaimTotalCount} 个平台 · ${galleryClaimPlatforms.join('、')}`"
             >
-              🏷 已认领 {{ galleryClaimTotalCount }} 个平台
+              🏷 {{ isEn ? `Claimed ${galleryClaimTotalCount}` : `已认领 ${galleryClaimTotalCount} 个平台` }}
             </el-tag>
           </div>
           <div class="flex items-center gap-1 min-w-0">
@@ -2235,8 +2252,8 @@ onUnmounted(() => {
               v-if="groupPromptText(galleryGroup)"
               type="button"
               class="shrink-0 w-7 h-7 flex items-center justify-center rounded text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
-              title="复制提示词"
-              @click="copyText(groupPromptText(galleryGroup), '已复制提示词')"
+              :title="isEn ? 'Copy prompt' : '复制提示词'"
+              @click="copyText(groupPromptText(galleryGroup), isEn ? 'Prompt copied' : '已复制提示词')"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2v-2m-6-2h8a2 2 0 002-2V5a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -2267,7 +2284,7 @@ onUnmounted(() => {
                     ? 'border-blue-400 ring-1 ring-blue-200/60'
                     : 'border-gray-200 hover:border-indigo-400 active:border-indigo-500',
               ]"
-              :title="`第 ${idx + 1} 张，点击看大图`"
+              :title="isEn ? `Image ${idx + 1}, click to view fullscreen` : `第 ${idx + 1} 张，点击看大图`"
               @click="enterFullscreenViewer(idx, galleryGroup)"
               role="button"
               tabindex="0"
@@ -2275,7 +2292,7 @@ onUnmounted(() => {
             >
               <img
                 :src="img.thumbnail_url || img.media_url"
-                :alt="`${groupTitle(galleryGroup)} - 第 ${idx + 1} 张`"
+                :alt="isEn ? `${groupTitle(galleryGroup)} - Image ${idx + 1}` : `${groupTitle(galleryGroup)} - 第 ${idx + 1} 张`"
                 loading="lazy"
                 class="w-full h-full object-contain group-hover/img:scale-105 transition-transform duration-200"
                 @error="onImageError($event, img.id)"
@@ -2290,20 +2307,20 @@ onUnmounted(() => {
                 <button
                   type="button"
                   class="mac-img-copy px-1.5 py-0.5 rounded bg-black/55 text-white text-[10px] font-medium backdrop-blur hover:bg-indigo-600 opacity-0 group-hover/img:opacity-100 transition-opacity inline-flex items-center gap-1"
-                  :title="`复制第 ${idx + 1} 张的 URL`"
-                  :aria-label="`复制第 ${idx + 1} 张的 URL`"
+                  :title="isEn ? `Copy URL of image ${idx + 1}` : `复制第 ${idx + 1} 张的 URL`"
+                  :aria-label="isEn ? `Copy URL of image ${idx + 1}` : `复制第 ${idx + 1} 张的 URL`"
                   @click.stop="copyImageUrl(img.media_url)"
                 >
                   <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.4" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2v-2m-6-2h8a2 2 0 002-2V5a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                   </svg>
-                  <span>复制URL</span>
+                  <span>{{ isEn ? 'Copy URL' : '复制URL' }}</span>
                 </button>
                 <button
                   type="button"
                   class="mac-img-download px-1.5 py-0.5 rounded bg-black/55 text-white text-[10px] font-medium backdrop-blur hover:bg-indigo-600 opacity-0 group-hover/img:opacity-100 transition-opacity inline-flex items-center gap-1"
-                  :title="`下载第 ${idx + 1} 张`"
-                  :aria-label="`下载第 ${idx + 1} 张`"
+                  :title="isEn ? `Download image ${idx + 1}` : `下载第 ${idx + 1} 张`"
+                  :aria-label="isEn ? `Download image ${idx + 1}` : `下载第 ${idx + 1} 张`"
                   :disabled="downloadingImageIds.has(img.id)"
                   @click.stop="handleDownloadImage(img)"
                 >
@@ -2311,7 +2328,7 @@ onUnmounted(() => {
                   <svg v-else class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.4" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                   </svg>
-                  <span>下载</span>
+                  <span>{{ isEn ? 'Download' : '下载' }}</span>
                 </button>
               </div>
               <!-- 认领按钮：左下角，跟 i/N 角标错开避免重叠。
@@ -2327,28 +2344,28 @@ onUnmounted(() => {
                   'opacity-0 group-hover/img:opacity-100',
                 ]"
                 :title="claimsOf(img.id).length > 0
-                  ? `已认领：${claimsOf(img.id).join('、')}`
-                  : `标记第 ${idx + 1} 张已发布到哪些平台`"
-                :aria-label="`认领第 ${idx + 1} 张`"
+                  ? (isEn ? `Claimed: ${claimsOf(img.id).join(', ')}` : `已认领：${claimsOf(img.id).join('、')}`)
+                  : (isEn ? `Mark platforms where image ${idx + 1} was published` : `标记第 ${idx + 1} 张已发布到哪些平台`)"
+                :aria-label="isEn ? `Claim image ${idx + 1}` : `认领第 ${idx + 1} 张`"
                 @click.stop="openClaimDialog(img)"
               >
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                 </svg>
-                <span>认领<span v-if="claimsOf(img.id).length > 0"> ({{ claimsOf(img.id).length }})</span></span>
+                <span>{{ isEn ? 'Claim' : '认领' }}<span v-if="claimsOf(img.id).length > 0"> ({{ claimsOf(img.id).length }})</span></span>
               </button>
               <!-- 发送至「图片切割」按钮：右上角，hover 才显示，不挡主点击（看大图） -->
               <button
                 type="button"
                 class="mac-img-split absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-indigo-600/90 text-white text-[10px] font-medium backdrop-blur opacity-0 group-hover/img:opacity-100 transition-opacity hover:bg-indigo-700 inline-flex items-center gap-1"
-                :title="`把第 ${idx + 1} 张发送到「图片切割」工具`"
-                aria-label="发送至图片切割"
+                :title="isEn ? `Send image ${idx + 1} to Image Splitter` : `把第 ${idx + 1} 张发送到「图片切割」工具`"
+                :aria-label="isEn ? 'Send to Image Splitter' : '发送至图片切割'"
                 @click.stop="openInImgCut(img)"
               >
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121M12 12l2.879-2.879M12 12L9.121 14.879M21 3v6h-6M3 21v-6h6" />
                 </svg>
-                <span>分割</span>
+                <span>{{ isEn ? 'Split' : '分割' }}</span>
               </button>
               <!-- 删除按钮：右下角，跟右上「分割」错开避免冲突。
                    复用 handleDeleteImage：弹 confirm → 调 API → 后端删 D1 + R2。
@@ -2358,8 +2375,8 @@ onUnmounted(() => {
                 type="button"
                 class="mac-img-del absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full bg-black/65 text-white text-sm leading-none flex items-center justify-center opacity-0 group-hover/img:opacity-100 transition-opacity hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed"
                 :disabled="deletingImageIds.has(img.id) || galleryImages.length <= 1"
-                :title="galleryImages.length <= 1 ? '组内只剩 1 张，请直接删除整组' : `删除第 ${idx + 1} 张`"
-                :aria-label="`删除第 ${idx + 1} 张`"
+                :title="galleryImages.length <= 1 ? (isEn ? 'Only 1 image left; please delete the whole group' : '组内只剩 1 张，请直接删除整组') : (isEn ? `Delete image ${idx + 1}` : `删除第 ${idx + 1} 张`)"
+                :aria-label="isEn ? `Delete image ${idx + 1}` : `删除第 ${idx + 1} 张`"
                 @click.stop="handleDeleteImage(img, galleryGroup ?? undefined)"
               >
                 {{ deletingImageIds.has(img.id) ? '…' : '×' }}
@@ -2367,7 +2384,7 @@ onUnmounted(() => {
               <!-- 删除中遮罩：覆盖整张缩略图 -->
               <div v-if="deletingImageIds.has(img.id)" class="mac-del-overlay" role="status" aria-live="polite">
                 <div class="mac-del-spinner" aria-hidden="true"></div>
-                <span class="text-[10px] font-medium text-gray-700 mt-1">删除中</span>
+                <span class="text-[10px] font-medium text-gray-700 mt-1">{{ isEn ? 'Deleting' : '删除中' }}</span>
               </div>
             </figure>
           </div>
@@ -2412,10 +2429,9 @@ onUnmounted(() => {
       @close="closeViewer"
     />
 
-    <ToolDetail title="关于">
+    <ToolDetail :title="isEn ? 'About' : '关于'">
       <el-text>
-        本页面仅展示当前登录用户自己在 AI 工具中生成或上传的图片素材，按任务分组浏览。
-        数据保存在 Cloudflare D1 中，严格按用户隔离，跨用户完全不可见。
+        {{ isEn ? 'This page shows only image assets generated or uploaded by your signed-in account in AI tools, grouped by task. Data is stored in Cloudflare D1 and strictly isolated per user.' : '本页面仅展示当前登录用户自己在 AI 工具中生成或上传的图片素材，按任务分组浏览。数据保存在 Cloudflare D1 中，严格按用户隔离，跨用户完全不可见。' }}
       </el-text>
     </ToolDetail>
   </div>

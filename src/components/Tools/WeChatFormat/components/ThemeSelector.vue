@@ -1,7 +1,7 @@
 <template>
   <el-select
     :model-value="modelValue"
-    placeholder="选择主题"
+    :placeholder="isEn ? 'Select Theme' : '选择主题'"
     @change="handleChange"
     class="theme-selector"
     :style="{ width: width || '140px' }"
@@ -28,6 +28,9 @@
 
 <script setup lang="ts">
 import { themes } from '../themes'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface Props {
   modelValue: string

@@ -17,6 +17,9 @@ import Search from '~icons/ep/search'
 // Markdown 渲染（详情页 + 编辑器实时预览共用同一份安全渲染器）
 import { sanitizeCustomHtml } from '@/utils/sanitizeHtml'
 import { renderSafeNoteMarkdown } from '@/utils/notesMarkdown'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const renderNoteHtml = (source: string) => sanitizeCustomHtml(renderSafeNoteMarkdown(source))
 
@@ -24,9 +27,9 @@ const renderNoteHtml = (source: string) => sanitizeCustomHtml(renderSafeNoteMark
 const stripMarkdown = (text: string): string => {
   if (!text) return ''
   return text
-    .replace(/```[\s\S]*?```/g, ' [代码] ')
+    .replace(/```[\s\S]*?```/g, isEn.value ? ' [Code] ' : ' [代码] ')
     .replace(/`([^`]+)`/g, '$1')
-    .replace(/!\[([^\]]*)\]\([^\)]*\)/g, ' [图片] ')
+    .replace(/!\[([^\]]*)\]\([^\)]*\)/g, isEn.value ? ' [Image] ' : ' [图片] ')
     .replace(/\[([^\]]+)\]\([^\)]*\)/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/^>\s?/gm, '')
@@ -148,11 +151,11 @@ const totalNotesCount = computed(() => {
 
 // 当前分组名称（用于头部副标题）
 const currentGroupTitle = computed(() => {
-  if (searchQuery.value.trim()) return '搜索结果'
-  if (selectedGroup.value === 'all') return '全部笔记'
-  if (selectedGroup.value === 'ungrouped') return '未分组'
+  if (searchQuery.value.trim()) return isEn.value ? 'Search Results' : '搜索结果'
+  if (selectedGroup.value === 'all') return isEn.value ? 'All Notes' : '全部笔记'
+  if (selectedGroup.value === 'ungrouped') return isEn.value ? 'Ungrouped' : '未分组'
   const g = getGroupById(selectedGroup.value)
-  return g?.name || '全部笔记'
+  return g?.name || (isEn.value ? 'All Notes' : '全部笔记')
 })
 
 // ===== 分组 API =====
@@ -168,7 +171,7 @@ async function fetchGroups() {
     }
   } catch (error) {
     console.error('获取分组列表失败:', error)
-    ElMessage.error('获取分组列表失败')
+    ElMessage.error(isEn.value ? 'Failed to load groups' : '获取分组列表失败')
   } finally {
     groupLoading.value = false
   }
@@ -194,7 +197,7 @@ function openEditGroupDialog(group: NoteGroup) {
 
 async function submitGroupForm() {
   if (!groupForm.name.trim()) {
-    ElMessage.warning('请输入分组名称')
+    ElMessage.warning(isEn.value ? 'Please enter a group name' : '请输入分组名称')
     return
   }
   try {
@@ -207,28 +210,28 @@ async function submitGroupForm() {
     if (groupDialogMode.value === 'add') {
       const response = await functionsRequest.post('/api/notes/groups', payload)
       if (response.status === 201) {
-        ElMessage.success('分组创建成功')
+        ElMessage.success(isEn.value ? 'Group created' : '分组创建成功')
         showGroupDialog.value = false
         await fetchGroups()
       } else {
-        ElMessage.error('分组创建失败')
+        ElMessage.error(isEn.value ? 'Failed to create group' : '分组创建失败')
       }
     } else {
       if (!editingGroupId.value) return
       const response = await functionsRequest.put(`/api/notes/groups/${editingGroupId.value}`, payload)
       if (response.status === 200) {
-        ElMessage.success('分组更新成功')
+        ElMessage.success(isEn.value ? 'Group updated' : '分组更新成功')
         showGroupDialog.value = false
         await fetchGroups()
         // 刷新当前笔记列表（分组名变了不影响数据，但保持一致性）
         await fetchNotes(pagination.value.page, pagination.value.pageSize)
       } else {
-        ElMessage.error('分组更新失败')
+        ElMessage.error(isEn.value ? 'Failed to update group' : '分组更新失败')
       }
     }
   } catch (error) {
     console.error('分组操作失败:', error)
-    ElMessage.error('操作失败')
+    ElMessage.error(isEn.value ? 'Operation failed' : '操作失败')
   } finally {
     operationLoading.value = false
   }
@@ -237,11 +240,13 @@ async function submitGroupForm() {
 async function deleteGroup(group: NoteGroup) {
   try {
     await ElMessageBox.confirm(
-      `确定要删除分组「${group.name}」吗？该分组下的笔记会移到「未分组」。`,
-      '删除分组',
+      isEn.value
+        ? `Delete group “${group.name}”? Notes in this group will be moved to Ungrouped.`
+        : `确定要删除分组「${group.name}」吗？该分组下的笔记会移到「未分组」。`,
+      isEn.value ? 'Delete Group' : '删除分组',
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
         type: 'warning',
       }
     )
@@ -253,7 +258,7 @@ async function deleteGroup(group: NoteGroup) {
     operationLoading.value = true
     const response = await functionsRequest.delete(`/api/notes/groups/${group.id}`)
     if (response.status === 200) {
-      ElMessage.success('分组删除成功')
+      ElMessage.success(isEn.value ? 'Group deleted' : '分组删除成功')
       // 如果当前选中的就是这个分组，切到全部
       if (selectedGroup.value === group.id) {
         selectedGroup.value = 'all'
@@ -261,12 +266,12 @@ async function deleteGroup(group: NoteGroup) {
       await fetchGroups()
       await fetchNotes(1, pagination.value.pageSize)
     } else {
-      const msg = response.data?.error || '分组删除失败'
+      const msg = response.data?.error || (isEn.value ? 'Failed to delete group' : '分组删除失败')
       ElMessage.error(msg)
     }
   } catch (error: any) {
     console.error('分组删除失败:', error)
-    const msg = error?.response?.data?.error || '分组删除失败'
+    const msg = error?.response?.data?.error || (isEn.value ? 'Failed to delete group' : '分组删除失败')
     ElMessage.error(msg)
   } finally {
     operationLoading.value = false
@@ -298,7 +303,7 @@ async function fetchNotes(page = 1, pageSize = 12) {
   } catch (error) {
     if (requestId === notesRequestId) {
       console.error('获取笔记列表失败:', error)
-      ElMessage.error('获取笔记列表失败')
+      ElMessage.error(isEn.value ? 'Failed to load notes' : '获取笔记列表失败')
     }
   } finally {
     if (requestId === notesRequestId) loading.value = false
@@ -339,7 +344,7 @@ const handleSizeChange = (pageSize: number) => {
 // 创建笔记
 async function createNote() {
   if (!formData.title.trim() || !formData.content.trim()) {
-    ElMessage.warning('标题和内容不能为空')
+    ElMessage.warning(isEn.value ? 'Title and content cannot be empty' : '标题和内容不能为空')
     return
   }
 
@@ -352,18 +357,18 @@ async function createNote() {
     })
 
     if (response.status === 201) {
-      ElMessage.success('创建成功')
+      ElMessage.success(isEn.value ? 'Note created' : '创建成功')
       showForm.value = false
       resetForm()
       // 刷新分组计数和笔记
       await fetchGroups()
       await fetchNotes(pagination.value.page, pagination.value.pageSize)
     } else {
-      ElMessage.error('创建失败')
+      ElMessage.error(isEn.value ? 'Failed to create note' : '创建失败')
     }
   } catch (error) {
     console.error('创建笔记失败:', error)
-    ElMessage.error('创建失败')
+    ElMessage.error(isEn.value ? 'Failed to create note' : '创建失败')
   } finally {
     operationLoading.value = false
   }
@@ -372,7 +377,7 @@ async function createNote() {
 // 修改更新笔记函数
 async function updateNote() {
   if (!editingNoteId.value || !formData.title.trim() || !formData.content.trim()) {
-    ElMessage.warning('标题和内容不能为空')
+    ElMessage.warning(isEn.value ? 'Title and content cannot be empty' : '标题和内容不能为空')
     return
   }
 
@@ -385,7 +390,7 @@ async function updateNote() {
     })
 
     if (response.status === 200) {
-      ElMessage.success('更新成功')
+      ElMessage.success(isEn.value ? 'Note updated' : '更新成功')
       showForm.value = false
       isEditing.value = false
       editingNoteId.value = null
@@ -393,11 +398,11 @@ async function updateNote() {
       await fetchGroups()
       await fetchNotes(pagination.value.page, pagination.value.pageSize)
     } else {
-      ElMessage.error('更新失败')
+      ElMessage.error(isEn.value ? 'Failed to update note' : '更新失败')
     }
   } catch (error) {
     console.error('更新笔记失败:', error)
-    ElMessage.error('更新失败')
+    ElMessage.error(isEn.value ? 'Failed to update note' : '更新失败')
   } finally {
     operationLoading.value = false
   }
@@ -406,11 +411,15 @@ async function updateNote() {
 // 删除笔记
 async function deleteNote(note: Note) {
   try {
-    await ElMessageBox.confirm('确定要删除这条笔记吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? 'Are you sure you want to delete this note?' : '确定要删除这条笔记吗？',
+      isEn.value ? 'Confirm' : '提示',
+      {
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning',
+      }
+    )
   } catch {
     return
   }
@@ -420,7 +429,7 @@ async function deleteNote(note: Note) {
     const response = await functionsRequest.delete(`/api/notes/${note.id}`)
 
     if (response.status === 200) {
-      ElMessage.success('删除成功')
+      ElMessage.success(isEn.value ? 'Note deleted' : '删除成功')
       if (currentNote.value?.id === note.id) {
         currentNote.value = null
       }
@@ -432,11 +441,11 @@ async function deleteNote(note: Note) {
         await fetchNotes(pagination.value.page, pagination.value.pageSize)
       }
     } else {
-      ElMessage.error('删除失败')
+      ElMessage.error(isEn.value ? 'Failed to delete note' : '删除失败')
     }
   } catch (error) {
     console.error('删除笔记失败:', error)
-    ElMessage.error('删除失败')
+    ElMessage.error(isEn.value ? 'Failed to delete note' : '删除失败')
   } finally {
     operationLoading.value = false
   }
@@ -481,11 +490,15 @@ async function createShareLink() {
   if (!currentNote.value) return
   if (shareActive.value && !shareUrl.value) {
     try {
-      await ElMessageBox.confirm('重新生成后，之前的分享链接将立即失效。确定继续吗？', '重新生成分享链接', {
-        confirmButtonText: '重新生成',
-        cancelButtonText: '取消',
-        type: 'warning',
-      })
+      await ElMessageBox.confirm(
+        isEn.value ? 'Regenerating will immediately invalidate the previous share link. Continue?' : '重新生成后，之前的分享链接将立即失效。确定继续吗？',
+        isEn.value ? 'Regenerate Share Link' : '重新生成分享链接',
+        {
+          confirmButtonText: isEn.value ? 'Regenerate' : '重新生成',
+          cancelButtonText: isEn.value ? 'Cancel' : '取消',
+          type: 'warning',
+        }
+      )
     } catch {
       return
     }
@@ -495,13 +508,13 @@ async function createShareLink() {
     const response = await functionsRequest.post(`/api/notes/${encodeURIComponent(currentNote.value.id)}/share`)
     const result = response.data?.data ?? response.data
     const token = result?.token
-    if (typeof token !== 'string') throw new Error('分享链接生成失败')
+    if (typeof token !== 'string') throw new Error(isEn.value ? 'Failed to generate share link' : '分享链接生成失败')
     shareActive.value = true
     shareUrl.value = `${window.location.origin}/notes/share/${token}`
-    await copyText(shareUrl.value, '分享链接已复制')
+    await copyText(shareUrl.value, isEn.value ? 'Share link copied' : '分享链接已复制')
   } catch (error) {
     console.error('生成备忘录分享链接失败:', error)
-    ElMessage.error('分享链接生成失败')
+    ElMessage.error(isEn.value ? 'Failed to generate share link' : '分享链接生成失败')
   } finally {
     shareLoading.value = false
   }
@@ -512,26 +525,30 @@ async function copyCurrentShareLink() {
     await createShareLink()
     return
   }
-  await copyText(shareUrl.value, '分享链接已复制')
+  await copyText(shareUrl.value, isEn.value ? 'Share link copied' : '分享链接已复制')
 }
 
 async function revokeShareLink() {
   if (!currentNote.value) return
   try {
-    await ElMessageBox.confirm('关闭分享后，已有分享链接将立即失效。确定继续吗？', '关闭分享', {
-      confirmButtonText: '关闭分享',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? 'Disabling sharing will immediately invalidate existing share links. Continue?' : '关闭分享后，已有分享链接将立即失效。确定继续吗？',
+      isEn.value ? 'Disable Sharing' : '关闭分享',
+      {
+        confirmButtonText: isEn.value ? 'Disable' : '关闭分享',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning',
+      }
+    )
     shareLoading.value = true
     await functionsRequest.delete(`/api/notes/${encodeURIComponent(currentNote.value.id)}/share`)
     shareActive.value = false
     shareUrl.value = ''
-    ElMessage.success('分享已关闭')
+    ElMessage.success(isEn.value ? 'Sharing disabled' : '分享已关闭')
   } catch (error: any) {
     if (error !== 'cancel' && error !== 'close') {
       console.error('关闭备忘录分享失败:', error)
-      ElMessage.error('关闭分享失败')
+      ElMessage.error(isEn.value ? 'Failed to disable sharing' : '关闭分享失败')
     }
   } finally {
     shareLoading.value = false
@@ -547,19 +564,19 @@ async function exportNoteImage() {
     if (document.fonts?.ready) await document.fonts.ready
     const canvas = await html2canvas(target, { backgroundColor: '#ffffff', scale: 2, useCORS: false, allowTaint: false, logging: false })
     const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((value) => value ? resolve(value) : reject(new Error('PNG 生成失败')), 'image/png')
+      canvas.toBlob((value) => value ? resolve(value) : reject(new Error(isEn.value ? 'Failed to generate PNG' : 'PNG 生成失败')), 'image/png')
     })
-    const safeTitle = note.title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 80) || '备忘录'
+    const safeTitle = note.title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 80) || (isEn.value ? 'note' : '备忘录')
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
     link.download = `${safeTitle}.png`
     link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-    ElMessage.success('图片已导出')
+    ElMessage.success(isEn.value ? 'Image exported' : '图片已导出')
   } catch (error) {
     console.error('导出备忘录图片失败:', error)
-    ElMessage.error('图片导出失败')
+    ElMessage.error(isEn.value ? 'Failed to export image' : '图片导出失败')
   } finally {
     shareLoading.value = false
   }
@@ -589,7 +606,8 @@ function resetForm() {
 }
 
 // 通用复制方法：复制任意文本到剪贴板（含降级方案）
-async function copyText(text: string, successMsg = '已复制到剪贴板') {
+async function copyText(text: string, successMsg?: string) {
+  const msg = successMsg ?? (isEn.value ? 'Copied to clipboard' : '已复制到剪贴板')
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(text)
@@ -605,27 +623,27 @@ async function copyText(text: string, successMsg = '已复制到剪贴板') {
       document.execCommand('copy')
       document.body.removeChild(textarea)
     }
-    ElMessage.success(successMsg)
+    ElMessage.success(msg)
   } catch (error) {
     console.error('复制失败:', error)
-    ElMessage.error('复制失败，请手动复制')
+    ElMessage.error(isEn.value ? 'Copy failed, please copy manually' : '复制失败，请手动复制')
   }
 }
 
 // 复制笔记（标题 + 内容）
 async function copyNote(note: Note) {
   const text = `${note.title}\n\n${note.content}`
-  await copyText(text, '已复制标题与内容')
+  await copyText(text, isEn.value ? 'Title and content copied' : '已复制标题与内容')
 }
 
 // 仅复制笔记内容（不含标题）
 async function copyNoteContent(note: Note) {
-  await copyText(note.content, '已复制内容')
+  await copyText(note.content, isEn.value ? 'Content copied' : '已复制内容')
 }
 
 // 格式化时间
 const formatTime = (timeStr: string) => {
-  return new Date(timeStr).toLocaleString('zh-CN')
+  return new Date(timeStr).toLocaleString(isEn.value ? 'en-US' : 'zh-CN')
 }
 
 // 计算属性
@@ -700,28 +718,28 @@ function insertLinePrefix(prefix: string, placeholder = '') {
   })
 }
 
-const insertH1 = () => insertLinePrefix('# ', '一级标题')
-const insertH2 = () => insertLinePrefix('## ', '二级标题')
-const insertH3 = () => insertLinePrefix('### ', '三级标题')
-const insertH4 = () => insertLinePrefix('#### ', '四级标题')
-const insertBold = () => insertAtCursor('**', '**', '加粗文字')
-const insertItalic = () => insertAtCursor('*', '*', '斜体文字')
-const insertStrike = () => insertAtCursor('~~', '~~', '删除线')
-const insertUnderline = () => insertAtCursor('<u>', '</u>', '下划线')
+const insertH1 = () => insertLinePrefix('# ', isEn.value ? 'Heading 1' : '一级标题')
+const insertH2 = () => insertLinePrefix('## ', isEn.value ? 'Heading 2' : '二级标题')
+const insertH3 = () => insertLinePrefix('### ', isEn.value ? 'Heading 3' : '三级标题')
+const insertH4 = () => insertLinePrefix('#### ', isEn.value ? 'Heading 4' : '四级标题')
+const insertBold = () => insertAtCursor('**', '**', isEn.value ? 'bold text' : '加粗文字')
+const insertItalic = () => insertAtCursor('*', '*', isEn.value ? 'italic text' : '斜体文字')
+const insertStrike = () => insertAtCursor('~~', '~~', isEn.value ? 'strikethrough' : '删除线')
+const insertUnderline = () => insertAtCursor('<u>', '</u>', isEn.value ? 'underline' : '下划线')
 const insertInlineCode = () => insertAtCursor('`', '`', 'code')
 const insertCodeBlock = () => insertAtCursor('\n```\n', '\n```\n', '// code')
-const insertQuote = () => insertLinePrefix('> ', '引用文字')
-const insertUl = () => insertLinePrefix('- ', '列表项')
-const insertOl = () => insertLinePrefix('1. ', '列表项')
+const insertQuote = () => insertLinePrefix('> ', isEn.value ? 'quote' : '引用文字')
+const insertUl = () => insertLinePrefix('- ', isEn.value ? 'list item' : '列表项')
+const insertOl = () => insertLinePrefix('1. ', isEn.value ? 'list item' : '列表项')
 const insertHr = () => insertAtCursor('\n---\n', '', '')
-const insertLink = () => insertAtCursor('[', '](https://)', '链接文字')
-const insertImage = () => insertAtCursor('![', '](https://)', '图片描述')
+const insertLink = () => insertAtCursor('[', '](https://)', isEn.value ? 'link text' : '链接文字')
+const insertImage = () => insertAtCursor('![', '](https://)', isEn.value ? 'image alt' : '图片描述')
 const insertTable = () => {
-  insertAtCursor(
-    '\n| 列1 | 列2 | 列3 |\n| --- | --- | --- |\n| ',
-    ' | 内容 | 内容 |\n',
-    '内容'
-  )
+  if (isEn.value) {
+    insertAtCursor('\n| Col 1 | Col 2 | Col 3 |\n| --- | --- | --- |\n| ', ' | Cell | Cell |\n', 'Cell')
+  } else {
+    insertAtCursor('\n| 列1 | 列2 | 列3 |\n| --- | --- | --- |\n| ', ' | 内容 | 内容 |\n', '内容')
+  }
 }
 
 // 卡片顶部色条：根据笔记所在分组决定颜色（未分组则用灰色）
@@ -755,7 +773,7 @@ onMounted(async () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Notes & Memo' : '笔记备忘录'"></DetailHeader>
 
     <div class="notes-container">
       <!-- 操作栏 -->
@@ -767,10 +785,10 @@ onMounted(async () => {
           <div>
             <h3 class="header-title">{{ currentGroupTitle }}</h3>
             <p class="header-subtitle">
-              <template v-if="searchQuery.trim()">搜索全部分组 · 找到 {{ pagination.total }} 条笔记</template>
-              <template v-else>共 {{ pagination.total }} 条笔记</template>
+              <template v-if="searchQuery.trim()">{{ isEn ? `Searching all groups · ${pagination.total} notes found` : `搜索全部分组 · 找到 ${pagination.total} 条笔记` }}</template>
+              <template v-else>{{ isEn ? `${pagination.total} notes total` : `共 ${pagination.total} 条笔记` }}</template>
               <span v-if="!searchQuery.trim() && selectedGroup !== 'all'" class="filter-tag">
-                · 已筛选自全部 {{ totalNotesCount }} 条
+                {{ isEn ? `· filtered from ${totalNotesCount} total` : `· 已筛选自全部 ${totalNotesCount} 条` }}
               </span>
             </p>
           </div>
@@ -781,8 +799,8 @@ onMounted(async () => {
             class="notes-search"
             clearable
             maxlength="100"
-            placeholder="搜索所有分组的标题或内容"
-            aria-label="搜索所有分组的备忘录"
+            :placeholder="isEn ? 'Search titles or content across all groups' : '搜索所有分组的标题或内容'"
+            :aria-label="isEn ? 'Search notes across all groups' : '搜索所有分组的备忘录'"
             @input="handleSearchInput"
             @clear="handleSearchInput"
           >
@@ -796,7 +814,7 @@ onMounted(async () => {
             @change="handleGroupChange"
             size="default"
           >
-            <el-option label="全部" value="all" />
+            <el-option :label="isEn ? 'All' : '全部'" value="all" />
             <el-option
               v-for="g in groups"
               :key="g.id"
@@ -805,7 +823,7 @@ onMounted(async () => {
             />
             <el-option
               v-if="ungroupedCount > 0"
-              :label="`未分组 (${ungroupedCount})`"
+              :label="isEn ? `Ungrouped (${ungroupedCount})` : `未分组 (${ungroupedCount})`"
               value="ungrouped"
             />
           </el-select>
@@ -823,7 +841,7 @@ onMounted(async () => {
             @click="newNote"
             :icon="Plus"
           >
-            新建笔记
+            {{ isEn ? 'New Note' : '新建笔记' }}
           </el-button>
         </div>
       </div>
@@ -833,14 +851,14 @@ onMounted(async () => {
         <!-- 分组侧边栏（桌面端） -->
         <aside class="groups-sidebar">
           <div class="sidebar-header">
-            <span class="sidebar-title">分组</span>
+            <span class="sidebar-title">{{ isEn ? 'Groups' : '分组' }}</span>
             <el-button
               :icon="Plus"
               size="small"
               circle
               plain
               @click="openAddGroupDialog"
-              title="新建分组"
+              :title="isEn ? 'New Group' : '新建分组'"
             />
           </div>
 
@@ -851,7 +869,7 @@ onMounted(async () => {
             @click="handleGroupChange('all')"
           >
             <span class="group-color group-color-all" />
-            <span class="group-name">全部</span>
+            <span class="group-name">{{ isEn ? 'All' : '全部' }}</span>
             <span class="group-count">{{ totalNotesCount }}</span>
           </div>
 
@@ -863,7 +881,7 @@ onMounted(async () => {
             @click="handleGroupChange('ungrouped')"
           >
             <span class="group-color group-color-none" />
-            <span class="group-name">未分组</span>
+            <span class="group-name">{{ isEn ? 'Ungrouped' : '未分组' }}</span>
             <span class="group-count">{{ ungroupedCount }}</span>
           </div>
 
@@ -883,14 +901,14 @@ onMounted(async () => {
                 <el-icon class="group-more"><MoreFilled /></el-icon>
                 <template #dropdown>
                   <el-dropdown-item @click="openEditGroupDialog(g)">
-                    <el-icon><Edit /></el-icon> 编辑
+                    <el-icon><Edit /></el-icon> {{ isEn ? 'Edit' : '编辑' }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="g.name !== '默认'"
                     @click="deleteGroup(g)"
                     divided
                   >
-                    <el-icon><Delete /></el-icon> 删除
+                    <el-icon><Delete /></el-icon> {{ isEn ? 'Delete' : '删除' }}
                   </el-dropdown-item>
                 </template>
               </el-dropdown>
@@ -898,7 +916,7 @@ onMounted(async () => {
           </div>
 
           <div v-if="groups.length === 0 && !groupLoading" class="sidebar-empty">
-            暂无分组
+            {{ isEn ? 'No groups' : '暂无分组' }}
           </div>
         </aside>
 
@@ -908,13 +926,13 @@ onMounted(async () => {
             <div v-if="notes.length === 0 && !loading" class="empty-state">
               <el-icon class="empty-icon"><Document /></el-icon>
               <h3 class="empty-title">
-                {{ searchQuery.trim() ? '没有找到匹配的笔记' : (selectedGroup === 'all' ? '暂无笔记' : '该分组下暂无笔记') }}
+                {{ searchQuery.trim() ? (isEn ? 'No matching notes found' : '没有找到匹配的笔记') : (selectedGroup === 'all' ? (isEn ? 'No notes yet' : '暂无笔记') : (isEn ? 'No notes in this group' : '该分组下暂无笔记')) }}
               </h3>
               <p class="empty-desc">
-                {{ searchQuery.trim() ? '试试其他关键词' : (selectedGroup === 'all' ? '开始创建你的第一条笔记吧' : '切换到「全部」查看所有笔记，或在这里新建一条') }}
+                {{ searchQuery.trim() ? (isEn ? 'Try another keyword' : '试试其他关键词') : (selectedGroup === 'all' ? (isEn ? 'Start by creating your first note' : '开始创建你的第一条笔记吧') : (isEn ? 'Switch to All to view all notes, or create a new one here' : '切换到「全部」查看所有笔记，或在这里新建一条')) }}
               </p>
-              <el-button v-if="searchQuery.trim()" @click="clearSearch">清空搜索</el-button>
-              <el-button v-else type="primary" @click="newNote" :icon="Plus">创建笔记</el-button>
+              <el-button v-if="searchQuery.trim()" @click="clearSearch">{{ isEn ? 'Clear Search' : '清空搜索' }}</el-button>
+              <el-button v-else type="primary" @click="newNote" :icon="Plus">{{ isEn ? 'Create Note' : '创建笔记' }}</el-button>
             </div>
 
             <div
@@ -975,7 +993,7 @@ onMounted(async () => {
 
               <div class="note-footer">
                 <div class="note-time">
-                  <span class="time-label">更新于</span>
+                  <span class="time-label">{{ isEn ? 'Updated' : '更新于' }}</span>
                   <span class="time-value">{{ formatTime(note.updateTime) }}</span>
                 </div>
               </div>
@@ -1002,7 +1020,7 @@ onMounted(async () => {
       <!-- 笔记表单 -->
       <el-dialog
         v-model="showForm"
-        :title="isEditing ? '编辑笔记' : '新建笔记'"
+        :title="isEditing ? (isEn ? 'Edit Note' : '编辑笔记') : (isEn ? 'New Note' : '新建笔记')"
         width="95%"
         max-width="960px"
         class="note-dialog"
@@ -1011,18 +1029,18 @@ onMounted(async () => {
       >
         <div class="form-container">
           <el-form :model="formData" label-position="top">
-            <el-form-item label="笔记标题" required class="form-item">
+            <el-form-item :label="isEn ? 'Title' : '笔记标题'" required class="form-item">
               <el-input
                 v-model="formData.title"
-                placeholder="请输入笔记标题"
+                :placeholder="isEn ? 'Enter note title' : '请输入笔记标题'"
                 size="large"
                 class="title-input"
               />
             </el-form-item>
-            <el-form-item label="所属分组" class="form-item">
+            <el-form-item :label="isEn ? 'Group' : '所属分组'" class="form-item">
               <el-select
                 v-model="formData.groupId"
-                placeholder="选择分组（不选则归入「默认」）"
+                :placeholder="isEn ? 'Select a group (defaults to Default)' : '选择分组（不选则归入「默认」）'"
                 class="group-select"
                 clearable
               >
@@ -1038,54 +1056,54 @@ onMounted(async () => {
                 </el-option>
               </el-select>
             </el-form-item>
-            <el-form-item label="笔记内容（支持 Markdown）" required class="form-item">
+            <el-form-item :label="isEn ? 'Content (Markdown supported)' : '笔记内容（支持 Markdown）'" required class="form-item">
               <div class="content-editor">
                 <div class="editor-split">
                   <div class="editor-pane editor-pane-input">
-                    <div class="pane-label">Markdown 源码</div>
+                    <div class="pane-label">{{ isEn ? 'Markdown Source' : 'Markdown 源码' }}</div>
                     <div class="editor-toolbar">
                       <el-button-group class="toolbar-group">
-                        <el-button size="small" plain @click="insertH1" title="一级标题">H1</el-button>
-                        <el-button size="small" plain @click="insertH2" title="二级标题">H2</el-button>
-                        <el-button size="small" plain @click="insertH3" title="三级标题">H3</el-button>
-                        <el-button size="small" plain @click="insertH4" title="四级标题">H4</el-button>
+                        <el-button size="small" plain @click="insertH1" :title="isEn ? 'Heading 1' : '一级标题'">H1</el-button>
+                        <el-button size="small" plain @click="insertH2" :title="isEn ? 'Heading 2' : '二级标题'">H2</el-button>
+                        <el-button size="small" plain @click="insertH3" :title="isEn ? 'Heading 3' : '三级标题'">H3</el-button>
+                        <el-button size="small" plain @click="insertH4" :title="isEn ? 'Heading 4' : '四级标题'">H4</el-button>
                       </el-button-group>
                       <el-button-group class="toolbar-group">
-                        <el-button size="small" plain @click="insertBold" title="加粗"><strong>B</strong></el-button>
-                        <el-button size="small" plain @click="insertItalic" title="斜体"><em>I</em></el-button>
-                        <el-button size="small" plain @click="insertStrike" title="删除线"><s>S</s></el-button>
-                        <el-button size="small" plain @click="insertUnderline" title="下划线"><u>U</u></el-button>
+                        <el-button size="small" plain @click="insertBold" :title="isEn ? 'Bold' : '加粗'"><strong>B</strong></el-button>
+                        <el-button size="small" plain @click="insertItalic" :title="isEn ? 'Italic' : '斜体'"><em>I</em></el-button>
+                        <el-button size="small" plain @click="insertStrike" :title="isEn ? 'Strikethrough' : '删除线'"><s>S</s></el-button>
+                        <el-button size="small" plain @click="insertUnderline" :title="isEn ? 'Underline' : '下划线'"><u>U</u></el-button>
                       </el-button-group>
                       <el-button-group class="toolbar-group">
-                        <el-button size="small" plain @click="insertLink" title="链接">🔗 链接</el-button>
-                        <el-button size="small" plain @click="insertImage" title="图片">🖼 图片</el-button>
+                        <el-button size="small" plain @click="insertLink" :title="isEn ? 'Link' : '链接'">{{ isEn ? '🔗 Link' : '🔗 链接' }}</el-button>
+                        <el-button size="small" plain @click="insertImage" :title="isEn ? 'Image' : '图片'">{{ isEn ? '🖼 Image' : '🖼 图片' }}</el-button>
                       </el-button-group>
                       <el-button-group class="toolbar-group">
-                        <el-button size="small" plain @click="insertInlineCode" title="行内代码">`code`</el-button>
-                        <el-button size="small" plain @click="insertCodeBlock" title="代码块">{ } 代码块</el-button>
-                        <el-button size="small" plain @click="insertQuote" title="引用">❝ 引用</el-button>
+                        <el-button size="small" plain @click="insertInlineCode" :title="isEn ? 'Inline Code' : '行内代码'">`code`</el-button>
+                        <el-button size="small" plain @click="insertCodeBlock" :title="isEn ? 'Code Block' : '代码块'">{{ isEn ? '{ } Code' : '{ } 代码块' }}</el-button>
+                        <el-button size="small" plain @click="insertQuote" :title="isEn ? 'Quote' : '引用'">{{ isEn ? '❝ Quote' : '❝ 引用' }}</el-button>
                       </el-button-group>
                       <el-button-group class="toolbar-group">
-                        <el-button size="small" plain @click="insertUl" title="无序列表">• 列表</el-button>
-                        <el-button size="small" plain @click="insertOl" title="有序列表">1. 列表</el-button>
-                        <el-button size="small" plain @click="insertHr" title="分割线">— 分割线</el-button>
-                        <el-button size="small" plain @click="insertTable" title="表格">⊞ 表格</el-button>
+                        <el-button size="small" plain @click="insertUl" :title="isEn ? 'Bullet List' : '无序列表'">{{ isEn ? '• List' : '• 列表' }}</el-button>
+                        <el-button size="small" plain @click="insertOl" :title="isEn ? 'Numbered List' : '有序列表'">{{ isEn ? '1. List' : '1. 列表' }}</el-button>
+                        <el-button size="small" plain @click="insertHr" :title="isEn ? 'Divider' : '分割线'">{{ isEn ? '— Divider' : '— 分割线' }}</el-button>
+                        <el-button size="small" plain @click="insertTable" :title="isEn ? 'Table' : '表格'">{{ isEn ? '⊞ Table' : '⊞ 表格' }}</el-button>
                       </el-button-group>
                     </div>
                     <textarea
                       ref="textareaRef"
                       v-model="formData.content"
                       class="editor-textarea"
-                      placeholder="在此输入 Markdown 内容…&#10;&#10;# 标题&#10;**加粗** *斜体*&#10;- 列表项&#10;&gt; 引用&#10;```js&#10;console.log('code')&#10;```"
+                      :placeholder="isEn ? 'Write Markdown here…\n\n# Heading\n**Bold** *Italic*\n- List item\n> Quote\n```js\nconsole.log(1)\n```' : '在此输入 Markdown 内容…\n\n# 标题\n**加粗** *斜体*\n- 列表项\n> 引用\n```js\nconsole.log(1)\n```'"
                       spellcheck="false"
                     />
                   </div>
                   <div class="editor-pane editor-pane-preview">
-                    <div class="pane-label">实时预览</div>
+                    <div class="pane-label">{{ isEn ? 'Live Preview' : '实时预览' }}</div>
                     <div class="editor-preview markdown-body">
                       <div v-if="!formData.content" class="preview-empty-hint">
-                        在左侧输入 Markdown 内容，右侧会实时渲染…<br />
-                        示例：<code># 标题</code> <code>**加粗**</code> <code>- 列表</code> <code>&gt; 引用</code>
+                        {{ isEn ? 'Type Markdown on the left for a live preview on the right…' : '在左侧输入 Markdown 内容，右侧会实时渲染…' }}<br />
+                        {{ isEn ? 'Examples: ' : '示例：' }}<code>{{ isEn ? '# Heading' : '# 标题' }}</code> <code>{{ isEn ? '**Bold**' : '**加粗**' }}</code> <code>{{ isEn ? '- List' : '- 列表' }}</code> <code>{{ isEn ? '> Quote' : '> 引用' }}</code>
                       </div>
                       <div v-else v-html="renderedFormPreview"></div>
                     </div>
@@ -1102,7 +1120,7 @@ onMounted(async () => {
               :disabled="operationLoading"
               @click="showForm = false; isEditing = false"
             >
-              取消
+              {{ isEn ? 'Cancel' : '取消' }}
             </el-button>
             <el-button
               type="primary"
@@ -1111,7 +1129,7 @@ onMounted(async () => {
               :disabled="operationLoading"
               @click="isEditing ? updateNote() : createNote()"
             >
-              {{ isEditing ? '保存修改' : '创建笔记' }}
+              {{ isEditing ? (isEn ? 'Save Changes' : '保存修改') : (isEn ? 'Create Note' : '创建笔记') }}
             </el-button>
           </div>
         </template>
@@ -1120,22 +1138,22 @@ onMounted(async () => {
       <!-- 分组管理对话框 -->
       <el-dialog
         v-model="showGroupDialog"
-        :title="groupDialogMode === 'add' ? '新建分组' : '编辑分组'"
+        :title="groupDialogMode === 'add' ? (isEn ? 'New Group' : '新建分组') : (isEn ? 'Edit Group' : '编辑分组')"
         width="90%"
         max-width="480px"
         class="group-dialog"
         destroy-on-close
       >
         <el-form :model="groupForm" label-position="top" @submit.prevent="submitGroupForm">
-          <el-form-item label="分组名称" required>
+          <el-form-item :label="isEn ? 'Group Name' : '分组名称'" required>
             <el-input
               v-model="groupForm.name"
-              placeholder="例如：工作 / 学习 / 灵感"
+              :placeholder="isEn ? 'e.g. Work / Study / Ideas' : '例如：工作 / 学习 / 灵感'"
               maxlength="50"
               show-word-limit
             />
           </el-form-item>
-          <el-form-item label="分组颜色">
+          <el-form-item :label="isEn ? 'Group Color' : '分组颜色'">
             <div class="color-picker">
               <div
                 v-for="c in colorPalette"
@@ -1148,26 +1166,26 @@ onMounted(async () => {
               <el-color-picker v-model="groupForm.color" size="small" class="custom-color-picker" />
             </div>
           </el-form-item>
-          <el-form-item label="排序值" v-if="groupDialogMode === 'edit'">
+          <el-form-item :label="isEn ? 'Sort Order' : '排序值'" v-if="groupDialogMode === 'edit'">
             <el-input-number
               v-model="groupForm.sortOrder"
               :min="0"
               :max="999"
               size="default"
             />
-            <span class="form-hint">数字越小排序越靠前</span>
+            <span class="form-hint">{{ isEn ? 'Smaller numbers appear first' : '数字越小排序越靠前' }}</span>
           </el-form-item>
         </el-form>
         <template #footer>
           <div class="dialog-footer">
-            <el-button :disabled="operationLoading" @click="showGroupDialog = false">取消</el-button>
+            <el-button :disabled="operationLoading" @click="showGroupDialog = false">{{ isEn ? 'Cancel' : '取消' }}</el-button>
             <el-button
               type="primary"
               :loading="operationLoading"
               :disabled="operationLoading"
               native-type="submit"
             >
-              {{ groupDialogMode === 'add' ? '创建' : '保存' }}
+              {{ groupDialogMode === 'add' ? (isEn ? 'Create' : '创建') : (isEn ? 'Save' : '保存') }}
             </el-button>
           </div>
         </template>
@@ -1176,7 +1194,7 @@ onMounted(async () => {
       <!-- 笔记详情 -->
       <el-dialog
         v-model="showNoteDetail"
-        title="笔记详情"
+        :title="isEn ? 'Note Details' : '笔记详情'"
         width="90%"
         max-width="700px"
         class="detail-dialog"
@@ -1196,7 +1214,7 @@ onMounted(async () => {
                   plain
                   @click="currentNote && copyNoteContent(currentNote)"
                 >
-                  复制内容
+                  {{ isEn ? 'Copy Content' : '复制内容' }}
                 </el-button>
                 <el-button
                   class="detail-copy-btn"
@@ -1205,7 +1223,7 @@ onMounted(async () => {
                   :icon="CopyDocument"
                   @click="currentNote && copyNote(currentNote)"
                 >
-                  复制全部
+                  {{ isEn ? 'Copy All' : '复制全部' }}
                 </el-button>
                 <el-button
                   class="detail-copy-btn"
@@ -1213,7 +1231,7 @@ onMounted(async () => {
                   :loading="shareLoading"
                   @click="exportNoteImage"
                 >
-                  导出图片
+                  {{ isEn ? 'Export Image' : '导出图片' }}
                 </el-button>
                 <el-button
                   class="detail-copy-btn"
@@ -1222,7 +1240,7 @@ onMounted(async () => {
                   :loading="shareLoading"
                   @click="copyCurrentShareLink"
                 >
-                  {{ shareActive && !shareUrl ? '重新生成分享链接' : '复制分享链接' }}
+                  {{ shareActive && !shareUrl ? (isEn ? 'Regenerate Share Link' : '重新生成分享链接') : (isEn ? 'Copy Share Link' : '复制分享链接') }}
                 </el-button>
                 <el-button
                   v-if="shareActive && shareUrl"
@@ -1231,12 +1249,12 @@ onMounted(async () => {
                   type="primary"
                   plain
                   :loading="shareLoading"
-                  @click="copyText(shareUrl, '分享链接已复制')"
+                  @click="copyText(shareUrl, isEn ? 'Share link copied' : '分享链接已复制')"
                 >
-                  复制当前链接
+                  {{ isEn ? 'Copy Current Link' : '复制当前链接' }}
                 </el-button>
                 <span v-else-if="shareActive && !shareUrl" class="share-status-hint">
-                  旧分享需重新生成
+                  {{ isEn ? 'Legacy share link requires regeneration' : '旧分享需重新生成' }}
                 </span>
                 <el-button
                   v-if="shareActive"
@@ -1247,18 +1265,18 @@ onMounted(async () => {
                   :loading="shareLoading"
                   @click="revokeShareLink"
                 >
-                  关闭分享
+                  {{ isEn ? 'Disable Sharing' : '关闭分享' }}
                 </el-button>
               </div>
             </div>
             <div class="detail-meta">
               <span class="meta-item">
                 <el-icon><Document /></el-icon>
-                创建于 {{ formatTime(currentNote.createTime) }}
+                {{ isEn ? 'Created' : '创建于' }} {{ formatTime(currentNote.createTime) }}
               </span>
               <span class="meta-item">
                 <el-icon><Edit /></el-icon>
-                更新于 {{ formatTime(currentNote.updateTime) }}
+                {{ isEn ? 'Updated' : '更新于' }} {{ formatTime(currentNote.updateTime) }}
               </span>
               <span v-if="detailGroup" class="meta-item">
                 <span class="meta-group-dot" :style="{ background: detailGroup.color }" />
@@ -1275,14 +1293,14 @@ onMounted(async () => {
         </div>
         <template #footer>
           <div class="dialog-footer">
-            <el-button size="large" @click="currentNote = null">关闭</el-button>
+            <el-button size="large" @click="currentNote = null">{{ isEn ? 'Close' : '关闭' }}</el-button>
             <el-button
               type="primary"
               size="large"
               :icon="Edit"
               @click="currentNote && editNote(currentNote)"
             >
-              编辑笔记
+              {{ isEn ? 'Edit Note' : '编辑笔记' }}
             </el-button>
           </div>
         </template>
@@ -1290,9 +1308,9 @@ onMounted(async () => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        在线笔记记录工具，支持 Markdown 格式：可使用标题、列表、引用、代码块、表格、加粗、斜体、链接等元素排版。数据安全存储在云端，随时记录想法、待办事项、学习笔记等，所见即所得编辑，实时同步。可创建多个分组（工作 / 学习 / 灵感等）对笔记进行分类管理。
+        {{ isEn ? 'Online cloud notes with Markdown support including headings, lists, quotes, code blocks, tables, bold, italic, and links. Securely synced in the cloud for ideas, todos, and study notes, with live split-pane preview and custom groups (Work, Study, Ideas, etc.).' : '在线笔记记录工具，支持 Markdown 格式：可使用标题、列表、引用、代码块、表格、加粗、斜体、链接等元素排版。数据安全存储在云端，随时记录想法、待办事项、学习笔记等，所见即所得编辑，实时同步。可创建多个分组（工作 / 学习 / 灵感等）对笔记进行分类管理。' }}
       </el-text>
     </ToolDetail>
   </div>

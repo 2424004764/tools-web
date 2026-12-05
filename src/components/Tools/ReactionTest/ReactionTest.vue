@@ -2,6 +2,9 @@
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '人类极限反应测试',
@@ -47,10 +50,10 @@ const avgReaction = computed(() => {
 const reactionRank = computed(() => {
   const ms = reactMs.value
   if (!ms) return ''
-  if (ms < 180) return '⚡ 电竞职业级'
-  if (ms < 230) return '🔥 反应超群'
-  if (ms < 290) return '👍 正常人类平均水平'
-  return '🐢 建议喝杯咖啡提提神'
+  if (ms < 180) return isEn.value ? '⚡ Pro Esports Level' : '⚡ 电竞职业级'
+  if (ms < 230) return isEn.value ? '🔥 Super Fast' : '🔥 反应超群'
+  if (ms < 290) return isEn.value ? '👍 Average Human Speed' : '👍 正常人类平均水平'
+  return isEn.value ? '🐢 Maybe grab a coffee!' : '🐢 建议喝杯咖啡提提神'
 })
 
 // 2. 打靶瞄准训练 (Aim Trainer)
@@ -246,12 +249,12 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'Human Reaction Test' : info.title" />
 
     <div class="p-4 rounded-2xl bg-white space-y-4">
       <el-tabs v-model="activeTab">
         <!-- 1. 视觉反应速度 -->
-        <el-tab-pane label="⚡ 视觉反应" name="reaction">
+        <el-tab-pane :label="isEn ? '⚡ Visual Reaction' : '⚡ 视觉反应'" name="reaction">
           <div
             class="rounded-2xl py-20 px-6 text-center text-white cursor-pointer select-none transition-colors"
             :class="{
@@ -263,44 +266,52 @@ onBeforeUnmount(() => {
             @mousedown="clickReactionPad"
           >
             <template v-if="reactState === 'idle'">
-              <div class="text-3xl font-bold">点击开始测试</div>
-              <p class="mt-2 text-blue-100">屏幕变绿时，以最快速度点击</p>
+              <div class="text-3xl font-bold">{{ isEn ? 'Click to Start' : '点击开始测试' }}</div>
+              <p class="mt-2 text-blue-100">{{ isEn ? 'Click as fast as you can when the screen turns green' : '屏幕变绿时，以最快速度点击' }}</p>
             </template>
             <template v-else-if="reactState === 'waiting'">
-              <div class="text-3xl font-bold">等待变绿...</div>
-              <p class="mt-2 text-rose-100">别急，还没变绿！</p>
+              <div class="text-3xl font-bold">{{ isEn ? 'Wait for green...' : '等待变绿...' }}</div>
+              <p class="mt-2 text-rose-100">{{ isEn ? 'Hold on, not green yet!' : '别急，还没变绿！' }}</p>
             </template>
             <template v-else-if="reactState === 'ready'">
-              <div class="text-4xl font-extrabold">现在点击！</div>
+              <div class="text-4xl font-extrabold">{{ isEn ? 'CLICK NOW!' : '现在点击！' }}</div>
             </template>
             <template v-else-if="reactState === 'early'">
-              <div class="text-3xl font-bold">抢跑啦！</div>
-              <p class="mt-2 text-amber-100">点击重新开始</p>
+              <div class="text-3xl font-bold">{{ isEn ? 'Too Soon!' : '抢跑啦！' }}</div>
+              <p class="mt-2 text-amber-100">{{ isEn ? 'Click to try again' : '点击重新开始' }}</p>
             </template>
             <template v-else>
               <div class="text-5xl font-extrabold tabular-nums">{{ reactMs }} ms</div>
               <div class="mt-2 text-lg">{{ reactionRank }}</div>
-              <p class="mt-3 text-sm text-blue-100">点击继续下一轮</p>
+              <p class="mt-3 text-sm text-blue-100">{{ isEn ? 'Click for next round' : '点击继续下一轮' }}</p>
             </template>
           </div>
           <div v-if="reactHistory.length" class="mt-4 flex flex-wrap items-center justify-between text-sm text-gray-600">
-            <div>最近 5 次：{{ reactHistory.map((v) => `${v}ms`).join(' / ') }}</div>
-            <div class="font-semibold text-blue-600">平均：{{ avgReaction }} ms</div>
+            <div>{{ isEn ? 'Last 5:' : '最近 5 次：' }} {{ reactHistory.map((v) => `${v}ms`).join(' / ') }}</div>
+            <div class="font-semibold text-blue-600">{{ isEn ? 'Average:' : '平均：' }} {{ avgReaction }} ms</div>
           </div>
         </el-tab-pane>
 
         <!-- 2. 打靶瞄准 -->
-        <el-tab-pane label="🎯 打靶瞄准" name="aim">
+        <el-tab-pane :label="isEn ? '🎯 Aim Trainer' : '🎯 打靶瞄准'" name="aim">
           <div class="relative rounded-2xl bg-slate-900 h-80 overflow-hidden select-none flex items-center justify-center">
             <template v-if="!aimActive">
               <div class="text-center text-white space-y-3">
-                <div class="text-2xl font-bold">{{ aimAvgMs ? `平均命中耗时：${aimAvgMs} ms / 靶` : 'FPS 打靶瞄准训练' }}</div>
-                <p class="text-sm text-slate-400">以最快速度连续击中 {{ AIM_TOTAL }} 个随机靶子</p>
-                <el-button type="primary" size="large" @click="startAim">{{ aimAvgMs ? '再来一局' : '开始打靶' }}</el-button>
+                <div class="text-2xl font-bold">
+                  {{ aimAvgMs ? (isEn ? `Average Time: ${aimAvgMs} ms / target` : `平均命中耗时：${aimAvgMs} ms / 靶`) : (isEn ? 'FPS Aim Trainer' : 'FPS 打靶瞄准训练') }}
+                </div>
+                <p class="text-sm text-slate-400">
+                  {{ isEn ? `Hit ${AIM_TOTAL} random targets as fast as possible` : `以最快速度连续击中 ${AIM_TOTAL} 个随机靶子` }}
+                </p>
+                <el-button type="primary" size="large" @click="startAim">
+                  {{ aimAvgMs ? (isEn ? 'Play Again' : '再来一局') : (isEn ? 'Start Aiming' : '开始打靶') }}
+                </el-button>
               </div>
             </template>
             <template v-else>
-              <div class="absolute top-3 left-4 text-xs text-slate-300">剩余靶子：{{ aimRemain }} / {{ AIM_TOTAL }}</div>
+              <div class="absolute top-3 left-4 text-xs text-slate-300">
+                {{ isEn ? `Remaining: ${aimRemain} / ${AIM_TOTAL}` : `剩余靶子：${aimRemain} / ${AIM_TOTAL}` }}
+              </div>
               <button
                 type="button"
                 class="absolute w-12 h-12 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-500 border-4 border-white shadow-lg flex items-center justify-center cursor-crosshair active:scale-90 transition-transform"
@@ -314,7 +325,7 @@ onBeforeUnmount(() => {
         </el-tab-pane>
 
         <!-- 3. 听觉反应 -->
-        <el-tab-pane label="🔊 听觉反应" name="audio">
+        <el-tab-pane :label="isEn ? '🔊 Audio Reaction' : '🔊 听觉反应'" name="audio">
           <div
             class="rounded-2xl py-20 px-6 text-center text-white cursor-pointer select-none transition-colors"
             :class="{
@@ -326,84 +337,91 @@ onBeforeUnmount(() => {
             @mousedown="clickAudioPad"
           >
             <template v-if="audioState === 'idle'">
-              <div class="text-3xl font-bold">🔊 听觉反应测试</div>
-              <p class="mt-2 text-purple-100">请打开声音，听到「滴」声瞬间立刻点击</p>
+              <div class="text-3xl font-bold">{{ isEn ? '🔊 Audio Reaction Test' : '🔊 听觉反应测试' }}</div>
+              <p class="mt-2 text-purple-100">{{ isEn ? 'Turn on sound and click the moment you hear the beep' : '请打开声音，听到「滴」声瞬间立刻点击' }}</p>
             </template>
             <template v-else-if="audioState === 'waiting'">
-              <div class="text-3xl font-bold">竖起耳朵听...</div>
+              <div class="text-3xl font-bold">{{ isEn ? 'Listen carefully...' : '竖起耳朵听...' }}</div>
             </template>
             <template v-else-if="audioState === 'ready'">
-              <div class="text-4xl font-extrabold">滴！立刻点击！</div>
+              <div class="text-4xl font-extrabold">{{ isEn ? 'BEEP! CLICK NOW!' : '滴！立刻点击！' }}</div>
             </template>
             <template v-else-if="audioState === 'early'">
-              <div class="text-3xl font-bold">还没响就点啦！</div>
-              <p class="mt-2 text-amber-100">点击重试</p>
+              <div class="text-3xl font-bold">{{ isEn ? 'Clicked before the beep!' : '还没响就点啦！' }}</div>
+              <p class="mt-2 text-amber-100">{{ isEn ? 'Click to retry' : '点击重试' }}</p>
             </template>
             <template v-else>
               <div class="text-5xl font-extrabold tabular-nums">{{ audioMs }} ms</div>
-              <p class="mt-3 text-sm text-purple-100">人类听觉反应通常比视觉快 20~40ms · 点击再来一次</p>
+              <p class="mt-3 text-sm text-purple-100">{{ isEn ? 'Audio reaction is usually 20–40ms faster than visual · Click to retry' : '人类听觉反应通常比视觉快 20~40ms · 点击再来一次' }}</p>
             </template>
           </div>
         </el-tab-pane>
 
         <!-- 4. 5秒手速 CPS -->
-        <el-tab-pane label="🖱️ 5秒手速" name="cps">
+        <el-tab-pane :label="isEn ? '🖱️ 5s CPS Test' : '🖱️ 5秒手速'" name="cps">
           <div
             class="rounded-2xl transition py-16 px-6 text-center text-white select-none"
             :class="cpsState === 'result' ? 'bg-slate-800 cursor-default' : 'bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] cursor-pointer'"
             @mousedown="hitCps"
           >
             <template v-if="cpsState === 'idle'">
-              <div class="text-4xl font-extrabold">点击这里开始 5 秒狂点</div>
-              <div class="mt-3 text-indigo-100">历史最高：{{ cpsBest }} CPS（次/秒）</div>
+              <div class="text-4xl font-extrabold">{{ isEn ? 'Click Here to Start 5s CPS' : '点击这里开始 5 秒狂点' }}</div>
+              <div class="mt-3 text-indigo-100">{{ isEn ? `Best: ${cpsBest} CPS (clicks/sec)` : `历史最高：${cpsBest} CPS（次/秒）` }}</div>
             </template>
             <template v-else-if="cpsState === 'running'">
-              <div class="text-5xl font-extrabold tabular-nums">{{ cpsClicks }} 次</div>
-              <div class="mt-3 text-indigo-100">剩余 {{ cpsRemain }} 秒</div>
+              <div class="text-5xl font-extrabold tabular-nums">{{ isEn ? `${cpsClicks} clicks` : `${cpsClicks} 次` }}</div>
+              <div class="mt-3 text-indigo-100">{{ isEn ? `${cpsRemain}s left` : `剩余 ${cpsRemain} 秒` }}</div>
             </template>
             <template v-else>
-              <div class="text-sm text-slate-400">本轮结束</div>
+              <div class="text-sm text-slate-400">{{ isEn ? 'Round Complete' : '本轮结束' }}</div>
               <div class="text-4xl font-extrabold tabular-nums mt-1 text-emerald-400">{{ cpsLastScore }} CPS</div>
-              <div class="mt-2 text-slate-300">共点击 {{ cpsClicks }} 次 · 历史最高 {{ cpsBest }} CPS</div>
+              <div class="mt-2 text-slate-300">{{ isEn ? `Total ${cpsClicks} clicks · Best ${cpsBest} CPS` : `共点击 ${cpsClicks} 次 · 历史最高 ${cpsBest} CPS` }}</div>
               <div class="mt-5">
-                <el-button type="primary" size="large" @mousedown.stop @click="resetCps">再来一轮</el-button>
+                <el-button type="primary" size="large" @mousedown.stop @click="resetCps">{{ isEn ? 'Try Again' : '再来一轮' }}</el-button>
               </div>
             </template>
           </div>
         </el-tab-pane>
 
         <!-- 5. 瞬时数字记忆 -->
-        <el-tab-pane label="🔢 数字记忆" name="memory">
+        <el-tab-pane :label="isEn ? '🔢 Number Memory' : '🔢 数字记忆'" name="memory">
           <div class="rounded-2xl bg-slate-800 text-white py-14 px-6 text-center space-y-4">
             <template v-if="memState === 'idle'">
-              <div class="text-2xl font-bold">瞬时数字记忆挑战</div>
-              <p class="text-sm text-slate-300">每关增加 1 位数字，记住后在输入框还原（最高纪录：第 {{ memBest }} 关）</p>
-              <el-button type="primary" size="large" @click="startMemRound(1)">开始第 1 关</el-button>
+              <div class="text-2xl font-bold">{{ isEn ? 'Number Memory Challenge' : '瞬时数字记忆挑战' }}</div>
+              <p class="text-sm text-slate-300">
+                {{ isEn ? `Each level adds 1 digit. Memorize and type it back (Best: Level ${memBest})` : `每关增加 1 位数字，记住后在输入框还原（最高纪录：第 ${memBest} 关）` }}
+              </p>
+              <el-button type="primary" size="large" @click="startMemRound(1)">{{ isEn ? 'Start Level 1' : '开始第 1 关' }}</el-button>
             </template>
             <template v-else-if="memState === 'show'">
-              <div class="text-xs text-slate-400">第 {{ memLevel }} 关 · 快速记住下方数字</div>
+              <div class="text-xs text-slate-400">{{ isEn ? `Level ${memLevel} · Memorize this number` : `第 ${memLevel} 关 · 快速记住下方数字` }}</div>
               <div class="text-5xl font-mono font-bold tracking-widest">{{ memNumber }}</div>
             </template>
             <template v-else-if="memState === 'input'">
-              <div class="text-sm text-slate-300">请输入刚才看到的 {{ memNumber.length }} 位数字</div>
+              <div class="text-sm text-slate-300">{{ isEn ? `Enter the ${memNumber.length}-digit number you saw` : `请输入刚才看到的 ${memNumber.length} 位数字` }}</div>
               <div class="max-w-xs mx-auto flex gap-2">
                 <el-input v-model="memInput" size="large" autofocus @keyup.enter="submitMem" />
-                <el-button type="primary" size="large" @click="submitMem">提交</el-button>
+                <el-button type="primary" size="large" @click="submitMem">{{ isEn ? 'Submit' : '提交' }}</el-button>
               </div>
             </template>
             <template v-else>
-              <div class="text-2xl font-bold text-rose-400">记错啦！止步第 {{ memLevel }} 关</div>
-              <div class="text-sm text-slate-300">正确答案：<span class="font-mono text-emerald-400">{{ memNumber }}</span> · 你的输入：<span class="font-mono text-rose-300">{{ memInput || '(空)' }}</span></div>
-              <el-button type="primary" @click="startMemRound(1)">重新挑战</el-button>
+              <div class="text-2xl font-bold text-rose-400">{{ isEn ? `Wrong! Stopped at Level ${memLevel}` : `记错啦！止步第 ${memLevel} 关` }}</div>
+              <div class="text-sm text-slate-300">
+                {{ isEn ? 'Answer:' : '正确答案：' }}<span class="font-mono text-emerald-400">{{ memNumber }}</span> · {{ isEn ? 'Your input:' : '你的输入：' }}<span class="font-mono text-rose-300">{{ memInput || (isEn ? '(empty)' : '(空)') }}</span>
+              </div>
+              <el-button type="primary" @click="startMemRound(1)">{{ isEn ? 'Try Again' : '重新挑战' }}</el-button>
             </template>
           </div>
         </el-tab-pane>
 
         <!-- 6. 色觉敏感度 -->
-        <el-tab-pane label="🎨 色觉找不同" name="color">
+        <el-tab-pane :label="isEn ? '🎨 Color Vision' : '🎨 色觉找不同'" name="color">
           <div class="flex items-center justify-between mb-3 text-sm">
-            <span class="font-medium text-gray-700">当前第 <strong class="text-blue-600">{{ colorLevel }}</strong> 关</span>
-            <span class="text-gray-500">最高通过：{{ colorBest }} 关</span>
+            <span class="font-medium text-gray-700">
+              <template v-if="isEn">Level <strong class="text-blue-600">{{ colorLevel }}</strong></template>
+              <template v-else>当前第 <strong class="text-blue-600">{{ colorLevel }}</strong> 关</template>
+            </span>
+            <span class="text-gray-500">{{ isEn ? `Best: Level ${colorBest}` : `最高通过：${colorBest} 关` }}</span>
           </div>
           <div
             class="mx-auto grid gap-2 max-w-sm aspect-square"
@@ -422,9 +440,9 @@ onBeforeUnmount(() => {
       </el-tabs>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        集合 6 大 Human Benchmark 经典反应与脑力挑战：视觉反应速度、FPS 打靶瞄准、听觉反应、5 秒手速 CPS、瞬时数字记忆与色觉找不同。
+        {{ isEn ? '6 classic Human Benchmark reaction and brain challenges: Visual Reaction, FPS Aim Trainer, Audio Reaction, 5s CPS Click Speed, Number Memory, and Color Vision.' : '集合 6 大 Human Benchmark 经典反应与脑力挑战：视觉反应速度、FPS 打靶瞄准、听觉反应、5 秒手速 CPS、瞬时数字记忆与色觉找不同。' }}
       </el-text>
     </ToolDetail>
   </div>

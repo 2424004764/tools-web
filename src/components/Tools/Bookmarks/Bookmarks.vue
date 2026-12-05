@@ -15,9 +15,12 @@ import Star from '~icons/ep/star'
 import Connection from '~icons/ep/connection'
 import Link from '~icons/ep/link'
 import { v4 as uuidv4 } from 'uuid'
+import { useLocale } from '@/i18n'
 import functionsRequest from '@/utils/functionsRequest'
 import { useUserStore } from '@/store/modules/user'
 import { normalizeHttpUrl } from '@/utils/external-url'
+
+const { isEn } = useLocale()
 
 interface Bookmark {
   id: string
@@ -202,7 +205,7 @@ const syncLocalToRemote = async () => {
     }
   }
   if (successCount > 0) {
-    ElMessage.success(`已将 ${successCount} 条本地书签同步到云端`)
+    ElMessage.success(isEn.value ? `Synced ${successCount} local bookmarks to cloud` : `已将 ${successCount} 条本地书签同步到云端`)
     localStorage.removeItem(STORAGE_KEY)
   }
   syncing.value = false
@@ -212,13 +215,13 @@ const syncLocalToRemote = async () => {
 
 const handleSubmit = async () => {
   if (!formData.url.trim()) {
-    ElMessage.warning('请输入链接地址')
+    ElMessage.warning(isEn.value ? 'Please enter a URL' : '请输入链接地址')
     return
   }
 
   const url = normalizeHttpUrl(formData.url)
   if (!url) {
-    ElMessage.warning('请输入有效的 HTTP(S) 链接')
+    ElMessage.warning(isEn.value ? 'Please enter a valid HTTP(S) URL' : '请输入有效的 HTTP(S) 链接')
     return
   }
 
@@ -240,14 +243,14 @@ const handleSubmit = async () => {
           tags,
         })
         if (response.status === 200) {
-          ElMessage.success('更新成功')
+          ElMessage.success(isEn.value ? 'Updated' : '更新成功')
           showForm.value = false
           resetForm()
           await loadRemote()
         }
       } catch (error) {
         console.error('更新书签失败:', error)
-        ElMessage.error('更新失败')
+        ElMessage.error(isEn.value ? 'Update failed' : '更新失败')
       } finally {
         loading.value = false
       }
@@ -262,14 +265,14 @@ const handleSubmit = async () => {
           isRead: false,
         })
         if (response.status === 201) {
-          ElMessage.success('收藏成功')
+          ElMessage.success(isEn.value ? 'Bookmark added' : '收藏成功')
           showForm.value = false
           resetForm()
           await loadRemote()
         }
       } catch (error) {
         console.error('创建书签失败:', error)
-        ElMessage.error('收藏失败')
+        ElMessage.error(isEn.value ? 'Failed to add bookmark' : '收藏失败')
       } finally {
         loading.value = false
       }
@@ -288,7 +291,7 @@ const handleSubmit = async () => {
           updateTime: now,
         }
       }
-      ElMessage.success('更新成功')
+      ElMessage.success(isEn.value ? 'Updated' : '更新成功')
     } else {
       const bookmark: Bookmark = {
         id: uuidv4(),
@@ -301,7 +304,7 @@ const handleSubmit = async () => {
         updateTime: now,
       }
       bookmarks.value.unshift(bookmark)
-      ElMessage.success('收藏成功')
+      ElMessage.success(isEn.value ? 'Bookmark added' : '收藏成功')
     }
     saveLocal()
     resetForm()
@@ -313,11 +316,15 @@ const handleSubmit = async () => {
 
 const deleteBookmark = async (bookmark: Bookmark) => {
   try {
-    await ElMessageBox.confirm(`确定删除「${bookmark.title}」吗？`, '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? `Delete "${bookmark.title}"?` : `确定删除「${bookmark.title}」吗？`,
+      isEn.value ? 'Confirm' : '提示',
+      {
+        confirmButtonText: isEn.value ? 'Delete' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning',
+      },
+    )
   } catch {
     return
   }
@@ -327,19 +334,19 @@ const deleteBookmark = async (bookmark: Bookmark) => {
       loading.value = true
       const response = await functionsRequest.delete(`/api/bookmarks/${bookmark.id}`)
       if (response.status === 200) {
-        ElMessage.success('已删除')
+        ElMessage.success(isEn.value ? 'Deleted' : '已删除')
         await loadRemote()
       }
     } catch (error) {
       console.error('删除书签失败:', error)
-      ElMessage.error('删除失败')
+      ElMessage.error(isEn.value ? 'Delete failed' : '删除失败')
     } finally {
       loading.value = false
     }
   } else {
     bookmarks.value = bookmarks.value.filter(b => b.id !== bookmark.id)
     saveLocal()
-    ElMessage.success('已删除')
+    ElMessage.success(isEn.value ? 'Deleted' : '已删除')
   }
 }
 
@@ -394,7 +401,7 @@ const toggleRead = async (bookmark: Bookmark) => {
 const openUrl = (url: string) => {
   const safeUrl = normalizeHttpUrl(url)
   if (!safeUrl) {
-    ElMessage.error('链接协议无效，已阻止打开')
+    ElMessage.error(isEn.value ? 'Invalid URL protocol, blocked from opening' : '链接协议无效，已阻止打开')
     return
   }
   window.open(safeUrl, '_blank', 'noopener,noreferrer')
@@ -448,7 +455,7 @@ const exportData = () => {
     a.download = `bookmarks-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(url)
-    ElMessage.success('导出成功')
+    ElMessage.success(isEn.value ? 'Exported' : '导出成功')
   } finally {
     setTimeout(() => { exporting.value = false }, 300)
   }
@@ -478,7 +485,7 @@ const downloadTemplate = () => {
   a.download = 'bookmarks-template.json'
   a.click()
   URL.revokeObjectURL(url)
-  ElMessage.success('已下载导入模板')
+  ElMessage.success(isEn.value ? 'Import template downloaded' : '已下载导入模板')
 }
 
 const importData = () => {
@@ -512,7 +519,7 @@ const importData = () => {
             // skip duplicates
           }
         }
-        ElMessage.success(`导入完成，成功 ${success} 条`)
+        ElMessage.success(isEn.value ? `Import complete (${success} added)` : `导入完成，成功 ${success} 条`)
         await loadRemote()
       } else {
         const existingIds = new Set(bookmarks.value.map(b => b.id))
@@ -536,10 +543,14 @@ const importData = () => {
           }
         })
         saveLocal()
-        ElMessage.success(`导入成功，新增 ${added} 条书签`)
+        ElMessage.success(isEn.value ? `Imported ${added} bookmarks` : `导入成功，新增 ${added} 条书签`)
       }
     } catch {
-      ElMessage.error('导入失败，请检查 JSON 格式是否正确，可点击 ? 按钮下载导入模板参考')
+      ElMessage.error(
+        isEn.value
+          ? 'Import failed. Please check the JSON format or click ? to download the template.'
+          : '导入失败，请检查 JSON 格式是否正确，可点击 ? 按钮下载导入模板参考',
+      )
     } finally {
       importing.value = false
     }
@@ -548,19 +559,19 @@ const importData = () => {
 }
 
 const formatTime = (timeStr: string) => {
-  return new Date(timeStr).toLocaleString('zh-CN')
+  return new Date(timeStr).toLocaleString(isEn.value ? 'en-US' : 'zh-CN')
 }
 
 const relativeTime = (timeStr: string) => {
   const diff = Date.now() - new Date(timeStr).getTime()
   const seconds = Math.floor(diff / 1000)
-  if (seconds < 60) return '刚刚'
+  if (seconds < 60) return isEn.value ? 'Just now' : '刚刚'
   const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes} 分钟前`
+  if (minutes < 60) return isEn.value ? `${minutes}m ago` : `${minutes} 分钟前`
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} 小时前`
+  if (hours < 24) return isEn.value ? `${hours}h ago` : `${hours} 小时前`
   const days = Math.floor(hours / 24)
-  if (days < 30) return `${days} 天前`
+  if (days < 30) return isEn.value ? `${days}d ago` : `${days} 天前`
   return formatTime(timeStr)
 }
 
@@ -595,29 +606,29 @@ onUnmounted(() => {
       <div v-if="!userStore.isLoggedIn" class="mode-banner mode-local" style="justify-content:space-between">
         <span>
           <el-icon class="mode-icon"><Link /></el-icon>
-          本地存储模式，登录后可同步到云端
+          {{ isEn ? 'Local storage mode. Sign in to sync to the cloud.' : '本地存储模式，登录后可同步到云端' }}
         </span>
-        <el-button size="small" type="primary" @click="goToLogin">登录</el-button>
+        <el-button size="small" type="primary" @click="goToLogin">{{ isEn ? 'Sign In' : '登录' }}</el-button>
       </div>
       <div v-else class="mode-banner mode-remote">
         <el-icon class="mode-icon"><Connection /></el-icon>
-        <span>已连接到云端，数据自动同步</span>
+        <span>{{ isEn ? 'Connected to cloud, data syncs automatically' : '已连接到云端，数据自动同步' }}</span>
       </div>
 
       <!-- 统计栏 -->
       <div class="stats-bar">
         <div class="stat-item">
-          <span class="stat-label">总收藏</span>
+          <span class="stat-label">{{ isEn ? 'Total' : '总收藏' }}</span>
           <span class="stat-value">{{ bookmarks.length }}</span>
         </div>
         <div class="stat-divider" />
         <div class="stat-item">
-          <span class="stat-label">未读</span>
+          <span class="stat-label">{{ isEn ? 'Unread' : '未读' }}</span>
           <span class="stat-value">{{ unreadCount }}</span>
         </div>
         <div class="stat-divider" />
         <div class="stat-item">
-          <span class="stat-label">已读</span>
+          <span class="stat-label">{{ isEn ? 'Read' : '已读' }}</span>
           <span class="stat-value">{{ bookmarks.length - unreadCount }}</span>
         </div>
       </div>
@@ -627,7 +638,7 @@ onUnmounted(() => {
         <div class="toolbar-search">
           <el-input
             v-model="searchQuery"
-            placeholder="搜索标题、链接、描述或标签... (Ctrl+K)"
+            :placeholder="isEn ? 'Search title, URL, description, or tags... (Ctrl+K)' : '搜索标题、链接、描述或标签... (Ctrl+K)'"
             :prefix-icon="Search"
             size="large"
             clearable
@@ -656,7 +667,7 @@ onUnmounted(() => {
             :loading="exporting"
             circle
           />
-          <el-tooltip content="下载导入模板" placement="bottom">
+          <el-tooltip :content="isEn ? 'Download import template' : '下载导入模板'" placement="bottom">
             <el-button
               class="action-btn"
               @click="downloadTemplate"
@@ -671,7 +682,7 @@ onUnmounted(() => {
             :icon="Plus"
             class="add-btn"
           >
-            添加收藏
+            {{ isEn ? 'Add Bookmark' : '添加收藏' }}
           </el-button>
         </div>
       </div>
@@ -684,14 +695,14 @@ onUnmounted(() => {
             :class="{ active: filterMode === 'all' }"
             @click="filterMode = 'all'"
           >
-            全部
+            {{ isEn ? 'All' : '全部' }}
           </button>
           <button
             class="filter-tab"
             :class="{ active: filterMode === 'unread' }"
             @click="filterMode = 'unread'"
           >
-            稍后读
+            {{ isEn ? 'Read Later' : '稍后读' }}
             <span v-if="unreadCount > 0" class="tab-badge">{{ unreadCount }}</span>
           </button>
           <button
@@ -699,17 +710,17 @@ onUnmounted(() => {
             :class="{ active: filterMode === 'read' }"
             @click="filterMode = 'read'"
           >
-            已读
+            {{ isEn ? 'Read' : '已读' }}
           </button>
         </div>
         <div v-if="allTags.length > 0" class="tag-filters">
-          <span class="tag-label">标签：</span>
+          <span class="tag-label">{{ isEn ? 'Tags:' : '标签：' }}</span>
           <button
             class="tag-chip"
             :class="{ active: selectedTag === '' }"
             @click="selectedTag = ''"
           >
-            全部
+            {{ isEn ? 'All' : '全部' }}
           </button>
           <button
             v-for="tag in allTags"
@@ -749,7 +760,7 @@ onUnmounted(() => {
                   effect="dark"
                   class="unread-tag"
                 >
-                  稍后读
+                  {{ isEn ? 'Read Later' : '稍后读' }}
                 </el-tag>
               </div>
               <p class="card-domain">{{ getDomain(bookmark.url) }}</p>
@@ -777,7 +788,7 @@ onUnmounted(() => {
                 @click="openUrl(bookmark.url)"
                 circle
                 plain
-                title="打开链接"
+                :title="isEn ? 'Open link' : '打开链接'"
               />
               <el-button
                 size="small"
@@ -786,7 +797,7 @@ onUnmounted(() => {
                 @click="toggleRead(bookmark)"
                 circle
                 plain
-                :title="bookmark.isRead ? '标记为未读' : '标记为已读'"
+                :title="bookmark.isRead ? (isEn ? 'Mark as unread' : '标记为未读') : (isEn ? 'Mark as read' : '标记为已读')"
                 :disabled="loading"
               />
               <el-button
@@ -819,31 +830,31 @@ onUnmounted(() => {
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" opacity="0.5"/>
             </svg>
           </div>
-          <h3 class="empty-title" v-if="bookmarks.length === 0">还没有收藏</h3>
-          <h3 class="empty-title" v-else>没有匹配的书签</h3>
-          <p class="empty-desc" v-if="bookmarks.length === 0">开始收藏你感兴趣的网页链接吧</p>
-          <p class="empty-desc" v-else>试试其他搜索词或筛选条件</p>
+          <h3 class="empty-title" v-if="bookmarks.length === 0">{{ isEn ? 'No bookmarks yet' : '还没有收藏' }}</h3>
+          <h3 class="empty-title" v-else>{{ isEn ? 'No matching bookmarks' : '没有匹配的书签' }}</h3>
+          <p class="empty-desc" v-if="bookmarks.length === 0">{{ isEn ? 'Start saving web links you find interesting' : '开始收藏你感兴趣的网页链接吧' }}</p>
+          <p class="empty-desc" v-else>{{ isEn ? 'Try another search term or filter' : '试试其他搜索词或筛选条件' }}</p>
           <el-button
             v-if="bookmarks.length === 0"
             type="primary"
             @click="newBookmark"
             :icon="Plus"
           >
-            添加第一个收藏
+            {{ isEn ? 'Add First Bookmark' : '添加第一个收藏' }}
           </el-button>
         </div>
       </div>
 
       <!-- 底部栏 -->
       <div v-if="bookmarks.length > 0" class="footer-bar">
-        <span class="footer-count">共 {{ bookmarks.length }} 条收藏</span>
+        <span class="footer-count">{{ isEn ? `${bookmarks.length} bookmarks total` : `共 ${bookmarks.length} 条收藏` }}</span>
       </div>
     </div>
 
     <!-- 添加/编辑弹窗 -->
     <el-dialog
       v-model="showForm"
-      :title="isEditing ? '编辑收藏' : '添加收藏'"
+      :title="isEditing ? (isEn ? 'Edit Bookmark' : '编辑收藏') : (isEn ? 'Add Bookmark' : '添加收藏')"
       width="90%"
       max-width="580px"
       class="bookmark-dialog"
@@ -852,7 +863,7 @@ onUnmounted(() => {
     >
       <div class="form-container">
         <el-form :model="formData" label-position="top">
-          <el-form-item label="链接地址" required class="form-item">
+          <el-form-item :label="isEn ? 'URL' : '链接地址'" required class="form-item">
             <el-input
               v-model="formData.url"
               placeholder="https://example.com"
@@ -860,28 +871,28 @@ onUnmounted(() => {
               class="url-input"
             />
           </el-form-item>
-          <el-form-item label="标题" class="form-item">
+          <el-form-item :label="isEn ? 'Title' : '标题'" class="form-item">
             <el-input
               v-model="formData.title"
-              placeholder="留空则自动使用域名"
+              :placeholder="isEn ? 'Leave empty to use domain name' : '留空则自动使用域名'"
               size="large"
               class="title-input"
             />
           </el-form-item>
-          <el-form-item label="描述" class="form-item">
+          <el-form-item :label="isEn ? 'Description' : '描述'" class="form-item">
             <el-input
               v-model="formData.description"
               type="textarea"
               :rows="3"
-              placeholder="简要描述这个链接的内容..."
+              :placeholder="isEn ? 'Brief description of this link...' : '简要描述这个链接的内容...'"
               class="desc-textarea"
               resize="vertical"
             />
           </el-form-item>
-          <el-form-item label="标签" class="form-item">
+          <el-form-item :label="isEn ? 'Tags' : '标签'" class="form-item">
             <el-input
               v-model="formData.tagsInput"
-              placeholder="用逗号分隔多个标签，如：技术, 前端, Vue"
+              :placeholder="isEn ? 'Separate tags with commas, e.g. tech, frontend, Vue' : '用逗号分隔多个标签，如：技术, 前端, Vue'"
               class="tags-input"
             />
           </el-form-item>
@@ -894,7 +905,7 @@ onUnmounted(() => {
             :disabled="loading"
             @click="showForm = false; isEditing = false"
           >
-            取消
+            {{ isEn ? 'Cancel' : '取消' }}
           </el-button>
           <el-button
             type="primary"
@@ -903,17 +914,18 @@ onUnmounted(() => {
             :disabled="loading"
             @click="handleSubmit"
           >
-            {{ isEditing ? '保存修改' : '添加收藏' }}
+            {{ isEditing ? (isEn ? 'Save Changes' : '保存修改') : (isEn ? 'Add Bookmark' : '添加收藏') }}
           </el-button>
         </div>
       </template>
     </el-dialog>
 
     <!-- desc -->
-    <ToolDetail title="工具描述">
+    <ToolDetail :title="isEn ? 'Description' : '工具描述'">
       <el-text>
-        在线收藏夹与稍后读工具，帮你收藏和管理感兴趣的网页链接。支持标签分类、阅读状态标记、搜索筛选。
-        未登录时数据保存在浏览器本地，登录后自动同步到云端，多设备共享。
+        {{ isEn
+          ? 'Online bookmarks and read-later manager to save and organize web links. Supports tags, read status, search, and JSON import/export. Data is stored locally when signed out and syncs automatically to the cloud when signed in.'
+          : '在线收藏夹与稍后读工具，帮你收藏和管理感兴趣的网页链接。支持标签分类、阅读状态标记、搜索筛选。未登录时数据保存在浏览器本地，登录后自动同步到云端，多设备共享。' }}
       </el-text>
     </ToolDetail>
   </div>

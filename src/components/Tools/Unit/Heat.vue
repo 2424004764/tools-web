@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info: {
   [key: string]: string|number
@@ -44,11 +47,11 @@ const onInput = (key: string) => {
 <template>
     <div>
       <div>
-        <el-divider content-position="left">热量单位</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Energy / Heat Units' : '热量单位' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">瓦时(Wh)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Watt-hour (Wh)' : '瓦时(Wh)' }}</el-text>
             <el-input
               v-model="info.wh"
               placeholder=""
@@ -57,7 +60,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">毫瓦时(mWh)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Milliwatt-hour (mWh)' : '毫瓦时(mWh)' }}</el-text>
             <el-input
               v-model="info.mmwh"
               placeholder=""
@@ -70,7 +73,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">千瓦时(kWh)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Kilowatt-hour (kWh)' : '千瓦时(kWh)' }}</el-text>
             <el-input
               v-model="info.kwh"
               placeholder=""
@@ -79,7 +82,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">兆瓦时(MWh)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Megawatt-hour (MWh)' : '兆瓦时(MWh)' }}</el-text>
             <el-input
               v-model="info.mwh"
               placeholder=""
@@ -92,7 +95,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">焦(J)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Joule (J)' : '焦(J)' }}</el-text>
             <el-input
               v-model="info.j"
               placeholder=""
@@ -101,7 +104,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">千焦(kJ)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Kilojoule (kJ)' : '千焦(kJ)' }}</el-text>
             <el-input
               v-model="info.kj"
               placeholder=""
@@ -114,7 +117,7 @@ const onInput = (key: string) => {
       </div>
 
       <div class="w-full text-center">
-        <el-button type="primary" @click="clear">清除全部</el-button>
+        <el-button type="primary" @click="clear">{{ isEn ? 'Clear All' : '清除全部' }}</el-button>
       </div>
     </div>
 </template>

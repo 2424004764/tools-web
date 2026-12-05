@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import functionsRequest from '@/utils/functionsRequest'
 import HabitHeatmap from './HabitHeatmap.vue'
+import { useLocale } from '@/i18n'
 import {
   formatLocalDate,
   calcStreaks,
@@ -10,12 +11,14 @@ import {
   type HabitCheckin,
 } from './habitUtils'
 
+const { isEn } = useLocale()
+
 const route = useRoute()
 const router = useRouter()
 
 const loading = ref(true)
 const errorMsg = ref('')
-const shareTitle = ref('习惯打卡看板')
+const shareTitle = ref('')
 const viewCount = ref(0)
 const habits = ref<HabitItem[]>([])
 const checkins = ref<HabitCheckin[]>([])
@@ -85,14 +88,14 @@ function getHabitStats(habitId: string) {
 onMounted(async () => {
   const code = String(route.params.code || '').trim()
   if (!code) {
-    errorMsg.value = '无效的分享链接'
+    errorMsg.value = isEn.value ? 'Invalid share link' : '无效的分享链接'
     loading.value = false
     return
   }
   try {
     const res = await functionsRequest.get(`/api/habits/public/${encodeURIComponent(code)}`)
     if (res.data?.share) {
-      shareTitle.value = res.data.share.title || '习惯打卡看板'
+      shareTitle.value = res.data.share.title || ''
       viewCount.value = res.data.share.view_count || 0
       habits.value = res.data.habits || []
       checkins.value = res.data.checkins || []
@@ -100,10 +103,10 @@ onMounted(async () => {
         selectedHabitId.value = habits.value[0].id
       }
     } else {
-      errorMsg.value = res.data?.error || res.data?.message || '分享看板不存在或已取消'
+      errorMsg.value = res.data?.error || res.data?.message || (isEn.value ? 'Shared board not found or revoked' : '分享看板不存在或已取消')
     }
   } catch {
-    errorMsg.value = '分享看板不存在或已取消'
+    errorMsg.value = isEn.value ? 'Shared board not found or revoked' : '分享看板不存在或已取消'
   } finally {
     loading.value = false
   }
@@ -112,7 +115,7 @@ onMounted(async () => {
 
 <template>
   <div class="max-w-5xl mx-auto w-full px-3 sm:px-5 py-6 sm:py-10">
-    <div v-if="loading" class="py-20 text-center text-gray-400">加载打卡看板中...</div>
+    <div v-if="loading" class="py-20 text-center text-gray-400">{{ isEn ? 'Loading habit board...' : '加载打卡看板中...' }}</div>
 
     <div
       v-else-if="errorMsg"
@@ -120,7 +123,7 @@ onMounted(async () => {
     >
       <div class="text-4xl mb-3">🔒</div>
       <div class="text-gray-700 font-medium mb-2">{{ errorMsg }}</div>
-      <el-button type="primary" @click="router.push('/habit-tracker/')">去记录我的习惯</el-button>
+      <el-button type="primary" @click="router.push('/habit-tracker/')">{{ isEn ? 'Track My Habits' : '去记录我的习惯' }}</el-button>
     </div>
 
     <div v-else class="space-y-5">
@@ -128,26 +131,26 @@ onMounted(async () => {
       <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ shareTitle }}</h1>
-            <div class="text-xs text-gray-400 mt-1">公开打卡看板 · 浏览 {{ viewCount }} 次</div>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ shareTitle || (isEn ? 'Habit Check-in Board' : '习惯打卡看板') }}</h1>
+            <div class="text-xs text-gray-400 mt-1">{{ isEn ? `Public Check-in Board · ${viewCount} views` : `公开打卡看板 · 浏览 ${viewCount} 次` }}</div>
           </div>
           <el-button type="primary" plain @click="router.push('/habit-tracker/')">
-            我也要记录习惯
+            {{ isEn ? 'Track My Own Habits' : '我也要记录习惯' }}
           </el-button>
         </div>
 
         <div class="grid grid-cols-3 gap-4 mt-5 pt-4 border-t border-gray-100">
           <div>
-            <div class="text-xs text-gray-400">近一年总打卡</div>
+            <div class="text-xs text-gray-400">{{ isEn ? 'Total (Past Year)' : '近一年总打卡' }}</div>
             <div class="text-2xl font-bold text-gray-800 mt-0.5">{{ totalCheckins }}</div>
           </div>
           <div>
-            <div class="text-xs text-gray-400">本月打卡</div>
+            <div class="text-xs text-gray-400">{{ isEn ? 'This Month' : '本月打卡' }}</div>
             <div class="text-2xl font-bold text-blue-600 mt-0.5">{{ monthCheckins }}</div>
           </div>
           <div>
-            <div class="text-xs text-gray-400">历史最长连续</div>
-            <div class="text-2xl font-bold text-emerald-600 mt-0.5">{{ bestStreak }} 天</div>
+            <div class="text-xs text-gray-400">{{ isEn ? 'Longest Streak' : '历史最长连续' }}</div>
+            <div class="text-2xl font-bold text-emerald-600 mt-0.5">{{ isEn ? `${bestStreak}d` : `${bestStreak} 天` }}</div>
           </div>
         </div>
       </div>
@@ -155,7 +158,7 @@ onMounted(async () => {
       <!-- 年度热力图 -->
       <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 class="text-base font-semibold text-gray-800">年度打卡热力图</h2>
+          <h2 class="text-base font-semibold text-gray-800">{{ isEn ? 'Annual Check-in Heatmap' : '年度打卡热力图' }}</h2>
           <div v-if="habits.length > 1" class="flex flex-wrap gap-1.5">
             <button
               type="button"
@@ -163,7 +166,7 @@ onMounted(async () => {
               :class="selectedHabitId === 'all' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600'"
               @click="selectedHabitId = 'all'"
             >
-              全部
+              {{ isEn ? 'All' : '全部' }}
             </button>
             <button
               v-for="h in habits"
@@ -205,14 +208,14 @@ onMounted(async () => {
             <div class="min-w-0">
               <div class="font-semibold text-gray-800 truncate">{{ h.name }}</div>
               <div class="text-xs text-gray-400 truncate mt-0.5">
-                {{ h.description || `每周目标 ${h.target_days_per_week} 天` }}
+                {{ h.description || (isEn ? `Weekly goal: ${h.target_days_per_week} day(s)` : `每周目标 ${h.target_days_per_week} 天`) }}
               </div>
             </div>
           </div>
           <div class="text-right shrink-0">
-            <div class="text-sm font-semibold text-gray-800">🔥 {{ getHabitStats(h.id).current }} 天</div>
+            <div class="text-sm font-semibold text-gray-800">{{ isEn ? `🔥 ${getHabitStats(h.id).current}d` : `🔥 ${getHabitStats(h.id).current} 天` }}</div>
             <div class="text-xs text-gray-400">
-              最长 {{ getHabitStats(h.id).longest }} · 共 {{ getHabitStats(h.id).total }} 次
+              {{ isEn ? `Best ${getHabitStats(h.id).longest} · Total ${getHabitStats(h.id).total}` : `最长 ${getHabitStats(h.id).longest} · 共 ${getHabitStats(h.id).total} 次` }}
             </div>
           </div>
         </div>

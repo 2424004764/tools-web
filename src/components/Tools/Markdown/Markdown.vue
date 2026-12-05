@@ -7,6 +7,9 @@ import '@kangc/v-md-editor/lib/style/base-editor.css'
 import vuepressTheme from '@kangc/v-md-editor/lib/theme/vuepress.js'
 import '@kangc/v-md-editor/lib/theme/style/vuepress.css'
 import Prism from 'prismjs'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 VueMarkdownEditor.use(vuepressTheme, { Prism })
 
@@ -24,16 +27,16 @@ const info = reactive({
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Online Markdown Editor' : info.title"></DetailHeader>
 
     <div class="">
       <v-md-editor v-model="info.content" height="500px"></v-md-editor>
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        在线编辑markdown
+        {{ isEn ? 'Edit Markdown online with live preview' : '在线编辑markdown' }}
       </el-text> 
     </ToolDetail>
 

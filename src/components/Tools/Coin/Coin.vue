@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { useLocale } from '@/i18n'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "抛硬币",
@@ -137,21 +140,21 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="coin-result" :class="{ 'is-spinning': genStatus }">
-        <template v-if="genStatus">抛硬币中...</template>
+        <template v-if="genStatus">{{ isEn ? 'Flipping...' : '抛硬币中...' }}</template>
         <template v-else-if="hasResult">
-          {{ isHeads ? '正面 · 数字 1' : '反面 · 星星' }}
+          {{ isHeads ? (isEn ? 'Heads · Number 1' : '正面 · 数字 1') : (isEn ? 'Tails · Star' : '反面 · 星星') }}
         </template>
-        <template v-else>点击下方按钮开始抛硬币</template>
+        <template v-else>{{ isEn ? 'Click the button below to flip the coin' : '点击下方按钮开始抛硬币' }}</template>
       </div>
       <div class="coin-actions">
-        <el-button type="primary" class="w-48" size="large" @click="throwCoin" v-if="!genStatus">抛硬币</el-button>
-        <el-button type="primary" class="w-48" size="large" disabled v-else>抛硬币中...</el-button>
+        <el-button type="primary" class="w-48" size="large" @click="throwCoin" v-if="!genStatus">{{ isEn ? 'Flip Coin' : '抛硬币' }}</el-button>
+        <el-button type="primary" class="w-48" size="large" disabled v-else>{{ isEn ? 'Flipping...' : '抛硬币中...' }}</el-button>
       </div>
     </div>
 
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        面临艰难的选择？我们邀请您在线掷硬币！正面是数字 1，反面是星星。
+        {{ isEn ? 'Facing a tough decision? Flip a virtual coin online! Heads shows the number 1, and Tails shows a star.' : '面临艰难的选择？我们邀请您在线掷硬币！正面是数字 1，反面是星星。' }}
       </el-text>
     </ToolDetail>
   </div>

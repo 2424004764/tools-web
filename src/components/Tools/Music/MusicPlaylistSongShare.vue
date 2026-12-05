@@ -10,7 +10,9 @@ import { fetchSharedSong, postSharedSongPlay } from '@/api/music-playlist'
 import { downloadAudio } from '@/utils/downloadAudio'
 import { formatDuration, formatBytes, extOfMime } from './constants'
 import type { PublicSong } from './types'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const route = useRoute()
 const song = ref<PublicSong | null>(null)
 const loading = ref(true)
@@ -22,7 +24,7 @@ let lastPlayTs = 0 // 同一会话 30s 内只 +1，避免拖动进度条连续�
 const load = async () => {
   const slug = route.params.slug as string
   if (!slug) {
-    errorMsg.value = '无效的分享链接'
+    errorMsg.value = isEn.value ? 'Invalid share link' : '无效的分享链接'
     loading.value = false
     return
   }
@@ -40,8 +42,8 @@ onMounted(load)
 
 const onCopyLink = () => {
   navigator.clipboard.writeText(window.location.href).then(
-    () => ElMessage.success('已复制分享链接'),
-    () => ElMessage.error('复制失败，请手动选择地址栏')
+    () => ElMessage.success(isEn.value ? 'Share link copied' : '已复制分享链接'),
+    () => ElMessage.error(isEn.value ? 'Copy failed, please copy from address bar' : '复制失败，请手动选择地址栏')
   )
 }
 
@@ -50,7 +52,7 @@ const onDownload = async () => {
   if (!song.value) return
   downloading.value = true
   const loading = ElMessage({
-    message: '准备下载…',
+    message: isEn.value ? 'Preparing download...' : '准备下载…',
     type: 'info',
     duration: 0,
   })
@@ -60,10 +62,10 @@ const onDownload = async () => {
     const filename = `${song.value.title}.${extOfMime(song.value.mimeType)}`
     await downloadAudio(proxyUrl, { filename })
     loading.close()
-    ElMessage.success('已开始下载')
+    ElMessage.success(isEn.value ? 'Download started' : '已开始下载')
   } catch (e: any) {
     loading.close()
-    ElMessage.error(e?.message || '下载失败')
+    ElMessage.error(e?.message || (isEn.value ? 'Download failed' : '下载失败'))
   } finally {
     downloading.value = false
   }
@@ -91,15 +93,15 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col mt-3">
-    <DetailHeader title="歌曲分享" />
+    <DetailHeader :title="isEn ? 'Song Share' : '歌曲分享'" />
 
     <div v-if="loading" class="status-card">
-      <div class="status-text">正在加载…</div>
+      <div class="status-text">{{ isEn ? 'Loading...' : '正在加载…' }}</div>
     </div>
 
     <div v-else-if="errorMsg || !song" class="status-card error">
       <el-icon :size="32"><Headset /></el-icon>
-      <div class="status-text">{{ errorMsg || '歌曲不存在' }}</div>
+      <div class="status-text">{{ errorMsg || (isEn ? 'Song not found' : '歌曲不存在') }}</div>
     </div>
 
     <div v-else class="share-container">
@@ -109,13 +111,13 @@ onBeforeUnmount(() => {
 
       <div class="meta">
         <h1 class="title">{{ song.title }}</h1>
-        <div v-if="song.artist" class="row"><span class="lbl">艺人</span><span>{{ song.artist }}</span></div>
-        <div v-if="song.album" class="row"><span class="lbl">专辑</span><span>{{ song.album }}</span></div>
-        <div class="row"><span class="lbl">时长</span><span>{{ formatDuration(song.durationSec) }}</span></div>
-        <div class="row"><span class="lbl">大小</span><span>{{ formatBytes(song.fileSize) }}</span></div>
-        <div class="row"><span class="lbl">格式</span><span>{{ song.mimeType }}</span></div>
-        <div class="row"><span class="lbl">播放</span><span>{{ song.playCount }} 次</span></div>
-        <div class="row"><span class="lbl">分享者</span><span>{{ song.author.name || '匿名用户' }}</span></div>
+        <div v-if="song.artist" class="row"><span class="lbl">{{ isEn ? 'Artist' : '艺人' }}</span><span>{{ song.artist }}</span></div>
+        <div v-if="song.album" class="row"><span class="lbl">{{ isEn ? 'Album' : '专辑' }}</span><span>{{ song.album }}</span></div>
+        <div class="row"><span class="lbl">{{ isEn ? 'Duration' : '时长' }}</span><span>{{ formatDuration(song.durationSec) }}</span></div>
+        <div class="row"><span class="lbl">{{ isEn ? 'Size' : '大小' }}</span><span>{{ formatBytes(song.fileSize) }}</span></div>
+        <div class="row"><span class="lbl">{{ isEn ? 'Format' : '格式' }}</span><span>{{ song.mimeType }}</span></div>
+        <div class="row"><span class="lbl">{{ isEn ? 'Plays' : '播放' }}</span><span>{{ isEn ? `${song.playCount} plays` : `${song.playCount} 次` }}</span></div>
+        <div class="row"><span class="lbl">{{ isEn ? 'Shared by' : '分享者' }}</span><span>{{ song.author.name || (isEn ? 'Anonymous' : '匿名用户') }}</span></div>
       </div>
 
       <div class="player">
@@ -128,13 +130,13 @@ onBeforeUnmount(() => {
           @play="onAudioPlay"
           @ended="onAudioEnded"
         >
-          您的浏览器不支持 audio 元素。
+          {{ isEn ? 'Your browser does not support the audio element.' : '您的浏览器不支持 audio 元素。' }}
         </audio>
       </div>
 
       <div class="actions">
-        <el-button :icon="Download" :loading="downloading" plain @click="onDownload">下载音频</el-button>
-        <el-button :icon="DocumentCopy" type="primary" plain @click="onCopyLink">复制链接</el-button>
+        <el-button :icon="Download" :loading="downloading" plain @click="onDownload">{{ isEn ? 'Download Audio' : '下载音频' }}</el-button>
+        <el-button :icon="DocumentCopy" type="primary" plain @click="onCopyLink">{{ isEn ? 'Copy Link' : '复制链接' }}</el-button>
       </div>
     </div>
   </div>

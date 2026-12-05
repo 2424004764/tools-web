@@ -2,6 +2,9 @@
 import { ref, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const quotes = [
   // ===== 第一卷 (1925-1937) =====
@@ -304,7 +307,7 @@ const randomPage = () => {
 
 <template>
   <div class="mao-quotes-page flex flex-col mt-3 flex-1 min-w-0">
-    <DetailHeader title="毛选名句"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Mao Zedong Quotes' : '毛选名句'"></DetailHeader>
 
     <!-- 控制按钮 -->
     <div class="flex justify-center gap-3 mb-4 flex-wrap">
@@ -316,7 +319,7 @@ const randomPage = () => {
                active:scale-95"
         @click="randomPage"
       >
-        随机一句
+        {{ isEn ? 'Random Batch' : '随机一句' }}
       </button>
       <button
         class="px-5 py-2 rounded-full text-body-sm font-medium transition-all duration-300
@@ -326,7 +329,7 @@ const randomPage = () => {
                active:scale-95"
         @click="shuffle"
       >
-        换一批
+        {{ isEn ? 'Next Batch' : '换一批' }}
       </button>
     </div>
 
@@ -396,15 +399,15 @@ const randomPage = () => {
     </div>
 
     <div class="text-center text-caption text-gray-400 dark:text-ink-400 mt-3">
-      共收录 {{ quotes.length }} 条毛选名句，涵盖《毛泽东选集》五卷本全部重要篇目及毛泽东诗词
+      {{ isEn ? `${quotes.length} classic Chinese quotes from Selected Works of Mao Zedong (Vol. 1–5) & Poetry` : `共收录 ${quotes.length} 条毛选名句，涵盖《毛泽东选集》五卷本全部重要篇目及毛泽东诗词` }}
     </div>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        毛选名句卡片，全面收录《毛泽东选集》全部五卷本经典语录及毛泽东诗词名句，涵盖革命实践、辩证思维、军事战略、群众路线、党的建设、人生哲理等领域。
-        支持随机推荐和批量切换，适合日常励志、学习思考、写作引用和朋友圈分享。
-        所有引用均出自《毛泽东选集》（人民出版社）及《毛泽东诗词集》，保留原文表述。
+        {{ isEn
+          ? 'A collection of classic quotes from Selected Works of Mao Zedong (Vol. 1–5) and Mao Zedong Poetry, preserved in original Chinese text. Supports random selection and batch browsing for reading, study, and reference.'
+          : '毛选名句卡片，全面收录《毛泽东选集》全部五卷本经典语录及毛泽东诗词名句，涵盖革命实践、辩证思维、军事战略、群众路线、党的建设、人生哲理等领域。支持随机推荐和批量切换，适合日常励志、学习思考、写作引用和朋友圈分享。所有引用均出自《毛泽东选集》（人民出版社）及《毛泽东诗词集》，保留原文表述。' }}
       </el-text>
     </ToolDetail>
   </div>

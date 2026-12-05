@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const title = '文本加密/解密'
+const { isEn } = useLocale()
+
+const title = computed(() => (isEn.value ? 'Text Encrypt / Decrypt' : '文本加密/解密'))
 const mode = ref<'encrypt' | 'decrypt'>('encrypt')
 const inputText = ref('')
 const password = ref('')
@@ -11,10 +14,14 @@ const outputText = ref('')
 const errorMessage = ref('')
 const isBusy = ref(false)
 
-const textTip = {
-  encrypt: '输入要加密的原文，使用秘钥生成 AES-GCM 密文并输出为 Base64 字符串。',
-  decrypt: '输入 Base64 密文并填写相同秘钥，解密后恢复原文。'
-}
+const textTip = computed(() => ({
+  encrypt: isEn.value
+    ? 'Enter plaintext and a secret key to generate AES-GCM ciphertext encoded as Base64.'
+    : '输入要加密的原文，使用秘钥生成 AES-GCM 密文并输出为 Base64 字符串。',
+  decrypt: isEn.value
+    ? 'Enter Base64 ciphertext and the same secret key to recover the original text.'
+    : '输入 Base64 密文并填写相同秘钥，解密后恢复原文。'
+}))
 
 const randomKey = () => {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?'
@@ -76,7 +83,7 @@ const getCryptoKey = async (passwordText: string, salt: Uint8Array) => {
 
 const encryptText = async () => {
   if (!inputText.value.trim() || !password.value.trim()) {
-    errorMessage.value = '请输入待加密内容和秘钥。'
+    errorMessage.value = isEn.value ? 'Please enter text to encrypt and a secret key.' : '请输入待加密内容和秘钥。'
     return
   }
 
@@ -97,7 +104,7 @@ const encryptText = async () => {
     const payload = concatUint8(salt, iv, new Uint8Array(cipher))
     outputText.value = arrayBufferToBase64(payload.buffer)
   } catch (error) {
-    errorMessage.value = '加密失败，请检查输入或重试。'
+    errorMessage.value = isEn.value ? 'Encryption failed. Please check your input and try again.' : '加密失败，请检查输入或重试。'
     outputText.value = ''
   } finally {
     isBusy.value = false
@@ -106,7 +113,7 @@ const encryptText = async () => {
 
 const decryptText = async () => {
   if (!inputText.value.trim() || !password.value.trim()) {
-    errorMessage.value = '请输入待解密内容和秘钥。'
+    errorMessage.value = isEn.value ? 'Please enter ciphertext to decrypt and a secret key.' : '请输入待解密内容和秘钥。'
     return
   }
 
@@ -116,7 +123,7 @@ const decryptText = async () => {
   try {
     const payload = base64ToUint8(inputText.value.trim())
     if (payload.length < 28) {
-      throw new Error('数据长度不足')
+      throw new Error(isEn.value ? 'Data too short' : '数据长度不足')
     }
 
     const salt = payload.slice(0, 16)
@@ -131,7 +138,7 @@ const decryptText = async () => {
 
     outputText.value = new TextDecoder().decode(plainBuffer)
   } catch (error) {
-    errorMessage.value = '解密失败，请确认秘钥和 Base64 内容是否正确。'
+    errorMessage.value = isEn.value ? 'Decryption failed. Please verify the secret key and Base64 ciphertext.' : '解密失败，请确认秘钥和 Base64 内容是否正确。'
     outputText.value = ''
   } finally {
     isBusy.value = false
@@ -160,23 +167,29 @@ const copyOutput = async () => {
 
     <div class="p-4 rounded-2xl bg-white shadow-sm border border-slate-200">
       <div class="mb-4">
-        <div class="text-h2 font-semibold">文本加密/解密</div>
-        <div class="mt-1 text-body-sm text-slate-500">使用秘钥进行 AES-GCM 加密和解密，输出为 Base64 格式，适合安全传输与保护文本内容。</div>
+        <div class="text-h2 font-semibold">{{ isEn ? 'Text Encrypt / Decrypt' : '文本加密/解密' }}</div>
+        <div class="mt-1 text-body-sm text-slate-500">
+          {{
+            isEn
+              ? 'Encrypt and decrypt text with AES-GCM using a secret key, outputting Base64 for secure transmission and storage.'
+              : '使用秘钥进行 AES-GCM 加密和解密，输出为 Base64 格式，适合安全传输与保护文本内容。'
+          }}
+        </div>
       </div>
 
       <div class="space-y-4">
         <el-radio-group v-model="mode">
-          <el-radio-button label="encrypt">加密</el-radio-button>
-          <el-radio-button label="decrypt">解密</el-radio-button>
+          <el-radio-button label="encrypt">{{ isEn ? 'Encrypt' : '加密' }}</el-radio-button>
+          <el-radio-button label="decrypt">{{ isEn ? 'Decrypt' : '解密' }}</el-radio-button>
         </el-radio-group>
 
         <el-alert v-if="errorMessage" :title="errorMessage" type="error" show-icon />
 
-        <el-form-item label="输入文本">
+        <el-form-item :label="isEn ? 'Input Text' : '输入文本'">
           <el-input
             v-model="inputText"
             type="textarea"
-            :placeholder="mode === 'encrypt' ? '在此输入明文...' : '在此输入 Base64 密文...'"
+            :placeholder="mode === 'encrypt' ? (isEn ? 'Enter plaintext here...' : '在此输入明文...') : (isEn ? 'Enter Base64 ciphertext here...' : '在此输入 Base64 密文...')"
             :rows="8"
             show-word-limit
             maxlength="10000"
@@ -185,26 +198,28 @@ const copyOutput = async () => {
 
         <el-row :gutter="16">
           <el-col :xs="24" :sm="16">
-            <el-form-item label="秘钥">
-              <el-input v-model="password" placeholder="请输入秘钥" />
+            <el-form-item :label="isEn ? 'Secret Key' : '秘钥'">
+              <el-input v-model="password" :placeholder="isEn ? 'Enter secret key' : '请输入秘钥'" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="8" class="flex items-end">
-            <el-button type="primary" class="w-full" @click="randomKey">生成随机秘钥</el-button>
+            <el-button type="primary" class="w-full" @click="randomKey">{{ isEn ? 'Generate Random Key' : '生成随机秘钥' }}</el-button>
           </el-col>
         </el-row>
 
         <div class="flex flex-wrap gap-3 items-center">
-          <el-button type="success" :loading="isBusy" @click="handleAction">{{ mode === 'encrypt' ? '加密文本' : '解密文本' }}</el-button>
-          <el-button type="warning" :disabled="!outputText" @click="copyOutput">复制结果</el-button>
+          <el-button type="success" :loading="isBusy" @click="handleAction">
+            {{ mode === 'encrypt' ? (isEn ? 'Encrypt Text' : '加密文本') : (isEn ? 'Decrypt Text' : '解密文本') }}
+          </el-button>
+          <el-button type="warning" :disabled="!outputText" @click="copyOutput">{{ isEn ? 'Copy Result' : '复制结果' }}</el-button>
           <span class="text-body-sm text-slate-500">{{ textTip[mode] }}</span>
         </div>
 
-        <el-form-item label="输出结果">
+        <el-form-item :label="isEn ? 'Output' : '输出结果'">
           <el-input
             v-model="outputText"
             type="textarea"
-            placeholder="结果将显示在此处"
+            :placeholder="isEn ? 'Result will appear here' : '结果将显示在此处'"
             :rows="8"
             readonly
           />
@@ -212,9 +227,13 @@ const copyOutput = async () => {
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Usage' : '使用说明'">
       <el-text>
-        文本加密/解密工具使用密码派生的 AES-GCM 算法，输入明文后可生成 Base64 编码的密文；使用相同秘钥对密文解密即可恢复原文。建议不要忘记秘钥，否则无法恢复原文。
+        {{
+          isEn
+            ? 'This tool uses password-derived AES-GCM encryption to turn plaintext into Base64-encoded ciphertext. Enter the same secret key to decrypt and recover the original text. Keep your key safe, as lost keys cannot be recovered.'
+            : '文本加密/解密工具使用密码派生的 AES-GCM 算法，输入明文后可生成 Base64 编码的密文；使用相同秘钥对密文解密即可恢复原文。建议不要忘记秘钥，否则无法恢复原文。'
+        }}
       </el-text>
     </ToolDetail>
   </div>

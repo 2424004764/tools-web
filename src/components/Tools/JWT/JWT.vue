@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { reactive, ref, onMounted, watch } from 'vue'
+import { computed, reactive, ref, onMounted, watch } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import {jwtDecode} from 'jwt-decode'
 import CryptoJS from 'crypto-js'
 import { ElMessage } from 'element-plus'
 import randomize from 'randomatic'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 // 添加tab状态
 const activeTab = ref('parse')
@@ -43,7 +46,7 @@ const signatureInvalid = ref(false)
 //解析
 const parser = () => {
   if (!info.token || !info.token.trim()) {
-    ElMessage.warning('请输入JWT Token')
+    ElMessage.warning(isEn.value ? 'Please enter a JWT token' : '请输入JWT Token')
     return
   }
   try {
@@ -53,7 +56,7 @@ const parser = () => {
     // 重置校验状态
     signatureValid.value = false
     signatureInvalid.value = false
-    ElMessage.success('解析成功')
+    ElMessage.success(isEn.value ? 'Decoded successfully' : '解析成功')
   } catch (e) {
     console.log('Invalid token', e)
     invalidToken.value = true
@@ -61,7 +64,7 @@ const parser = () => {
     decodePayload.value = ''
     signatureValid.value = false
     signatureInvalid.value = false
-    ElMessage.error('Token格式无效，请检查输入')
+    ElMessage.error(isEn.value ? 'Invalid token format, please check your input' : 'Token格式无效，请检查输入')
   }
 }
 
@@ -78,14 +81,14 @@ const signHS256 = (data: string, secret: string) =>
 // 添加JWT签名校验功能
 const verifySignature = () => {
   if (!info.token || !verifySecret.value) {
-    ElMessage.warning('请输入Secret')
+    ElMessage.warning(isEn.value ? 'Please enter a Secret' : '请输入Secret')
     return
   }
   
   try {
     const parts = info.token.trim().split('.')
     if (parts.length !== 3) {
-      ElMessage.error('Token格式不正确')
+      ElMessage.error(isEn.value ? 'Invalid token format' : 'Token格式不正确')
       return
     }
     
@@ -97,15 +100,15 @@ const verifySignature = () => {
     if (signature === expectedSignature) {
       signatureValid.value = true
       signatureInvalid.value = false
-      ElMessage.success('签名校验成功！')
+      ElMessage.success(isEn.value ? 'Signature verified!' : '签名校验成功！')
     } else {
       signatureValid.value = false
       signatureInvalid.value = true
-      ElMessage.error('签名校验失败！')
+      ElMessage.error(isEn.value ? 'Signature verification failed!' : '签名校验失败！')
     }
   } catch (e) {
     console.log('Verify signature error', e)
-    ElMessage.error('校验过程中发生错误')
+    ElMessage.error(isEn.value ? 'An error occurred during verification' : '校验过程中发生错误')
   }
 }
 
@@ -151,15 +154,15 @@ const clearGenerate = () => {
 }
 
 // 添加过期时间选项
-const expirationOptions = [
-  { label: '1小时', value: 3600 },
-  { label: '5小时', value: 18000 },
-  { label: '1天', value: 86400 },
-  { label: '3天', value: 259200 },
-  { label: '7天', value: 604800 },
-  { label: '15天', value: 1296000 },
-  { label: '1个月', value: 2592000 }
-]
+const expirationOptions = computed(() => [
+  { label: isEn.value ? '1 Hour' : '1小时', value: 3600 },
+  { label: isEn.value ? '5 Hours' : '5小时', value: 18000 },
+  { label: isEn.value ? '1 Day' : '1天', value: 86400 },
+  { label: isEn.value ? '3 Days' : '3天', value: 259200 },
+  { label: isEn.value ? '7 Days' : '7天', value: 604800 },
+  { label: isEn.value ? '15 Days' : '15天', value: 1296000 },
+  { label: isEn.value ? '1 Month' : '1个月', value: 2592000 }
+])
 
 const selectedExpiration = ref(3600) // 默认1小时
 
@@ -181,7 +184,7 @@ const copyJWT = async () => {
     if (navigator.clipboard && window.isSecureContext) {
       // 现代浏览器支持
       await navigator.clipboard.writeText(generateData.generatedToken)
-      ElMessage.success('JWT已复制到剪贴板')
+      ElMessage.success(isEn.value ? 'JWT copied to clipboard' : 'JWT已复制到剪贴板')
     } else {
       // 兼容性处理：使用传统方法
       const textArea = document.createElement('textarea')
@@ -195,16 +198,16 @@ const copyJWT = async () => {
       
       try {
         document.execCommand('copy')
-        ElMessage.success('JWT已复制到剪贴板')
+        ElMessage.success(isEn.value ? 'JWT copied to clipboard' : 'JWT已复制到剪贴板')
       } catch (err) {
-        ElMessage.error('复制失败，请手动复制')
+        ElMessage.error(isEn.value ? 'Copy failed, please copy manually' : '复制失败，请手动复制')
       } finally {
         document.body.removeChild(textArea)
       }
     }
   } catch (err) {
     console.error('复制失败:', err)
-    ElMessage.error('复制失败，请手动复制')
+    ElMessage.error(isEn.value ? 'Copy failed, please copy manually' : '复制失败，请手动复制')
   }
 }
 
@@ -221,10 +224,10 @@ const generateRandomSecret = () => {
 const copySecret = () => {
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(generateData.secret).then(() => {
-      ElMessage.success('Secret已复制到剪贴板')
+      ElMessage.success(isEn.value ? 'Secret copied to clipboard' : 'Secret已复制到剪贴板')
     }).catch(err => {
       console.error('复制失败:', err)
-      ElMessage.error('复制失败，请手动复制')
+      ElMessage.error(isEn.value ? 'Copy failed, please copy manually' : '复制失败，请手动复制')
     })
   } else {
     const textArea = document.createElement('textarea')
@@ -238,9 +241,9 @@ const copySecret = () => {
     
     try {
       document.execCommand('copy')
-      ElMessage.success('Secret已复制到剪贴板')
+      ElMessage.success(isEn.value ? 'Secret copied to clipboard' : 'Secret已复制到剪贴板')
     } catch (err) {
-      ElMessage.error('复制失败，请手动复制')
+      ElMessage.error(isEn.value ? 'Copy failed, please copy manually' : '复制失败，请手动复制')
     } finally {
       document.body.removeChild(textArea)
     }
@@ -287,44 +290,44 @@ watch(
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'JWT Tool' : info.title"></DetailHeader>
 
     <!-- Tab切换 -->
     <div class="p-4 rounded-2xl bg-white mb-4">
       <el-tabs v-model="activeTab" class="w-full">
-        <el-tab-pane label="JWT解析" name="parse">
+        <el-tab-pane :label="isEn ? 'Decode JWT' : 'JWT解析'" name="parse">
           <div class="mb-6">
-            <el-input v-model="info.token" :rows="5" type="textarea" placeholder="请输入Token" @change="parser"></el-input>
+            <el-input v-model="info.token" :rows="5" type="textarea" :placeholder="isEn ? 'Enter JWT Token' : '请输入Token'" @change="parser"></el-input>
             <el-text type="danger" v-if="invalidToken">Invalid token</el-text>
             <div class="mt-3">
-              <el-button type="primary" @click="parser">解析</el-button>
-              <el-button type="primary" @click="clear">清除</el-button>
+              <el-button type="primary" @click="parser">{{ isEn ? 'Decode' : '解析' }}</el-button>
+              <el-button type="primary" @click="clear">{{ isEn ? 'Clear' : '清除' }}</el-button>
             </div>
           </div>
 
           <!-- Secret校验 -->
           <div class="mb-6">
-            <div class="mb-2 font-medium">Secret校验</div>
+            <div class="mb-2 font-medium">{{ isEn ? 'Verify Signature' : 'Secret校验' }}</div>
             <div class="flex gap-2">
               <el-input
                 v-model="verifySecret"
-                placeholder="请输入用于校验的Secret"
+                :placeholder="isEn ? 'Enter Secret to verify signature' : '请输入用于校验的Secret'"
                 :type="verifySecret ? 'text' : 'password'"
               />
-              <el-button type="success" @click="verifySignature">校验签名</el-button>
+              <el-button type="success" @click="verifySignature">{{ isEn ? 'Verify' : '校验签名' }}</el-button>
             </div>
             <!-- 校验结果提示 -->
             <div v-if="signatureValid" class="mt-2">
-              <el-text type="success">✓ 签名校验成功</el-text>
+              <el-text type="success">{{ isEn ? '✓ Signature Valid' : '✓ 签名校验成功' }}</el-text>
             </div>
             <div v-if="signatureInvalid" class="mt-2">
-              <el-text type="danger">✗ 签名校验失败</el-text>
+              <el-text type="danger">{{ isEn ? '✗ Invalid Signature' : '✗ 签名校验失败' }}</el-text>
             </div>
           </div>
 
           <!-- header -->
           <div v-if="decodeHeader">
-            <div class="mb-3">Header(头部)</div>
+            <div class="mb-3">{{ isEn ? 'Header' : 'Header(头部)' }}</div>
             <el-input
               v-model="decodeHeader"
               type="textarea"
@@ -336,7 +339,7 @@ watch(
 
           <!-- payload -->
           <div v-if="decodePayload">
-            <div class="mb-3 mt-3">Payload(载荷)</div>
+            <div class="mb-3 mt-3">{{ isEn ? 'Payload' : 'Payload(载荷)' }}</div>
             <el-input
               v-model="decodePayload"
               type="textarea"
@@ -347,30 +350,30 @@ watch(
           </div>
         </el-tab-pane>
 
-        <el-tab-pane label="JWT生成" name="generate">
+        <el-tab-pane :label="isEn ? 'Generate JWT' : 'JWT生成'" name="generate">
           <div class="space-y-4">
             <!-- Header -->
             <div>
-              <div class="mb-2 font-medium">Header (头部)</div>
+              <div class="mb-2 font-medium">{{ isEn ? 'Header' : 'Header (头部)' }}</div>
               <el-input
                 v-model="generateData.header"
                 type="textarea"
                 :rows="4"
-                placeholder="请输入JWT头部信息"
+                :placeholder="isEn ? 'Enter JWT header JSON' : '请输入JWT头部信息'"
               />
             </div>
 
             <!-- Payload -->
             <div>
-              <div class="mb-2 font-medium">Payload (载荷)</div>
+              <div class="mb-2 font-medium">{{ isEn ? 'Payload' : 'Payload (载荷)' }}</div>
               <el-input
                 v-model="generateData.payload"
                 type="textarea"
                 :rows="7"
-                placeholder="请输入JWT载荷信息"
+                :placeholder="isEn ? 'Enter JWT payload JSON' : '请输入JWT载荷信息'"
               />
               <div class="mt-2 flex items-center gap-2">
-                <el-select v-model="selectedExpiration" placeholder="选择过期时间" style="width: 120px;">
+                <el-select v-model="selectedExpiration" :placeholder="isEn ? 'Expiration' : '选择过期时间'" style="width: 120px;">
                   <el-option
                     v-for="option in expirationOptions"
                     :key="option.value"
@@ -378,34 +381,34 @@ watch(
                     :value="option.value"
                   />
                 </el-select>
-                <el-button size="small" @click="updateTimestamps">更新时间戳</el-button>
+                <el-button size="small" @click="updateTimestamps">{{ isEn ? 'Update Timestamps' : '更新时间戳' }}</el-button>
               </div>
             </div>
 
             <!-- Secret -->
             <div>
               <div class="mb-2 flex items-center justify-between">
-                <div class="font-medium">Secret (密钥)</div>
+                <div class="font-medium">{{ isEn ? 'Secret' : 'Secret (密钥)' }}</div>
                 <div class="flex gap-2">
-                  <el-button size="small" @click="generateRandomSecret">随机生成</el-button>
-                  <el-button size="small" @click="copySecret" :disabled="!generateData.secret">复制Secret</el-button>
+                  <el-button size="small" @click="generateRandomSecret">{{ isEn ? 'Random' : '随机生成' }}</el-button>
+                  <el-button size="small" @click="copySecret" :disabled="!generateData.secret">{{ isEn ? 'Copy Secret' : '复制Secret' }}</el-button>
                 </div>
               </div>
               <el-input
                 v-model="generateData.secret"
-                placeholder="请输入签名密钥"
+                :placeholder="isEn ? 'Enter signing secret' : '请输入签名密钥'"
               />
             </div>
 
             <!-- 操作按钮 -->
             <div class="flex gap-2">
-              <el-button type="primary" @click="generateJWT">生成JWT</el-button>
-              <el-button @click="clearGenerate">重置</el-button>
+              <el-button type="primary" @click="generateJWT">{{ isEn ? 'Generate JWT' : '生成JWT' }}</el-button>
+              <el-button @click="clearGenerate">{{ isEn ? 'Reset' : '重置' }}</el-button>
             </div>
 
             <!-- 生成的Token -->
             <div v-if="generateData.generatedToken">
-              <div class="mb-2 font-medium">生成的JWT Token</div>
+              <div class="mb-2 font-medium">{{ isEn ? 'Generated JWT Token' : '生成的JWT Token' }}</div>
               <el-input
                 v-model="generateData.generatedToken"
                 type="textarea"
@@ -414,7 +417,7 @@ watch(
               />
               <div class="mt-2">
                 <el-button size="small" @click="copyJWT">
-                  复制Token
+                  {{ isEn ? 'Copy Token' : '复制Token' }}
                 </el-button>
               </div>
             </div>
@@ -424,8 +427,13 @@ watch(
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text v-if="isEn">
+        JWT (JSON Web Token) tool for decoding, verifying, and generating JWT tokens.<br><br>
+        <strong>Decode &amp; Verify:</strong> Inspect JWT Header and Payload, validate token structure, and verify HS256 signatures with a secret.<br><br>
+        <strong>Generate:</strong> Customize Header and Payload, set expiration presets, generate random secrets, and copy the resulting JWT in one click.
+      </el-text>
+      <el-text v-else>
         JWT (JSON Web Token) 工具，支持解析和生成JWT令牌。<br>
         <br>
         <strong>JWT解析功能：</strong><br>

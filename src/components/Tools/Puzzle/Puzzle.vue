@@ -3,9 +3,12 @@ import { reactive, ref, onMounted, onUnmounted, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import Refresh from '~icons/ep/refresh'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
-  title: "数字华容道",
+  title: computed(() => isEn.value ? 'Sliding Number Puzzle' : '数字华容道'),
 })
 
 interface Tile {
@@ -280,7 +283,7 @@ onMounted(() => {
       <!-- 游戏控制 -->
       <div class="flex flex-wrap gap-4 mb-6 items-center">
         <div class="flex items-center gap-2">
-          <span class="text-sm font-medium">难度：</span>
+          <span class="text-sm font-medium">{{ isEn ? 'Difficulty:' : '难度：' }}</span>
           <el-select v-model="difficulty" @change="restartGame" style="width: 100px">
             <el-option label="3x3" :value="3" />
             <el-option label="4x4" :value="4" />
@@ -289,16 +292,16 @@ onMounted(() => {
         </div>
         
         <el-button type="primary" @click="restartGame" :icon="Refresh">
-          重新开始
+          {{ isEn ? 'Restart' : '重新开始' }}
         </el-button>
         
         <div class="flex gap-4 text-sm">
           <div class="flex items-center gap-1">
-            <span class="text-gray-600">步数：</span>
+            <span class="text-gray-600">{{ isEn ? 'Moves:' : '步数：' }}</span>
             <span class="font-bold text-blue-600">{{ gameState.moves }}</span>
           </div>
           <div class="flex items-center gap-1">
-            <span class="text-gray-600">时间：</span>
+            <span class="text-gray-600">{{ isEn ? 'Time:' : '时间：' }}</span>
             <span class="font-bold text-green-600">{{ formatTime(gameState.time) }}</span>
           </div>
         </div>
@@ -332,16 +335,42 @@ onMounted(() => {
       <!-- 完成提示 -->
       <div v-if="gameState.isCompleted" 
            class="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg text-center">
-        <div class="text-green-800 font-bold text-lg mb-2">🎉 恭喜完成！</div>
+        <div class="text-green-800 font-bold text-lg mb-2">{{ isEn ? '🎉 Puzzle Completed!' : '🎉 恭喜完成！' }}</div>
         <div class="text-green-600">
-          用时：{{ formatTime(gameState.time) }} | 步数：{{ gameState.moves }}
+          {{ isEn ? 'Time:' : '用时：' }} {{ formatTime(gameState.time) }} | {{ isEn ? 'Moves:' : '步数：' }} {{ gameState.moves }}
         </div>
       </div>
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="游戏说明">
-      <el-text>
+    <ToolDetail :title="isEn ? 'How to Play' : '游戏说明'">
+      <el-text v-if="isEn">
+        Sliding Number Puzzle (Klotski / 15-Puzzle) is a classic logic game originating in 19th-century Europe. The goal is to slide the numbered tiles into ascending order (1, 2, 3...) with the blank space in the bottom-right corner.
+        <br><br>
+        <strong>Rules:</strong>
+        <br>• Click any tile adjacent to the blank space to slide it
+        <br>• Arrange all numbers in order to win
+        <br>• Supports 3x3, 4x4, and 5x5 difficulties
+        <br>• Automatically tracks moves and elapsed time
+        <br><br>
+        <strong>Controls:</strong>
+        <br>• Mouse: Click a tile adjacent to the blank space to move it
+        <br>• Keyboard: Use arrow keys to slide adjacent tiles
+        <br>• Restart: Click “Restart” to shuffle and reset the board
+        <br>• Difficulty: Switching difficulty starts a new game
+        <br><br>
+        <strong>Tips:</strong>
+        <br>• <strong>Row-by-row</strong>: Solve the top row first, then work down row by row
+        <br>• <strong>Corners first</strong>: Lock corner tiles in place before adjusting edges
+        <br>• <strong>Cyclic moves</strong>: Rotate tiles around the blank space to reposition them
+        <br>• <strong>Think ahead</strong>: Plan a few moves ahead to avoid dead ends
+        <br><br>
+        <strong>Difficulty Levels:</strong>
+        <br>• <strong>3x3 (Easy)</strong>: Great for beginners, usually 10–50 moves
+        <br>• <strong>4x4 (Medium)</strong>: Moderately challenging, usually 50–200 moves
+        <br>• <strong>5x5 (Hard)</strong>: High difficulty, often 200+ moves
+      </el-text>
+      <el-text v-else>
         数字华容道是一款经典的益智游戏，起源于19世纪的欧洲。游戏目标是通过移动数字方块，将数字按1、2、3...的顺序排列，空白方块位于右下角。
         <br><br>
         <strong>游戏规则：</strong>

@@ -10,6 +10,9 @@ import { useUserStore } from '@/store/modules/user'
 import * as passwordApi from '@/api/password'
 import type { PasswordEntry, PasswordGroup } from '@/api/password'
 import { normalizeHttpUrl } from '@/utils/external-url'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 // 密码条目接口（本地接口，用于编辑表单）
 
@@ -103,7 +106,7 @@ const decryptPassword = (encryptedPassword: string) => {
 // 从数据库加载数据
 const loadData = async () => {
   if (!userStore.isLoggedIn) {
-    ElMessage.warning('请先登录')
+    ElMessage.warning(isEn.value ? 'Please sign in first' : '请先登录')
     return
   }
 
@@ -137,11 +140,11 @@ const loadData = async () => {
       if (groups.value.length === 0) {
         console.log('⚠ 没有分组，创建默认分组')
         const defaultGroups = [
-          { name: '社交媒体', color: '#409EFF' },
-          { name: '工作', color: '#67C23A' },
-          { name: '金融', color: '#E6A23C' },
-          { name: '购物', color: '#F56C6C' },
-          { name: '其他', color: '#909399' }
+          { name: isEn.value ? 'Social' : '社交媒体', color: '#409EFF' },
+          { name: isEn.value ? 'Work' : '工作', color: '#67C23A' },
+          { name: isEn.value ? 'Finance' : '金融', color: '#E6A23C' },
+          { name: isEn.value ? 'Shopping' : '购物', color: '#F56C6C' },
+          { name: isEn.value ? 'Other' : '其他', color: '#909399' }
         ]
 
         for (const group of defaultGroups) {
@@ -155,7 +158,7 @@ const loadData = async () => {
     }
   } catch (e: any) {
     console.error('✗ 加载数据失败:', e)
-    ElMessage.error(e.message || '加载数据失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to load data' : '加载数据失败'))
   } finally {
     info.isLoading = false
     info.isSearching = false
@@ -235,11 +238,11 @@ const passwordStrength = computed(() => {
 // 密码强度文本
 const strengthText = computed(() => {
   const strength = passwordStrength.value
-  if (strength <= 1) return '弱'
-  if (strength <= 2) return '较弱'
-  if (strength <= 3) return '中等'
-  if (strength <= 4) return '强'
-  return '很强'
+  if (strength <= 1) return isEn.value ? 'Weak' : '弱'
+  if (strength <= 2) return isEn.value ? 'Fair' : '较弱'
+  if (strength <= 3) return isEn.value ? 'Medium' : '中等'
+  if (strength <= 4) return isEn.value ? 'Strong' : '强'
+  return isEn.value ? 'Very Strong' : '很强'
 })
 
 // 密码强度颜色
@@ -261,7 +264,7 @@ const generatePassword = () => {
   if (info.generatedPassword.includeSymbols) chars += '!@#$%^&*()_+-=[]{}|;:,.<>?'
 
   if (!chars) {
-    ElMessage.warning('请至少选择一种字符类型')
+    ElMessage.warning(isEn.value ? 'Please select at least one character type' : '请至少选择一种字符类型')
     return
   }
 
@@ -312,16 +315,16 @@ const openEditDialog = (entry: PasswordEntry) => {
 const saveEntry = async () => {
   // 验证
   if (!info.entryForm.title) {
-    ElMessage.warning('请输入标题')
+    ElMessage.warning(isEn.value ? 'Please enter a title' : '请输入标题')
     return
   }
   if (!info.entryForm.password) {
-    ElMessage.warning('请输入密码')
+    ElMessage.warning(isEn.value ? 'Please enter a password' : '请输入密码')
     return
   }
 
   if (info.entryForm.url.trim() && !normalizeHttpUrl(info.entryForm.url)) {
-    ElMessage.warning('网址必须是有效的 HTTP(S) 链接')
+    ElMessage.warning(isEn.value ? 'URL must be a valid HTTP(S) link' : '网址必须是有效的 HTTP(S) 链接')
     return
   }
 
@@ -341,10 +344,10 @@ const saveEntry = async () => {
 
     if (info.dialogMode === 'add') {
       await passwordApi.createEntry(data)
-      ElMessage.success('添加成功')
+      ElMessage.success(isEn.value ? 'Added successfully' : '添加成功')
     } else {
       await passwordApi.updateEntry(info.currentEntryId, data)
-      ElMessage.success('更新成功')
+      ElMessage.success(isEn.value ? 'Updated successfully' : '更新成功')
     }
 
     // 重新加载数据和统计
@@ -352,7 +355,7 @@ const saveEntry = async () => {
     info.showDialog = false
   } catch (e: any) {
     console.error('保存失败:', e)
-    ElMessage.error(e.message || '保存失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to save' : '保存失败'))
   } finally {
     entryLoading.value = false
   }
@@ -361,24 +364,28 @@ const saveEntry = async () => {
 // 删除条目
 const deleteEntry = async (entry: PasswordEntry) => {
   try {
-    await ElMessageBox.confirm('确定要删除这个密码吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? 'Are you sure you want to delete this password?' : '确定要删除这个密码吗？',
+      isEn.value ? 'Notice' : '提示',
+      {
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning'
+      }
+    )
   } catch {
     return
   }
   deletingEntryId.value = entry.id
   try {
     await passwordApi.deleteEntry(entry.id)
-    ElMessage.success('删除成功')
+    ElMessage.success(isEn.value ? 'Deleted successfully' : '删除成功')
 
     // 重新加载数据和统计
     await loadData()
   } catch (e: any) {
     console.error('删除失败:', e)
-    ElMessage.error(e.message || '删除失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to delete' : '删除失败'))
   } finally {
     deletingEntryId.value = ''
   }
@@ -389,7 +396,7 @@ const copyPassword = async (encryptedPassword: string) => {
   const password = decryptPassword(encryptedPassword)
   await copy(password)
   ElMessage.success({
-    message: '密码已复制到剪贴板',
+    message: isEn.value ? 'Password copied to clipboard' : '密码已复制到剪贴板',
     duration: 2000,
     showClose: true
   })
@@ -399,7 +406,7 @@ const copyPassword = async (encryptedPassword: string) => {
 const copyUsername = async (username: string) => {
   await copy(username)
   ElMessage.success({
-    message: '用户名已复制到剪贴板',
+    message: isEn.value ? 'Username copied to clipboard' : '用户名已复制到剪贴板',
     duration: 2000,
     showClose: true
   })
@@ -420,12 +427,12 @@ const formatTime = (timeStr: string) => {
   const diff = now.getTime() - date.getTime()
   const days = Math.floor(diff / (1000 * 60 * 60 * 24))
 
-  if (days === 0) return '今天'
-  if (days === 1) return '昨天'
-  if (days < 7) return `${days}天前`
-  if (days < 30) return `${Math.floor(days / 7)}周前`
-  if (days < 365) return `${Math.floor(days / 30)}个月前`
-  return `${Math.floor(days / 365)}年前`
+  if (days === 0) return isEn.value ? 'Today' : '今天'
+  if (days === 1) return isEn.value ? 'Yesterday' : '昨天'
+  if (days < 7) return isEn.value ? `${days}d ago` : `${days}天前`
+  if (days < 30) return isEn.value ? `${Math.floor(days / 7)}w ago` : `${Math.floor(days / 7)}周前`
+  if (days < 365) return isEn.value ? `${Math.floor(days / 30)}mo ago` : `${Math.floor(days / 30)}个月前`
+  return isEn.value ? `${Math.floor(days / 365)}y ago` : `${Math.floor(days / 365)}年前`
 }
 
 // 导出密码
@@ -447,7 +454,7 @@ const exportPasswords = async () => {
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
 
-    ElMessage.success('密码导出成功')
+    ElMessage.success(isEn.value ? 'Passwords exported successfully' : '密码导出成功')
   } catch (e: any) {
     console.error('导出失败:', e)
   } finally {
@@ -464,7 +471,7 @@ const openImportDialog = () => {
 // 导入密码
 const importPasswords = async () => {
   if (!info.importFile) {
-    ElMessage.warning('请选择要导入的文件')
+    ElMessage.warning(isEn.value ? 'Please select a file to import' : '请选择要导入的文件')
     return
   }
 
@@ -473,9 +480,13 @@ const importPasswords = async () => {
     const result = await passwordApi.importPasswords(info.importFile)
 
     if (result.failed === 0) {
-      ElMessage.success(`成功导入 ${result.success} 个密码`)
+      ElMessage.success(isEn.value ? `Successfully imported ${result.success} passwords` : `成功导入 ${result.success} 个密码`)
     } else {
-      ElMessage.warning(`导入完成：成功 ${result.success} 个，失败 ${result.failed} 个`)
+      ElMessage.warning(
+        isEn.value
+          ? `Import complete: ${result.success} succeeded, ${result.failed} failed`
+          : `导入完成：成功 ${result.success} 个，失败 ${result.failed} 个`
+      )
     }
 
     info.showImportDialog = false
@@ -484,7 +495,7 @@ const importPasswords = async () => {
     await loadData()
   } catch (e: any) {
     console.error('导入失败:', e)
-    ElMessage.error(e.message || '导入失败')
+    ElMessage.error(e.message || (isEn.value ? 'Import failed' : '导入失败'))
   } finally {
     importing.value = false
   }
@@ -493,7 +504,7 @@ const importPasswords = async () => {
 // 处理文件选择
 const handleFileChange = (file: any) => {
   if (file.raw.type !== 'application/json' && !file.raw.name.endsWith('.json')) {
-    ElMessage.error('请选择 JSON 格式的文件')
+    ElMessage.error(isEn.value ? 'Please select a JSON file' : '请选择 JSON 格式的文件')
     return false
   }
   info.importFile = file.raw
@@ -548,7 +559,7 @@ const openEditGroupDialog = (group: PasswordGroup) => {
 // 保存分组
 const saveGroup = async () => {
   if (!info.groupForm.name) {
-    ElMessage.warning('请输入分组名称')
+    ElMessage.warning(isEn.value ? 'Please enter a group name' : '请输入分组名称')
     return
   }
 
@@ -559,13 +570,13 @@ const saveGroup = async () => {
         name: info.groupForm.name,
         color: info.groupForm.color
       })
-      ElMessage.success('分组添加成功')
+      ElMessage.success(isEn.value ? 'Group added successfully' : '分组添加成功')
     } else {
       await passwordApi.updateGroup(info.currentGroupId, {
         name: info.groupForm.name,
         color: info.groupForm.color
       })
-      ElMessage.success('分组更新成功')
+      ElMessage.success(isEn.value ? 'Group updated successfully' : '分组更新成功')
     }
 
     info.showGroupDialog = false
@@ -574,7 +585,7 @@ const saveGroup = async () => {
     await loadData()
   } catch (e: any) {
     console.error('保存分组失败:', e)
-    ElMessage.error(e.message || '保存分组失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to save group' : '保存分组失败'))
   } finally {
     groupLoading.value = false
   }
@@ -584,18 +595,20 @@ const saveGroup = async () => {
 const deleteGroup = async (groupId: string) => {
   // 获取要删除的分组信息
   const group = groups.value.find(g => g.id === groupId)
-  const groupName = group?.name || '该分组'
+  const groupName = group?.name || (isEn.value ? 'this group' : '该分组')
   const count = group?.count || 0
 
   try {
     // 如果分组有密码，显示警告提示
     if (count > 0) {
       await ElMessageBox.confirm(
-        `确定要删除分组"${groupName}"吗？此操作将同时删除该分组下的 ${count} 个密码，删除后无法恢复！`,
-        '警告',
+        isEn.value
+          ? `Delete group "${groupName}"? This will also permanently delete ${count} passwords in this group!`
+          : `确定要删除分组"${groupName}"吗？此操作将同时删除该分组下的 ${count} 个密码，删除后无法恢复！`,
+        isEn.value ? 'Warning' : '警告',
         {
-          confirmButtonText: '确定删除',
-          cancelButtonText: '取消',
+          confirmButtonText: isEn.value ? 'Delete' : '确定删除',
+          cancelButtonText: isEn.value ? 'Cancel' : '取消',
           type: 'warning',
           dangerouslyUseHTMLString: false
         }
@@ -607,7 +620,11 @@ const deleteGroup = async (groupId: string) => {
   deletingGroupId.value = groupId
   try {
     await passwordApi.deleteGroup(groupId)
-    ElMessage.success(count > 0 ? '分组及其密码删除成功' : '分组删除成功')
+    ElMessage.success(
+      count > 0
+        ? (isEn.value ? 'Group and its passwords deleted' : '分组及其密码删除成功')
+        : (isEn.value ? 'Group deleted' : '分组删除成功')
+    )
 
     // 切换到全部分组
     info.selectedGroup = 'all'
@@ -616,7 +633,7 @@ const deleteGroup = async (groupId: string) => {
     await loadData()
   } catch (e: any) {
     console.error('删除分组失败:', e)
-    ElMessage.error(e.message || '删除分组失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to delete group' : '删除分组失败'))
   } finally {
     deletingGroupId.value = ''
   }
@@ -658,7 +675,7 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Password Manager' : info.title"></DetailHeader>
 
     <!-- 未登录状态 -->
     <div v-if="!userStore.isLoggedIn" class="p-4">
@@ -668,9 +685,9 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
           </svg>
         </div>
-        <h2 class="text-h2 font-bold text-gray-800 mb-2">密码管理器</h2>
-        <p class="text-gray-600 mb-4">请先登录以使用密码管理器</p>
-        <el-button type="primary" @click="goToLogin">前往登录</el-button>
+        <h2 class="text-h2 font-bold text-gray-800 mb-2">{{ isEn ? 'Password Manager' : '密码管理器' }}</h2>
+        <p class="text-gray-600 mb-4">{{ isEn ? 'Please sign in to use Password Manager' : '请先登录以使用密码管理器' }}</p>
+        <el-button type="primary" @click="goToLogin">{{ isEn ? 'Sign In' : '前往登录' }}</el-button>
       </div>
     </div>
 
@@ -684,7 +701,7 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
           </svg>
         </el-icon>
-        <p class="text-gray-500 mt-4">加载中...</p>
+        <p class="text-gray-500 mt-4">{{ isEn ? 'Loading...' : '加载中...' }}</p>
       </div>
 
       <!-- 主内容 -->
@@ -697,13 +714,13 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
                 </svg>
-                添加密码
+                {{ isEn ? 'Add Password' : '添加密码' }}
               </el-button>
               <el-button @click="openGroupDialog">
                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                 </svg>
-                添加分组
+                {{ isEn ? 'Add Group' : '添加分组' }}
               </el-button>
             </div>
 
@@ -725,7 +742,7 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
             <div class="flex items-center gap-2">
               <el-input
                 v-model="info.searchQuery"
-                placeholder="搜索密码... (Ctrl+K)"
+                :placeholder="isEn ? 'Search passwords... (Ctrl+K)' : '搜索密码... (Ctrl+K)'"
                 prefix-icon="Search"
                 clearable
                 style="width: 280px"
@@ -733,7 +750,7 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
                 @clear="handleSearchClear"
               />
               <el-tag v-if="info.isSearching" type="info" effect="plain" size="small">
-                搜索中
+                {{ isEn ? 'Searching' : '搜索中' }}
               </el-tag>
             </div>
           </div>
@@ -747,7 +764,7 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
               @click="handleGroupChange('all')"
               class="cursor-pointer"
             >
-              全部 ({{ groupStats.all || 0 }})
+              {{ isEn ? 'All' : '全部' }} ({{ groupStats.all || 0 }})
             </el-tag>
             <el-tag
               v-for="group in displayedGroups"
@@ -774,7 +791,7 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
               size="small"
               @click="toggleGroupsExpand"
             >
-              {{ info.groupsExpanded ? '收起' : `展开 (${groups.length - 5})` }}
+              {{ info.groupsExpanded ? (isEn ? 'Collapse' : '收起') : (isEn ? `Expand (${groups.length - 5})` : `展开 (${groups.length - 5})`) }}
               <el-icon class="ml-1" :class="{ 'rotate-180': info.groupsExpanded }">
                 <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="14" height="14"><path fill="currentColor" d="M831.872 340.864l-45.248-45.248L512 569.856 237.376 295.232l-45.248 45.248L512 660.368z"/></svg>
               </el-icon>
@@ -798,8 +815,8 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
                 <!-- <p class="text-caption text-gray-400 mt-1">更新于 {{ formatTime(entry.updateTime) }}</p> -->
               </div>
               <div class="flex gap-1 ml-2">
-                <el-button size="small" @click="openEditDialog(entry)">编辑</el-button>
-                <el-button size="small" type="danger" @click="deleteEntry(entry)" :loading="deletingEntryId === entry.id">删除</el-button>
+                <el-button size="small" @click="openEditDialog(entry)">{{ isEn ? 'Edit' : '编辑' }}</el-button>
+                <el-button size="small" type="danger" @click="deleteEntry(entry)" :loading="deletingEntryId === entry.id">{{ isEn ? 'Delete' : '删除' }}</el-button>
               </div>
             </div>
 
@@ -815,10 +832,10 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
 
             <div class="flex gap-2 mt-3">
               <el-button size="small" @click="copyUsername(entry.username)">
-                复制账号
+                {{ isEn ? 'Copy Account' : '复制账号' }}
               </el-button>
               <el-button size="small" type="primary" @click="copyPassword(entry.password)">
-                复制密码
+                {{ isEn ? 'Copy Password' : '复制密码' }}
               </el-button>
             </div>
           </div>
@@ -843,10 +860,10 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
           </svg>
           <p class="text-gray-500 text-body-lg">
-            {{ info.searchQuery ? '没有找到匹配的密码' : '暂无密码记录' }}
+            {{ info.searchQuery ? (isEn ? 'No matching passwords found' : '没有找到匹配的密码') : (isEn ? 'No password records yet' : '暂无密码记录') }}
           </p>
           <el-button type="primary" class="mt-4" @click="info.searchQuery ? handleSearchClear() : openAddDialog()">
-            {{ info.searchQuery ? '清除搜索' : '添加第一个密码' }}
+            {{ info.searchQuery ? (isEn ? 'Clear Search' : '清除搜索') : (isEn ? 'Add First Password' : '添加第一个密码') }}
           </el-button>
         </div>
       </template>
@@ -855,24 +872,24 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
     <!-- 添加/编辑密码对话框 -->
     <el-dialog
       v-model="info.showDialog"
-      :title="info.dialogMode === 'add' ? '添加密码' : '编辑密码'"
+      :title="info.dialogMode === 'add' ? (isEn ? 'Add Password' : '添加密码') : (isEn ? 'Edit Password' : '编辑密码')"
       width="600px"
     >
       <el-form :model="info.entryForm" label-width="80px" class="mt-4" @submit.prevent>
-        <el-form-item label="标题" required>
-          <el-input v-model="info.entryForm.title" placeholder="如：Google账号" />
+        <el-form-item :label="isEn ? 'Title' : '标题'" required>
+          <el-input v-model="info.entryForm.title" :placeholder="isEn ? 'e.g., Google Account' : '如：Google账号'" />
         </el-form-item>
 
-        <el-form-item label="用户名">
-          <el-input v-model="info.entryForm.username" placeholder="请输入用户名或邮箱" />
+        <el-form-item :label="isEn ? 'Username' : '用户名'">
+          <el-input v-model="info.entryForm.username" :placeholder="isEn ? 'Enter username or email' : '请输入用户名或邮箱'" />
         </el-form-item>
 
-        <el-form-item label="密码" required>
+        <el-form-item :label="isEn ? 'Password' : '密码'" required>
           <div class="w-full space-y-2">
             <el-input
               v-model="info.entryForm.password"
               type="password"
-              placeholder="请输入密码"
+              :placeholder="isEn ? 'Enter password' : '请输入密码'"
               show-password
             />
 
@@ -889,7 +906,7 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
 
             <!-- 密码生成器 -->
             <div class="bg-gray-50 rounded-lg p-3 mt-2">
-              <div class="text-body-sm font-medium text-gray-700 mb-2">密码生成器</div>
+              <div class="text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Password Generator' : '密码生成器' }}</div>
               <div class="flex items-center gap-2 mb-2">
                 <el-input-number
                   v-model="info.generatedPassword.length"
@@ -898,25 +915,25 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
                   size="small"
                   style="width: 120px"
                 />
-                <span class="text-body-sm text-gray-600">位</span>
+                <span class="text-body-sm text-gray-600">{{ isEn ? 'chars' : '位' }}</span>
               </div>
               <div class="flex flex-wrap gap-2 mb-2">
-                <el-checkbox v-model="info.generatedPassword.includeLower">小写</el-checkbox>
-                <el-checkbox v-model="info.generatedPassword.includeUpper">大写</el-checkbox>
-                <el-checkbox v-model="info.generatedPassword.includeNumbers">数字</el-checkbox>
-                <el-checkbox v-model="info.generatedPassword.includeSymbols">符号</el-checkbox>
+                <el-checkbox v-model="info.generatedPassword.includeLower">{{ isEn ? 'Lowercase' : '小写' }}</el-checkbox>
+                <el-checkbox v-model="info.generatedPassword.includeUpper">{{ isEn ? 'Uppercase' : '大写' }}</el-checkbox>
+                <el-checkbox v-model="info.generatedPassword.includeNumbers">{{ isEn ? 'Numbers' : '数字' }}</el-checkbox>
+                <el-checkbox v-model="info.generatedPassword.includeSymbols">{{ isEn ? 'Symbols' : '符号' }}</el-checkbox>
               </div>
-              <el-button size="small" type="primary" @click="generatePassword">生成密码</el-button>
+              <el-button size="small" type="primary" @click="generatePassword">{{ isEn ? 'Generate Password' : '生成密码' }}</el-button>
             </div>
           </div>
         </el-form-item>
 
-        <el-form-item label="网站URL">
+        <el-form-item :label="isEn ? 'Website URL' : '网站URL'">
           <el-input v-model="info.entryForm.url" placeholder="https://example.com" />
         </el-form-item>
 
-        <el-form-item label="分组">
-          <el-select v-model="info.entryForm.group" placeholder="选择分组" class="w-full">
+        <el-form-item :label="isEn ? 'Group' : '分组'">
+          <el-select v-model="info.entryForm.group" :placeholder="isEn ? 'Select group' : '选择分组'" class="w-full">
             <el-option
               v-for="group in groups"
               :key="group.id"
@@ -926,27 +943,27 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
           </el-select>
         </el-form-item>
 
-        <el-form-item label="备注">
+        <el-form-item :label="isEn ? 'Notes' : '备注'">
           <el-input
             v-model="info.entryForm.notes"
             type="textarea"
             :rows="3"
-            placeholder="添加备注信息..."
+            :placeholder="isEn ? 'Add notes...' : '添加备注信息...'"
           />
         </el-form-item>
       </el-form>
 
       <template #footer>
-        <el-button @click="info.showDialog = false" :disabled="entryLoading">取消</el-button>
-        <el-button type="primary" :loading="entryLoading" @click="saveEntry">保存</el-button>
+        <el-button @click="info.showDialog = false" :disabled="entryLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="entryLoading" @click="saveEntry">{{ isEn ? 'Save' : '保存' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 添加/编辑分组对话框 -->
-    <el-dialog v-model="info.showGroupDialog" :title="info.groupDialogMode === 'add' ? '添加分组' : '编辑分组'" width="400px">
+    <el-dialog v-model="info.showGroupDialog" :title="info.groupDialogMode === 'add' ? (isEn ? 'Add Group' : '添加分组') : (isEn ? 'Edit Group' : '编辑分组')" width="400px">
       <el-form :model="info.groupForm" label-width="80px" @submit.prevent="saveGroup">
-        <el-form-item label="分组名" required>
-          <el-input v-model="info.groupForm.name" placeholder="如：社交媒体" maxlength="50" show-word-limit />
+        <el-form-item :label="isEn ? 'Group Name' : '分组名'" required>
+          <el-input v-model="info.groupForm.name" :placeholder="isEn ? 'e.g., Social Media' : '如：社交媒体'" maxlength="50" show-word-limit />
         </el-form-item>
 
         <!-- 颜色选择器已隐藏 -->
@@ -956,17 +973,17 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
       </el-form>
 
       <template #footer>
-        <el-button @click="info.showGroupDialog = false" :disabled="groupLoading">取消</el-button>
-        <el-button type="primary" :loading="groupLoading" @click="saveGroup">保存</el-button>
+        <el-button @click="info.showGroupDialog = false" :disabled="groupLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="groupLoading" @click="saveGroup">{{ isEn ? 'Save' : '保存' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 导入对话框 -->
-    <el-dialog v-model="info.showImportDialog" title="导入密码" width="500px">
+    <el-dialog v-model="info.showImportDialog" :title="isEn ? 'Import Passwords' : '导入密码'" width="500px">
       <div class="space-y-4">
         <el-alert type="info" :closable="false">
-          <p>请选择之前导出的 JSON 文件进行导入</p>
-          <p class="text-body-sm mt-2">注意：导入将添加到现有密码中，不会覆盖</p>
+          <p>{{ isEn ? 'Select a previously exported JSON file to import' : '请选择之前导出的 JSON 文件进行导入' }}</p>
+          <p class="text-body-sm mt-2">{{ isEn ? 'Note: Imported entries will be appended without overwriting existing passwords' : '注意：导入将添加到现有密码中，不会覆盖' }}</p>
         </el-alert>
 
         <el-upload
@@ -980,65 +997,65 @@ defineExpose({ formatTime, exportPasswords, openImportDialog })
           <svg class="w-16 h-16 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
           </svg>
-          <p class="text-gray-600 mt-2">点击或拖拽文件到此处</p>
-          <p class="text-gray-400 text-body-sm">仅支持 JSON 格式</p>
+          <p class="text-gray-600 mt-2">{{ isEn ? 'Click or drag file here' : '点击或拖拽文件到此处' }}</p>
+          <p class="text-gray-400 text-body-sm">{{ isEn ? 'JSON format only' : '仅支持 JSON 格式' }}</p>
         </el-upload>
 
         <div v-if="info.importFile" class="text-center text-body-sm text-gray-600">
-          已选择: {{ info.importFile.name }}
+          {{ isEn ? 'Selected:' : '已选择:' }} {{ info.importFile.name }}
         </div>
       </div>
 
       <template #footer>
-        <el-button @click="info.showImportDialog = false" :disabled="importing">取消</el-button>
-        <el-button type="primary" :loading="importing" @click="importPasswords" :disabled="!info.importFile || importing">开始导入</el-button>
+        <el-button @click="info.showImportDialog = false" :disabled="importing">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="importing" @click="importPasswords" :disabled="!info.importFile || importing">{{ isEn ? 'Start Import' : '开始导入' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'How to Use' : '使用说明'">
       <div class="space-y-4">
         <div>
-          <h4 class="font-bold text-gray-800 mb-2">功能介绍</h4>
+          <h4 class="font-bold text-gray-800 mb-2">{{ isEn ? 'Features' : '功能介绍' }}</h4>
           <ul class="space-y-1 text-body-sm text-gray-600">
-            <li>• 安全存储：所有密码使用AES加密存储在数据库中</li>
-            <li>• 分组管理：支持自定义分组，方便分类管理不同类型的账号</li>
-            <li>• 备注功能：为每个密码添加详细备注，记录重要信息</li>
-            <li>• 密码生成：内置密码生成器，创建强密码保护账号安全</li>
-            <li>• 快速搜索：支持按标题、用户名、URL、备注快速查找</li>
-            <li>• 云端同步：登录后数据自动同步到云端，多设备访问</li>
+            <li>• {{ isEn ? 'Secure Storage: All passwords are AES-encrypted before being stored in the database' : '安全存储：所有密码使用AES加密存储在数据库中' }}</li>
+            <li>• {{ isEn ? 'Group Management: Create custom groups to organize accounts by category' : '分组管理：支持自定义分组，方便分类管理不同类型的账号' }}</li>
+            <li>• {{ isEn ? 'Notes: Attach detailed notes to each password entry' : '备注功能：为每个密码添加详细备注，记录重要信息' }}</li>
+            <li>• {{ isEn ? 'Password Generator: Built-in generator to create strong passwords' : '密码生成：内置密码生成器，创建强密码保护账号安全' }}</li>
+            <li>• {{ isEn ? 'Quick Search: Search by title, username, URL, or notes' : '快速搜索：支持按标题、用户名、URL、备注快速查找' }}</li>
+            <li>• {{ isEn ? 'Cloud Sync: Automatically syncs across devices when signed in' : '云端同步：登录后数据自动同步到云端，多设备访问' }}</li>
           </ul>
         </div>
 
         <div>
-          <h4 class="font-bold text-gray-800 mb-2">安全提示</h4>
+          <h4 class="font-bold text-gray-800 mb-2">{{ isEn ? 'Security Tips' : '安全提示' }}</h4>
           <ul class="space-y-1 text-body-sm text-gray-600">
-            <li>• 所有密码在服务器端加密存储，只有您可以解密查看</li>
-            <li>• 建议使用密码生成器创建强密码，保护账号安全</li>
-            <li>• 请勿在公共电脑上使用或记得及时退出登录</li>
-            <li>• 定期更新重要密码，提高账号安全性</li>
+            <li>• {{ isEn ? 'All passwords are stored encrypted on the server and can only be decrypted by you' : '所有密码在服务器端加密存储，只有您可以解密查看' }}</li>
+            <li>• {{ isEn ? 'Use the built-in password generator to create strong passwords' : '建议使用密码生成器创建强密码，保护账号安全' }}</li>
+            <li>• {{ isEn ? 'Avoid using on public computers, or remember to sign out when done' : '请勿在公共电脑上使用或记得及时退出登录' }}</li>
+            <li>• {{ isEn ? 'Update important passwords periodically to keep accounts secure' : '定期更新重要密码，提高账号安全性' }}</li>
           </ul>
         </div>
 
         <div>
-          <h4 class="font-bold text-gray-800 mb-2">使用方法</h4>
+          <h4 class="font-bold text-gray-800 mb-2">{{ isEn ? 'Steps' : '使用方法' }}</h4>
           <ol class="space-y-1 text-body-sm text-gray-600 list-decimal list-inside">
-            <li>首次使用请先登录账号</li>
-            <li>点击"添加密码"保存您的账号信息（快捷键 Alt+N）</li>
-            <li>可以创建自定义分组来分类管理</li>
-            <li>点击"复制密码"快速复制密码到剪贴板</li>
-            <li>使用搜索框快速查找密码（快捷键 Ctrl+K）</li>
-            <li>支持导入导出功能，方便备份和迁移数据</li>
-            <li>数据自动保存到云端，无需手动备份</li>
+            <li>{{ isEn ? 'Sign in to your account first' : '首次使用请先登录账号' }}</li>
+            <li>{{ isEn ? 'Click “Add Password” to save account credentials (shortcut: Alt+N)' : '点击"添加密码"保存您的账号信息（快捷键 Alt+N）' }}</li>
+            <li>{{ isEn ? 'Create custom groups to organize your passwords' : '可以创建自定义分组来分类管理' }}</li>
+            <li>{{ isEn ? 'Click “Copy Password” to copy a password to the clipboard' : '点击"复制密码"快速复制密码到剪贴板' }}</li>
+            <li>{{ isEn ? 'Use the search bar to find passwords quickly (shortcut: Ctrl+K)' : '使用搜索框快速查找密码（快捷键 Ctrl+K）' }}</li>
+            <li>{{ isEn ? 'Import and export JSON backups for easy migration' : '支持导入导出功能，方便备份和迁移数据' }}</li>
+            <li>{{ isEn ? 'Data is saved to the cloud automatically' : '数据自动保存到云端，无需手动备份' }}</li>
           </ol>
         </div>
 
         <div>
-          <h4 class="font-bold text-gray-800 mb-2">快捷键</h4>
+          <h4 class="font-bold text-gray-800 mb-2">{{ isEn ? 'Shortcuts' : '快捷键' }}</h4>
           <ul class="space-y-1 text-body-sm text-gray-600">
-            <li><kbd class="px-2 py-1 bg-gray-100 rounded text-caption">Ctrl</kbd> + <kbd class="px-2 py-1 bg-gray-100 rounded text-caption">K</kbd> : 聚焦搜索框</li>
-            <li><kbd class="px-2 py-1 bg-gray-100 rounded text-caption">Alt</kbd> + <kbd class="px-2 py-1 bg-gray-100 rounded text-caption">N</kbd> : 新建密码</li>
-            <li><kbd class="px-2 py-1 bg-gray-100 rounded text-caption">Esc</kbd> : 关闭对话框</li>
+            <li><kbd class="px-2 py-1 bg-gray-100 rounded text-caption">Ctrl</kbd> + <kbd class="px-2 py-1 bg-gray-100 rounded text-caption">K</kbd> : {{ isEn ? 'Focus search box' : '聚焦搜索框' }}</li>
+            <li><kbd class="px-2 py-1 bg-gray-100 rounded text-caption">Alt</kbd> + <kbd class="px-2 py-1 bg-gray-100 rounded text-caption">N</kbd> : {{ isEn ? 'New password' : '新建密码' }}</li>
+            <li><kbd class="px-2 py-1 bg-gray-100 rounded text-caption">Esc</kbd> : {{ isEn ? 'Close dialog' : '关闭对话框' }}</li>
           </ul>
         </div>
       </div>

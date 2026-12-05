@@ -40,8 +40,13 @@ const FeedbackDialog = defineAsyncComponent({
 })
 
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import Top from '~icons/ep/top'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
+import enUs from 'element-plus/dist/locale/en.mjs'
+
+const { t, locale } = useI18n()
+const elLocale = computed(() => (locale.value === 'en-US' ? enUs : zhCn))
 
 const showBackTop = ref(false)
 const onScroll = () => {
@@ -114,7 +119,7 @@ const isMeCreditsPage = computed(() => {
 </script>
 
 <template>
-  <el-config-provider :locale="zhCn">
+  <el-config-provider :locale="elLocale">
     <!-- 后台管理：AdminLayout 自带 Header/侧栏/Floor；OAuth 授权页/文档页：独立渲染，不带站点框架 -->
     <router-view v-if="isAdminPage || isOAuthAuthorizePage || isOAuthDocsPage" />
 
@@ -179,8 +184,8 @@ const isMeCreditsPage = computed(() => {
       <button
         v-show="showBackTop && !isHomePage"
         type="button"
-        aria-label="回到顶部"
-        title="回到顶部"
+        :aria-label="t('common.backTop')"
+        :title="t('common.backTop')"
         class="fixed right-[30px] bottom-[60px] z-50 cursor-pointer w-10 h-10 rounded-full bg-white shadow-lg flex items-center justify-center hover:bg-surface-2 transition-colors border border-border-subtle text-ink-700 hover:text-accent-600"
         @click="smoothScrollTop"
       >

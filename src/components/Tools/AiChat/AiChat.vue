@@ -4,7 +4,9 @@ import { useRoute } from 'vue-router';
 import DetailHeader from "@/components/Layout/DetailHeader/DetailHeader.vue";
 import ToolDetail from "@/components/Layout/ToolDetail/ToolDetail.vue";
 import AiChatCore from "@/components/Common/AiChatCore.vue";
+import { useLocale } from "@/i18n";
 
+const { isEn } = useLocale();
 const route = useRoute();
 
 const info = reactive({
@@ -64,8 +66,26 @@ onMounted(() => {
     />
 
     <!-- 功能说明 -->
-    <ToolDetail title="功能说明" class="mt-4">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'" class="mt-4">
+      <el-text v-if="isEn">
+        Intelligent AI chat assistant supporting multi-turn conversations with professional and accurate answers.
+        <br>• <strong>Multi-Provider Support</strong>: Choose freely from multiple AI service providers
+        <br>• <strong>Model Selection</strong>: Multiple models per provider for different needs
+        <br>• <strong>Conversation Memory</strong>: Context-aware multi-turn chat
+        <br>• <strong>Streaming Output</strong>: Real-time streaming with instant stop
+        <br>• <strong>Retry Mechanism</strong>: Easily retry on errors to keep the conversation flowing
+        <br>• <strong>Prompt Support</strong>: Auto-start chats with prompts passed from other pages
+        <br>• <strong>Responsive Design</strong>: Works smoothly on both desktop and mobile
+        <br><br>
+        <strong>Tips:</strong>
+        <br>1. Select your preferred AI provider and model
+        <br>2. Enter your question or request
+        <br>3. AI responds based on the conversation context
+        <br>4. Click the Stop button anytime during streaming
+        <br>5. Ask follow-up questions to dive deeper
+        <br>6. Click Clear to start a new topic
+      </el-text>
+      <el-text v-else>
         智能AI对话助手，支持多轮对话，提供专业、准确的回答。
         <br>• <strong>多供应商支持</strong>：支持多个AI服务供应商，可自由选择
         <br>• <strong>模型选择</strong>：每个供应商提供多种模型选择，满足不同需求

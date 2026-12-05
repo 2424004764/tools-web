@@ -4,6 +4,9 @@ import { useRouter } from 'vue-router'
 import { useUserStore } from '@/store/modules/user'
 import GenerationHistoryView from './GenerationHistoryView.vue'
 import ArrowLeft from '~icons/ep/arrowLeft'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -29,13 +32,13 @@ const goBack = () => {
         type="button"
         @click="goBack"
         class="flex items-center gap-2 text-ink-700 hover:text-accent-600 transition-colors duration-200 px-3 py-2 rounded-lg hover:bg-accent-50"
-        aria-label="返回"
+        :aria-label="isEn ? 'Back' : '返回'"
       >
         <el-icon :size="20"><ArrowLeft /></el-icon>
-        <span class="text-body-sm font-medium">返回</span>
+        <span class="text-body-sm font-medium">{{ isEn ? 'Back' : '返回' }}</span>
       </button>
       <h1 class="text-h3 font-semibold text-ink-900 flex-1 min-w-0 truncate">
-        我的生成历史
+        {{ isEn ? 'My Generation History' : '我的生成历史' }}
       </h1>
     </div>
 

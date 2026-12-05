@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info: {
   [key: string]: string|number
@@ -47,11 +50,11 @@ const onInput = (key: string) => {
 <template>
     <div>
       <div>
-        <el-divider content-position="left">压力单位</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Pressure Units' : '压力单位' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">帕(Pa)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Pascal (Pa)' : '帕(Pa)' }}</el-text>
             <el-input
               v-model="info.pa"
               placeholder=""
@@ -60,7 +63,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">百帕(hPa)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Hectopascal (hPa)' : '百帕(hPa)' }}</el-text>
             <el-input
               v-model="info.hpa"
               placeholder=""
@@ -73,7 +76,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">千帕(kPa)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Kilopascal (kPa)' : '千帕(kPa)' }}</el-text>
             <el-input
               v-model="info.kpa"
               placeholder=""
@@ -82,7 +85,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">兆帕(MPa)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Megapascal (MPa)' : '兆帕(MPa)' }}</el-text>
             <el-input
               v-model="info.mpa"
               placeholder=""
@@ -95,7 +98,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">巴(bar)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Bar (bar)' : '巴(bar)' }}</el-text>
             <el-input
               v-model="info.bar"
               placeholder=""
@@ -104,7 +107,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">托(torr)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Torr (torr)' : '托(torr)' }}</el-text>
             <el-input
               v-model="info.torr"
               placeholder=""
@@ -117,7 +120,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text" style="font-size: 0.8rem;;">磅力/平方英寸(psi)</el-text>
+            <el-text class="custom-box-text" style="font-size: 0.8rem;;">{{ isEn ? 'Pound/sq in (psi)' : '磅力/平方英寸(psi)' }}</el-text>
             <el-input
               v-model="info.psi"
               placeholder=""
@@ -130,7 +133,7 @@ const onInput = (key: string) => {
       </div>
 
       <div class="w-full text-center">
-        <el-button type="primary" @click="clear">清除全部</el-button>
+        <el-button type="primary" @click="clear">{{ isEn ? 'Clear All' : '清除全部' }}</el-button>
       </div>
     </div>
 </template>

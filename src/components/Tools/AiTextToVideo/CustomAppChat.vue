@@ -23,7 +23,7 @@
         ]"
       >
         <div class="text-caption text-gray-500 mb-1">
-          {{ msg.role === 'user' ? '我' : app.title }}
+          {{ msg.role === 'user' ? (isEn ? 'Me' : '我') : app.title }}
         </div>
         <div class="text-body-sm text-gray-800 whitespace-pre-wrap markdown-body" v-html="renderMarkdown(msg.content)"></div>
       </div>
@@ -39,7 +39,7 @@
     <div class="space-y-3">
       <textarea
         v-model="userInput"
-        :placeholder="`输入你的问题，${app.title}会帮你解答...`"
+        :placeholder="isEn ? `Enter your question, ${app.title} will help you...` : `输入你的问题，${app.title}会帮你解答...`"
         rows="4"
         class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         :disabled="isQuerying"
@@ -53,7 +53,7 @@
           :disabled="!userInput.trim()"
           class="flex-1 px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
         >
-          发送 (Ctrl+Enter)
+          {{ isEn ? 'Send (Ctrl+Enter)' : '发送 (Ctrl+Enter)' }}
         </button>
         <button
           v-else
@@ -61,20 +61,20 @@
           class="flex-1 px-6 py-3 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors flex items-center justify-center gap-2"
         >
           <span class="inline-block w-3 h-3 bg-white rounded-sm"></span>
-          停止生成
+          {{ isEn ? 'Stop Generating' : '停止生成' }}
         </button>
         <button
           v-if="chatMessages.length > 0 && !isQuerying"
           @click="clearHistory"
           class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors"
         >
-          清空历史
+          {{ isEn ? 'Clear History' : '清空历史' }}
         </button>
       </div>
     </div>
 
     <div class="text-caption text-gray-500 text-center">
-      提示：按 Ctrl+Enter 快速发送
+      {{ isEn ? 'Tip: Press Ctrl+Enter to send quickly' : '提示：按 Ctrl+Enter 快速发送' }}
     </div>
   </div>
 </template>
@@ -84,6 +84,9 @@ import { ref, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as agnesApi from './api'
 import MarkdownIt from 'markdown-it'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface Props {
   app: {
@@ -112,7 +115,7 @@ const renderMarkdown = (content: string) => {
 
 const handleSubmit = async () => {
   if (!userInput.value.trim()) {
-    ElMessage.warning('请输入内容')
+    ElMessage.warning(isEn.value ? 'Please enter content' : '请输入内容')
     return
   }
 
@@ -180,24 +183,24 @@ const handleSubmit = async () => {
       content: result
     })
 
-    ElMessage.success('回答完成')
+    ElMessage.success(isEn.value ? 'Response complete' : '回答完成')
   } catch (error: any) {
     if (error?.name === 'AbortError') {
       // 用户主动中止：保留已生成的内容（如果有）
       if (streamingContent.value.trim()) {
         chatMessages.value.push({
           role: 'assistant',
-          content: streamingContent.value + '\n\n[已停止生成]'
+          content: streamingContent.value + (isEn.value ? '\n\n[Generation stopped]' : '\n\n[已停止生成]')
         })
       } else {
         // 中止时还没内容，移除刚加入的用户消息
         chatMessages.value.pop()
       }
-      ElMessage.info('已停止生成')
+      ElMessage.info(isEn.value ? 'Generation stopped' : '已停止生成')
     } else {
       // 移除失败的用户消息
       chatMessages.value.pop()
-      ElMessage.error('查询失败: ' + (error.message || '未知错误'))
+      ElMessage.error((isEn.value ? 'Query failed: ' : '查询失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误')))
     }
   } finally {
     isQuerying.value = false
@@ -216,7 +219,7 @@ const clearHistory = () => {
   chatMessages.value = []
   streamingContent.value = ''
   userInput.value = ''
-  ElMessage.success('历史已清空')
+  ElMessage.success(isEn.value ? 'History cleared' : '历史已清空')
 }
 
 // 组件卸载时若正在请求则中止

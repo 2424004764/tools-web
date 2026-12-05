@@ -2,6 +2,9 @@
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '夜空烟花模拟器',
@@ -203,20 +206,20 @@ onBeforeUnmount(() => {
     <div class="p-4 rounded-2xl bg-white space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-sm text-gray-500">烟花形状：</span>
+          <span class="text-sm text-gray-500">{{ isEn ? 'Shape:' : '烟花形状：' }}</span>
           <el-radio-group v-model="shape" size="small">
-            <el-radio-button label="random">随机</el-radio-button>
-            <el-radio-button label="chrysanthemum">菊花</el-radio-button>
-            <el-radio-button label="heart">心形</el-radio-button>
-            <el-radio-button label="ring">光环</el-radio-button>
-            <el-radio-button label="double">双层爆裂</el-radio-button>
+            <el-radio-button label="random">{{ isEn ? 'Random' : '随机' }}</el-radio-button>
+            <el-radio-button label="chrysanthemum">{{ isEn ? 'Chrysanthemum' : '菊花' }}</el-radio-button>
+            <el-radio-button label="heart">{{ isEn ? 'Heart' : '心形' }}</el-radio-button>
+            <el-radio-button label="ring">{{ isEn ? 'Ring' : '光环' }}</el-radio-button>
+            <el-radio-button label="double">{{ isEn ? 'Double Burst' : '双层爆裂' }}</el-radio-button>
           </el-radio-group>
         </div>
 
         <div class="flex items-center gap-3">
-          <el-switch v-model="autoShow" active-text="自动烟花秀" />
-          <el-button size="small" type="primary" @click="launch()">发射一枚</el-button>
-          <span class="text-xs text-gray-500">已放 {{ launchedCount }} 枚</span>
+          <el-switch v-model="autoShow" :active-text="isEn ? 'Auto Show' : '自动烟花秀'" />
+          <el-button size="small" type="primary" @click="launch()">{{ isEn ? 'Launch' : '发射一枚' }}</el-button>
+          <span class="text-xs text-gray-500">{{ isEn ? `Launched: ${launchedCount}` : `已放 ${launchedCount} 枚` }}</span>
         </div>
       </div>
 
@@ -227,12 +230,14 @@ onBeforeUnmount(() => {
         class="w-full rounded-2xl bg-[#070b18] cursor-crosshair block"
         @click="onCanvasClick"
       />
-      <p class="text-center text-xs text-gray-400">点击夜空任意位置发射烟花，支持连续狂点放烟花秀</p>
+      <p class="text-center text-xs text-gray-400">{{ isEn ? 'Click anywhere in the night sky to launch fireworks — click rapidly for a show!' : '点击夜空任意位置发射烟花，支持连续狂点放烟花秀' }}</p>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        Canvas 粒子物理夜空烟花模拟器，支持菊花、心形、光环与双层爆裂四种烟花造型，支持手动点击发射与自动烟花秀模式。
+        {{ isEn
+          ? 'Canvas particle-physics fireworks simulator featuring Chrysanthemum, Heart, Ring, and Double Burst shapes, with manual click-to-launch and auto show modes.'
+          : 'Canvas 粒子物理夜空烟花模拟器，支持菊花、心形、光环与双层爆裂四种烟花造型，支持手动点击发射与自动烟花秀模式。' }}
       </el-text>
     </ToolDetail>
   </div>

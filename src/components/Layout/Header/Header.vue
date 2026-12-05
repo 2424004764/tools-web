@@ -17,6 +17,12 @@ import UserBalanceBadge from '@/components/User/UserBalanceBadge.vue'
 import { productJumpPath, productLogoFallbackChar, type ProductInfo } from './products'
 import { fetchProductsConfig } from '@/api/site-config'
 import { useRouter, useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useLocale } from '@/i18n'
+import { localizeToolTitle, localizeToolDesc } from '@/i18n/tools'
+
+const { t } = useI18n()
+const { isEn, toggleLocale } = useLocale()
 
 const router = useRouter()
 const route = useRoute()
@@ -127,8 +133,8 @@ const searchTools = async (query: string) => {
       ...matched,
       {
         id: AI_OPTION_ID,
-        title: 'AI 帮我找工具',
-        desc: `让 AI 理解「${query}」并推荐合适工具`,
+        title: t('commandPalette.aiFindTool'),
+        desc: isEn.value ? `Let AI find tools for "${query}"` : `让 AI 理解「${query}」并推荐合适工具`,
         logo: '',
         url: '',
         cate: '',
@@ -185,12 +191,12 @@ const handleLogout = async () => {
     await router.replace('/')
 
     // 显示成功消息
-    ElMessage.success('已退出登录')
+    ElMessage.success(t('header.logoutSuccess'))
   } catch (error) {
     console.error('退出登录失败:', error)
     // 即使出错也要跳转到首页
     await router.replace('/')
-    ElMessage.success('已退出登录')
+    ElMessage.success(t('header.logoutSuccess'))
   }
 }
 
@@ -346,7 +352,7 @@ onUnmounted(() => {
 
       <!-- 回到首页图标（首页不显示） -->
       <div v-if="!isHome" class="ml-3 mr-1 shrink-0 text-ink-700 hover:text-accent-600 transition-colors">
-        <router-link to="/" aria-label="回到首页" title="回到首页">
+        <router-link to="/" :aria-label="t('common.backHome')" :title="t('common.backHome')">
           <svg t="1715590310537" class="icon" viewBox="0 0 1053 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="4287" width="25" height="25" aria-hidden="true">
             <path d="M526.63454 58.067422a21.503527 21.503527 0 0 1-27.501109 0.175539l474.979265 381.50475a31.538506 31.538506 0 1 0 39.496274-49.150919L538.629705 9.004273a41.602742 41.602742 0 0 0-51.988799 0.234052L11.573871 398.671586a31.538506 31.538506 0 1 0 39.993635 48.79984L526.63454 58.067422z" fill="currentColor" p-id="4288"></path><path d="M1013.60897 564.087832L538.629705 182.583083a41.602742 41.602742 0 0 0-51.988799 0.204795L11.573871 572.191883a31.538506 31.538506 0 1 0 39.993635 48.79984l66.763331-54.709653v361.61033A94.644775 94.644775 0 0 0 213.004869 1022.537175H441.732179v-247.275931a15.79851 15.79851 0 0 1 15.739997-15.79851h110.472541c8.68918 0 15.769253 7.080073 15.769253 15.79851v247.275931H812.441281a94.615518 94.615518 0 0 0 94.644775-94.615518V559.465305l66.997383 53.831959a31.538506 31.538506 0 1 0 39.525531-49.209432z m-169.629183 363.804568c0 17.436874-14.101633 31.538506-31.567763 31.538506h-165.591785v-184.198919a78.875522 78.875522 0 0 0-78.875522-78.904778h-110.472541a78.875522 78.875522 0 0 0-78.846265 78.904778v184.198919h-165.591786c-17.46613 0-31.597019-14.130889-31.597019-31.538506V514.527323L512.883986 242.851471l331.095801 265.941578v419.128608z" fill="currentColor" p-id="4289" stroke="currentColor" stroke-width="10"></path>
           </svg>
@@ -362,7 +368,7 @@ onUnmounted(() => {
           remote-show-suffix
           :suffix-transition="false"
           :suffix-icon="Search"
-          placeholder="输入关键词搜索，如文本、json、图片等"
+          :placeholder="t('home.searchPlaceholder')"
           :remote-method="searchTools"
           :loading="loading"
           class="w-full flex-1 min-w-0 c-sm:ml-3"
@@ -372,7 +378,7 @@ onUnmounted(() => {
           <el-option
             v-for="item in options"
             :key="item.id"
-            :label="item.title + ' - ' + item.desc"
+            :label="(item.id === AI_OPTION_ID ? item.title : localizeToolTitle(item.url, item.title)) + ' - ' + (item.id === AI_OPTION_ID ? item.desc : localizeToolDesc(item.url, item.desc))"
             :value="item.id"
           >
             <div
@@ -384,7 +390,7 @@ onUnmounted(() => {
                 class="w-3.5 h-3.5 shrink-0"
                 aria-hidden="true"
               />
-              <span class="truncate">{{ item.title }} - {{ item.desc }}</span>
+              <span class="truncate">{{ item.id === AI_OPTION_ID ? item.title : localizeToolTitle(item.url, item.title) }} - {{ item.id === AI_OPTION_ID ? item.desc : localizeToolDesc(item.url, item.desc) }}</span>
             </div>
           </el-option>
         </el-select>
@@ -392,8 +398,8 @@ onUnmounted(() => {
         <button
           type="button"
           class="shrink-0 w-10 h-10 rounded-full bg-white dark:bg-surface-0 shadow-sm shadow-ink-950/5 border border-border-subtle flex items-center justify-center text-ink-500 hover:text-accent-600 hover:border-accent-300 transition-colors"
-          title="快速搜索 / AI 帮我找工具（Ctrl+K）"
-          aria-label="打开快速搜索或 AI 找工具"
+          :title="t('nav.searchShortcut')"
+          :aria-label="t('header.commandPaletteHint')"
           @click="componentStore.openCommandPalette()"
         >
           <IconMagicStick class="w-5 h-5" aria-hidden="true" />
@@ -410,13 +416,13 @@ onUnmounted(() => {
           class="h-10 c-xs:w-10 c-xs:px-0 px-3 rounded-full bg-white dark:bg-surface-0 shadow-sm shadow-ink-950/5 border border-border-subtle flex items-center justify-center gap-1.5 text-ink-500 hover:text-accent-600 hover:border-accent-300 transition-colors cursor-pointer"
           aria-haspopup="menu"
           :aria-expanded="productsMenuVisible"
-          aria-label="更多产品"
+          :aria-label="isEn ? 'More Products' : '更多产品'"
           @click="toggleProductsMenu"
           @mouseenter="showProductsMenu"
           @mouseleave="hideProductsMenu"
         >
           <IconGrid class="w-5 h-5" aria-hidden="true" />
-          <span class="text-sm whitespace-nowrap c-xs:hidden">更多产品</span>
+          <span class="text-sm whitespace-nowrap c-xs:hidden">{{ isEn ? 'More' : '更多产品' }}</span>
           <!-- 箭头仅桌面端显示：移动端按钮收成纯图标圆钮，挤一个小箭头会显得杂乱 -->
           <svg class="w-4 h-4 text-ink-400 transition-transform duration-200 c-xs:hidden" :class="{ 'rotate-180': productsMenuVisible }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="6,9 12,15 18,9"></polyline>
@@ -460,12 +466,23 @@ onUnmounted(() => {
         </div>
       </div>
 
+      <!-- 语言切换（中 / EN） -->
+      <button
+        type="button"
+        class="h-10 min-w-10 px-2.5 rounded-full bg-white dark:bg-surface-0 shadow-sm shadow-ink-950/5 border border-border-subtle flex items-center justify-center text-xs font-semibold text-ink-600 hover:text-accent-600 hover:border-accent-300 transition-colors cursor-pointer"
+        :aria-label="isEn ? t('common.switchToZh') : t('common.switchToEn')"
+        :title="isEn ? '切换为中文' : 'Switch to English'"
+        @click="toggleLocale"
+      >
+        {{ isEn ? '中' : 'EN' }}
+      </button>
+
       <!-- 主题切换 -->
       <button
         type="button"
         class="w-10 h-10 rounded-full bg-white dark:bg-surface-0 shadow-sm shadow-ink-950/5 border border-border-subtle flex items-center justify-center text-ink-500 hover:text-accent-600 hover:border-accent-300 transition-colors"
-        :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'"
-        :title="isDark ? '切换到浅色模式' : '切换到深色模式'"
+        :aria-label="isDark ? t('common.lightMode') : t('common.darkMode')"
+        :title="isDark ? t('common.lightMode') : t('common.darkMode')"
         @click="toggleTheme"
       >
         <IconSunny v-if="isDark" class="w-5 h-5" aria-hidden="true" />
@@ -479,11 +496,11 @@ onUnmounted(() => {
           <el-tooltip
             class="box-item"
             effect="dark"
-            content="用户登录"
+            :content="t('header.login')"
             placement="bottom"
           >
-            <el-button type="primary" size="large" class="bg-brand-gradient hover:opacity-90 w-20 border-none rounded-full">
-              登录
+            <el-button type="primary" size="large" class="bg-brand-gradient hover:opacity-90 min-w-20 px-4 border-none rounded-full">
+              {{ t('header.login') }}
             </el-button>
           </el-tooltip>
         </router-link>
@@ -534,7 +551,7 @@ onUnmounted(() => {
                   <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z" />
                   <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clip-rule="evenodd" />
                 </svg>
-                积分余额
+                {{ t('user.credits') }}
               </span>
               <span class="text-body-sm font-semibold tabular-nums" :class="balanceToneClass">{{ formattedBalance }}</span>
             </div>
@@ -546,7 +563,7 @@ onUnmounted(() => {
               @keyup.enter="goToUserInfo"
               @keyup.space.prevent="goToUserInfo"
             >
-              个人中心
+              {{ t('header.userCenter') }}
             </div>
             <div
               v-if="userStore.getIsAdmin"
@@ -557,7 +574,7 @@ onUnmounted(() => {
               @keyup.enter="goToAdmin"
               @keyup.space.prevent="goToAdmin"
             >
-              管理后台
+              {{ t('header.adminPanel') }}
             </div>
             <div
               role="menuitem"
@@ -567,7 +584,7 @@ onUnmounted(() => {
               @keyup.enter="handleLogout"
               @keyup.space.prevent="handleLogout"
             >
-              退出登录
+              {{ t('header.logout') }}
             </div>
           </div>
         </div>
@@ -578,7 +595,7 @@ onUnmounted(() => {
   <div v-if="routeLoading" class="fixed top-0 left-0 w-full h-full bg-ink-900/40 flex items-center justify-center z-50 loading-overlay">
     <div class="loading-container">
       <div class="loading-spinner"></div>
-      <div class="loading-text">加载中...</div>
+      <div class="loading-text">{{ t('common.loading') }}</div>
     </div>
   </div>
 </template>

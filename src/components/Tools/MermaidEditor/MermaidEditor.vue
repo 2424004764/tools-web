@@ -1,21 +1,25 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import mermaid from 'mermaid'
 import DOMPurify from 'dompurify'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
-  title: 'Mermaid 流程图编辑',
+  title: computed(() => isEn.value ? 'Mermaid Diagram Editor' : 'Mermaid 流程图编辑'),
 })
 
 type MermaidTheme = 'default' | 'neutral' | 'dark' | 'forest'
 
-const TEMPLATES: Record<string, { label: string; code: string }> = {
+const TEMPLATES: Record<string, { label: string; enLabel: string; code: string }> = {
   flowchart: {
     label: '流程图',
+    enLabel: 'Flowchart',
     code: `flowchart TD
     A[开始需求评审] --> B{方案是否明确?}
     B -- 是 --> C[技术设计与拆解]
@@ -27,6 +31,7 @@ const TEMPLATES: Record<string, { label: string; code: string }> = {
   },
   sequence: {
     label: '时序图',
+    enLabel: 'Sequence',
     code: `sequenceDiagram
     participant U as 用户浏览器
     participant A as API 网关
@@ -41,6 +46,7 @@ const TEMPLATES: Record<string, { label: string; code: string }> = {
   },
   er: {
     label: 'ER 图',
+    enLabel: 'ER Diagram',
     code: `erDiagram
     USER ||--o{ ORDER : places
     ORDER ||--|{ ORDER_ITEM : contains
@@ -57,6 +63,7 @@ const TEMPLATES: Record<string, { label: string; code: string }> = {
   },
   gantt: {
     label: '甘特图',
+    enLabel: 'Gantt',
     code: `gantt
     title 项目迭代排期
     dateFormat YYYY-MM-DD
@@ -70,6 +77,7 @@ const TEMPLATES: Record<string, { label: string; code: string }> = {
   },
   mindmap: {
     label: '思维导图',
+    enLabel: 'Mindmap',
     code: `mindmap
   root((一方工具箱))
     开发运维
@@ -116,7 +124,7 @@ async function renderDiagram() {
     renderError.value = ''
   } catch (err: any) {
     if (currentSeq !== renderSeq) return
-    renderError.value = err?.message || 'Mermaid 语法解析失败，请检查代码'
+    renderError.value = err?.message || (isEn.value ? 'Mermaid syntax error, please check your code' : 'Mermaid 语法解析失败，请检查代码')
   }
 }
 
@@ -183,11 +191,11 @@ const downloadPng = () => {
       a.download = `mermaid-diagram-${Date.now()}.png`
       a.click()
       URL.revokeObjectURL(u)
-      ElMessage.success('高清 PNG 导出成功')
+      ElMessage.success(isEn.value ? 'HD PNG exported' : '高清 PNG 导出成功')
     }, 'image/png')
   }
   img.onerror = () => {
-    ElMessage.error('PNG 导出失败，请尝试导出 SVG 格式')
+    ElMessage.error(isEn.value ? 'PNG export failed, please try exporting as SVG' : 'PNG 导出失败，请尝试导出 SVG 格式')
   }
   img.src = svgUrl
 }
@@ -201,28 +209,28 @@ const downloadPng = () => {
       <!-- 顶部工具条 -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs text-gray-500 mr-1">模板：</span>
+          <span class="text-xs text-gray-500 mr-1">{{ isEn ? 'Templates:' : '模板：' }}</span>
           <el-button
             v-for="(tpl, key) in TEMPLATES"
             :key="key"
             size="small"
             @click="applyTemplate(key)"
           >
-            {{ tpl.label }}
+            {{ isEn ? tpl.enLabel : tpl.label }}
           </el-button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <el-select v-model="theme" size="small" style="width: 115px">
-            <el-option label="默认主题" value="default" />
-            <el-option label="简洁黑白" value="neutral" />
-            <el-option label="森林绿" value="forest" />
-            <el-option label="深色主题" value="dark" />
+            <el-option :label="isEn ? 'Default' : '默认主题'" value="default" />
+            <el-option :label="isEn ? 'Neutral' : '简洁黑白'" value="neutral" />
+            <el-option :label="isEn ? 'Forest' : '森林绿'" value="forest" />
+            <el-option :label="isEn ? 'Dark' : '深色主题'" value="dark" />
           </el-select>
-          <el-button size="small" :disabled="!renderedSvg" @click="copy(code)">复制代码</el-button>
-          <el-button size="small" :disabled="!renderedSvg" @click="downloadSvg">导出 SVG</el-button>
+          <el-button size="small" :disabled="!renderedSvg" @click="copy(code)">{{ isEn ? 'Copy Code' : '复制代码' }}</el-button>
+          <el-button size="small" :disabled="!renderedSvg" @click="downloadSvg">{{ isEn ? 'Export SVG' : '导出 SVG' }}</el-button>
           <el-button size="small" type="primary" :disabled="!renderedSvg" @click="downloadPng">
-            导出高清 PNG
+            {{ isEn ? 'Export HD PNG' : '导出高清 PNG' }}
           </el-button>
         </div>
       </div>
@@ -230,12 +238,12 @@ const downloadPng = () => {
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <!-- 左侧源码 -->
         <div class="flex flex-col gap-2">
-          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">Mermaid 代码</span>
+          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Mermaid Code' : 'Mermaid 代码' }}</span>
           <el-input
             v-model="code"
             type="textarea"
             :rows="18"
-            placeholder="输入 Mermaid 语法..."
+            :placeholder="isEn ? 'Enter Mermaid syntax...' : '输入 Mermaid 语法...'"
             class="font-mono text-sm"
           />
           <el-alert v-if="renderError" :title="renderError" type="error" :closable="false" show-icon />
@@ -244,12 +252,12 @@ const downloadPng = () => {
         <!-- 右侧实时预览 -->
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">实时预览</span>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Live Preview' : '实时预览' }}</span>
             <div class="flex items-center gap-1">
               <el-button size="small" @click="zoom = Math.max(50, zoom - 15)">-</el-button>
               <span class="text-xs font-mono w-12 text-center">{{ zoom }}%</span>
               <el-button size="small" @click="zoom = Math.min(200, zoom + 15)">+</el-button>
-              <el-button size="small" @click="zoom = 100">重置</el-button>
+              <el-button size="small" @click="zoom = 100">{{ isEn ? 'Reset' : '重置' }}</el-button>
             </div>
           </div>
           <div
@@ -262,15 +270,17 @@ const downloadPng = () => {
               class="transition-transform"
               v-html="renderedSvg"
             />
-            <span v-else class="text-sm text-gray-400">在左侧输入 Mermaid 代码以预览图表</span>
+            <span v-else class="text-sm text-gray-400">{{ isEn ? 'Enter Mermaid code on the left to preview the diagram' : '在左侧输入 Mermaid 代码以预览图表' }}</span>
           </div>
         </div>
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Description' : '功能说明'">
       <el-text>
-        在线编写与实时渲染 Mermaid 图表，内置流程图、时序图、ER 图、甘特图、思维导图模板，支持多主题切换与 2 倍高清 PNG / SVG 导出，适合直接粘贴 AI 生成的 Mermaid 代码出图。
+        {{ isEn
+          ? 'Write and render Mermaid diagrams in real time. Includes built-in templates for flowcharts, sequence diagrams, ER diagrams, Gantt charts, and mindmaps, with theme switching and 2x HD PNG / SVG export — ideal for pasting AI-generated Mermaid code.'
+          : '在线编写与实时渲染 Mermaid 图表，内置流程图、时序图、ER 图、甘特图、思维导图模板，支持多主题切换与 2 倍高清 PNG / SVG 导出，适合直接粘贴 AI 生成的 Mermaid 代码出图。' }}
       </el-text>
     </ToolDetail>
   </div>

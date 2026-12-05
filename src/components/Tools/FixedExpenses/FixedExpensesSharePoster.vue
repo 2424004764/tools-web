@@ -14,6 +14,24 @@ import Sunny from '~icons/ep/sunny'
 import Money from '~icons/ep/money'
 import type { FixedExpense, FixedExpenseStatistics } from './types'
 import { getCategoryMeta } from './types'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
+const CATEGORY_EN_MAP: Record<string, string> = {
+  housing: 'Housing',
+  subscription: 'Subscription',
+  insurance: 'Insurance',
+  transport: 'Transport',
+  loan: 'Loan',
+  education: 'Education',
+  utility: 'Utilities',
+  other: 'Other'
+}
+const getCategoryLabel = (category: string | null | undefined) => {
+  if (!isEn.value) return getCategoryMeta(category).label
+  if (!category) return 'Uncategorized'
+  return CATEGORY_EN_MAP[category] || category
+}
 
 export interface FixedExpensesPosterSnapshot {
   statistics: FixedExpenseStatistics
@@ -27,7 +45,7 @@ const posterRef = ref<HTMLElement>()
 const categoryIcons = { housing: House, subscription: Iphone, insurance: Lock, transport: Van, loan: CreditCard, education: Reading, utility: Sunny, other: Money } as const
 const getCategoryIcon = (category: string | null | undefined) => categoryIcons[category as keyof typeof categoryIcons] || Money
 const formatMoney = (val: number | null | undefined, decimals = 2) => val === null || val === undefined ? '--' : val.toFixed(decimals).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-const formatMoneyShort = (val: number | null | undefined) => val === null || val === undefined ? '--' : val >= 10000 ? `${(val / 10000).toFixed(1)} 万` : formatMoney(val, 0)
+const formatMoneyShort = (val: number | null | undefined) => val === null || val === undefined ? '--' : val >= 10000 ? (isEn.value ? `${(val / 1000).toFixed(1)}K` : `${(val / 10000).toFixed(1)} 万`) : formatMoney(val, 0)
 const filteredItems = computed(() => [...props.snapshot.items].sort((a, b) => b.isActive - a.isActive || (a.billingDay || 32) - (b.billingDay || 32) || a.name.localeCompare(b.name)))
 const expenseTotal = computed(() => filteredItems.value.filter(item => item.isActive === 1).reduce((total, item) => total + item.amount, 0))
 const expenseTotalText = computed(() => `¥${formatMoney(expenseTotal.value, expenseTotal.value % 1 === 0 ? 0 : 2)}`)
@@ -35,26 +53,26 @@ const expenseItems = computed(() => filteredItems.value.slice(0, 8).map(item => 
   const category = getCategoryMeta(item.category)
   return {
     ...item,
-    categoryLabel: category.label,
+    categoryLabel: getCategoryLabel(item.category),
     categoryColor: category.color,
     categoryIcon: getCategoryIcon(item.category),
     amountText: `¥${formatMoney(item.amount, item.amount % 1 === 0 ? 0 : 2)}`,
-    billingDayText: item.billingDay ? `每月${item.billingDay}号` : '未设置扣款日',
+    billingDayText: item.billingDay ? (isEn.value ? `Day ${item.billingDay} monthly` : `每月${item.billingDay}号`) : (isEn.value ? 'Not set' : '未设置扣款日'),
     startDateText: item.startDate || '--',
     endDateText: item.endDate || '',
     noteText: item.note || ''
   }
 }))
 const heroStats = computed(() => [
-  { label: '年度预估', value: `¥${formatMoneyShort(props.snapshot.statistics.yearlyTotal)}` },
-  { label: '平均每项', value: `¥${formatMoney(props.snapshot.statistics.averagePerItem)}` },
-  { label: '有效项目', value: `${props.snapshot.statistics.activeCount} 项` }
+  { label: isEn.value ? 'Yearly Est.' : '年度预估', value: `¥${formatMoneyShort(props.snapshot.statistics.yearlyTotal)}` },
+  { label: isEn.value ? 'Avg / Item' : '平均每项', value: `¥${formatMoney(props.snapshot.statistics.averagePerItem)}` },
+  { label: isEn.value ? 'Active Items' : '有效项目', value: isEn.value ? `${props.snapshot.statistics.activeCount}` : `${props.snapshot.statistics.activeCount} 项` }
 ])
 const metricTiles = computed(() => [
-  { label: '总开销/月', value: `¥${formatMoneyShort(props.snapshot.statistics.monthlyTotal)}`, tone: 'rose' },
-  { label: '总开销/年', value: `¥${formatMoneyShort(props.snapshot.statistics.yearlyTotal)}`, tone: 'pink' },
-  { label: '平均每项', value: `¥${formatMoney(props.snapshot.statistics.averagePerItem)}`, tone: 'fuchsia' },
-  { label: '已记录', value: `${props.snapshot.statistics.totalCount} 项`, tone: 'amber' }
+  { label: isEn.value ? 'Monthly Total' : '总开销/月', value: `¥${formatMoneyShort(props.snapshot.statistics.monthlyTotal)}`, tone: 'rose' },
+  { label: isEn.value ? 'Yearly Total' : '总开销/年', value: `¥${formatMoneyShort(props.snapshot.statistics.yearlyTotal)}`, tone: 'pink' },
+  { label: isEn.value ? 'Avg / Item' : '平均每项', value: `¥${formatMoney(props.snapshot.statistics.averagePerItem)}`, tone: 'fuchsia' },
+  { label: isEn.value ? 'Recorded' : '已记录', value: isEn.value ? `${props.snapshot.statistics.totalCount}` : `${props.snapshot.statistics.totalCount} 项`, tone: 'amber' }
 ])
 defineExpose({ getElement: () => posterRef.value })
 </script>
@@ -67,13 +85,13 @@ defineExpose({ getElement: () => posterRef.value })
         <div class="fe-poster-deco fe-poster-deco-2" />
         <div class="fe-poster-hero-body">
           <div class="fe-poster-hero-top">
-            <span class="fe-poster-tag">📅 每月固定开销</span>
+            <span class="fe-poster-tag">📅 {{ isEn ? 'Monthly Fixed Expenses' : '每月固定开销' }}</span>
             <span class="fe-poster-month">{{ snapshot.statistics.currentMonth || '--' }}</span>
           </div>
           <div class="fe-poster-amount-row">
             <span class="fe-poster-currency">¥</span>
             <span class="fe-poster-amount">{{ formatMoney(snapshot.statistics.monthlyTotal) }}</span>
-            <span class="fe-poster-per-month">/ 月</span>
+            <span class="fe-poster-per-month">{{ isEn ? '/ mo' : '/ 月' }}</span>
           </div>
           <div class="fe-poster-hero-stats">
             <div v-for="stat in heroStats" :key="stat.label" class="fe-poster-hero-stat">
@@ -86,7 +104,7 @@ defineExpose({ getElement: () => posterRef.value })
       <div class="fe-poster-section">
         <div class="fe-poster-section-title">
           <span class="fe-poster-section-title-badge blue"><PieChart /></span>
-          <span>关键指标</span>
+          <span>{{ isEn ? 'Key Metrics' : '关键指标' }}</span>
         </div>
         <div class="fe-poster-tiles">
           <div v-for="tile in metricTiles" :key="tile.label" class="fe-poster-tile" :class="`fe-poster-tile-${tile.tone}`">
@@ -98,13 +116,13 @@ defineExpose({ getElement: () => posterRef.value })
       <div v-if="snapshot.statistics.maxItem || snapshot.statistics.minItem" class="fe-poster-section fe-poster-mini">
         <div class="fe-poster-mini-row">
           <div class="fe-poster-mini-block">
-            <div class="fe-poster-mini-label">最高开销</div>
+            <div class="fe-poster-mini-label">{{ isEn ? 'Highest Expense' : '最高开销' }}</div>
             <div class="fe-poster-mini-name">{{ snapshot.statistics.maxItem?.name || '--' }}</div>
             <div class="fe-poster-mini-value">¥{{ formatMoney(snapshot.statistics.maxItem?.amount) }}</div>
           </div>
           <div class="fe-poster-mini-divider" />
           <div class="fe-poster-mini-block">
-            <div class="fe-poster-mini-label">最低开销</div>
+            <div class="fe-poster-mini-label">{{ isEn ? 'Lowest Expense' : '最低开销' }}</div>
             <div class="fe-poster-mini-name">{{ snapshot.statistics.minItem?.name || '--' }}</div>
             <div class="fe-poster-mini-value">¥{{ formatMoney(snapshot.statistics.minItem?.amount) }}</div>
           </div>
@@ -113,15 +131,15 @@ defineExpose({ getElement: () => posterRef.value })
       <div class="fe-poster-section">
         <div class="fe-poster-section-title">
           <span class="fe-poster-section-title-badge pink"><PieChart /></span>
-          <span>分类占比</span>
+          <span>{{ isEn ? 'By Category' : '分类占比' }}</span>
         </div>
-        <div v-if="!snapshot.statistics.byCategory.length" class="fe-poster-empty">暂无数据</div>
+        <div v-if="!snapshot.statistics.byCategory.length" class="fe-poster-empty">{{ isEn ? 'No data' : '暂无数据' }}</div>
         <div v-else class="fe-poster-cat-list">
           <div v-for="c in snapshot.statistics.byCategory" :key="c.category" class="fe-poster-cat-row">
             <div class="fe-poster-cat-name">
               <span class="fe-poster-cat-dot" :style="{ backgroundColor: c.color }" />
               <span class="fe-poster-cat-name-icon"><component :is="getCategoryIcon(c.category)" /></span>
-              <span>{{ getCategoryMeta(c.category).label }}</span>
+              <span>{{ getCategoryLabel(c.category) }}</span>
             </div>
             <div class="fe-poster-cat-bar-wrap">
               <div class="fe-poster-cat-bar" :style="{ width: c.percentage + '%', backgroundColor: c.color }" />
@@ -136,14 +154,14 @@ defineExpose({ getElement: () => posterRef.value })
       <div class="fe-poster-section">
         <div class="fe-poster-section-title">
           <span class="fe-poster-section-title-badge rose"><AlarmClock /></span>
-          <span>即将扣款</span>
+          <span>{{ isEn ? 'Upcoming Bills' : '即将扣款' }}</span>
         </div>
-        <div v-if="!snapshot.statistics.nextBilling && !snapshot.statistics.upcoming.length" class="fe-poster-empty">暂无即将扣款</div>
+        <div v-if="!snapshot.statistics.nextBilling && !snapshot.statistics.upcoming.length" class="fe-poster-empty">{{ isEn ? 'No upcoming bills' : '暂无即将扣款' }}</div>
         <div v-else class="fe-poster-upcoming-list">
           <div v-if="snapshot.statistics.nextBilling" class="fe-poster-upcoming-row">
             <div>
               <b>{{ snapshot.statistics.nextBilling.name }}</b>
-              <small>{{ snapshot.statistics.nextBilling.date }}（{{ snapshot.statistics.nextBilling.billingDay }} 号扣款）</small>
+              <small>{{ isEn ? `${snapshot.statistics.nextBilling.date} (Day ${snapshot.statistics.nextBilling.billingDay})` : `${snapshot.statistics.nextBilling.date}（${snapshot.statistics.nextBilling.billingDay} 号扣款）` }}</small>
             </div>
             <strong>¥{{ formatMoney(snapshot.statistics.nextBilling.amount) }}</strong>
           </div>
@@ -160,11 +178,11 @@ defineExpose({ getElement: () => posterRef.value })
         <div class="fe-poster-section-title fe-poster-original-title">
           <span class="fe-poster-section-title-badge fuchsia"><List /></span>
           <div class="fe-poster-original-title-copy">
-            <span>开销列表</span>
-            <small>共 {{ filteredItems.length }} 项 · 筛选合计 {{ expenseTotalText }}</small>
+            <span>{{ isEn ? 'Expense List' : '开销列表' }}</span>
+            <small>{{ isEn ? `${filteredItems.length} items · Active total ${expenseTotalText}` : `共 ${filteredItems.length} 项 · 筛选合计 ${expenseTotalText}` }}</small>
           </div>
         </div>
-        <div v-if="!filteredItems.length" class="fe-poster-empty">暂无开销</div>
+        <div v-if="!filteredItems.length" class="fe-poster-empty">{{ isEn ? 'No expenses' : '暂无开销' }}</div>
         <div v-else class="fe-poster-original-list">
           <div v-for="item in expenseItems" :key="item.id" class="fe-poster-original-card" :class="{ 'fe-poster-original-card-inactive': item.isActive !== 1 }">
             <div class="fe-poster-original-card-head">
@@ -173,25 +191,25 @@ defineExpose({ getElement: () => posterRef.value })
               </span>
               <div class="fe-poster-original-name">
                 <b>{{ item.name }}</b>
-                <small>{{ item.categoryLabel }}<span v-if="item.isActive !== 1"> · 已停用</span></small>
+                <small>{{ item.categoryLabel }}<span v-if="item.isActive !== 1">{{ isEn ? ' · Inactive' : ' · 已停用' }}</span></small>
               </div>
             </div>
-            <div class="fe-poster-original-amount"><strong>{{ item.amountText }}</strong><span>/ 月</span></div>
+            <div class="fe-poster-original-amount"><strong>{{ item.amountText }}</strong><span>{{ isEn ? '/ mo' : '/ 月' }}</span></div>
             <div class="fe-poster-original-dates">
-              <div class="fe-poster-original-date-cell"><span>每月扣款</span><b>{{ item.billingDayText }}</b></div>
-              <div class="fe-poster-original-date-cell"><span>起始日期</span><b>{{ item.startDateText }}</b></div>
+              <div class="fe-poster-original-date-cell"><span>{{ isEn ? 'Billing Day' : '每月扣款' }}</span><b>{{ item.billingDayText }}</b></div>
+              <div class="fe-poster-original-date-cell"><span>{{ isEn ? 'Start Date' : '起始日期' }}</span><b>{{ item.startDateText }}</b></div>
             </div>
-            <div v-if="item.endDateText" class="fe-poster-original-end">结束日期：{{ item.endDateText }}</div>
+            <div v-if="item.endDateText" class="fe-poster-original-end">{{ isEn ? 'End Date: ' : '结束日期：' }}{{ item.endDateText }}</div>
             <div v-if="item.noteText" class="fe-poster-original-note">{{ item.noteText }}</div>
           </div>
-          <div v-if="filteredItems.length > 8" class="fe-poster-empty">还有 {{ filteredItems.length - 8 }} 项未显示</div>
+          <div v-if="filteredItems.length > 8" class="fe-poster-empty">{{ isEn ? `${filteredItems.length - 8} more items not shown` : `还有 ${filteredItems.length - 8} 项未显示` }}</div>
         </div>
       </div>
       <div class="fe-poster-footer">
         <div>
-          <b>每月固定开销 · 工具-Web</b>
+          <b>{{ isEn ? 'Monthly Fixed Expenses · Tools-Web' : '每月固定开销 · 工具-Web' }}</b>
           <span>{{ snapshot.toolLink }}</span>
-          <small>扫码使用 · {{ snapshot.shareDate }}</small>
+          <small>{{ isEn ? 'Scan to use' : '扫码使用' }} · {{ snapshot.shareDate }}</small>
         </div>
         <div class="fe-poster-qr">
           <QrcodeVue3 :value="snapshot.toolLink" :width="160" :height="160" :margin="2" level="M" />

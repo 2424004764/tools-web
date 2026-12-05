@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '屏幕摸鱼伪装器',
@@ -9,16 +12,16 @@ const info = reactive({
 
 type ModeId = 'win11' | 'bsod' | 'macos' | 'hacker' | 'bi' | 'htop' | 'bios' | 'dvd'
 
-const MODES: { id: ModeId; name: string; desc: string; badge: string }[] = [
-  { id: 'win11', name: 'Windows 11 系统更新', desc: '经典蓝底转圈「正在处理更新，请勿关闭计算机」', badge: '最实用' },
-  { id: 'bsod', name: 'Windows 经典蓝屏', desc: ':( 你的设备遇到问题，需要重启', badge: '整蛊' },
-  { id: 'macos', name: 'macOS 系统升级', desc: '黑底白苹果 + 缓慢推进的进度条', badge: 'Mac 党' },
-  { id: 'hacker', name: '全屏终端编译滚屏', desc: '铺满整屏的彩色 Docker/Rust/Webpack 实时构建日志', badge: '程序员' },
-  { id: 'bi', name: 'BI 商业数据大屏', desc: '仿真营收报表、KPI 指标与实时跳动订单流，老板看了都点赞', badge: '职场摸鱼' },
-  { id: 'htop', name: 'Linux htop / K8s 监控', desc: '全屏多核 CPU/内存进度条与微服务 Pod 实时负载刷新', badge: '运维党' },
-  { id: 'bios', name: 'BIOS 主板自检启动', desc: '复古黑底白字主板自检、内存检测与设备扫描', badge: '复古' },
-  { id: 'dvd', name: 'DVD 经典弹跳屏保', desc: '彩色 DVD Logo 撞墙变色，强迫症必看能否撞中角落', badge: '解压' },
-]
+const MODES = computed<{ id: ModeId; name: string; desc: string; badge: string }[]>(() => [
+  { id: 'win11', name: isEn.value ? 'Windows 11 Update' : 'Windows 11 系统更新', desc: isEn.value ? 'Classic blue spinner: "Working on updates, don\'t turn off your PC"' : '经典蓝底转圈「正在处理更新，请勿关闭计算机」', badge: isEn.value ? 'Most Practical' : '最实用' },
+  { id: 'bsod', name: isEn.value ? 'Windows BSOD' : 'Windows 经典蓝屏', desc: isEn.value ? ':( Your device ran into a problem and needs to restart' : ':( 你的设备遇到问题，需要重启', badge: isEn.value ? 'Prank' : '整蛊' },
+  { id: 'macos', name: isEn.value ? 'macOS Upgrade' : 'macOS 系统升级', desc: isEn.value ? 'Black screen with white Apple logo and slow progress bar' : '黑底白苹果 + 缓慢推进的进度条', badge: isEn.value ? 'Mac' : 'Mac 党' },
+  { id: 'hacker', name: isEn.value ? 'Fullscreen Build Terminal' : '全屏终端编译滚屏', desc: isEn.value ? 'Fullscreen colorful Docker/Rust/Webpack live build logs' : '铺满整屏的彩色 Docker/Rust/Webpack 实时构建日志', badge: isEn.value ? 'Dev' : '程序员' },
+  { id: 'bi', name: isEn.value ? 'BI Data Command Center' : 'BI 商业数据大屏', desc: isEn.value ? 'Simulated revenue dashboard, KPIs and live order stream' : '仿真营收报表、KPI 指标与实时跳动订单流，老板看了都点赞', badge: isEn.value ? 'Office' : '职场摸鱼' },
+  { id: 'htop', name: isEn.value ? 'Linux htop / K8s Monitor' : 'Linux htop / K8s 监控', desc: isEn.value ? 'Fullscreen multi-core CPU/MEM bars and live microservice pods' : '全屏多核 CPU/内存进度条与微服务 Pod 实时负载刷新', badge: isEn.value ? 'Ops' : '运维党' },
+  { id: 'bios', name: isEn.value ? 'BIOS POST Boot' : 'BIOS 主板自检启动', desc: isEn.value ? 'Retro monochrome POST, memory check and device scan' : '复古黑底白字主板自检、内存检测与设备扫描', badge: isEn.value ? 'Retro' : '复古' },
+  { id: 'dvd', name: isEn.value ? 'DVD Bouncing Screensaver' : 'DVD 经典弹跳屏保', desc: isEn.value ? 'Color-changing bouncing DVD logo — will it hit the corner?' : '彩色 DVD Logo 撞墙变色，强迫症必看能否撞中角落', badge: isEn.value ? 'Relax' : '解压' },
+])
 
 const selectedMode = ref<ModeId>('win11')
 const isFullscreen = ref(false)
@@ -222,7 +225,12 @@ onBeforeUnmount(() => {
 
     <div class="p-4 rounded-2xl bg-white space-y-4">
       <el-alert type="info" :closable="false" show-icon>
-        点击下方任意卡片即可全屏进入伪装界面；按 <kbd class="px-1.5 py-0.5 rounded bg-gray-200 text-gray-800">ESC</kbd> 或双击屏幕可随时退出。
+        <template v-if="isEn">
+          Click any card below to enter fullscreen disguise mode; press <kbd class="px-1.5 py-0.5 rounded bg-gray-200 text-gray-800">ESC</kbd> or double-click the screen to exit anytime.
+        </template>
+        <template v-else>
+          点击下方任意卡片即可全屏进入伪装界面；按 <kbd class="px-1.5 py-0.5 rounded bg-gray-200 text-gray-800">ESC</kbd> 或双击屏幕可随时退出。
+        </template>
       </el-alert>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -240,7 +248,7 @@ onBeforeUnmount(() => {
             <p class="text-xs text-gray-500 mt-1.5 leading-relaxed">{{ m.desc }}</p>
           </div>
           <div class="mt-4">
-            <el-button type="primary" size="small" class="w-full">一键全屏启动</el-button>
+            <el-button type="primary" size="small" class="w-full">{{ isEn ? 'Launch Fullscreen' : '一键全屏启动' }}</el-button>
           </div>
         </div>
       </div>
@@ -257,21 +265,21 @@ onBeforeUnmount(() => {
       <!-- 1. Win11 更新 -->
       <div v-if="selectedMode === 'win11'" class="w-full h-full bg-[#0067b8] text-white flex flex-col items-center justify-center text-center px-6">
         <div class="w-12 h-12 rounded-full border-4 border-white/30 border-t-white animate-spin mb-8" />
-        <div class="text-2xl font-light">正在处理更新 {{ progress }}%</div>
-        <div class="text-lg font-light mt-2 opacity-90">请不要关闭计算机。这需要一点时间。</div>
-        <div class="text-sm font-light mt-12 opacity-75">你的电脑将重启几次</div>
+        <div class="text-2xl font-light">{{ isEn ? `Working on updates ${progress}%` : `正在处理更新 ${progress}%` }}</div>
+        <div class="text-lg font-light mt-2 opacity-90">{{ isEn ? "Don't turn off your PC. This will take a while." : '请不要关闭计算机。这需要一点时间。' }}</div>
+        <div class="text-sm font-light mt-12 opacity-75">{{ isEn ? 'Your PC will restart several times' : '你的电脑将重启几次' }}</div>
       </div>
 
       <!-- 2. 经典蓝屏 -->
       <div v-else-if="selectedMode === 'bsod'" class="w-full h-full bg-[#0078d7] text-white flex flex-col justify-center px-12 md:px-28">
         <div class="text-[110px] leading-none font-light mb-8">:(</div>
         <div class="text-2xl md:text-3xl font-light max-w-3xl leading-relaxed">
-          你的设备遇到问题，需要重启。我们只收集某些错误信息，然后为你重新启动。
+          {{ isEn ? "Your device ran into a problem and needs to restart. We're just collecting some error info, and then we'll restart for you." : '你的设备遇到问题，需要重启。我们只收集某些错误信息，然后为你重新启动。' }}
         </div>
-        <div class="text-2xl font-light mt-8">完成 {{ progress }}%</div>
+        <div class="text-2xl font-light mt-8">{{ isEn ? `${progress}% complete` : `完成 ${progress}%` }}</div>
         <div class="mt-12 text-sm opacity-80 space-y-1">
-          <div>有关此问题的详细信息和可能的解决方法，请访问 https://www.windows.com/stopcode</div>
-          <div>终止代码：CRITICAL_PROCESS_DIED</div>
+          <div>{{ isEn ? 'For more information about this issue and possible fixes, visit https://www.windows.com/stopcode' : '有关此问题的详细信息和可能的解决方法，请访问 https://www.windows.com/stopcode' }}</div>
+          <div>{{ isEn ? 'Stop code: CRITICAL_PROCESS_DIED' : '终止代码：CRITICAL_PROCESS_DIED' }}</div>
         </div>
       </div>
 
@@ -283,7 +291,7 @@ onBeforeUnmount(() => {
         <div class="w-64 h-1.5 bg-white/20 rounded-full overflow-hidden">
           <div class="h-full bg-white rounded-full transition-all duration-700" :style="{ width: `${progress}%` }" />
         </div>
-        <div class="mt-5 text-xs text-white/60">正在安装软件更新… 剩余约 {{ Math.max(1, 100 - progress) }} 分钟</div>
+        <div class="mt-5 text-xs text-white/60">{{ isEn ? `Installing software update... About ${Math.max(1, 100 - progress)} min remaining` : `正在安装软件更新… 剩余约 ${Math.max(1, 100 - progress)} 分钟` }}</div>
       </div>
 
       <!-- 4. 全屏终端编译滚屏 -->
@@ -554,13 +562,15 @@ onBeforeUnmount(() => {
           DVD
           <span class="text-[10px] not-italic tracking-[0.35em]">VIDEO</span>
         </div>
-        <div class="absolute bottom-4 right-5 text-xs text-slate-600 font-mono">完美撞角次数：{{ dvd.cornerHits }}</div>
+        <div class="absolute bottom-4 right-5 text-xs text-slate-600 font-mono">{{ isEn ? `Corner Hits: ${dvd.cornerHits}` : `完美撞角次数：${dvd.cornerHits}` }}</div>
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        8 种逼真全屏伪装场景：Win11 更新、蓝屏、macOS 升级、全屏终端编译滚屏、BI 商业数据大屏、Linux htop 监控、BIOS 自检与 DVD 弹跳屏保。按 ESC 或双击即可退出。
+        {{ isEn
+          ? '8 realistic fullscreen disguise modes: Win11 Update, BSOD, macOS Upgrade, Fullscreen Build Terminal, BI Data Command Center, Linux htop Monitor, BIOS POST, and DVD Bouncing Screensaver. Press ESC or double-click to exit.'
+          : '8 种逼真全屏伪装场景：Win11 更新、蓝屏、macOS 升级、全屏终端编译滚屏、BI 商业数据大屏、Linux htop 监控、BIOS 自检与 DVD 弹跳屏保。按 ESC 或双击即可退出。' }}
       </el-text>
     </ToolDetail>
   </div>

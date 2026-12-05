@@ -5,10 +5,13 @@ import Download from '~icons/ep/download'
 import UploadFilled from '~icons/ep/upload-filled'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: "SVG转JPG/PNG",
-})
+const { isEn } = useLocale()
+
+const info = computed(() => ({
+  title: isEn.value ? 'SVG to JPG/PNG' : 'SVG转JPG/PNG',
+}))
 
 type TargetFormat = 'png' | 'jpeg'
 
@@ -20,7 +23,13 @@ const svgCodeInput = ref('')
 // 尺寸信息
 const sourceWidth = ref(0)
 const sourceHeight = ref(0)
-const sizeSource = ref('') // 尺寸来源说明
+const sizeSourceKey = ref<'' | 'attr' | 'viewBox' | 'default'>('') // 尺寸来源说明
+const sizeSource = computed(() => {
+  if (sizeSourceKey.value === 'attr') return isEn.value ? 'width/height attrs' : 'width/height 属性'
+  if (sizeSourceKey.value === 'viewBox') return 'viewBox'
+  if (sizeSourceKey.value === 'default') return isEn.value ? 'Default (no SVG dimensions)' : '默认值（SVG 未声明尺寸）'
+  return ''
+})
 
 // 输出选项
 const targetFormat = ref<TargetFormat>('png')
@@ -77,7 +86,7 @@ const parseSvg = (text: string) => {
   const doc = new DOMParser().parseFromString(text, 'image/svg+xml')
   const root = doc.documentElement
   if (!root || root.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) {
-    throw new Error('不是有效的 SVG 文件')
+    throw new Error(isEn.value ? 'Not a valid SVG file' : '不是有效的 SVG 文件')
   }
   // XML 文档的 documentElement 在 DOM 类型里只标成 HTMLElement，
   // 通过了上面的 svg 节点校验后实际必为 SVGSVGElement
@@ -85,7 +94,7 @@ const parseSvg = (text: string) => {
 
   let w = parseLength(svgEl.getAttribute('width'))
   let h = parseLength(svgEl.getAttribute('height'))
-  let source = 'width/height 属性'
+  let source: 'attr' | 'viewBox' | 'default' = 'attr'
 
   if (w === null || h === null) {
     const vb = (svgEl.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number)
@@ -99,7 +108,7 @@ const parseSvg = (text: string) => {
   if (w === null || h === null) {
     w = 512
     h = 512
-    source = '默认值（SVG 未声明尺寸）'
+    source = 'default'
   }
 
   return { svgEl, width: w, height: h, sizeSource: source }
@@ -113,44 +122,44 @@ const loadSvg = (text: string, name: string) => {
     fileName.value = name
     sourceWidth.value = Math.round(parsed.width)
     sourceHeight.value = Math.round(parsed.height)
-    sizeSource.value = parsed.sizeSource
+    sizeSourceKey.value = parsed.sizeSource
 
     // 无尺寸时重置缩放选项，避免误导
-    if (parsed.sizeSource.startsWith('默认值')) {
+    if (parsed.sizeSource === 'default') {
       scale.value = 1
     }
 
     // 自动切换：粘贴代码后跳回预览语义清晰的文件页签无意义，保持当前页签即可
     convert(parsed.svgEl)
   } catch (err) {
-    ElMessage.error(err instanceof Error ? err.message : 'SVG 解析失败，请检查内容')
+    ElMessage.error(err instanceof Error ? err.message : (isEn.value ? 'Failed to parse SVG. Please check the content.' : 'SVG 解析失败，请检查内容'))
   }
 }
 
 const handleUpload = async (params: any) => {
   const file = params.file as File
   if (file.type && file.type !== 'image/svg+xml' && !file.name.toLowerCase().endsWith('.svg')) {
-    ElMessage.error('请选择 SVG 文件')
+    ElMessage.error(isEn.value ? 'Please select an SVG file' : '请选择 SVG 文件')
     return
   }
   if (file.size > 10 * 1024 * 1024) {
-    ElMessage.error('SVG 文件超过 10 MB 上限')
+    ElMessage.error(isEn.value ? 'SVG file exceeds the 10 MB limit' : 'SVG 文件超过 10 MB 上限')
     return
   }
   const reader = new FileReader()
   reader.onload = () => loadSvg(reader.result as string, file.name)
-  reader.onerror = () => ElMessage.error('文件读取失败，请重试')
+  reader.onerror = () => ElMessage.error(isEn.value ? 'Failed to read file, please try again' : '文件读取失败，请重试')
   reader.readAsText(file)
 }
 
 const applyCode = () => {
   const text = svgCodeInput.value.trim()
   if (!text) {
-    ElMessage.warning('请先粘贴 SVG 代码')
+    ElMessage.warning(isEn.value ? 'Please paste SVG code first' : '请先粘贴 SVG 代码')
     return
   }
   if (text.length > 10 * 1024 * 1024) {
-    ElMessage.error('SVG 代码超过 10 MB 上限')
+    ElMessage.error(isEn.value ? 'SVG code exceeds the 10 MB limit' : 'SVG 代码超过 10 MB 上限')
     return
   }
   loadSvg(text, 'pasted.svg')
@@ -164,7 +173,7 @@ const convert = (svgElIn?: SVGSVGElement) => {
   try {
     svgEl = svgElIn ?? parseSvg(svgText.value).svgEl
   } catch (err) {
-    ElMessage.error(err instanceof Error ? err.message : 'SVG 解析失败，请检查内容')
+    ElMessage.error(err instanceof Error ? err.message : (isEn.value ? 'Failed to parse SVG. Please check the content.' : 'SVG 解析失败，请检查内容'))
     return
   }
 
@@ -172,7 +181,11 @@ const convert = (svgElIn?: SVGSVGElement) => {
   const outH = outputHeight.value
   if (!outW || !outH) return
   if (outW > MAX_SIDE || outH > MAX_SIDE) {
-    ElMessage.warning(`输出尺寸 ${outW}×${outH} 超过 ${MAX_SIDE}px 上限，请降低倍数或宽度`)
+    ElMessage.warning(
+      isEn.value
+        ? `Output size ${outW}×${outH} exceeds the ${MAX_SIDE}px limit. Please reduce the scale or width.`
+        : `输出尺寸 ${outW}×${outH} 超过 ${MAX_SIDE}px 上限，请降低倍数或宽度`
+    )
     return
   }
 
@@ -214,7 +227,7 @@ const convert = (svgElIn?: SVGSVGElement) => {
           (outBlob) => {
             converting.value = false
             if (!outBlob) {
-              ElMessage.error('转换失败，请重试')
+              ElMessage.error(isEn.value ? 'Conversion failed, please try again' : '转换失败，请重试')
               return
             }
             resultBlob.value = outBlob
@@ -227,7 +240,11 @@ const convert = (svgElIn?: SVGSVGElement) => {
         )
       } catch (e) {
         converting.value = false
-        ElMessage.error('转换失败：该 SVG 可能包含外链资源或 foreignObject，浏览器出于安全限制无法导出')
+        ElMessage.error(
+          isEn.value
+            ? 'Conversion failed: this SVG may contain external resources or foreignObject blocked by browser security.'
+            : '转换失败：该 SVG 可能包含外链资源或 foreignObject，浏览器出于安全限制无法导出'
+        )
       } finally {
         URL.revokeObjectURL(url)
       }
@@ -235,12 +252,16 @@ const convert = (svgElIn?: SVGSVGElement) => {
     img.onerror = () => {
       converting.value = false
       URL.revokeObjectURL(url)
-      ElMessage.error('SVG 渲染失败，请检查代码是否包含外链图片、字体等资源')
+      ElMessage.error(
+        isEn.value
+          ? 'SVG rendering failed. Please check for external images, fonts, or other resources.'
+          : 'SVG 渲染失败，请检查代码是否包含外链图片、字体等资源'
+      )
     }
     img.src = url
   } catch (e) {
     converting.value = false
-    ElMessage.error('转换失败，请重试')
+    ElMessage.error(isEn.value ? 'Conversion failed, please try again' : '转换失败，请重试')
   }
 }
 
@@ -256,7 +277,7 @@ const download = () => {
   const base = fileName.value.replace(/\.svg$/i, '') || 'svg-image'
   a.download = `${base}.${targetFormat.value === 'jpeg' ? 'jpg' : 'png'}`
   a.click()
-  ElMessage.success('下载成功')
+  ElMessage.success(isEn.value ? 'Downloaded' : '下载成功')
 }
 
 const reset = () => {
@@ -271,7 +292,7 @@ const reset = () => {
   resultSize.value = 0
   sourceWidth.value = 0
   sourceHeight.value = 0
-  sizeSource.value = ''
+  sizeSourceKey.value = ''
   useCustomWidth.value = false
   customWidth.value = null
   scale.value = 1
@@ -290,7 +311,7 @@ onUnmounted(() => {
 
     <div class="p-4 rounded-2xl bg-white">
       <el-tabs v-model="activeTab" class="mb-4">
-        <el-tab-pane label="上传 SVG 文件" name="file">
+        <el-tab-pane :label="isEn ? 'Upload SVG File' : '上传 SVG 文件'" name="file">
           <el-upload
             drag
             accept=".svg,image/svg+xml"
@@ -300,25 +321,30 @@ onUnmounted(() => {
           >
             <el-icon :size="40" class="text-gray-400"><UploadFilled /></el-icon>
             <div class="el-upload__text mt-2">
-              拖拽 SVG 到此处，或 <em>点击上传</em>
+              <template v-if="isEn">
+                Drop SVG here, or <em>click to upload</em>
+              </template>
+              <template v-else>
+                拖拽 SVG 到此处，或 <em>点击上传</em>
+              </template>
             </div>
             <template #tip>
               <div class="el-upload__tip text-gray-400 mt-1">
-                支持 .svg 文件，最大 10 MB，纯浏览器本地转换
+                {{ isEn ? 'Supports .svg files up to 10 MB, converted locally in your browser' : '支持 .svg 文件，最大 10 MB，纯浏览器本地转换' }}
               </div>
             </template>
           </el-upload>
         </el-tab-pane>
-        <el-tab-pane label="粘贴 SVG 代码" name="code">
+        <el-tab-pane :label="isEn ? 'Paste SVG Code' : '粘贴 SVG 代码'" name="code">
           <div class="space-y-2">
             <el-input
               v-model="svgCodeInput"
               type="textarea"
               :rows="6"
-              placeholder='粘贴 SVG 代码，例如：<svg viewBox="0 0 100 100">...</svg>'
+              :placeholder="isEn ? 'Paste SVG code, e.g. <svg viewBox=\'0 0 100 100\'>...</svg>' : '粘贴 SVG 代码，例如：<svg viewBox=\'0 0 100 100\'>...</svg>'"
               spellcheck="false"
             />
-            <el-button type="primary" @click="applyCode">解析并转换</el-button>
+            <el-button type="primary" @click="applyCode">{{ isEn ? 'Parse & Convert' : '解析并转换' }}</el-button>
           </div>
         </el-tab-pane>
       </el-tabs>
@@ -328,13 +354,13 @@ onUnmounted(() => {
         <!-- 选项栏 -->
         <div class="bg-gray-50 rounded-lg p-3 space-y-3">
           <div class="flex items-center gap-3 flex-wrap">
-            <span class="text-body-sm text-gray-500">输出格式：</span>
+            <span class="text-body-sm text-gray-500">{{ isEn ? 'Format:' : '输出格式：' }}</span>
             <el-radio-group v-model="targetFormat" @change="reconvert">
               <el-radio-button value="png">PNG</el-radio-button>
               <el-radio-button value="jpeg">JPG</el-radio-button>
             </el-radio-group>
 
-            <span class="text-body-sm text-gray-500 ml-2">尺寸：</span>
+            <span class="text-body-sm text-gray-500 ml-2">{{ isEn ? 'Scale:' : '尺寸：' }}</span>
             <el-select
               v-model="scale"
               :disabled="useCustomWidth"
@@ -349,7 +375,7 @@ onUnmounted(() => {
               <el-option label="4x" :value="4" />
             </el-select>
 
-            <el-checkbox v-model="useCustomWidth" @change="reconvert">自定义宽度</el-checkbox>
+            <el-checkbox v-model="useCustomWidth" @change="reconvert">{{ isEn ? 'Custom Width' : '自定义宽度' }}</el-checkbox>
             <el-input-number
               v-if="useCustomWidth"
               v-model="customWidth"
@@ -364,7 +390,7 @@ onUnmounted(() => {
 
           <div class="flex items-center gap-3 flex-wrap">
             <template v-if="targetFormat === 'jpeg'">
-              <span class="text-body-sm text-gray-500">质量：</span>
+              <span class="text-body-sm text-gray-500">{{ isEn ? 'Quality:' : '质量：' }}</span>
               <el-slider
                 v-model="jpegQuality"
                 :min="0.1"
@@ -375,11 +401,11 @@ onUnmounted(() => {
                 @change="reconvert"
               />
               <span class="text-body-sm text-gray-600 w-10">{{ Math.round(jpegQuality * 100) }}%</span>
-              <span class="text-body-sm text-gray-500 ml-2">背景色：</span>
+              <span class="text-body-sm text-gray-500 ml-2">{{ isEn ? 'Background:' : '背景色：' }}</span>
             </template>
             <template v-else>
-              <el-checkbox v-model="transparentBg" @change="reconvert">透明背景</el-checkbox>
-              <span v-if="!transparentBg" class="text-body-sm text-gray-500 ml-2">背景色：</span>
+              <el-checkbox v-model="transparentBg" @change="reconvert">{{ isEn ? 'Transparent background' : '透明背景' }}</el-checkbox>
+              <span v-if="!transparentBg" class="text-body-sm text-gray-500 ml-2">{{ isEn ? 'Background:' : '背景色：' }}</span>
             </template>
             <el-color-picker
               v-if="targetFormat === 'jpeg' || !transparentBg"
@@ -389,14 +415,14 @@ onUnmounted(() => {
           </div>
 
           <div class="flex items-center gap-4 flex-wrap text-body-sm">
-            <el-tag type="info" size="small">原始 {{ sourceWidth }}×{{ sourceHeight }}（{{ sizeSource }}）</el-tag>
-            <el-tag type="success" size="small">输出 {{ outputWidth }}×{{ outputHeight }}</el-tag>
+            <el-tag type="info" size="small">{{ isEn ? 'Source' : '原始' }} {{ sourceWidth }}×{{ sourceHeight }} ({{ sizeSource }})</el-tag>
+            <el-tag type="success" size="small">{{ isEn ? 'Output' : '输出' }} {{ outputWidth }}×{{ outputHeight }}</el-tag>
             <el-tag v-if="resultSize" type="success" size="small">
               {{ formatLabel(targetFormat) }} {{ formatSize(resultSize) }}
             </el-tag>
 
             <div class="ml-auto flex gap-2">
-              <el-button size="small" @click="reset">清空</el-button>
+              <el-button size="small" @click="reset">{{ isEn ? 'Clear' : '清空' }}</el-button>
               <el-button
                 type="primary"
                 size="small"
@@ -404,7 +430,7 @@ onUnmounted(() => {
                 @click="download"
               >
                 <el-icon class="mr-1"><Download /></el-icon>
-                下载 {{ formatLabel(targetFormat) }}
+                {{ isEn ? 'Download' : '下载' }} {{ formatLabel(targetFormat) }}
               </el-button>
             </div>
           </div>
@@ -413,43 +439,63 @@ onUnmounted(() => {
         <!-- 预览 -->
         <div class="border rounded-lg overflow-hidden">
           <div class="bg-gray-100 px-3 py-2 text-body-sm font-medium flex justify-between items-center">
-            <span>转换结果（{{ formatLabel(targetFormat) }}）</span>
+            <span>{{ isEn ? `Result (${formatLabel(targetFormat)})` : `转换结果（${formatLabel(targetFormat)}）` }}</span>
             <span class="text-gray-400">{{ outputWidth }}×{{ outputHeight }}</span>
           </div>
           <div
             class="flex items-center justify-center p-2 min-h-[200px]"
             :class="{ 'bg-[repeating-conic-gradient(#eee_0%_25%,transparent_0%_50%)_50%/20px_20px]': targetFormat === 'png' && transparentBg }"
           >
-            <img v-if="resultSrc" :src="resultSrc" class="max-w-full max-h-[400px] object-contain" alt="转换结果" />
-            <span v-else class="text-gray-400">转换中...</span>
+            <img v-if="resultSrc" :src="resultSrc" class="max-w-full max-h-[400px] object-contain" :alt="isEn ? 'Converted image' : '转换结果'" />
+            <span v-else class="text-gray-400">{{ isEn ? 'Converting...' : '转换中...' }}</span>
           </div>
         </div>
       </div>
 
       <!-- 空状态 -->
       <div v-else class="flex items-center justify-center min-h-[200px]">
-        <el-empty description="上传 SVG 文件或粘贴 SVG 代码即可开始转换" :image-size="80" />
+        <el-empty :description="isEn ? 'Upload an SVG file or paste SVG code to start converting' : '上传 SVG 文件或粘贴 SVG 代码即可开始转换'" :image-size="80" />
       </div>
     </div>
 
     <!-- desc -->
-    <ToolDetail title="工具说明">
+    <ToolDetail :title="isEn ? 'About' : '工具说明'">
       <div class="space-y-3">
         <el-text>
-          <strong>SVG 转位图：</strong>将矢量 SVG 文件或代码转换为 JPG、PNG 位图，支持 0.5x ~ 4x 缩放与自定义输出宽度，导出高清图标、插画与设计稿。
+          <template v-if="isEn">
+            <strong>SVG to Raster:</strong> Convert vector SVG files or code into JPG/PNG images with 0.5x–4x scaling or custom width for crisp icons, illustrations, and designs.
+          </template>
+          <template v-else>
+            <strong>SVG 转位图：</strong>将矢量 SVG 文件或代码转换为 JPG、PNG 位图，支持 0.5x ~ 4x 缩放与自定义输出宽度，导出高清图标、插画与设计稿。
+          </template>
         </el-text>
         <el-divider />
         <el-text>
-          <strong>格式说明：</strong>PNG 支持透明背景，适合图标与透明插画；JPG 不支持透明，可调节 10% ~ 100% 质量并自定义底色，适合照片类内容。
+          <template v-if="isEn">
+            <strong>Formats:</strong> PNG supports transparent backgrounds for icons and graphics; JPG does not support transparency, offers 10%–100% quality control and custom background color.
+          </template>
+          <template v-else>
+            <strong>格式说明：</strong>PNG 支持透明背景，适合图标与透明插画；JPG 不支持透明，可调节 10% ~ 100% 质量并自定义底色，适合照片类内容。
+          </template>
         </el-text>
         <el-divider />
         <el-text>
-          <strong>尺寸识别：</strong>自动读取 SVG 的 width/height 属性，缺失时回退到 viewBox 尺寸，两者都没有时默认按 512×512 处理。
+          <template v-if="isEn">
+            <strong>Size Detection:</strong> Automatically reads SVG width/height attributes, falls back to viewBox, and defaults to 512×512 when neither is specified.
+          </template>
+          <template v-else>
+            <strong>尺寸识别：</strong>自动读取 SVG 的 width/height 属性，缺失时回退到 viewBox 尺寸，两者都没有时默认按 512×512 处理。
+          </template>
         </el-text>
         <el-divider />
         <el-text>
-          <strong>隐私安全：</strong>全部转换在浏览器本地完成，文件不会上传服务器。
-          注意：包含外链图片、外部字体或 foreignObject 的 SVG 受浏览器安全限制，可能无法导出。
+          <template v-if="isEn">
+            <strong>Privacy:</strong> All conversion runs locally in your browser; files are never uploaded. Note: SVGs with external images, fonts, or foreignObject may be blocked by browser security.
+          </template>
+          <template v-else>
+            <strong>隐私安全：</strong>全部转换在浏览器本地完成，文件不会上传服务器。
+            注意：包含外链图片、外部字体或 foreignObject 的 SVG 受浏览器安全限制，可能无法导出。
+          </template>
         </el-text>
       </div>
     </ToolDetail>

@@ -27,6 +27,9 @@ import {
   claimImage,
   unclaimImage,
 } from '@/api/ai-creations'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const props = defineProps<{
   /** 当前要认领的图片 id */
@@ -95,11 +98,11 @@ const addCustom = () => {
   const name = customInput.value.trim()
   if (!name) return
   if (name.length > 30) {
-    ElMessage.warning('平台名不能超过 30 字')
+    ElMessage.warning(isEn.value ? 'Platform name cannot exceed 30 characters' : '平台名不能超过 30 字')
     return
   }
   if (selected.value.has(name)) {
-    ElMessage.warning('该平台已选')
+    ElMessage.warning(isEn.value ? 'Platform already selected' : '该平台已选')
     customInput.value = ''
     return
   }
@@ -159,14 +162,14 @@ const submit = async () => {
 
     const failed = results.filter((r) => r.status === 'rejected').length
     if (failed > 0) {
-      ElMessage.warning(`有 ${failed} 项操作失败，请重试`)
+      ElMessage.warning(isEn.value ? `${failed} operation(s) failed, please retry` : `有 ${failed} 项操作失败，请重试`)
     } else if (toAdd.length + toRemove.length > 0) {
-      ElMessage.success('保存成功')
+      ElMessage.success(isEn.value ? 'Saved successfully' : '保存成功')
     }
     emit('saved', { imageId: props.imageId, claims: Array.from(effective) })
     if (failed === 0) close()
   } catch (e: any) {
-    ElMessage.error('保存失败：' + (e?.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Save failed: ' : '保存失败：') + (e?.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     submitting.value = false
   }
@@ -192,7 +195,7 @@ onUnmounted(() => {
 <template>
   <el-dialog
     v-model="visible"
-    title="认领发布平台"
+    :title="isEn ? 'Claim Published Platforms' : '认领发布平台'"
     :width="isMobile ? '92vw' : '480px'"
     append-to-body
     :close-on-click-modal="false"
@@ -201,16 +204,16 @@ onUnmounted(() => {
     <div class="space-y-4">
       <!-- 顶部信息 -->
       <p class="text-body-sm text-gray-600 leading-relaxed">
-        标记这张图已经在哪些平台发布过，方便后续追踪。<br />
-        <span class="text-caption text-gray-400">（仅你可见，私有记录）</span>
+        {{ isEn ? 'Mark which platforms this image has been published to for easy tracking.' : '标记这张图已经在哪些平台发布过，方便后续追踪。' }}<br />
+        <span class="text-caption text-gray-400">{{ isEn ? '(Private record, visible only to you)' : '（仅你可见，私有记录）' }}</span>
       </p>
 
       <!-- 预设平台：checkbox 列表 -->
       <div>
         <label class="block text-body-sm font-medium text-gray-700 mb-2">
-          预设平台
+          {{ isEn ? 'Preset Platforms' : '预设平台' }}
           <span v-if="presetSelectedCount > 0" class="text-caption text-blue-600 ml-1">
-            已选 {{ presetSelectedCount }} / {{ PRESET_PLATFORMS.length }}
+            {{ isEn ? `Selected ${presetSelectedCount} / ${PRESET_PLATFORMS.length}` : `已选 ${presetSelectedCount} / ${PRESET_PLATFORMS.length}` }}
           </span>
         </label>
         <div class="grid grid-cols-2 gap-2">
@@ -240,13 +243,13 @@ onUnmounted(() => {
       <!-- 自定义平台：输入 + 已添加的 tag 列表 -->
       <div>
         <label class="block text-body-sm font-medium text-gray-700 mb-2">
-          自定义平台
-          <span class="text-caption text-gray-400 ml-1">（输入平台名，回车添加）</span>
+          {{ isEn ? 'Custom Platforms' : '自定义平台' }}
+          <span class="text-caption text-gray-400 ml-1">{{ isEn ? '(Type platform name and press Enter)' : '（输入平台名，回车添加）' }}</span>
         </label>
         <div class="flex gap-2 mb-2">
           <el-input
             v-model="customInput"
-            placeholder="如：知乎 / B 站 / 即刻"
+            :placeholder="isEn ? 'e.g. X / Instagram / Pinterest' : '如：知乎 / B 站 / 即刻'"
             maxlength="30"
             show-word-limit
             class="!flex-1"
@@ -259,7 +262,7 @@ onUnmounted(() => {
             :disabled="!customInput.trim() || submitting"
             @click="addCustom"
           >
-            添加
+            {{ isEn ? 'Add' : '添加' }}
           </el-button>
         </div>
         <!-- 已添加的自定义平台 tag（红色 × 可移除） -->
@@ -273,7 +276,7 @@ onUnmounted(() => {
             <button
               type="button"
               class="ml-0.5 text-indigo-500 hover:text-red-500 transition-colors"
-              :title="`移除「${name}」`"
+              :title="isEn ? `Remove ${name}` : `移除「${name}」`"
               :disabled="submitting"
               @click="removeOne(name)"
             >
@@ -287,17 +290,25 @@ onUnmounted(() => {
 
       <!-- 当前已选汇总 -->
       <div v-if="totalSelected > 0" class="px-3 py-2 rounded-lg bg-gray-50 text-body-sm text-gray-600">
-        当前已选 <span class="font-semibold text-blue-600">{{ totalSelected }}</span> 个平台
-        <span v-if="allSelected.length > 0" class="text-gray-400 ml-1">
-          （{{ allSelected.join('、') }}）
-        </span>
+        <template v-if="isEn">
+          Selected <span class="font-semibold text-blue-600">{{ totalSelected }}</span> platform(s)
+          <span v-if="allSelected.length > 0" class="text-gray-400 ml-1">
+            ({{ allSelected.join(', ') }})
+          </span>
+        </template>
+        <template v-else>
+          当前已选 <span class="font-semibold text-blue-600">{{ totalSelected }}</span> 个平台
+          <span v-if="allSelected.length > 0" class="text-gray-400 ml-1">
+            （{{ allSelected.join('、') }}）
+          </span>
+        </template>
       </div>
     </div>
 
     <template #footer>
-      <el-button @click="close" :disabled="submitting">取消</el-button>
+      <el-button @click="close" :disabled="submitting">{{ isEn ? 'Cancel' : '取消' }}</el-button>
       <el-button type="primary" :loading="submitting" @click="submit">
-        保存
+        {{ isEn ? 'Save' : '保存' }}
       </el-button>
     </template>
   </el-dialog>

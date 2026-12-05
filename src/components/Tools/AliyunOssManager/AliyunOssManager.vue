@@ -17,6 +17,9 @@ import { ossApi, ossStsProvider, type OssConfig } from '@/api/oss'
 import ConfigPanel from './ConfigPanel.vue'
 import FileBrowser from './FileBrowser.vue'
 import EditorPanel from './EditorPanel.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const userStore = useUserStore()
 
@@ -87,24 +90,28 @@ const onConfigSaved = async () => {
 }
 
 const onConfigDeleted = async (id: string) => {
-  await ElMessageBox.confirm('确认删除该 OSS 配置？此操作不可恢复。', '删除配置', {
-    type: 'warning',
-    confirmButtonText: '删除',
-    cancelButtonText: '取消'
-  })
+  await ElMessageBox.confirm(
+    isEn.value ? 'Delete this OSS config? This cannot be undone.' : '确认删除该 OSS 配置？此操作不可恢复。',
+    isEn.value ? 'Delete Config' : '删除配置',
+    {
+      type: 'warning',
+      confirmButtonText: isEn.value ? 'Delete' : '删除',
+      cancelButtonText: isEn.value ? 'Cancel' : '取消'
+    }
+  )
   try {
     const res: any = await ossApi.delete(id)
     if (res.data?.success) {
-      ElMessage.success('已删除')
+      ElMessage.success(isEn.value ? 'Deleted' : '已删除')
       if (currentConfigId.value === id) {
         currentConfigId.value = null
       }
       await loadConfigs()
     } else {
-      ElMessage.error(res.data?.error || '删除失败')
+      ElMessage.error(res.data?.error || (isEn.value ? 'Failed to delete' : '删除失败'))
     }
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.error || '删除失败')
+    ElMessage.error(e?.response?.data?.error || (isEn.value ? 'Failed to delete' : '删除失败'))
   }
 }
 
@@ -155,10 +162,10 @@ const onOpenInEditor = async (key: string) => {
         <el-icon :size="20"><Key /></el-icon>
       </div>
       <div class="banner-text">
-        <div class="banner-title">需要登录才能使用</div>
-        <div class="banner-desc">阿里云 AccessKey 属于敏感凭证，本工具只对登录用户开放存储与管理功能。</div>
+        <div class="banner-title">{{ isEn ? 'Sign in required' : '需要登录才能使用' }}</div>
+        <div class="banner-desc">{{ isEn ? 'Aliyun AccessKeys are sensitive credentials. Storage and management are only available to signed-in users.' : '阿里云 AccessKey 属于敏感凭证，本工具只对登录用户开放存储与管理功能。' }}</div>
       </div>
-      <el-button type="primary" :icon="Connection" @click="goToLogin">前往登录</el-button>
+      <el-button type="primary" :icon="Connection" @click="goToLogin">{{ isEn ? 'Sign In' : '前往登录' }}</el-button>
     </div>
 
     <!-- 已登录主界面 -->
@@ -166,10 +173,10 @@ const onOpenInEditor = async (key: string) => {
       <!-- 配置切换栏 -->
       <div class="config-bar">
         <div class="config-bar-left">
-          <span class="bar-label">当前配置</span>
+          <span class="bar-label">{{ isEn ? 'Current Config' : '当前配置' }}</span>
           <el-select
             v-model="currentConfigId"
-            placeholder="请选择 OSS 配置"
+            :placeholder="isEn ? 'Select an OSS config' : '请选择 OSS 配置'"
             @change="onSelectConfig"
             size="default"
             class="config-select"
@@ -193,7 +200,7 @@ const onOpenInEditor = async (key: string) => {
         </div>
         <div class="config-bar-right">
           <el-button :icon="Refresh" @click="loadConfigs" :loading="loadingConfigs" circle plain />
-          <el-button :icon="Plus" type="primary" @click="onAddConfig">新建配置</el-button>
+          <el-button :icon="Plus" type="primary" @click="onAddConfig">{{ isEn ? 'New Config' : '新建配置' }}</el-button>
         </div>
       </div>
 
@@ -209,7 +216,7 @@ const onOpenInEditor = async (key: string) => {
           <div class="card-head">
             <el-icon class="card-icon"><Coin /></el-icon>
             <span class="card-name">{{ c.name }}</span>
-            <el-tag v-if="c.isDefault === 1" type="warning" size="small" effect="dark">默认</el-tag>
+            <el-tag v-if="c.isDefault === 1" type="warning" size="small" effect="dark">{{ isEn ? 'Default' : '默认' }}</el-tag>
           </div>
           <div class="card-meta">
             <div class="meta-row">
@@ -226,17 +233,17 @@ const onOpenInEditor = async (key: string) => {
             </div>
             <div class="meta-row">
               <span class="meta-key">STS Role</span>
-              <span class="meta-val mono" :title="c.roleArn">{{ c.roleArn ? c.roleArn.split('/').pop() : '未配置' }}</span>
+              <span class="meta-val mono" :title="c.roleArn">{{ c.roleArn ? c.roleArn.split('/').pop() : (isEn ? 'Not set' : '未配置') }}</span>
             </div>
           </div>
           <div class="card-actions">
-            <el-button :icon="Setting" size="small" plain @click.stop="onEditConfig(c)">编辑</el-button>
-            <el-button :icon="CircleClose" size="small" type="danger" plain @click.stop="onConfigDeleted(c.id)">删除</el-button>
+            <el-button :icon="Setting" size="small" plain @click.stop="onEditConfig(c)">{{ isEn ? 'Edit' : '编辑' }}</el-button>
+            <el-button :icon="CircleClose" size="small" type="danger" plain @click.stop="onConfigDeleted(c.id)">{{ isEn ? 'Delete' : '删除' }}</el-button>
           </div>
         </div>
       </div>
       <div v-if="configs.length === 0 && !loadingConfigs" class="empty-config">
-        <el-empty description="还没有 OSS 配置，点击右上角“新建配置”开始" />
+        <el-empty :description="isEn ? 'No OSS configs yet. Click “New Config” in the top right to get started.' : '还没有 OSS 配置，点击右上角“新建配置”开始'" />
       </div>
 
       <!-- Tab 切换 -->
@@ -247,7 +254,7 @@ const onOpenInEditor = async (key: string) => {
           @click="activeTab = 'browser'"
         >
           <el-icon><Folder /></el-icon>
-          <span>文件浏览</span>
+          <span>{{ isEn ? 'File Browser' : '文件浏览' }}</span>
         </button>
         <button
           class="tab-btn"
@@ -255,7 +262,7 @@ const onOpenInEditor = async (key: string) => {
           @click="activeTab = 'editor'; handleEditorRefresh()"
         >
           <el-icon><Edit /></el-icon>
-          <span>在线编辑器</span>
+          <span>{{ isEn ? 'Online Editor' : '在线编辑器' }}</span>
         </button>
       </div>
 
@@ -274,7 +281,7 @@ const onOpenInEditor = async (key: string) => {
           :key="'editor-' + currentConfig.id + '-' + editorKey"
         />
         <div v-if="!currentConfig && activeTab" class="need-config-tip">
-          请先选择一个 OSS 配置
+          {{ isEn ? 'Please select an OSS config first' : '请先选择一个 OSS 配置' }}
         </div>
       </div>
     </div>
@@ -288,8 +295,27 @@ const onOpenInEditor = async (key: string) => {
     />
 
     <!-- 描述 -->
-    <ToolDetail title="工具说明">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Tool Guide' : '工具说明'">
+      <el-text v-if="isEn">
+        <p>Manage Aliyun OSS object storage online with <strong>multi-bucket configs, file browsing/upload/download/delete</strong>,
+        and a <strong>multi-tab online editor</strong> (HTML/Markdown/JSON/CSS/JS live preview).</p>
+        <p>Two <strong>access modes</strong> are available when creating a config:</p>
+        <ol style="margin-left:18px; line-height:1.8">
+          <li><strong>Temporary STS Credentials (Recommended)</strong>: Create a RAM role in Aliyun RAM Console with OSS permissions. The tool uses your AK/SK to assume the role and obtain temporary credentials (1h default, auto-renewed). Safer with encrypted AK/SK storage.</li>
+          <li><strong>Direct AccessKey</strong>: Access OSS directly with your AK/SK (requires OSS permissions on the AK). Simpler setup without RAM roles, suitable for personal or small-scale use.</li>
+        </ol>
+        <p><strong>Prerequisites for STS mode (Aliyun Console):</strong></p>
+        <ol style="margin-left:18px; line-height:1.8">
+          <li>Create a RAM Role: RAM Console → Roles → Create Role → Trusted Entity "Alibaba Cloud Account" → attach <code>AliyunOSSFullAccess</code> or a custom OSS policy. Copy the generated ARN, e.g. <code>acs:ram::123456789012:role/myrole</code>.</li>
+          <li>Create an AccessKey: RAM → Users → Create AccessKey, and grant <code>AliyunSTSAssumeRoleAccess</code>.</li>
+        </ol>
+        <p>In both modes, AK/SK are <strong>stored encrypted in Cloudflare D1</strong> and only used briefly on the frontend when calling OSS.</p>
+        <p><strong>Bucket CORS Setup:</strong> OSS Console → Bucket → Data Security → CORS →
+        Create Rule: Allowed Origins <code>https://tool.fologde.com</code>,
+        Allowed Methods <code>GET, PUT, POST, DELETE, HEAD</code>,
+        Allowed Headers <code>*</code>, Expose Headers <code>ETag, x-oss-request-id</code>.</p>
+      </el-text>
+      <el-text v-else>
         <p>在线管理阿里云 OSS 对象存储，支持<strong>多 Bucket 配置、文件浏览/上传/下载/删除</strong>，
         以及<strong>多 Tab 在线编辑器</strong>（HTML/Markdown/JSON/CSS/JS 实时预览）。</p>
         <p>工具提供<strong>两种访问模式</strong>，在「新建配置」时可任选其一：</p>

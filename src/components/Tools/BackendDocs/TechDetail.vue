@@ -2,6 +2,9 @@
 import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const route = useRoute()
 const router = useRouter()
@@ -1410,7 +1413,7 @@ const renderContent = (item: any) => {
 
 <template>
   <div class="flex flex-col mt-3 min-h-screen">
-    <DetailHeader :title="currentTech?.name || '技术文档'"></DetailHeader>
+    <DetailHeader :title="currentTech?.name || (isEn ? 'Tech Docs' : '技术文档')"></DetailHeader>
 
     <!-- 返回按钮 -->
     <div class="mb-4">
@@ -1429,7 +1432,7 @@ const renderContent = (item: any) => {
           <div :class="['w-12 h-12 rounded-lg bg-gradient-to-br ' + currentTech.color + ' flex items-center justify-center mb-4']">
             <span class="text-h3 font-bold text-white">{{ currentTech.icon }}</span>
           </div>
-          <h3 class="font-bold text-gray-800 mb-4">{{ currentTech.name }} 文档</h3>
+          <h3 class="font-bold text-gray-800 mb-4">{{ currentTech.name }} {{ isEn ? 'Docs' : '文档' }}</h3>
 
           <!-- 章节目录 -->
           <div class="space-y-1">
@@ -1463,7 +1466,7 @@ const renderContent = (item: any) => {
             <div :class="['w-10 h-10 rounded-lg bg-gradient-to-br ' + currentTech.color + ' flex items-center justify-center']">
               <span class="text-body-lg font-bold text-white">{{ currentTech.icon }}</span>
             </div>
-            <span class="font-bold">{{ currentTech.name }} 文档</span>
+            <span class="font-bold">{{ currentTech.name }} {{ isEn ? 'Docs' : '文档' }}</span>
           </div>
         </template>
         <div class="space-y-1">
@@ -1492,7 +1495,7 @@ const renderContent = (item: any) => {
           class="p-4 border-b border-gray-100 flex items-center gap-3 sticky top-0 bg-white z-10"
         >
           <el-button @click="leftDrawerVisible = true" :icon="Menu" circle />
-          <span class="font-medium text-gray-800">{{ currentTech.name }} 文档</span>
+          <span class="font-medium text-gray-800">{{ currentTech.name }} {{ isEn ? 'Docs' : '文档' }}</span>
         </div>
 
         <!-- 内容区域 -->
@@ -1571,7 +1574,7 @@ const renderContent = (item: any) => {
 
           <!-- 空状态 -->
           <div v-else class="flex items-center justify-center text-gray-400 h-64">
-            加载中...
+            {{ isEn ? 'Loading...' : '加载中...' }}
           </div>
         </div>
       </div>

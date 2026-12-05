@@ -5,10 +5,9 @@ import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { ElMessage } from 'element-plus'
 import { getLocalToken, isTokenExpired } from '@/utils/user'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: '短链接生成器',
-})
+const { isEn } = useLocale()
 
 interface LinkItem {
   slug: string
@@ -88,18 +87,18 @@ if (loggedIn) {
 
 const generate = async () => {
   if (!state.url) {
-    ElMessage.warning('请输入长链接')
+    ElMessage.warning(isEn.value ? 'Please enter a long URL' : '请输入长链接')
     return
   }
 
   const url = state.url.trim()
   if (!url) {
-    ElMessage.warning('请输入链接')
+    ElMessage.warning(isEn.value ? 'Please enter a URL' : '请输入链接')
     return
   }
 
   if (!/^(https?:\/\/)?([\w-]+\.)+\w+/i.test(url) && url !== 'localhost') {
-    ElMessage.error('请输入有效的链接或域名')
+    ElMessage.error(isEn.value ? 'Please enter a valid URL or domain' : '请输入有效的链接或域名')
     return
   }
 
@@ -124,7 +123,7 @@ const generate = async () => {
     const data = await res.json()
 
     if (!res.ok) {
-      ElMessage.error(data.error || '创建失败')
+      ElMessage.error(data.error || (isEn.value ? 'Failed to create short link' : '创建失败'))
       return
     }
 
@@ -141,9 +140,9 @@ const generate = async () => {
       saveLocalLinks()
     }
 
-    ElMessage.success('短链接生成成功！')
+    ElMessage.success(isEn.value ? 'Short link generated!' : '短链接生成成功！')
   } catch {
-    ElMessage.error('网络错误，请稍后重试')
+    ElMessage.error(isEn.value ? 'Network error, please try again later' : '网络错误，请稍后重试')
   } finally {
     state.loading = false
   }
@@ -151,7 +150,7 @@ const generate = async () => {
 
 const copySlug = (slug: string) => {
   copy(siteBase + slug)
-  ElMessage.success('已复制到剪贴板')
+  ElMessage.success(isEn.value ? 'Copied to clipboard' : '已复制到剪贴板')
 }
 
 const openLink = (slug: string) => {
@@ -182,26 +181,26 @@ const clearRecent = () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'Short Link Generator' : '短链接生成器'" />
 
     <div class="p-4 rounded-2xl bg-white space-y-4">
       <!-- 长链接输入 -->
       <div>
-        <label class="block text-body-sm font-medium mb-1 text-gray-700">长链接</label>
+        <label class="block text-body-sm font-medium mb-1 text-gray-700">{{ isEn ? 'Long URL' : '长链接' }}</label>
         <el-input
           v-model="state.url"
           type="textarea"
           :rows="3"
-          placeholder="输入需要缩短的长链接，例如 https://example.com/very/long/url"
+          :placeholder="isEn ? 'Enter the long URL to shorten, e.g. https://example.com/very/long/url' : '输入需要缩短的长链接，例如 https://example.com/very/long/url'"
         />
       </div>
 
       <!-- 标题 -->
       <div>
-        <label class="block text-body-sm font-medium mb-1 text-gray-700">标题（可选）</label>
+        <label class="block text-body-sm font-medium mb-1 text-gray-700">{{ isEn ? 'Title (Optional)' : '标题（可选）' }}</label>
         <el-input
           v-model="state.titleText"
-          placeholder="给这个链接加个备注"
+          :placeholder="isEn ? 'Add a note for this link' : '给这个链接加个备注'"
           maxlength="100"
         />
       </div>
@@ -209,13 +208,13 @@ const clearRecent = () => {
       <!-- 过期时间 -->
       <div>
         <label class="block text-body-sm font-medium mb-1 text-gray-700">
-          过期时间（可选）
-          <span class="text-gray-400 text-caption">不填永不过期</span>
+          {{ isEn ? 'Expiration (Optional)' : '过期时间（可选）' }}
+          <span class="text-gray-400 text-caption">{{ isEn ? 'Never expires if left blank' : '不填永不过期' }}</span>
         </label>
         <el-date-picker
           v-model="state.expireAt"
           type="datetime"
-          placeholder="选择过期时间"
+          :placeholder="isEn ? 'Select expiration time' : '选择过期时间'"
           :disabled-date="(t: Date) => {
             const today = new Date(); today.setHours(0, 0, 0, 0); return t < today
           }"
@@ -226,15 +225,15 @@ const clearRecent = () => {
 
       <!-- 生成按钮 -->
       <el-button type="primary" size="large" class="!w-full" :loading="state.loading" @click="generate">
-        {{ state.loading ? '生成中...' : '生成短链接' }}
+        {{ state.loading ? (isEn ? 'Generating...' : '生成中...') : (isEn ? 'Generate Short Link' : '生成短链接') }}
       </el-button>
 
       <!-- 结果 -->
       <div v-if="state.resultSlug" class="bg-green-50 border border-green-200 rounded-lg p-4">
-        <div class="text-body-sm font-medium text-green-700 mb-2">生成成功！</div>
+        <div class="text-body-sm font-medium text-green-700 mb-2">{{ isEn ? 'Generated Successfully!' : '生成成功！' }}</div>
         <div class="flex items-center gap-2">
           <span class="text-body-lg font-mono font-bold text-green-600 select-all break-all">{{ siteBase }}{{ state.resultSlug }}</span>
-          <el-button type="success" size="small" class="shrink-0" @click="copySlug(state.resultSlug)">复制短链接</el-button>
+          <el-button type="success" size="small" class="shrink-0" @click="copySlug(state.resultSlug)">{{ isEn ? 'Copy Short Link' : '复制短链接' }}</el-button>
         </div>
       </div>
     </div>
@@ -242,8 +241,8 @@ const clearRecent = () => {
     <!-- 最近链接 -->
     <div v-if="state.recentLinks.length > 0" class="mt-4 p-4 rounded-2xl bg-white">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-body-sm font-medium text-gray-700">最近生成的链接</h3>
-        <el-button text size="small" type="danger" @click="clearRecent">清空记录</el-button>
+        <h3 class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Recent Links' : '最近生成的链接' }}</h3>
+        <el-button text size="small" type="danger" @click="clearRecent">{{ isEn ? 'Clear History' : '清空记录' }}</el-button>
       </div>
       <div class="space-y-2">
         <div
@@ -257,17 +256,17 @@ const clearRecent = () => {
             <div class="text-caption text-blue-500 font-mono truncate">{{ siteBase }}{{ link.slug }}</div>
           </div>
           <div class="flex items-center gap-1 shrink-0 w-full sm:w-auto justify-end sm:justify-start">
-            <el-button text size="small" @click="copySlug(link.slug)">复制</el-button>
-            <el-button text size="small" @click="openLink(link.slug)">访问</el-button>
-            <el-button text size="small" type="danger" @click="deleteRecent(index)">删除</el-button>
+            <el-button text size="small" @click="copySlug(link.slug)">{{ isEn ? 'Copy' : '复制' }}</el-button>
+            <el-button text size="small" @click="openLink(link.slug)">{{ isEn ? 'Open' : '访问' }}</el-button>
+            <el-button text size="small" type="danger" @click="deleteRecent(index)">{{ isEn ? 'Delete' : '删除' }}</el-button>
           </div>
         </div>
       </div>
     </div>
 
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        在线短链接生成工具。将冗长的 URL 转换为简短链接，方便分享与记忆。
+        {{ isEn ? 'Online short link generator. Convert long URLs into concise short links for easy sharing and remembering.' : '在线短链接生成工具。将冗长的 URL 转换为简短链接，方便分享与记忆。' }}
       </el-text>
     </ToolDetail>
   </div>

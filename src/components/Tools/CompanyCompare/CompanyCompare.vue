@@ -17,6 +17,9 @@ import Filter from '~icons/ep/filter'
 import DataBoard from '~icons/ep/dataBoard'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface Company {
   id: string
@@ -233,7 +236,7 @@ const fetchCompanies = async (page = 1, pageSize = 12) => {
     }
   } catch (error) {
     console.error('获取公司列表失败:', error)
-    ElMessage.error('获取公司列表失败')
+    ElMessage.error(isEn.value ? 'Failed to fetch company list' : '获取公司列表失败')
   } finally {
     loading.value = false
   }
@@ -253,7 +256,7 @@ const handleSizeChange = (pageSize: number) => {
 // 创建公司记录
 const createCompany = async () => {
   if (!formData.name.trim() || !formData.position.trim()) {
-    ElMessage.warning('公司名称和职位不能为空')
+    ElMessage.warning(isEn.value ? 'Company name and position are required' : '公司名称和职位不能为空')
     return
   }
 
@@ -274,16 +277,16 @@ const createCompany = async () => {
     })
 
     if (response.status === 201) {
-      ElMessage.success('创建成功')
+      ElMessage.success(isEn.value ? 'Created successfully' : '创建成功')
       showForm.value = false
       resetForm()
       await fetchCompanies(pagination.value.page, pagination.value.pageSize)
     } else {
-      ElMessage.error('创建失败')
+      ElMessage.error(isEn.value ? 'Failed to create' : '创建失败')
     }
   } catch (error) {
     console.error('创建公司记录失败:', error)
-    ElMessage.error('创建失败')
+    ElMessage.error(isEn.value ? 'Failed to create' : '创建失败')
   } finally {
     operationLoading.value = false
   }
@@ -292,7 +295,7 @@ const createCompany = async () => {
 // 更新公司记录
 const updateCompany = async () => {
   if (!editingCompanyId.value || !formData.name.trim() || !formData.position.trim()) {
-    ElMessage.warning('公司名称和职位不能为空')
+    ElMessage.warning(isEn.value ? 'Company name and position are required' : '公司名称和职位不能为空')
     return
   }
 
@@ -313,18 +316,18 @@ const updateCompany = async () => {
     })
 
     if (response.status === 200) {
-      ElMessage.success('更新成功')
+      ElMessage.success(isEn.value ? 'Updated successfully' : '更新成功')
       showForm.value = false
       isEditing.value = false
       editingCompanyId.value = null
       resetForm()
       await fetchCompanies(pagination.value.page, pagination.value.pageSize)
     } else {
-      ElMessage.error('更新失败')
+      ElMessage.error(isEn.value ? 'Failed to update' : '更新失败')
     }
   } catch (error) {
     console.error('更新公司记录失败:', error)
-    ElMessage.error('更新失败')
+    ElMessage.error(isEn.value ? 'Failed to update' : '更新失败')
   } finally {
     operationLoading.value = false
   }
@@ -333,11 +336,15 @@ const updateCompany = async () => {
 // 删除公司记录
 const deleteCompany = async (company: Company) => {
   try {
-    await ElMessageBox.confirm('确定要删除这条公司记录吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? 'Are you sure you want to delete this company record?' : '确定要删除这条公司记录吗？',
+      isEn.value ? 'Confirm' : '提示',
+      {
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning',
+      }
+    )
   } catch {
     return
   }
@@ -347,7 +354,7 @@ const deleteCompany = async (company: Company) => {
     const response = await functionsRequest.delete(`/api/companies/${company.id}`)
 
     if (response.status === 200) {
-      ElMessage.success('删除成功')
+      ElMessage.success(isEn.value ? 'Deleted successfully' : '删除成功')
       if (currentCompany.value?.id === company.id) {
         currentCompany.value = null
       }
@@ -357,11 +364,11 @@ const deleteCompany = async (company: Company) => {
         await fetchCompanies(pagination.value.page, pagination.value.pageSize)
       }
     } else {
-      ElMessage.error('删除失败')
+      ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
     }
   } catch (error) {
     console.error('删除公司记录失败:', error)
-    ElMessage.error('删除失败')
+    ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
   } finally {
     operationLoading.value = false
   }
@@ -418,7 +425,7 @@ const resetForm = () => {
 // 开始对比
 const startCompare = () => {
   if (companies.value.length < 2) {
-    ElMessage.warning('至少需要2家公司才能进行对比')
+    ElMessage.warning(isEn.value ? 'At least 2 companies are required to compare' : '至少需要2家公司才能进行对比')
     return
   }
   compareCompanies.value = []
@@ -428,11 +435,11 @@ const startCompare = () => {
 // 添加到对比
 const addToCompare = (company: Company) => {
   if (compareCompanies.value.length >= 4) {
-    ElMessage.warning('最多只能对比4家公司')
+    ElMessage.warning(isEn.value ? 'You can compare up to 4 companies' : '最多只能对比4家公司')
     return
   }
   if (compareCompanies.value.find(c => c.id === company.id)) {
-    ElMessage.warning('该公司已在对比列表中')
+    ElMessage.warning(isEn.value ? 'This company is already in the comparison list' : '该公司已在对比列表中')
     return
   }
   compareCompanies.value.push(company)
@@ -448,7 +455,7 @@ const removeFromCompare = (companyId: string) => {
 
 // 格式化时间
 const formatTime = (timeStr: string) => {
-  return new Date(timeStr).toLocaleString('zh-CN')
+  return new Date(timeStr).toLocaleString(isEn.value ? 'en-US' : 'zh-CN')
 }
 
 // 添加计算属性
@@ -463,7 +470,7 @@ const exportToPDF = async () => {
   try {
     const tableElement = document.querySelector('.compare-table')
     if (!tableElement) {
-      ElMessage.error('未找到对比表格')
+      ElMessage.error(isEn.value ? 'Comparison table not found' : '未找到对比表格')
       return
     }
 
@@ -495,11 +502,11 @@ const exportToPDF = async () => {
       heightLeft -= pageHeight - 20
     }
 
-    pdf.save(`公司对比_${new Date().toLocaleDateString()}.pdf`)
-    ElMessage.success('PDF导出成功')
+    pdf.save(`${isEn.value ? 'company_compare' : '公司对比'}_${new Date().toLocaleDateString()}.pdf`)
+    ElMessage.success(isEn.value ? 'PDF exported successfully' : 'PDF导出成功')
   } catch (error) {
     console.error('PDF导出失败:', error)
-    ElMessage.error('PDF导出失败')
+    ElMessage.error(isEn.value ? 'Failed to export PDF' : 'PDF导出失败')
   }
 }
 
@@ -507,7 +514,7 @@ const exportToImage = async () => {
   try {
     const tableElement = document.querySelector('.compare-table')
     if (!tableElement) {
-      ElMessage.error('未找到对比表格')
+      ElMessage.error(isEn.value ? 'Comparison table not found' : '未找到对比表格')
       return
     }
 
@@ -520,20 +527,20 @@ const exportToImage = async () => {
     })
     
     const link = document.createElement('a')
-    link.download = `公司对比_${new Date().toLocaleDateString()}.png`
+    link.download = `${isEn.value ? 'company_compare' : '公司对比'}_${new Date().toLocaleDateString()}.png`
     link.href = canvas.toDataURL()
     link.click()
     
-    ElMessage.success('图片导出成功')
+    ElMessage.success(isEn.value ? 'Image exported successfully' : '图片导出成功')
   } catch (error) {
     console.error('图片导出失败:', error)
-    ElMessage.error('图片导出失败')
+    ElMessage.error(isEn.value ? 'Failed to export image' : '图片导出失败')
   }
 }
 
 const clearCompareList = () => {
   compareCompanies.value = []
-  ElMessage.success('已清空对比列表')
+  ElMessage.success(isEn.value ? 'Comparison list cleared' : '已清空对比列表')
 }
 
 // 添加方法
@@ -550,12 +557,12 @@ const clearFilters = () => {
   filterOptions.location = ''
   filterOptions.workDays = ''
   filterOptions.hasBenefits = false
-  ElMessage.success('已清空筛选条件')
+  ElMessage.success(isEn.value ? 'Filters cleared' : '已清空筛选条件')
 }
 
 const applyFilters = () => {
   showFilterDialog.value = false
-  ElMessage.success('筛选条件已应用')
+  ElMessage.success(isEn.value ? 'Filters applied' : '筛选条件已应用')
 }
 
 const toggleSelectAll = () => {
@@ -577,17 +584,19 @@ const toggleSelectCompany = (company: Company) => {
 
 const batchDelete = async () => {
   if (selectedCompanies.value.length === 0) {
-    ElMessage.warning('请选择要删除的公司')
+    ElMessage.warning(isEn.value ? 'Please select companies to delete' : '请选择要删除的公司')
     return
   }
 
   try {
     await ElMessageBox.confirm(
-      `确定要删除选中的 ${selectedCompanies.value.length} 家公司吗？`,
-      '批量删除',
+      isEn.value
+        ? `Are you sure you want to delete the ${selectedCompanies.value.length} selected companies?`
+        : `确定要删除选中的 ${selectedCompanies.value.length} 家公司吗？`,
+      isEn.value ? 'Batch Delete' : '批量删除',
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
         type: 'warning',
       }
     )
@@ -603,12 +612,12 @@ const batchDelete = async () => {
     
     await Promise.all(deletePromises)
     
-    ElMessage.success(`成功删除 ${selectedCompanies.value.length} 家公司`)
+    ElMessage.success(isEn.value ? `Successfully deleted ${selectedCompanies.value.length} companies` : `成功删除 ${selectedCompanies.value.length} 家公司`)
     selectedCompanies.value = []
     await fetchCompanies(pagination.value.page, pagination.value.pageSize)
   } catch (error) {
     console.error('批量删除失败:', error)
-    ElMessage.error('批量删除失败')
+    ElMessage.error(isEn.value ? 'Batch delete failed' : '批量删除失败')
   } finally {
     operationLoading.value = false
   }
@@ -635,8 +644,8 @@ onMounted(() => {
             <el-icon class="header-icon"><OfficeBuilding /></el-icon>
           </div>
           <div>
-            <h3 class="header-title">公司对比</h3>
-            <p class="header-subtitle">共 {{ pagination.total }} 家公司</p>
+            <h3 class="header-title">{{ isEn ? 'Company Compare' : '公司对比' }}</h3>
+            <p class="header-subtitle">{{ isEn ? `${pagination.total} companies total` : `共 ${pagination.total} 家公司` }}</p>
           </div>
         </div>
         <div class="header-actions">
@@ -646,7 +655,7 @@ onMounted(() => {
             :icon="DataBoard"
             type="info"
           >
-            数据统计
+            {{ isEn ? 'Statistics' : '数据统计' }}
           </el-button>
           <el-button
             class="action-btn filter-btn"
@@ -654,7 +663,7 @@ onMounted(() => {
             :icon="Filter"
             type="warning"
           >
-            筛选排序
+            {{ isEn ? 'Filter & Sort' : '筛选排序' }}
           </el-button>
           <el-button
             class="action-btn refresh-btn"
@@ -671,7 +680,7 @@ onMounted(() => {
             :icon="Search"
             :disabled="companies.length < 2"
           >
-            开始对比
+            {{ isEn ? 'Compare' : '开始对比' }}
           </el-button>
           <el-button
             class="action-btn create-btn"
@@ -679,7 +688,7 @@ onMounted(() => {
             @click="newCompany"
             :icon="Plus"
           >
-            添加公司
+            {{ isEn ? 'Add Company' : '添加公司' }}
           </el-button>
         </div>
       </div>
@@ -689,7 +698,7 @@ onMounted(() => {
         <div class="search-left">
           <el-input
             v-model="searchKeyword"
-            placeholder="搜索公司名称或职位..."
+            :placeholder="isEn ? 'Search company name or position...' : '搜索公司名称或职位...'"
             :prefix-icon="Search"
             size="large"
             class="search-input"
@@ -705,7 +714,7 @@ onMounted(() => {
             :loading="operationLoading"
             :disabled="operationLoading"
           >
-            批量删除 ({{ selectedCompanies.length }})
+            {{ isEn ? `Batch Delete (${selectedCompanies.length})` : `批量删除 (${selectedCompanies.length})` }}
           </el-button>
         </div>
       </div>
@@ -714,10 +723,10 @@ onMounted(() => {
       <div v-loading="loading" class="companies-grid">
         <div v-if="filteredAndSortedCompanies.length === 0 && !loading" class="empty-state">
           <el-icon class="empty-icon"><OfficeBuilding /></el-icon>
-          <h3 class="empty-title">{{ searchKeyword ? '未找到匹配的公司' : '暂无公司记录' }}</h3>
-          <p class="empty-desc">{{ searchKeyword ? '尝试调整搜索关键词' : '开始添加你的第一家公司记录吧' }}</p>
+          <h3 class="empty-title">{{ searchKeyword ? (isEn ? 'No matching companies found' : '未找到匹配的公司') : (isEn ? 'No company records yet' : '暂无公司记录') }}</h3>
+          <p class="empty-desc">{{ searchKeyword ? (isEn ? 'Try adjusting your search keywords' : '尝试调整搜索关键词') : (isEn ? 'Start by adding your first company record' : '开始添加你的第一家公司记录吧') }}</p>
           <el-button v-if="!searchKeyword" type="primary" @click="newCompany" :icon="Plus">
-            添加公司
+            {{ isEn ? 'Add Company' : '添加公司' }}
           </el-button>
         </div>
 
@@ -781,22 +790,22 @@ onMounted(() => {
 
           <div class="company-content">
             <div class="company-item">
-              <span class="label">薪资:</span>
-              <span class="value">{{ company.salary || "未填写" }}</span>
+              <span class="label">{{ isEn ? 'Salary:' : '薪资:' }}</span>
+              <span class="value">{{ company.salary || (isEn ? "N/A" : "未填写") }}</span>
             </div>
             <div class="company-item">
-              <span class="label">工作日:</span>
-              <span class="value">{{ company.workDays || "未填写" }}</span>
+              <span class="label">{{ isEn ? 'Work Days:' : '工作日:' }}</span>
+              <span class="value">{{ company.workDays || (isEn ? "N/A" : "未填写") }}</span>
             </div>
             <div class="company-item">
-              <span class="label">地点:</span>
-              <span class="value">{{ company.location || "未填写" }}</span>
+              <span class="label">{{ isEn ? 'Location:' : '地点:' }}</span>
+              <span class="value">{{ company.location || (isEn ? "N/A" : "未填写") }}</span>
             </div>
           </div>
 
           <div class="company-footer">
             <div class="company-time">
-              <span class="time-label">更新于</span>
+              <span class="time-label">{{ isEn ? 'Updated' : '更新于' }}</span>
               <span class="time-value">{{
                 formatTime(company.updateTime)
               }}</span>
@@ -811,7 +820,7 @@ onMounted(() => {
           :model-value="isAllSelected"
           @change="toggleSelectAll"
         >
-          全选 ({{ selectedCompanies.length }}/{{ filteredAndSortedCompanies.length }})
+          {{ isEn ? `Select All (${selectedCompanies.length}/${filteredAndSortedCompanies.length})` : `全选 (${selectedCompanies.length}/${filteredAndSortedCompanies.length})` }}
         </el-checkbox>
       </div>
 
@@ -833,7 +842,7 @@ onMounted(() => {
       <!-- 公司表单 -->
       <el-dialog
         v-model="showForm"
-        :title="isEditing ? '编辑公司' : '添加公司'"
+        :title="isEditing ? (isEn ? 'Edit Company' : '编辑公司') : (isEn ? 'Add Company' : '添加公司')"
         width="90%"
         max-width="800px"
         class="company-dialog"
@@ -844,20 +853,20 @@ onMounted(() => {
           <el-form :model="formData" label-position="top" class="company-form">
             <el-row :gutter="20">
               <el-col :span="12">
-                <el-form-item label="公司名称" required class="form-item">
+                <el-form-item :label="isEn ? 'Company Name' : '公司名称'" required class="form-item">
                   <el-input
                     v-model="formData.name"
-                    placeholder="请输入公司名称"
+                    :placeholder="isEn ? 'Enter company name' : '请输入公司名称'"
                     size="large"
                     class="form-input"
                   />
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="职位" required class="form-item">
+                <el-form-item :label="isEn ? 'Position' : '职位'" required class="form-item">
                   <el-input
                     v-model="formData.position"
-                    placeholder="请输入职位"
+                    :placeholder="isEn ? 'Enter position' : '请输入职位'"
                     size="large"
                     class="form-input"
                   />
@@ -867,20 +876,20 @@ onMounted(() => {
 
             <el-row :gutter="20">
               <el-col :span="12">
-                <el-form-item label="薪资待遇" class="form-item">
+                <el-form-item :label="isEn ? 'Salary' : '薪资待遇'" class="form-item">
                   <el-input
                     v-model="formData.salary"
-                    placeholder="如：8-12K·13薪"
+                    :placeholder="isEn ? 'e.g. 8-12K · 13 months' : '如：8-12K·13薪'"
                     size="large"
                     class="form-input"
                   />
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="工作日" class="form-item">
+                <el-form-item :label="isEn ? 'Work Days' : '工作日'" class="form-item">
                   <el-input
                     v-model="formData.workDays"
-                    placeholder="如：周一至周五、大小周等"
+                    :placeholder="isEn ? 'e.g. Mon-Fri, alternate weekends' : '如：周一至周五、大小周等'"
                     size="large"
                     class="form-input"
                   />
@@ -890,20 +899,20 @@ onMounted(() => {
 
             <el-row :gutter="20">
               <el-col :span="12">
-                <el-form-item label="工作时间" class="form-item">
+                <el-form-item :label="isEn ? 'Work Hours' : '工作时间'" class="form-item">
                   <el-input
                     v-model="formData.workHours"
-                    placeholder="如：9:00-18:00"
+                    :placeholder="isEn ? 'e.g. 9:00-18:00' : '如：9:00-18:00'"
                     size="large"
                     class="form-input"
                   />
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="工作地点" class="form-item">
+                <el-form-item :label="isEn ? 'Location' : '工作地点'" class="form-item">
                   <el-input
                     v-model="formData.location"
-                    placeholder="请输入工作地点"
+                    :placeholder="isEn ? 'Enter work location' : '请输入工作地点'"
                     size="large"
                     class="form-input"
                   />
@@ -911,23 +920,23 @@ onMounted(() => {
               </el-col>
             </el-row>
 
-            <el-form-item label="福利待遇" class="form-item">
+            <el-form-item :label="isEn ? 'Benefits' : '福利待遇'" class="form-item">
               <el-input
                 v-model="formData.benefits"
                 type="textarea"
                 :rows="3"
-                placeholder="如：五险一金、餐补、交通补贴、年终奖等"
+                :placeholder="isEn ? 'e.g. Insurance, meal/commute allowance, year-end bonus' : '如：五险一金、餐补、交通补贴、年终奖等'"
                 class="form-textarea"
                 resize="vertical"
               />
             </el-form-item>
 
-            <el-form-item label="其他福利" class="form-item">
+            <el-form-item :label="isEn ? 'Other Perks' : '其他福利'" class="form-item">
               <el-input
                 v-model="formData.welfare"
                 type="textarea"
                 :rows="2"
-                placeholder="如：团建、培训、弹性工作等"
+                :placeholder="isEn ? 'e.g. Team building, training, flexible hours' : '如：团建、培训、弹性工作等'"
                 class="form-textarea"
                 resize="vertical"
               />
@@ -935,20 +944,20 @@ onMounted(() => {
 
             <el-row :gutter="20">
               <el-col :span="12">
-                <el-form-item label="加班情况" class="form-item">
+                <el-form-item :label="isEn ? 'Overtime' : '加班情况'" class="form-item">
                   <el-input
                     v-model="formData.overtime"
-                    placeholder="如：很少加班、偶尔加班等"
+                    :placeholder="isEn ? 'e.g. Rarely, occasionally' : '如：很少加班、偶尔加班等'"
                     size="large"
                     class="form-input"
                   />
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item label="请假政策" class="form-item">
+                <el-form-item :label="isEn ? 'Leave Policy' : '请假政策'" class="form-item">
                   <el-input
                     v-model="formData.leavePolicy"
-                    placeholder="如：年假15天、病假等"
+                    :placeholder="isEn ? 'e.g. 15 days annual leave, sick leave' : '如：年假15天、病假等'"
                     size="large"
                     class="form-input"
                   />
@@ -956,12 +965,12 @@ onMounted(() => {
               </el-col>
             </el-row>
 
-            <el-form-item label="备注" class="form-item">
+            <el-form-item :label="isEn ? 'Notes' : '备注'" class="form-item">
               <el-input
                 v-model="formData.notes"
                 type="textarea"
                 :rows="3"
-                placeholder="其他备注信息..."
+                :placeholder="isEn ? 'Other notes...' : '其他备注信息...'"
                 class="form-textarea"
                 resize="vertical"
               />
@@ -978,7 +987,7 @@ onMounted(() => {
                 isEditing = false;
               "
             >
-              取消
+              {{ isEn ? 'Cancel' : '取消' }}
             </el-button>
             <el-button
               type="primary"
@@ -987,7 +996,7 @@ onMounted(() => {
               :disabled="operationLoading"
               @click="isEditing ? updateCompany() : createCompany()"
             >
-              {{ isEditing ? "保存修改" : "添加公司" }}
+              {{ isEditing ? (isEn ? "Save Changes" : "保存修改") : (isEn ? "Add Company" : "添加公司") }}
             </el-button>
           </div>
         </template>
@@ -996,7 +1005,7 @@ onMounted(() => {
       <!-- 公司详情 -->
       <el-dialog
         v-model="showCompanyDetail"
-        title="公司详情"
+        :title="isEn ? 'Company Details' : '公司详情'"
         width="90%"
         max-width="800px"
         class="detail-dialog"
@@ -1010,11 +1019,11 @@ onMounted(() => {
             <div class="detail-meta">
               <span class="meta-item">
                 <el-icon><OfficeBuilding /></el-icon>
-                创建于 {{ formatTime(currentCompany.createTime) }}
+                {{ isEn ? 'Created' : '创建于' }} {{ formatTime(currentCompany.createTime) }}
               </span>
               <span class="meta-item">
                 <el-icon><Edit /></el-icon>
-                更新于 {{ formatTime(currentCompany.updateTime) }}
+                {{ isEn ? 'Updated' : '更新于' }} {{ formatTime(currentCompany.updateTime) }}
               </span>
             </div>
           </div>
@@ -1022,47 +1031,47 @@ onMounted(() => {
           <div class="detail-content">
             <div class="detail-grid">
               <div class="detail-item">
-                <label>薪资待遇</label>
-                <span>{{ currentCompany.salary || "未填写" }}</span>
+                <label>{{ isEn ? 'Salary' : '薪资待遇' }}</label>
+                <span>{{ currentCompany.salary || (isEn ? "N/A" : "未填写") }}</span>
               </div>
               <div class="detail-item">
-                <label>工作日</label>
-                <span>{{ currentCompany.workDays || "未填写" }}</span>
+                <label>{{ isEn ? 'Work Days' : '工作日' }}</label>
+                <span>{{ currentCompany.workDays || (isEn ? "N/A" : "未填写") }}</span>
               </div>
               <div class="detail-item">
-                <label>工作时间</label>
-                <span>{{ currentCompany.workHours || "未填写" }}</span>
+                <label>{{ isEn ? 'Work Hours' : '工作时间' }}</label>
+                <span>{{ currentCompany.workHours || (isEn ? "N/A" : "未填写") }}</span>
               </div>
               <div class="detail-item">
-                <label>工作地点</label>
-                <span>{{ currentCompany.location || "未填写" }}</span>
+                <label>{{ isEn ? 'Location' : '工作地点' }}</label>
+                <span>{{ currentCompany.location || (isEn ? "N/A" : "未填写") }}</span>
               </div>
               <div class="detail-item">
-                <label>加班情况</label>
-                <span>{{ currentCompany.overtime || "未填写" }}</span>
+                <label>{{ isEn ? 'Overtime' : '加班情况' }}</label>
+                <span>{{ currentCompany.overtime || (isEn ? "N/A" : "未填写") }}</span>
               </div>
               <div class="detail-item">
-                <label>请假政策</label>
-                <span>{{ currentCompany.leavePolicy || "未填写" }}</span>
+                <label>{{ isEn ? 'Leave Policy' : '请假政策' }}</label>
+                <span>{{ currentCompany.leavePolicy || (isEn ? "N/A" : "未填写") }}</span>
               </div>
             </div>
 
             <div class="detail-section">
-              <label>福利待遇</label>
+              <label>{{ isEn ? 'Benefits' : '福利待遇' }}</label>
               <div class="detail-text">
-                {{ currentCompany.benefits || "未填写" }}
+                {{ currentCompany.benefits || (isEn ? "N/A" : "未填写") }}
               </div>
             </div>
 
             <div class="detail-section">
-              <label>其他福利</label>
+              <label>{{ isEn ? 'Other Perks' : '其他福利' }}</label>
               <div class="detail-text">
-                {{ currentCompany.welfare || "未填写" }}
+                {{ currentCompany.welfare || (isEn ? "N/A" : "未填写") }}
               </div>
             </div>
 
             <div class="detail-section" v-if="currentCompany.notes">
-              <label>备注</label>
+              <label>{{ isEn ? 'Notes' : '备注' }}</label>
               <div class="detail-text">{{ currentCompany.notes }}</div>
             </div>
           </div>
@@ -1070,7 +1079,7 @@ onMounted(() => {
         <template #footer>
           <div class="dialog-footer">
             <el-button size="large" @click="currentCompany = null"
-              >关闭</el-button
+              >{{ isEn ? 'Close' : '关闭' }}</el-button
             >
             <el-button
               type="primary"
@@ -1078,7 +1087,7 @@ onMounted(() => {
               :icon="Edit"
               @click="currentCompany && editCompany(currentCompany)"
             >
-              编辑公司
+              {{ isEn ? 'Edit Company' : '编辑公司' }}
             </el-button>
           </div>
         </template>
@@ -1087,7 +1096,7 @@ onMounted(() => {
       <!-- 对比弹窗 -->
       <el-dialog
         v-model="showCompareDialog"
-        title="公司对比"
+        :title="isEn ? 'Company Compare' : '公司对比'"
         width="95%"
         max-width="1200px"
         class="compare-dialog"
@@ -1095,7 +1104,7 @@ onMounted(() => {
       >
         <div class="compare-container">
           <div class="compare-selector">
-            <h4>选择要对比的公司（最多4家）：</h4>
+            <h4>{{ isEn ? 'Select companies to compare (up to 4):' : '选择要对比的公司（最多4家）：' }}</h4>
             <div class="company-selector-grid">
               <div
                 v-for="company in companies"
@@ -1128,12 +1137,12 @@ onMounted(() => {
             v-if="compareCompanies.length >= 2"
             class="compare-table-container"
           >
-            <h4>对比结果：</h4>
+            <h4>{{ isEn ? 'Comparison Result:' : '对比结果：' }}</h4>
             <div class="compare-table">
               <table>
                 <thead>
                   <tr>
-                    <th class="compare-label">对比公司</th>
+                    <th class="compare-label">{{ isEn ? 'Company' : '对比公司' }}</th>
                     <th
                       v-for="company in compareCompanies"
                       :key="company.id"
@@ -1150,62 +1159,62 @@ onMounted(() => {
                 </thead>
                 <tbody>
                   <tr>
-                    <td class="compare-label">薪资待遇</td>
+                    <td class="compare-label">{{ isEn ? 'Salary' : '薪资待遇' }}</td>
                     <td v-for="company in compareCompanies" :key="company.id">
-                      {{ company.salary || "未填写" }}
+                      {{ company.salary || (isEn ? "N/A" : "未填写") }}
                     </td>
                   </tr>
                   <tr>
-                    <td class="compare-label">工作日</td>
+                    <td class="compare-label">{{ isEn ? 'Work Days' : '工作日' }}</td>
                     <td v-for="company in compareCompanies" :key="company.id">
-                      {{ company.workDays || "未填写" }}
+                      {{ company.workDays || (isEn ? "N/A" : "未填写") }}
                     </td>
                   </tr>
                   <tr>
-                    <td class="compare-label">工作时间</td>
+                    <td class="compare-label">{{ isEn ? 'Work Hours' : '工作时间' }}</td>
                     <td v-for="company in compareCompanies" :key="company.id">
-                      {{ company.workHours || "未填写" }}
+                      {{ company.workHours || (isEn ? "N/A" : "未填写") }}
                     </td>
                   </tr>
                   <tr>
-                    <td class="compare-label">工作地点</td>
+                    <td class="compare-label">{{ isEn ? 'Location' : '工作地点' }}</td>
                     <td v-for="company in compareCompanies" :key="company.id">
-                      {{ company.location || "未填写" }}
+                      {{ company.location || (isEn ? "N/A" : "未填写") }}
                     </td>
                   </tr>
                   <tr>
-                    <td class="compare-label">福利待遇</td>
+                    <td class="compare-label">{{ isEn ? 'Benefits' : '福利待遇' }}</td>
                     <td v-for="company in compareCompanies" :key="company.id">
                       <div class="compare-text">
-                        {{ company.benefits || "未填写" }}
+                        {{ company.benefits || (isEn ? "N/A" : "未填写") }}
                       </div>
                     </td>
                   </tr>
                   <tr>
-                    <td class="compare-label">其他福利</td>
+                    <td class="compare-label">{{ isEn ? 'Other Perks' : '其他福利' }}</td>
                     <td v-for="company in compareCompanies" :key="company.id">
                       <div class="compare-text">
-                        {{ company.welfare || "未填写" }}
+                        {{ company.welfare || (isEn ? "N/A" : "未填写") }}
                       </div>
                     </td>
                   </tr>
                   <tr>
-                    <td class="compare-label">加班情况</td>
+                    <td class="compare-label">{{ isEn ? 'Overtime' : '加班情况' }}</td>
                     <td v-for="company in compareCompanies" :key="company.id">
-                      {{ company.overtime || "未填写" }}
+                      {{ company.overtime || (isEn ? "N/A" : "未填写") }}
                     </td>
                   </tr>
                   <tr>
-                    <td class="compare-label">请假政策</td>
+                    <td class="compare-label">{{ isEn ? 'Leave Policy' : '请假政策' }}</td>
                     <td v-for="company in compareCompanies" :key="company.id">
-                      {{ company.leavePolicy || "未填写" }}
+                      {{ company.leavePolicy || (isEn ? "N/A" : "未填写") }}
                     </td>
                   </tr>
                   <tr>
-                    <td class="compare-label">备注</td>
+                    <td class="compare-label">{{ isEn ? 'Notes' : '备注' }}</td>
                     <td v-for="company in compareCompanies" :key="company.id">
                       <div class="compare-text">
-                        {{ company.notes || "未填写" }}
+                        {{ company.notes || (isEn ? "N/A" : "未填写") }}
                       </div>
                     </td>
                   </tr>
@@ -1223,7 +1232,7 @@ onMounted(() => {
                 :disabled="compareCompanies.length === 0"
                 :icon="Delete"
               >
-                清空选择
+                {{ isEn ? 'Clear Selection' : '清空选择' }}
               </el-button>
             </div>
             <div class="footer-right">
@@ -1234,7 +1243,7 @@ onMounted(() => {
                 :icon="Picture"
                 type="warning"
               >
-                导出图片
+                {{ isEn ? 'Export Image' : '导出图片' }}
               </el-button>
               <el-button 
                 size="large" 
@@ -1243,10 +1252,10 @@ onMounted(() => {
                 :icon="Document"
                 type="success"
               >
-                导出PDF
+                {{ isEn ? 'Export PDF' : '导出PDF' }}
               </el-button>
               <el-button size="large" @click="showCompareDialog = false">
-                关闭
+                {{ isEn ? 'Close' : '关闭' }}
               </el-button>
             </div>
           </div>
@@ -1256,29 +1265,29 @@ onMounted(() => {
       <!-- 数据统计弹窗 -->
       <el-dialog
         v-model="showStatsDialog"
-        title="数据统计"
+        :title="isEn ? 'Statistics' : '数据统计'"
         width="90%"
         max-width="800px"
         class="stats-dialog"
         destroy-on-close
       >
         <div class="stats-content">
-          <h4>薪资统计</h4>
-          <p v-if="salaryStats">平均薪资：{{ salaryStats.avg.toFixed(0) }}K</p>
-          <p v-if="salaryStats">薪资范围：{{ salaryStats.min }}K - {{ salaryStats.max }}K</p>
-          <p v-if="salaryStats">样本数量：{{ salaryStats.count }}</p>
+          <h4>{{ isEn ? 'Salary Statistics' : '薪资统计' }}</h4>
+          <p v-if="salaryStats">{{ isEn ? 'Average Salary:' : '平均薪资：' }}{{ salaryStats.avg.toFixed(0) }}K</p>
+          <p v-if="salaryStats">{{ isEn ? 'Salary Range:' : '薪资范围：' }}{{ salaryStats.min }}K - {{ salaryStats.max }}K</p>
+          <p v-if="salaryStats">{{ isEn ? 'Sample Size:' : '样本数量：' }}{{ salaryStats.count }}</p>
 
-          <h4>工作地点统计</h4>
+          <h4>{{ isEn ? 'Location Statistics' : '工作地点统计' }}</h4>
           <div v-if="locationStats.length > 0">
             <p v-for="loc in locationStats" :key="loc.location">
-              {{ loc.location }} ({{ loc.count }}家)
+              {{ loc.location }} ({{ isEn ? `${loc.count}` : `${loc.count}家` }})
             </p>
           </div>
-          <p v-else>暂无工作地点统计数据</p>
+          <p v-else>{{ isEn ? 'No location statistics available' : '暂无工作地点统计数据' }}</p>
         </div>
         <template #footer>
           <div class="dialog-footer">
-            <el-button size="large" @click="showStatsDialog = false">关闭</el-button>
+            <el-button size="large" @click="showStatsDialog = false">{{ isEn ? 'Close' : '关闭' }}</el-button>
           </div>
         </template>
       </el-dialog>
@@ -1286,7 +1295,7 @@ onMounted(() => {
       <!-- 筛选排序弹窗 -->
       <el-dialog
         v-model="showFilterDialog"
-        title="筛选排序"
+        :title="isEn ? 'Filter & Sort' : '筛选排序'"
         width="90%"
         max-width="600px"
         class="filter-dialog"
@@ -1296,10 +1305,10 @@ onMounted(() => {
           <el-form :model="filterOptions" label-position="top">
             <el-row :gutter="20">
               <el-col :span="24">
-                <el-form-item label="薪资范围" class="filter-item">
+                <el-form-item :label="isEn ? 'Salary Range' : '薪资范围'" class="filter-item">
                   <el-input-number
                     v-model="filterOptions.salaryRange.min"
-                    placeholder="最小"
+                    :placeholder="isEn ? 'Min' : '最小'"
                     :min="0"
                     :max="100"
                     style="width: 120px; margin-right: 10px;"
@@ -1307,7 +1316,7 @@ onMounted(() => {
                   -
                   <el-input-number
                     v-model="filterOptions.salaryRange.max"
-                    placeholder="最大"
+                    :placeholder="isEn ? 'Max' : '最大'"
                     :min="0"
                     :max="100"
                     style="width: 120px; margin-left: 10px;"
@@ -1315,27 +1324,27 @@ onMounted(() => {
                 </el-form-item>
               </el-col>
               <el-col :span="24">
-                <el-form-item label="工作地点" class="filter-item">
+                <el-form-item :label="isEn ? 'Location' : '工作地点'" class="filter-item">
                   <el-input
                     v-model="filterOptions.location"
-                    placeholder="请输入工作地点"
+                    :placeholder="isEn ? 'Enter work location' : '请输入工作地点'"
                     clearable
                   />
                 </el-form-item>
               </el-col>
               <el-col :span="24">
-                <el-form-item label="工作日" class="filter-item">
+                <el-form-item :label="isEn ? 'Work Days' : '工作日'" class="filter-item">
                   <el-input
                     v-model="filterOptions.workDays"
-                    placeholder="如：周一至周五、大小周等"
+                    :placeholder="isEn ? 'e.g. Mon-Fri, alternate weekends' : '如：周一至周五、大小周等'"
                     clearable
                   />
                 </el-form-item>
               </el-col>
               <el-col :span="24">
-                <el-form-item label="包含福利" class="filter-item">
+                <el-form-item :label="isEn ? 'Benefits' : '包含福利'" class="filter-item">
                   <el-checkbox v-model="filterOptions.hasBenefits">
-                    只显示有福利的公司
+                    {{ isEn ? 'Only show companies with benefits' : '只显示有福利的公司' }}
                   </el-checkbox>
                 </el-form-item>
               </el-col>
@@ -1344,18 +1353,21 @@ onMounted(() => {
         </div>
         <template #footer>
           <div class="dialog-footer">
-            <el-button size="large" @click="clearFilters">清空筛选</el-button>
-            <el-button size="large" type="primary" @click="applyFilters">应用筛选</el-button>
-            <el-button size="large" @click="showFilterDialog = false">关闭</el-button>
+            <el-button size="large" @click="clearFilters">{{ isEn ? 'Clear Filters' : '清空筛选' }}</el-button>
+            <el-button size="large" type="primary" @click="applyFilters">{{ isEn ? 'Apply Filters' : '应用筛选' }}</el-button>
+            <el-button size="large" @click="showFilterDialog = false">{{ isEn ? 'Close' : '关闭' }}</el-button>
           </div>
         </template>
       </el-dialog>
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        公司对比工具，帮助你记录和对比不同公司的待遇信息。支持录入薪资、工作时间、福利待遇、加班情况等多维度信息，并提供直观的对比功能，让你更好地评估和选择心仪的工作机会。所有数据安全存储在云端，支持历史记录管理。
+        {{ isEn
+          ? 'A company comparison tool to record and compare job offers across salary, work hours, benefits, overtime, and more. All data is securely stored in the cloud with history management.'
+          : '公司对比工具，帮助你记录和对比不同公司的待遇信息。支持录入薪资、工作时间、福利待遇、加班情况等多维度信息，并提供直观的对比功能，让你更好地评估和选择心仪的工作机会。所有数据安全存储在云端，支持历史记录管理。'
+        }}
       </el-text>
     </ToolDetail>
   </div>

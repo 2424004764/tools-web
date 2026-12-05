@@ -5,6 +5,9 @@ import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import '@wangeditor/editor/dist/css/style.css' // 引入富文本 css
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue'  //富文本组件
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 const info = reactive({
   title: "在线文本编辑/HTML获取",
   mode: 'default',
@@ -27,7 +30,7 @@ const toolbarConfig = {
 }
 
 //编辑器配置
-const editorConfig = { placeholder: '请输入内容...' }
+const editorConfig = { placeholder: isEn.value ? 'Enter content...' : '请输入内容...' }
 
 const handleCreated = (editor) => {
   editorRef.value = editor // 记录 editor 实例，重要！
@@ -58,7 +61,7 @@ const copyRes = async (resStr: string) => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Online Text Editor / HTML Export' : '在线文本编辑/HTML获取'"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white h-[510px]">
       <div class="border z-10 mt-3 h-96">
@@ -81,21 +84,21 @@ const copyRes = async (resStr: string) => {
     </div>
 
     <div class="p-4 mt-3 rounded-2xl bg-white">
-      <el-button type="primary" @click="copyRes(html)">复制HTML</el-button>
+      <el-button type="primary" @click="copyRes(html)">{{ isEn ? 'Copy HTML' : '复制HTML' }}</el-button>
       <el-input
         v-model="html"
         disabled
         class="mt-3"
         type="textarea"
         autosize
-        placeholder="html预览处"
+        :placeholder="isEn ? 'HTML preview' : 'html预览处'"
       />
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        在线富文本编辑, html实时预览，在线编辑文本，文本编辑获取html
+        {{ isEn ? 'Online rich text editor with real-time HTML preview and one-click HTML export.' : '在线富文本编辑, html实时预览，在线编辑文本，文本编辑获取html' }}
       </el-text> 
     </ToolDetail>
 

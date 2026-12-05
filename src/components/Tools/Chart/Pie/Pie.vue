@@ -3,12 +3,15 @@ import { ref, reactive, onMounted, onUnmounted, nextTick } from 'vue'
 import Spreadsheet from 'x-data-spreadsheet'
 import 'x-data-spreadsheet/dist/locale/zh-cn';
 import { UploadProps,UploadRawFile,genFileId } from 'element-plus'
+import { useLocale } from '@/i18n'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 // import { copy } from '@/utils/string'
 import { toEchartsPieData, toSpreadsheetData, tranObjAndColumn } from '@/utils/echarts'
 import * as echarts from 'echarts'
 import * as XLSX from 'xlsx'
+
+const { isEn } = useLocale()
 const info = reactive({
   title: "饼图",
 })
@@ -357,7 +360,7 @@ onMounted(() => {
       <div class="w-4/6">
         <div class="flex flex-row-reverse mb-4">
           <el-input-number v-model="sacleSize" :min="1" :max="100" :step="5" @change="canvasHandle('scale')" step-strictly/>
-          <el-text>缩放：</el-text>
+          <el-text>{{ isEn ? 'Zoom:' : '缩放：' }}</el-text>
         </div>
         <!-- <div class="flex justify-center items-center"> -->
         <div class="flex justify-center items-center max-h-[500px] max-w-[1000px] overflow-auto">
@@ -366,9 +369,9 @@ onMounted(() => {
       </div>     
       <div class="w-2/6 bg-white ml-3 rounded-lg p-3">
         <div class="mb-3">
-          <el-button class="w-full mb-3" type="primary" size="large" @click="downEchartsImg">下载图表</el-button>
+          <el-button class="w-full mb-3" type="primary" size="large" @click="downEchartsImg">{{ isEn ? 'Download Chart' : '下载图表' }}</el-button>
           <div class="flex items-center ml-1">
-            <el-text>文件类型</el-text>
+            <el-text>{{ isEn ? 'File Type' : '文件类型' }}</el-text>
             <el-radio-group v-model="downType" class="ml-4">
               <el-radio size="large" label="1">PNG</el-radio>
               <el-radio size="large" label="2">JPEG</el-radio>
@@ -378,7 +381,7 @@ onMounted(() => {
             <el-tooltip
               class="box-item"
               effect="dark"
-              content="支持上传：xls, xlsx, csv文件"
+              :content="isEn ? 'Supported formats: xls, xlsx, csv' : '支持上传：xls, xlsx, csv文件'"
               placement="top-start"
             >
               <el-button class="w-1/2">
@@ -391,18 +394,18 @@ onMounted(() => {
                   :on-exceed="handleExceed"
                   :limit="1"
                 >
-                上传数据
+                {{ isEn ? 'Upload Data' : '上传数据' }}
                 </el-upload>
               </el-button>
               
             </el-tooltip>
-            <el-button class="w-1/2" @click="editData">编辑数据</el-button>
+            <el-button class="w-1/2" @click="editData">{{ isEn ? 'Edit Data' : '编辑数据' }}</el-button>
           </div>
         </div>
         <el-collapse v-model="setOptionName" @change="handleChange" accordion>
-          <el-collapse-item title="画布设置" name="1">
+          <el-collapse-item :title="isEn ? 'Canvas Settings' : '画布设置'" name="1">
             <div class="flex">
-              <el-text class="w-16 text-right">宽度</el-text>
+              <el-text class="w-16 text-right">{{ isEn ? 'Width' : '宽度' }}</el-text>
               <el-input-number
                 v-model="widthCanvas"
                 :min="1"
@@ -414,7 +417,7 @@ onMounted(() => {
               />
             </div>
             <div class="flex mt-3">
-              <el-text class="w-16 text-right">高度</el-text>
+              <el-text class="w-16 text-right">{{ isEn ? 'Height' : '高度' }}</el-text>
               <el-input-number
                 v-model="heightCanvas"
                 :min="1"
@@ -426,31 +429,31 @@ onMounted(() => {
               />
             </div>
           </el-collapse-item>
-          <el-collapse-item title="标题设置" name="2">
+          <el-collapse-item :title="isEn ? 'Title Settings' : '标题设置'" name="2">
             <div class="flex">
-              <el-text class="w-16 text-right">位置</el-text>
+              <el-text class="w-16 text-right">{{ isEn ? 'Position' : '位置' }}</el-text>
               <el-radio-group v-model="titlePos" class="ml-3" @change="canvasHandle('title')">
-                <el-radio-button label="left" value="left">左</el-radio-button>
-                <el-radio-button label="center" value="center">中</el-radio-button>
-                <el-radio-button label="right" value="right">右</el-radio-button>
+                <el-radio-button label="left" value="left">{{ isEn ? 'Left' : '左' }}</el-radio-button>
+                <el-radio-button label="center" value="center">{{ isEn ? 'Center' : '中' }}</el-radio-button>
+                <el-radio-button label="right" value="right">{{ isEn ? 'Right' : '右' }}</el-radio-button>
               </el-radio-group>
             </div>
-            <el-divider content-position="left" class="pl-10">标题</el-divider>
+            <el-divider content-position="left" class="pl-10">{{ isEn ? 'Title' : '标题' }}</el-divider>
             <div class="flex">
-              <el-text class="w-16 text-right">显示</el-text>
+              <el-text class="w-16 text-right">{{ isEn ? 'Show' : '显示' }}</el-text>
               <el-switch v-model="titleSwitch" class="ml-3" @change="canvasHandle('title')"/>
             </div>
             <div class="flex">
-              <el-text class="w-16 text-right">标题</el-text>
+              <el-text class="w-16 text-right">{{ isEn ? 'Title' : '标题' }}</el-text>
               <el-input class="h-8 w-60 max-w-[60%] ml-3" v-model="title" @blur="canvasHandle('title')"></el-input>
             </div>
-            <el-divider content-position="left">副标题</el-divider>
+            <el-divider content-position="left">{{ isEn ? 'Subtitle' : '副标题' }}</el-divider>
             <div class="flex">
-              <el-text class="w-16 text-right">显示</el-text>
+              <el-text class="w-16 text-right">{{ isEn ? 'Show' : '显示' }}</el-text>
               <el-switch v-model="subTitleSwitch" class="ml-3" @change="canvasHandle('title')"/>
             </div>
             <div class="flex">
-              <el-text class="w-16 text-right">副标题</el-text>
+              <el-text class="w-16 text-right">{{ isEn ? 'Subtitle' : '副标题' }}</el-text>
               <el-input class="h-8 w-60 max-w-[60%] ml-3" v-model="subTitle"  @blur="canvasHandle('title')"></el-input>
             </div>
           </el-collapse-item>
@@ -460,13 +463,13 @@ onMounted(() => {
               <el-color-picker v-model="attrColor" class="ml-3" @change="canvasHandle('color')"/>
             </div>
           </el-collapse-item> -->
-          <el-collapse-item title="水印设置" name="4">
+          <el-collapse-item :title="isEn ? 'Watermark' : '水印设置'" name="4">
             <div class="flex">
-              <el-text class="w-16 text-right">显示</el-text>
+              <el-text class="w-16 text-right">{{ isEn ? 'Show' : '显示' }}</el-text>
               <el-switch v-model="watermarkSwitch" class="ml-3" @change="canvasHandle('watermark')"/>
             </div>
             <div class="flex">
-              <el-text class="w-16 text-right">水印内容</el-text>
+              <el-text class="w-16 text-right">{{ isEn ? 'Text' : '水印内容' }}</el-text>
               <el-input class="h-8 w-60 max-w-[60%] ml-3" v-model="waterMarkText" @change="canvasHandle('watermark')"></el-input>
             </div>
           </el-collapse-item>
@@ -478,13 +481,19 @@ onMounted(() => {
     </el-drawer>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        饼图是通过一个圆来展示数据，用圆内各扇形的角度来表示数据之间的占比关系。<br>
-        能够很好地展示不同分类的变量之间或单个分类变量与整体之间的占比情况，常用来强调某个突出的分类变量或表示表示占比关系。<br>
-        在线图表制作工具，在线制作饼图<br>
-        支持导入表格并在线编辑表格生成饼图，支持png和jpeg格式导出<br>
-        支持超全的自定义配置，轻松实现你的个性化图表需求<br>
+        <template v-if="isEn">
+          Online pie chart maker to visualize proportions and category shares.<br>
+          Import XLS/XLSX/CSV files or edit data inline in the spreadsheet, customize canvas, title, and watermark, and export as PNG or JPEG.
+        </template>
+        <template v-else>
+          饼图是通过一个圆来展示数据，用圆内各扇形的角度来表示数据之间的占比关系。<br>
+          能够很好地展示不同分类的变量之间或单个分类变量与整体之间的占比情况，常用来强调某个突出的分类变量或表示表示占比关系。<br>
+          在线图表制作工具，在线制作饼图<br>
+          支持导入表格并在线编辑表格生成饼图，支持png和jpeg格式导出<br>
+          支持超全的自定义配置，轻松实现你的个性化图表需求<br>
+        </template>
       </el-text> 
     </ToolDetail>
   </div>

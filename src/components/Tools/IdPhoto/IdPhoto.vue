@@ -7,31 +7,34 @@ import ZoomIn from '~icons/ep/zoomIn'
 import ZoomOut from '~icons/ep/zoomOut'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: '证件照生成',
-})
+const { isEn } = useLocale()
+
+const info = computed(() => ({
+  title: isEn.value ? 'ID Photo Generator' : '证件照生成',
+}))
 
 // 预设证件照尺寸
-const presetSizes = [
-  { name: '一寸', width: 295, height: 413 },
-  { name: '二寸', width: 413, height: 579 },
-  { name: '小一寸', width: 260, height: 378 },
-  { name: '小二寸', width: 390, height: 567 },
-  { name: '五寸', width: 891, height: 1181 },
-  { name: '护照/签证', width: 330, height: 480 },
-  { name: '身份证', width: 358, height: 441 },
-  { name: '社保卡', width: 260, height: 378 },
-  { name: '驾驶证', width: 260, height: 378 },
-  { name: '教师资格证', width: 295, height: 413 },
-  { name: '普通话水平测试', width: 390, height: 567 },
-  { name: '公务员考试', width: 413, height: 579 },
-  { name: '结婚登记照', width: 413, height: 579 },
-  { name: '简历证件照', width: 295, height: 413 },
-  { name: '社保照片', width: 295, height: 413 },
-  { name: '港澳通行证', width: 441, height: 567 },
-  { name: '台湾通行证', width: 441, height: 567 },
-]
+const presetSizes = computed(() => [
+  { name: '一寸', label: isEn.value ? '1-inch (25×35mm)' : '一寸', width: 295, height: 413 },
+  { name: '二寸', label: isEn.value ? '2-inch (35×49mm)' : '二寸', width: 413, height: 579 },
+  { name: '小一寸', label: isEn.value ? 'Small 1-inch (22×32mm)' : '小一寸', width: 260, height: 378 },
+  { name: '小二寸', label: isEn.value ? 'Small 2-inch (33×48mm)' : '小二寸', width: 390, height: 567 },
+  { name: '五寸', label: isEn.value ? '5-inch' : '五寸', width: 891, height: 1181 },
+  { name: '护照/签证', label: isEn.value ? 'Passport / Visa' : '护照/签证', width: 330, height: 480 },
+  { name: '身份证', label: isEn.value ? 'ID Card' : '身份证', width: 358, height: 441 },
+  { name: '社保卡', label: isEn.value ? 'Social Security Card' : '社保卡', width: 260, height: 378 },
+  { name: '驾驶证', label: isEn.value ? 'Driver License' : '驾驶证', width: 260, height: 378 },
+  { name: '教师资格证', label: isEn.value ? 'Teacher Certificate' : '教师资格证', width: 295, height: 413 },
+  { name: '普通话水平测试', label: isEn.value ? 'Mandarin Test' : '普通话水平测试', width: 390, height: 567 },
+  { name: '公务员考试', label: isEn.value ? 'Civil Service Exam' : '公务员考试', width: 413, height: 579 },
+  { name: '结婚登记照', label: isEn.value ? 'Marriage Registration' : '结婚登记照', width: 413, height: 579 },
+  { name: '简历证件照', label: isEn.value ? 'Resume Photo' : '简历证件照', width: 295, height: 413 },
+  { name: '社保照片', label: isEn.value ? 'Social Security Photo' : '社保照片', width: 295, height: 413 },
+  { name: '港澳通行证', label: isEn.value ? 'HK/Macau Pass' : '港澳通行证', width: 441, height: 567 },
+  { name: '台湾通行证', label: isEn.value ? 'Taiwan Pass' : '台湾通行证', width: 441, height: 567 },
+])
 
 // 状态
 const fileList = ref()
@@ -380,7 +383,7 @@ const resetZoom = () => {
 
 // 预设尺寸变化
 watch(selectedPreset, (val) => {
-  const preset = presetSizes.find(p => p.name === val)
+  const preset = presetSizes.value.find(p => p.name === val)
   if (preset) {
     customWidth.value = preset.width
     customHeight.value = preset.height
@@ -686,11 +689,11 @@ onUnmounted(() => {
         drag
       >
         <div class="el-upload__text">
-          拖拽图片到此处或<em>点击上传</em>
+          {{ isEn ? 'Drop image here or ' : '拖拽图片到此处或' }}<em>{{ isEn ? 'click to upload' : '点击上传' }}</em>
         </div>
         <template #tip>
           <div class="el-upload__tip">
-            支持 JPG、PNG 等常见图片格式
+            {{ isEn ? 'Supports JPG, PNG and other common image formats' : '支持 JPG、PNG 等常见图片格式' }}
           </div>
         </template>
       </el-upload>
@@ -700,21 +703,21 @@ onUnmounted(() => {
         <!-- 尺寸设置 -->
         <div class="flex flex-col gap-3">
           <div class="flex items-center gap-2">
-            <el-text class="whitespace-nowrap">预设尺寸:</el-text>
-            <el-select v-model="selectedPreset" class="w-full sm:w-32">
+            <el-text class="whitespace-nowrap">{{ isEn ? 'Preset Size:' : '预设尺寸:' }}</el-text>
+            <el-select v-model="selectedPreset" class="w-full sm:w-44">
               <el-option
                 v-for="item in presetSizes"
                 :key="item.name"
-                :label="item.name"
+                :label="item.label"
                 :value="item.name"
               />
             </el-select>
           </div>
 
           <div>
-            <el-text class="whitespace-nowrap block mb-2 sm:hidden">自定义尺寸 (像素):</el-text>
+            <el-text class="whitespace-nowrap block mb-2 sm:hidden">{{ isEn ? 'Custom Size (px):' : '自定义尺寸 (像素):' }}</el-text>
             <div class="flex items-center gap-2">
-              <el-text class="whitespace-nowrap hidden sm:inline">自定义尺寸 (像素):</el-text>
+              <el-text class="whitespace-nowrap hidden sm:inline">{{ isEn ? 'Custom Size (px):' : '自定义尺寸 (像素):' }}</el-text>
               <el-input-number v-model="customWidth" :min="50" :max="4000" />
               <el-text>×</el-text>
               <el-input-number v-model="customHeight" :min="50" :max="4000" />
@@ -725,15 +728,15 @@ onUnmounted(() => {
         <!-- 裁剪模式 -->
         <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
           <div class="flex items-center gap-2">
-            <el-text class="whitespace-nowrap">裁剪模式:</el-text>
+            <el-text class="whitespace-nowrap">{{ isEn ? 'Crop Mode:' : '裁剪模式:' }}</el-text>
             <el-radio-group v-model="cropMode">
-              <el-radio-button value="rect">矩形</el-radio-button>
-              <el-radio-button value="quad">四边形</el-radio-button>
+              <el-radio-button value="rect">{{ isEn ? 'Rectangle' : '矩形' }}</el-radio-button>
+              <el-radio-button value="quad">{{ isEn ? 'Quadrilateral' : '四边形' }}</el-radio-button>
             </el-radio-group>
           </div>
 
           <div class="flex items-center gap-2">
-            <el-text class="whitespace-nowrap">背景色:</el-text>
+            <el-text class="whitespace-nowrap">{{ isEn ? 'Background:' : '背景色:' }}</el-text>
             <el-color-picker v-model="bgColor" show-alpha />
           </div>
         </div>
@@ -741,7 +744,7 @@ onUnmounted(() => {
         <!-- 输出设置 -->
         <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
           <div class="flex items-center gap-2">
-            <el-text class="whitespace-nowrap">输出格式:</el-text>
+            <el-text class="whitespace-nowrap">{{ isEn ? 'Format:' : '输出格式:' }}</el-text>
             <el-radio-group v-model="outputFormat">
               <el-radio-button value="png">PNG</el-radio-button>
               <el-radio-button value="jpg">JPG</el-radio-button>
@@ -749,7 +752,7 @@ onUnmounted(() => {
           </div>
 
           <div v-if="outputFormat === 'jpg'" class="flex items-center gap-2">
-            <el-text class="whitespace-nowrap">质量:</el-text>
+            <el-text class="whitespace-nowrap">{{ isEn ? 'Quality:' : '质量:' }}</el-text>
             <el-slider v-model="imageQuality" :min="50" :max="100" class="w-24 sm:w-32" />
             <el-text>{{ imageQuality }}%</el-text>
           </div>
@@ -757,14 +760,14 @@ onUnmounted(() => {
 
         <!-- 操作按钮 -->
         <div class="flex flex-wrap gap-2">
-          <el-button :icon="RefreshLeft" @click="resetCrop">重置</el-button>
+          <el-button :icon="RefreshLeft" @click="resetCrop">{{ isEn ? 'Reset' : '重置' }}</el-button>
           <el-button
             type="success"
             :icon="Download"
             @click="downloadImage"
             :disabled="!croppedImageSrc"
           >
-            下载
+            {{ isEn ? 'Download' : '下载' }}
           </el-button>
         </div>
 
@@ -773,16 +776,16 @@ onUnmounted(() => {
           <!-- 原图编辑区 -->
           <div class="flex-1 w-full lg:w-auto">
             <div class="flex justify-between items-center mb-2">
-              <el-text class="text-body-sm">拖动蓝色矩形框选择裁剪区域</el-text>
+              <el-text class="text-body-sm">{{ isEn ? 'Drag the blue frame to select crop area' : '拖动蓝色矩形框选择裁剪区域' }}</el-text>
               <div class="flex gap-1">
-                <el-button size="small" :icon="ZoomOut" @click="zoomOut">缩小</el-button>
-                <el-button size="small" @click="resetZoom">重置</el-button>
-                <el-button size="small" :icon="ZoomIn" @click="zoomIn">放大</el-button>
+                <el-button size="small" :icon="ZoomOut" @click="zoomOut">{{ isEn ? 'Zoom Out' : '缩小' }}</el-button>
+                <el-button size="small" @click="resetZoom">{{ isEn ? 'Reset' : '重置' }}</el-button>
+                <el-button size="small" :icon="ZoomIn" @click="zoomIn">{{ isEn ? 'Zoom In' : '放大' }}</el-button>
               </div>
             </div>
             <div class="text-body-sm text-gray-500 mb-2 flex justify-between">
-              <span>原图: {{ originalImage.naturalWidth }} × {{ originalImage.naturalHeight }} 像素</span>
-              <span>缩放: {{ (imageScale * 100).toFixed(0) }}%</span>
+              <span>{{ isEn ? 'Original:' : '原图:' }} {{ originalImage.naturalWidth }} × {{ originalImage.naturalHeight }} {{ isEn ? 'px' : '像素' }}</span>
+              <span>{{ isEn ? 'Zoom:' : '缩放:' }} {{ (imageScale * 100).toFixed(0) }}%</span>
             </div>
             <div
               ref="containerRef"
@@ -798,7 +801,7 @@ onUnmounted(() => {
                   :src="uploadedImageSrc"
                   class="max-w-none origin-center select-none"
                   :style="imageStyle"
-                  alt="原图"
+                  :alt="isEn ? 'Original' : '原图'"
                 >
               </div>
 
@@ -853,20 +856,20 @@ onUnmounted(() => {
 
           <!-- 预览区 -->
           <div class="w-full lg:w-80 shrink-0">
-            <el-text class="mb-2 block">预览结果</el-text>
+            <el-text class="mb-2 block">{{ isEn ? 'Preview' : '预览结果' }}</el-text>
             <div class="bg-gray-100 border border-gray-300 rounded p-4 flex items-center justify-center min-h-[180px]">
               <img
                 v-if="croppedImageSrc"
                 :src="croppedImageSrc"
                 class="max-w-full max-h-[300px] object-contain"
-                alt="预览"
+                :alt="isEn ? 'Preview' : '预览'"
               >
-              <el-empty v-else description="等待图片上传..." :image-size="100" />
+              <el-empty v-else :description="isEn ? 'Waiting for image upload...' : '等待图片上传...'" :image-size="100" />
             </div>
 
             <!-- 尺寸信息 -->
             <div v-if="croppedImageSrc" class="mt-2 text-body-sm text-gray-500 text-center">
-              {{ customWidth }} × {{ customHeight }} 像素 | {{ outputFormat.toUpperCase() }}
+              {{ customWidth }} × {{ customHeight }} {{ isEn ? 'px' : '像素' }} | {{ outputFormat.toUpperCase() }}
             </div>
           </div>
         </div>
@@ -874,16 +877,32 @@ onUnmounted(() => {
     </div>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <div class="space-y-3">
         <el-text tag="div">
-          <strong>证件照生成工具</strong>可以帮助您快速裁剪和调整照片尺寸，满足各种证件照的要求。
+          <template v-if="isEn">
+            <strong>ID Photo Generator</strong> helps you quickly crop and resize photos to meet various ID photo specifications.
+          </template>
+          <template v-else>
+            <strong>证件照生成工具</strong>可以帮助您快速裁剪和调整照片尺寸，满足各种证件照的要求。
+          </template>
         </el-text>
 
         <el-text tag="div">
-          <strong>功能特点：</strong>
+          <strong>{{ isEn ? 'Features:' : '功能特点：' }}</strong>
         </el-text>
-        <ul class="list-disc pl-5 space-y-1">
+        <ul v-if="isEn" class="list-disc pl-5 space-y-1">
+          <li>Multiple preset ID photo sizes (1-inch, 2-inch, passport, ID card, etc.)</li>
+          <li>Custom dimensions supported</li>
+          <li>Proportional zoom for easily framing faces from large photos</li>
+          <li>Drag the crop frame to adjust position</li>
+          <li>Rectangle mode: standard rectangular crop for front-facing photos</li>
+          <li>Quadrilateral mode: perspective crop to correct shooting angle distortion</li>
+          <li>Export as PNG (transparent background) or JPG</li>
+          <li>Adjustable JPG compression quality (50%–100%)</li>
+          <li>Custom background color support</li>
+        </ul>
+        <ul v-else class="list-disc pl-5 space-y-1">
           <li>支持多种预设证件照尺寸（一寸、二寸、护照、身份证等）</li>
           <li>支持自定义任意尺寸</li>
           <li>支持图片等比缩放，方便从大图中选择人脸区域</li>
@@ -896,9 +915,16 @@ onUnmounted(() => {
         </ul>
 
         <el-text tag="div">
-          <strong>使用步骤：</strong>
+          <strong>{{ isEn ? 'How to Use:' : '使用步骤：' }}</strong>
         </el-text>
-        <ol class="list-decimal pl-5 space-y-1">
+        <ol v-if="isEn" class="list-decimal pl-5 space-y-1">
+          <li>Upload or drag a photo into the upload area</li>
+          <li>Select a preset size or enter custom dimensions</li>
+          <li>Choose a crop mode (Rectangle / Quadrilateral)</li>
+          <li>Use zoom buttons to scale and drag the crop frame to position</li>
+          <li>Preview updates automatically; click Download when satisfied</li>
+        </ol>
+        <ol v-else class="list-decimal pl-5 space-y-1">
           <li>上传或拖拽照片到上传区域</li>
           <li>选择预设尺寸或输入自定义尺寸</li>
           <li>选择裁剪模式（矩形/四边形）</li>
@@ -907,9 +933,17 @@ onUnmounted(() => {
         </ol>
 
         <el-text tag="div">
-          <strong>常见证件照尺寸参考：</strong>
+          <strong>{{ isEn ? 'Common ID Photo Size Reference:' : '常见证件照尺寸参考：' }}</strong>
         </el-text>
-        <ul class="list-disc pl-5 space-y-1">
+        <ul v-if="isEn" class="list-disc pl-5 space-y-1">
+          <li>1-inch: 295×413px (25×35mm)</li>
+          <li>2-inch: 413×579px (35×49mm)</li>
+          <li>Small 1-inch: 260×378px (22×32mm)</li>
+          <li>Small 2-inch: 390×567px (33×48mm)</li>
+          <li>Passport / Visa: 330×480px (33×48mm)</li>
+          <li>ID Card: 358×441px</li>
+        </ul>
+        <ul v-else class="list-disc pl-5 space-y-1">
           <li>一寸：295×413px（25×35mm）</li>
           <li>二寸：413×579px（35×49mm）</li>
           <li>小一寸：260×378px（22×32mm）</li>

@@ -6,7 +6,7 @@
       <div v-if="message.role === 'user'" class="mb-3">
         <div class="flex items-start gap-3">
           <div class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-white font-medium">
-            我
+            {{ isEn ? 'Me' : '我' }}
           </div>
           <div class="flex-1">
             <div class="text-body-sm text-gray-800 whitespace-pre-wrap">{{ message.content }}</div>
@@ -52,13 +52,13 @@
         @click="$emit('clear-history')"
         class="px-4 py-2 text-body-sm text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
       >
-        🗑️ 清空对话
+        {{ isEn ? '🗑️ Clear Chat' : '🗑️ 清空对话' }}
       </button>
       <button
         @click="$emit('new-topic')"
         class="px-4 py-2 text-body-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
       >
-        ✨ 新话题
+        {{ isEn ? '✨ New Topic' : '✨ 新话题' }}
       </button>
     </div>
   </div>
@@ -67,6 +67,9 @@
 <script setup lang="ts">
 import MarkdownIt from 'markdown-it'
 import { sanitizeCustomHtml } from '@/utils/sanitizeHtml'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const md = new MarkdownIt({
   html: true,

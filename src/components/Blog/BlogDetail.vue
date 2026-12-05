@@ -13,7 +13,10 @@ import View from '~icons/ep/view'
 import Back from '~icons/ep/back'
 import Menu from '~icons/ep/menu'
 import magicStick from '~icons/ep/magic-stick'
+import { useLocale } from '@/i18n'
+import { localizeToolTitle, localizeToolDesc } from '@/i18n/tools'
 
+const { isEn } = useLocale()
 const route = useRoute()
 const router = useRouter()
 const toolsStore = useToolsStore()
@@ -141,7 +144,7 @@ const load = async () => {
   post.value = null
   try {
     post.value = await fetchBlogPost(slug)
-    document.title = `${post.value.title} | 博客`
+    document.title = `${post.value.title} | ${isEn.value ? 'Blog' : '博客'}`
     await loadRelatedTools()
     // 正文渲染后初始化目录高亮；URL 带 #锚点 时直达对应章节
     await nextTick()
@@ -172,12 +175,12 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 <template>
   <div class="max-w-6xl mx-auto px-4 pt-6 pb-2 w-full">
     <!-- 加载中 -->
-    <div v-if="loading" class="mt-16 text-center text-sm text-ink-400">加载中…</div>
+    <div v-if="loading" class="mt-16 text-center text-sm text-ink-400">{{ isEn ? 'Loading…' : '加载中…' }}</div>
 
     <!-- 未找到 -->
     <div v-else-if="notFound || !post" class="mt-16 text-center">
-      <p class="text-ink-500 dark:text-ink-400 text-sm">文章不存在或未发布</p>
-      <el-button class="mt-4" @click="goBack">返回博客列表</el-button>
+      <p class="text-ink-500 dark:text-ink-400 text-sm">{{ isEn ? 'Post not found or unpublished' : '文章不存在或未发布' }}</p>
+      <el-button class="mt-4" @click="goBack">{{ isEn ? 'Back to Blog' : '返回博客列表' }}</el-button>
     </div>
 
     <template v-else>
@@ -187,7 +190,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
           v-if="toc.length"
           class="hidden lg:block w-56 shrink-0 sticky top-6 max-h-[calc(100vh-48px)] overflow-y-auto pb-4"
         >
-          <div class="text-xs font-medium text-ink-400 mb-2 px-3">目录</div>
+          <div class="text-xs font-medium text-ink-400 mb-2 px-3">{{ isEn ? 'Contents' : '目录' }}</div>
           <nav>
             <a
               v-for="item in toc"
@@ -210,9 +213,9 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
         <div class="mb-4 flex items-center justify-between gap-3">
           <el-button size="small" @click="router.push('/blog')">
             <Back class="w-4 h-4" aria-hidden="true" />
-            返回博客列表
+            {{ isEn ? 'Back to Blog' : '返回博客列表' }}
           </el-button>
-          <el-button v-if="canEdit" size="small" @click="editPost">编辑文章</el-button>
+          <el-button v-if="canEdit" size="small" @click="editPost">{{ isEn ? 'Edit Post' : '编辑文章' }}</el-button>
         </div>
         <!-- 标题与元信息 -->
         <h1 class="text-2xl md:text-3xl font-bold text-ink-900 dark:text-ink-100 leading-snug m-0">
@@ -237,13 +240,13 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
             v-if="post.author_type === 'admin'"
             class="px-1.5 py-px rounded bg-accent-100 dark:bg-accent-500/20 text-accent-700 dark:text-accent-300 text-[10px] font-medium"
           >
-            站长
+            {{ isEn ? 'Admin' : '站长' }}
           </span>
           <span class="inline-flex items-center gap-1">
             <View class="w-3.5 h-3.5" aria-hidden="true" />
             {{ post.views }}
           </span>
-          <span>发布于 {{ formatDate(post.published_at) }}</span>
+          <span>{{ isEn ? `Published ${formatDate(post.published_at)}` : `发布于 ${formatDate(post.published_at)}` }}</span>
         </div>
 
         <!-- 标签 -->
@@ -274,7 +277,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
       <section
         v-if="relatedTools.length"
         class="mt-6 rounded-2xl border border-border-subtle bg-white dark:bg-surface-1 p-5"
-        aria-label="相关工具推荐"
+        :aria-label="isEn ? 'Related Tools' : '相关工具推荐'"
       >
         <div class="flex items-center gap-2 mb-4">
           <span
@@ -284,9 +287,9 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
             <magicStick class="w-4 h-4" />
           </span>
           <h2 class="text-base font-bold text-ink-900 dark:text-ink-100 m-0">
-            {{ post?.related_tools ? '文中相关工具' : '热门工具推荐' }}
+            {{ post?.related_tools ? (isEn ? 'Related Tools' : '文中相关工具') : (isEn ? 'Popular Tools' : '热门工具推荐') }}
           </h2>
-          <span class="text-xs text-ink-400">在线免费用</span>
+          <span class="text-xs text-ink-400">{{ isEn ? 'Free online' : '在线免费用' }}</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <button
@@ -299,7 +302,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
             <img
               v-if="tool.logo"
               :src="tool.logo"
-              :alt="tool.title"
+              :alt="localizeToolTitle(tool.url, tool.title)"
               loading="lazy"
               class="w-9 h-9 rounded-lg object-contain shrink-0"
             />
@@ -308,14 +311,14 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
               class="w-9 h-9 rounded-lg bg-brand-gradient-soft text-accent-600 flex items-center justify-center text-sm font-semibold shrink-0"
               aria-hidden="true"
             >
-              {{ (tool.title || '?').charAt(0) }}
+              {{ (localizeToolTitle(tool.url, tool.title) || '?').charAt(0) }}
             </div>
             <div class="min-w-0">
               <div class="text-sm font-medium text-ink-900 dark:text-ink-100 truncate">
-                {{ tool.title }}
+                {{ localizeToolTitle(tool.url, tool.title) }}
               </div>
               <div class="text-xs text-ink-400 truncate mt-0.5">
-                {{ tool.desc || '免费在线使用' }}
+                {{ localizeToolDesc(tool.url, tool.desc) || (isEn ? 'Free online tool' : '免费在线使用') }}
               </div>
             </div>
           </button>
@@ -330,7 +333,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
           @click="goBack"
         >
           <Back class="w-4 h-4" aria-hidden="true" />
-          返回博客列表
+          {{ isEn ? 'Back to Blog' : '返回博客列表' }}
         </button>
       </div>
         </div>
@@ -340,8 +343,8 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
       <template v-if="toc.length">
         <button
           type="button"
-          aria-label="文章目录"
-          title="文章目录"
+          :aria-label="isEn ? 'Table of Contents' : '文章目录'"
+          :title="isEn ? 'Table of Contents' : '文章目录'"
           class="lg:hidden fixed right-[30px] bottom-[112px] z-40 w-10 h-10 rounded-full bg-white dark:bg-surface-2 border border-border-subtle shadow-lg flex items-center justify-center text-ink-600 dark:text-ink-300 cursor-pointer hover:text-accent-600 transition-colors"
           @click="tocDrawer = true"
         >
@@ -349,7 +352,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
         </button>
         <el-drawer v-model="tocDrawer" size="260px" direction="ltr" :with-header="false" :lock-scroll="false">
           <div class="h-full overflow-y-auto py-2">
-            <div class="text-xs font-medium text-ink-400 mb-2 px-3">目录</div>
+            <div class="text-xs font-medium text-ink-400 mb-2 px-3">{{ isEn ? 'Contents' : '目录' }}</div>
             <nav>
               <a
                 v-for="item in toc"

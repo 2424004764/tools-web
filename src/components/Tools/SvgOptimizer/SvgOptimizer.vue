@@ -4,10 +4,13 @@ import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: 'SVG 压缩与优化',
-})
+const { isEn } = useLocale()
+
+const info = computed(() => ({
+  title: isEn.value ? 'SVG Optimizer' : 'SVG 压缩与优化',
+}))
 
 const SAMPLE_SVG = `<?xml version="1.0" encoding="UTF-8"?>
 <!-- Generator: Design Tool 2026 -->
@@ -51,12 +54,12 @@ function optimizeSvg(raw: string): { result: string; error: string } {
     const doc = parser.parseFromString(text, 'image/svg+xml')
     const parserErr = doc.querySelector('parsererror')
     if (parserErr) {
-      return { result: '', error: 'SVG XML 解析失败，请检查标签是否闭合。' }
+      return { result: '', error: isEn.value ? 'Failed to parse SVG XML. Please check if tags are properly closed.' : 'SVG XML 解析失败，请检查标签是否闭合。' }
     }
 
     const svgEl = doc.documentElement
     if (svgEl.tagName.toLowerCase() !== 'svg') {
-      return { result: '', error: '根节点不是 <svg> 元素。' }
+      return { result: '', error: isEn.value ? 'Root element is not <svg>.' : '根节点不是 <svg> 元素。' }
     }
 
     if (opts.removeMetadata) {
@@ -118,7 +121,7 @@ function optimizeSvg(raw: string): { result: string; error: string } {
     }
     return { result: serialized, error: '' }
   } catch (e: any) {
-    return { result: '', error: e?.message || '优化失败' }
+    return { result: '', error: e?.message || (isEn.value ? 'Optimization failed' : '优化失败') }
   }
 }
 
@@ -145,7 +148,7 @@ const handleFileUpload = async (e: Event) => {
   input.value = ''
   if (!file) return
   svgInput.value = await file.text()
-  ElMessage.success(`已加载 ${file.name}`)
+  ElMessage.success(isEn.value ? `Loaded ${file.name}` : `已加载 ${file.name}`)
 }
 
 const downloadSvg = () => {
@@ -169,28 +172,28 @@ const downloadSvg = () => {
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <label class="el-button el-button--primary el-button--small cursor-pointer">
-            上传 SVG 文件
+            {{ isEn ? 'Upload SVG' : '上传 SVG 文件' }}
             <input type="file" accept=".svg,image/svg+xml" class="hidden" @change="handleFileUpload" />
           </label>
-          <el-button size="small" @click="svgInput = SAMPLE_SVG">示例 SVG</el-button>
-          <el-button size="small" @click="svgInput = ''">清空</el-button>
+          <el-button size="small" @click="svgInput = SAMPLE_SVG">{{ isEn ? 'Sample SVG' : '示例 SVG' }}</el-button>
+          <el-button size="small" @click="svgInput = ''">{{ isEn ? 'Clear' : '清空' }}</el-button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <el-tag type="info">原始: {{ originalBytes }} B</el-tag>
-          <el-tag type="success">优化后: {{ optimizedBytes }} B (节省 {{ savedPercent }}%)</el-tag>
+          <el-tag type="info">{{ isEn ? 'Original' : '原始' }}: {{ originalBytes }} B</el-tag>
+          <el-tag type="success">{{ isEn ? 'Optimized' : '优化后' }}: {{ optimizedBytes }} B ({{ isEn ? 'Saved' : '节省' }} {{ savedPercent }}%)</el-tag>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-4 p-3 rounded-xl bg-gray-50 dark:bg-slate-800 text-xs">
-        <el-checkbox v-model="opts.removeXmlDecl" size="small">移除 XML 声明</el-checkbox>
-        <el-checkbox v-model="opts.removeComments" size="small">移除注释</el-checkbox>
-        <el-checkbox v-model="opts.removeMetadata" size="small">移除 metadata/desc</el-checkbox>
-        <el-checkbox v-model="opts.removeEmptyGroups" size="small">移除空分组</el-checkbox>
-        <el-checkbox v-model="opts.removeEditorAttrs" size="small">移除编辑器冗余属性</el-checkbox>
-        <el-checkbox v-model="opts.minifyWhitespace" size="small">压缩空白</el-checkbox>
+        <el-checkbox v-model="opts.removeXmlDecl" size="small">{{ isEn ? 'Remove XML decl' : '移除 XML 声明' }}</el-checkbox>
+        <el-checkbox v-model="opts.removeComments" size="small">{{ isEn ? 'Remove comments' : '移除注释' }}</el-checkbox>
+        <el-checkbox v-model="opts.removeMetadata" size="small">{{ isEn ? 'Remove metadata/desc' : '移除 metadata/desc' }}</el-checkbox>
+        <el-checkbox v-model="opts.removeEmptyGroups" size="small">{{ isEn ? 'Remove empty groups' : '移除空分组' }}</el-checkbox>
+        <el-checkbox v-model="opts.removeEditorAttrs" size="small">{{ isEn ? 'Remove editor attrs' : '移除编辑器冗余属性' }}</el-checkbox>
+        <el-checkbox v-model="opts.minifyWhitespace" size="small">{{ isEn ? 'Minify whitespace' : '压缩空白' }}</el-checkbox>
         <div class="flex items-center gap-1.5">
-          <el-checkbox v-model="opts.roundNumbers" size="small">小数精度</el-checkbox>
+          <el-checkbox v-model="opts.roundNumbers" size="small">{{ isEn ? 'Decimal precision' : '小数精度' }}</el-checkbox>
           <el-input-number v-model="opts.precision" :min="0" :max="4" size="small" style="width: 82px" />
         </div>
       </div>
@@ -198,18 +201,18 @@ const downloadSvg = () => {
       <!-- 预览与代码 -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="flex flex-col gap-2">
-          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">原始 SVG 代码</span>
+          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Original SVG Code' : '原始 SVG 代码' }}</span>
           <el-input v-model="svgInput" type="textarea" :rows="14" class="font-mono text-xs" />
           <el-alert v-if="optResult.error" :title="optResult.error" type="error" :closable="false" show-icon />
         </div>
 
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">可视化预览</span>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Visual Preview' : '可视化预览' }}</span>
             <el-radio-group v-model="previewBg" size="small">
-              <el-radio-button label="checker">透明格</el-radio-button>
-              <el-radio-button label="light">浅色</el-radio-button>
-              <el-radio-button label="dark">深色</el-radio-button>
+              <el-radio-button label="checker">{{ isEn ? 'Checker' : '透明格' }}</el-radio-button>
+              <el-radio-button label="light">{{ isEn ? 'Light' : '浅色' }}</el-radio-button>
+              <el-radio-button label="dark">{{ isEn ? 'Dark' : '深色' }}</el-radio-button>
             </el-radio-group>
           </div>
           <div
@@ -221,32 +224,36 @@ const downloadSvg = () => {
             }"
           >
             <img v-if="dataUri" :src="dataUri" class="max-w-full max-h-64 object-contain" alt="SVG preview" />
-            <span v-else class="text-xs text-gray-400">暂无预览</span>
+            <span v-else class="text-xs text-gray-400">{{ isEn ? 'No preview' : '暂无预览' }}</span>
           </div>
         </div>
 
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">优化后 SVG</span>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Optimized SVG' : '优化后 SVG' }}</span>
             <div class="flex gap-1.5">
               <el-button size="small" type="primary" :disabled="!optimizedSvg" @click="copy(optimizedSvg)">
-                复制 SVG
+                {{ isEn ? 'Copy SVG' : '复制 SVG' }}
               </el-button>
-              <el-button size="small" :disabled="!optimizedSvg" @click="downloadSvg">下载</el-button>
+              <el-button size="small" :disabled="!optimizedSvg" @click="downloadSvg">{{ isEn ? 'Download' : '下载' }}</el-button>
             </div>
           </div>
           <el-input :model-value="optimizedSvg" type="textarea" :rows="10" readonly class="font-mono text-xs" />
           <div class="flex flex-wrap gap-2 mt-1">
-            <el-button size="small" :disabled="!dataUri" @click="copy(dataUri)">复制 Data URI</el-button>
-            <el-button size="small" :disabled="!cssBg" @click="copy(cssBg)">复制 CSS 背景</el-button>
+            <el-button size="small" :disabled="!dataUri" @click="copy(dataUri)">{{ isEn ? 'Copy Data URI' : '复制 Data URI' }}</el-button>
+            <el-button size="small" :disabled="!cssBg" @click="copy(cssBg)">{{ isEn ? 'Copy CSS Background' : '复制 CSS 背景' }}</el-button>
           </div>
         </div>
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <el-text>
-        纯前端 SVG 精简与压缩工具：自动剔除 XML 声明、注释、元数据、空分组与设计软件冗余属性，压缩坐标小数精度并折叠空白，实时对比压缩率，一键复制 SVG 源码、Data URI 或 CSS background-image 代码。
+        {{
+          isEn
+            ? 'Client-side SVG optimizer and compressor: automatically strips XML declarations, comments, metadata, empty groups, and redundant editor attributes, rounds numeric precision, and minifies whitespace. Compare compression ratio in real time and copy SVG source, Data URI, or CSS background-image in one click.'
+            : '纯前端 SVG 精简与压缩工具：自动剔除 XML 声明、注释、元数据、空分组与设计软件冗余属性，压缩坐标小数精度并折叠空白，实时对比压缩率，一键复制 SVG 源码、Data URI 或 CSS background-image 代码。'
+        }}
       </el-text>
     </ToolDetail>
   </div>

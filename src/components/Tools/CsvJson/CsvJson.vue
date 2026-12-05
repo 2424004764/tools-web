@@ -4,6 +4,9 @@ import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { ElMessage } from 'element-plus'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 type Mode = 'csv2json' | 'json2csv'
 type DelimKey = 'comma' | 'tab' | 'semicolon' | 'pipe' | 'custom'
@@ -84,9 +87,9 @@ function toJSON() {
       return o
     })
     result.value = JSON.stringify(out, null, 2)
-    ElMessage.success('转换成功')
+    ElMessage.success(isEn.value ? 'Converted successfully' : '转换成功')
   } catch (e: any) {
-    ElMessage.error(e?.message || '转换失败')
+    ElMessage.error(e?.message || (isEn.value ? 'Conversion failed' : '转换失败'))
   }
 }
 
@@ -139,9 +142,9 @@ function toCSV() {
     }
 
     result.value = lines.join('\r\n')
-    ElMessage.success('转换成功')
+    ElMessage.success(isEn.value ? 'Converted successfully' : '转换成功')
   } catch (e: any) {
-    ElMessage.error(e?.message || '转换失败，请检查 JSON 是否有效')
+    ElMessage.error(e?.message || (isEn.value ? 'Conversion failed, please check JSON syntax' : '转换失败，请检查 JSON 是否有效'))
   }
 }
 
@@ -191,18 +194,18 @@ function fillJsonExample() {
         </el-radio-group>
 
         <div class="flex items-center gap-2">
-          <span class="text-body-sm text-gray-600">分隔符：</span>
+          <span class="text-body-sm text-gray-600">{{ isEn ? 'Delimiter:' : '分隔符：' }}</span>
           <el-select v-model="opts.delimKey" style="width: 160px">
-            <el-option label="逗号 (,)" value="comma" />
-            <el-option label="制表符 (Tab)" value="tab" />
-            <el-option label="分号 (;)" value="semicolon" />
-            <el-option label="竖线 (|)" value="pipe" />
-            <el-option label="自定义" value="custom" />
+            <el-option :label="isEn ? 'Comma (,)' : '逗号 (,)'" value="comma" />
+            <el-option :label="isEn ? 'Tab (\\t)' : '制表符 (Tab)'" value="tab" />
+            <el-option :label="isEn ? 'Semicolon (;)' : '分号 (;)'" value="semicolon" />
+            <el-option :label="isEn ? 'Pipe (|)' : '竖线 (|)'" value="pipe" />
+            <el-option :label="isEn ? 'Custom' : '自定义'" value="custom" />
           </el-select>
           <el-input
             v-if="opts.delimKey==='custom'"
             v-model="opts.customDelim"
-            placeholder="自定义分隔符"
+            :placeholder="isEn ? 'Custom delimiter' : '自定义分隔符'"
             style="width: 140px"
             maxlength="3"
           />
@@ -211,23 +214,23 @@ function fillJsonExample() {
         <el-switch
           v-if="mode==='csv2json'"
           v-model="opts.hasHeader"
-          active-text="首行是列头"
-          inactive-text="自动生成列头"
+          :active-text="isEn ? 'First row is header' : '首行是列头'"
+          :inactive-text="isEn ? 'Auto-generate headers' : '自动生成列头'"
         />
         <el-switch
           v-else
           v-model="opts.includeHeader"
-          active-text="输出包含列头"
-          inactive-text="不包含列头"
+          :active-text="isEn ? 'Include header' : '输出包含列头'"
+          :inactive-text="isEn ? 'No header' : '不包含列头'"
         />
 
-        <el-button type="primary" @click="convert">转换</el-button>
-        <el-button @click="copyResult">复制结果</el-button>
-        <el-button type="danger" @click="clearAll">清空</el-button>
+        <el-button type="primary" @click="convert">{{ isEn ? 'Convert' : '转换' }}</el-button>
+        <el-button @click="copyResult">{{ isEn ? 'Copy Result' : '复制结果' }}</el-button>
+        <el-button type="danger" @click="clearAll">{{ isEn ? 'Clear' : '清空' }}</el-button>
       </div>
 
       <div class="mt-3 text-body-sm text-gray-500">
-        示例：
+        {{ isEn ? 'Examples: ' : '示例：' }}
         <el-link type="primary" @click="fillCsvExample">CSV</el-link>
         <span class="mx-1">/</span>
         <el-link type="primary" @click="fillTsvExample">TSV</el-link>
@@ -237,27 +240,33 @@ function fillJsonExample() {
 
       <div class="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div v-if="mode==='csv2json'" class="lg:col-span-1">
-          <div class="mb-2 text-body-sm text-gray-600">CSV/TSV 输入</div>
-          <el-input type="textarea" :rows="16" v-model="csvInput" placeholder="粘贴 CSV/TSV 内容" />
+          <div class="mb-2 text-body-sm text-gray-600">{{ isEn ? 'CSV/TSV Input' : 'CSV/TSV 输入' }}</div>
+          <el-input type="textarea" :rows="16" v-model="csvInput" :placeholder="isEn ? 'Paste CSV/TSV content' : '粘贴 CSV/TSV 内容'" />
         </div>
         <div v-if="mode==='json2csv'" class="lg:col-span-1">
-          <div class="mb-2 text-body-sm text-gray-600">JSON 输入（数组）</div>
-          <el-input type="textarea" :rows="16" v-model="jsonInput" placeholder='如：[{"a":1},{"a":2}]' />
+          <div class="mb-2 text-body-sm text-gray-600">{{ isEn ? 'JSON Input (Array)' : 'JSON 输入（数组）' }}</div>
+          <el-input type="textarea" :rows="16" v-model="jsonInput" :placeholder="isEn ? 'e.g. [{&quot;a&quot;:1},{&quot;a&quot;:2}]' : '如：[{&quot;a&quot;:1},{&quot;a&quot;:2}]'" />
         </div>
 
         <div :class="mode==='csv2json' ? 'lg:col-span-2' : 'lg:col-span-2'">
-          <div class="mb-2 text-body-sm text-gray-600">结果</div>
-          <el-input type="textarea" :rows="16" v-model="result" placeholder="转换结果" />
+          <div class="mb-2 text-body-sm text-gray-600">{{ isEn ? 'Result' : '结果' }}</div>
+          <el-input type="textarea" :rows="16" v-model="result" :placeholder="isEn ? 'Conversion result' : '转换结果'" />
         </div>
       </div>
     </div>
 
-    <ToolDetail title="描述">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text v-if="!isEn">
         - 支持分隔符选择（逗号/制表符/分号/竖线/自定义）与列头推断。<br />
         - CSV→JSON：可指定首行是否列头；若否，将自动生成 col_1...。<br />
         - JSON→CSV：自动合并对象键为列头；支持选择是否输出列头。<br />
         - 支持复制、清空与示例填充。
+      </el-text>
+      <el-text v-else>
+        - Supports comma, tab, semicolon, pipe, or custom delimiters.<br />
+        - CSV → JSON: Use the first row as headers or auto-generate col_1, col_2...<br />
+        - JSON → CSV: Automatically merges object keys as columns with optional header row.<br />
+        - One-click copy, clear, and sample data.
       </el-text>
     </ToolDetail>
   </div>

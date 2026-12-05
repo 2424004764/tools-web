@@ -8,9 +8,11 @@ import Camera from '~icons/ep/camera'
 import Upload from '~icons/ep/upload'
 import CopyDocument from '~icons/ep/copyDocument'
 import Delete from '~icons/ep/delete'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
-  title: "二维码识别",
   scanResult: '',
   isScanning: false,
   activeTab: 'upload', // 改为默认显示图片识别
@@ -23,13 +25,13 @@ const isScanning = ref(false)
 // 识别二维码功能
 const handleScan = (result: string) => {
   scanResult.value = result
-  ElMessage.success('二维码识别成功！')
+  ElMessage.success(isEn.value ? 'QR code scanned successfully!' : '二维码识别成功！')
   isScanning.value = false
 }
 
 const handleError = (error: any) => {
   console.error('扫描错误:', error)
-  ElMessage.error('扫描失败，请重试')
+  ElMessage.error(isEn.value ? 'Scan failed, please try again' : '扫描失败，请重试')
 }
 
 const startScan = () => {
@@ -43,22 +45,22 @@ const stopScan = () => {
 // 复制结果
 const copyResult = async () => {
   if (!scanResult.value) {
-    ElMessage.warning('没有可复制的内容')
+    ElMessage.warning(isEn.value ? 'No content to copy' : '没有可复制的内容')
     return
   }
   
   try {
     await navigator.clipboard.writeText(scanResult.value)
-    ElMessage.success('复制成功！')
+    ElMessage.success(isEn.value ? 'Copied!' : '复制成功！')
   } catch (error) {
-    ElMessage.error('复制失败，请手动复制')
+    ElMessage.error(isEn.value ? 'Copy failed, please copy manually' : '复制失败，请手动复制')
   }
 }
 
 // 清空结果
 const clearResult = () => {
   scanResult.value = ''
-  ElMessage.success('已清空结果')
+  ElMessage.success(isEn.value ? 'Result cleared' : '已清空结果')
 }
 
 // 打开链接
@@ -69,14 +71,14 @@ const openLink = (url: string) => {
 
 <template>
   <div class="qrcode-scan-page flex flex-col mt-3 ml-4 flex-1 mr-3 min-w-0">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'QR Code Scanner' : '二维码识别'"></DetailHeader>
 
     <div class="p-6 rounded-2xl bg-white dark:bg-surface-0 border border-transparent dark:border-border-default shadow-sm min-w-0">
       <!-- 识别方式选择 -->
       <el-tabs v-model="info.activeTab" class="mb-6">
-        <el-tab-pane label="图片识别" name="upload">
+        <el-tab-pane :label="isEn ? 'Image Scan' : '图片识别'" name="upload">
           <div class="text-center">
-            <h3 class="text-body-lg font-medium text-gray-900 dark:text-ink-900 mb-4">图片识别</h3>
+            <h3 class="text-body-lg font-medium text-gray-900 dark:text-ink-900 mb-4">{{ isEn ? 'Image Scan' : '图片识别' }}</h3>
             
             <label class="upload-zone block border-2 border-dashed border-gray-300 dark:border-border-strong rounded-lg p-8 max-w-md mx-auto cursor-pointer">
               <!-- 使用 QrcodeCapture 处理文件上传 -->
@@ -90,8 +92,8 @@ const openLink = (url: string) => {
                     <Upload />
                   </el-icon>
                   <div class="text-gray-500">
-                    <p>点击选择图片或拖拽图片到此处</p>
-                    <p class="text-body-sm">支持 PNG、JPG、JPEG 等格式</p>
+                    <p>{{ isEn ? 'Click to select or drag an image here' : '点击选择图片或拖拽图片到此处' }}</p>
+                    <p class="text-body-sm">{{ isEn ? 'Supports PNG, JPG, JPEG and other formats' : '支持 PNG、JPG、JPEG 等格式' }}</p>
                   </div>
               </div>
             </label>
@@ -103,15 +105,15 @@ const openLink = (url: string) => {
                 class="drop-zone w-full h-32 mt-4 border-2 border-dashed border-gray-300 dark:border-border-strong rounded-lg flex items-center justify-center"
               >
                 <div class="text-center">
-                  <p class="text-gray-500 dark:text-ink-500 text-body-sm">或拖拽图片到此处</p>
+                  <p class="text-gray-500 dark:text-ink-500 text-body-sm">{{ isEn ? 'Or drag an image here' : '或拖拽图片到此处' }}</p>
                 </div>
               </QrcodeDropZone>
             </div>
         </el-tab-pane>
 
-        <el-tab-pane label="摄像头扫描" name="camera">
+        <el-tab-pane :label="isEn ? 'Camera Scan' : '摄像头扫描'" name="camera">
           <div class="text-center">
-            <h3 class="text-body-lg font-medium text-gray-900 dark:text-ink-900 mb-4">摄像头扫描识别</h3>
+            <h3 class="text-body-lg font-medium text-gray-900 dark:text-ink-900 mb-4">{{ isEn ? 'Camera QR Scanner' : '摄像头扫描识别' }}</h3>
             
             <!-- 扫描区域 -->
             <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 mb-4 max-w-md mx-auto">
@@ -125,7 +127,7 @@ const openLink = (url: string) => {
                 <el-icon class="text-4xl text-gray-400 mb-4">
                   <Camera />
                 </el-icon>
-                <p class="text-gray-500 dark:text-ink-500">点击开始扫描按钮开始识别二维码</p>
+                <p class="text-gray-500 dark:text-ink-500">{{ isEn ? 'Click Start Scan to recognize a QR code' : '点击开始扫描按钮开始识别二维码' }}</p>
               </div>
             </div>
 
@@ -136,13 +138,13 @@ const openLink = (url: string) => {
                 @click="startScan"
                 :disabled="isScanning"
               >
-                开始扫描
+                {{ isEn ? 'Start Scan' : '开始扫描' }}
               </el-button>
               <el-button 
                 @click="stopScan"
                 :disabled="!isScanning"
               >
-                停止扫描
+                {{ isEn ? 'Stop Scan' : '停止扫描' }}
               </el-button>
             </div>
           </div>
@@ -152,7 +154,7 @@ const openLink = (url: string) => {
       <!-- 识别结果 -->
       <div v-if="scanResult" class="border-t border-border-default pt-6">
         <div class="flex items-center justify-between mb-4">
-          <h4 class="text-body-lg font-medium text-gray-900 dark:text-ink-900">识别结果：</h4>
+          <h4 class="text-body-lg font-medium text-gray-900 dark:text-ink-900">{{ isEn ? 'Scan Result:' : '识别结果：' }}</h4>
           <div class="space-x-2">
             <el-button 
               size="small" 
@@ -160,7 +162,7 @@ const openLink = (url: string) => {
               type="danger"
             >
               <el-icon><Delete /></el-icon>
-              清空结果
+              {{ isEn ? 'Clear' : '清空结果' }}
             </el-button>
             <el-button 
               size="small" 
@@ -168,7 +170,7 @@ const openLink = (url: string) => {
               @click="copyResult"
             >
               <el-icon><CopyDocument /></el-icon>
-              复制结果
+              {{ isEn ? 'Copy' : '复制结果' }}
             </el-button>
           </div>
         </div>
@@ -183,21 +185,29 @@ const openLink = (url: string) => {
             type="success" 
             @click="openLink(scanResult)"
           >
-            打开链接
+            {{ isEn ? 'Open Link' : '打开链接' }}
           </el-button>
         </div>
       </div>
     </div>
 
     <!-- 工具详情 -->
-    <ToolDetail title="描述">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text v-if="!isEn">
         二维码识别工具，支持多种识别方式：<br><br>
         
         摄像头扫描：实时扫描识别二维码，适用于手机、电脑等设备<br>
         图片识别：支持点击上传或拖拽图片进行识别<br><br>
         
         支持识别各种类型的二维码内容，包括网址、文本、联系方式等。识别结果支持复制和直接打开链接。
+      </el-text>
+      <el-text v-else>
+        QR code scanner supporting multiple input methods:<br><br>
+        
+        Camera Scan: Real-time QR code scanning for mobile phones and computers<br>
+        Image Scan: Click to upload or drag and drop an image to decode<br><br>
+        
+        Supports various QR code contents including URLs, text, and contact info. Results can be copied or opened directly as links.
       </el-text>
     </ToolDetail>
   </div>

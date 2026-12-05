@@ -3,8 +3,8 @@
     <div class="flex items-center gap-3 mb-6">
       <div class="text-4xl">📧</div>
       <div>
-        <h2 class="text-h2 font-bold text-gray-800">智能文案助手</h2>
-        <p class="text-body-sm text-gray-600">为营销、社交媒体生成吸引人的文案</p>
+        <h2 class="text-h2 font-bold text-gray-800">{{ isEn ? 'Smart Copywriting Assistant' : '智能文案助手' }}</h2>
+        <p class="text-body-sm text-gray-600">{{ isEn ? 'Generate engaging copy for marketing and social media' : '为营销、社交媒体生成吸引人的文案' }}</p>
       </div>
     </div>
 
@@ -22,7 +22,7 @@
     <div class="bg-white rounded-lg p-4 mb-4 space-y-4">
       <!-- 文案类型（仅首次显示） -->
       <div v-if="chatMessages.length === 0">
-        <label class="block text-body-sm font-medium text-gray-700 mb-2">文案类型</label>
+        <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Copy Type' : '文案类型' }}</label>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
           <button
             v-for="type in copyTypes"
@@ -42,7 +42,7 @@
 
       <!-- 平台选择（仅首次显示） -->
       <div v-if="chatMessages.length === 0">
-        <label class="block text-body-sm font-medium text-gray-700 mb-2">发布平台</label>
+        <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Platform' : '发布平台' }}</label>
         <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
           <button
             v-for="platform in platforms"
@@ -63,14 +63,14 @@
       <!-- 主题输入 -->
       <div>
         <label class="block text-body-sm font-medium text-gray-700 mb-2">
-          {{ chatMessages.length > 0 ? '💬 继续追问' : '文案主题' }}
+          {{ chatMessages.length > 0 ? (isEn ? '💬 Follow-up Question' : '💬 继续追问') : (isEn ? 'Copy Topic' : '文案主题') }}
         </label>
         <input
           :value="topic"
           @input="$emit('update:topic', ($event.target as HTMLInputElement).value)"
           @keyup.enter="handleGenerate"
           :disabled="isGenerating"
-          :placeholder="chatMessages.length > 0 ? '继续提问，例如：能加上限时优惠信息吗？换个更年轻化的风格？' : '例如：推广新款手机、咖啡店促销活动...'"
+          :placeholder="chatMessages.length > 0 ? (isEn ? 'Ask a follow-up, e.g., Add a limited-time offer? Make it more youthful?' : '继续提问，例如：能加上限时优惠信息吗？换个更年轻化的风格？') : (isEn ? 'e.g., New smartphone launch, coffee shop promo...' : '例如：推广新款手机、咖啡店促销活动...')"
           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         />
       </div>
@@ -81,13 +81,13 @@
         :disabled="!topic.trim() || isGenerating"
         class="w-full py-3 bg-gradient-to-r from-blue-500 to-indigo-500 text-white rounded-lg hover:from-blue-600 hover:to-indigo-600 disabled:from-gray-300 disabled:to-gray-300 disabled:cursor-not-allowed transition-all font-medium"
       >
-        {{ isGenerating ? '生成中...' : (chatMessages.length > 0 ? '💬 追问' : '✨ 生成文案') }}
+        {{ isGenerating ? (isEn ? 'Generating...' : '生成中...') : (chatMessages.length > 0 ? (isEn ? '💬 Ask' : '💬 追问') : (isEn ? '✨ Generate Copy' : '✨ 生成文案')) }}
       </button>
     </div>
 
     <!-- 快速示例（仅在首次显示） -->
     <div v-if="chatMessages.length === 0 && !isGenerating" class="bg-white rounded-lg p-4 mb-4">
-      <p class="text-body-sm font-medium text-gray-700 mb-2">💡 示例主题：</p>
+      <p class="text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? '💡 Example Topics:' : '💡 示例主题：' }}</p>
       <div class="flex flex-wrap gap-2">
         <button
           v-for="example in examples"
@@ -103,7 +103,11 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import ChatHistory, { type ChatMessage } from './ChatHistory.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface Props {
   selectedType: string
@@ -125,28 +129,26 @@ const emit = defineEmits<{
   'new-topic': []
 }>()
 
-const copyTypes = [
-  { value: 'product', label: '产品推广', emoji: '📱' },
-  { value: 'activity', label: '活动宣传', emoji: '🎉' },
-  { value: 'daily', label: '日常分享', emoji: '☀️' },
-  { value: 'brand', label: '品牌故事', emoji: '🏆' }
-]
+const copyTypes = computed(() => [
+  { value: 'product', label: isEn.value ? 'Product Promo' : '产品推广', emoji: '📱' },
+  { value: 'activity', label: isEn.value ? 'Event Promo' : '活动宣传', emoji: '🎉' },
+  { value: 'daily', label: isEn.value ? 'Daily Post' : '日常分享', emoji: '☀️' },
+  { value: 'brand', label: isEn.value ? 'Brand Story' : '品牌故事', emoji: '🏆' }
+])
 
-const platforms = [
-  { value: 'wechat', label: '朋友圈' },
-  { value: 'xiaohongshu', label: '小红书' },
-  { value: 'douyin', label: '抖音' },
-  { value: 'weibo', label: '微博' },
-  { value: 'general', label: '通用' }
-]
+const platforms = computed(() => [
+  { value: 'wechat', label: isEn.value ? 'WeChat Moments' : '朋友圈' },
+  { value: 'xiaohongshu', label: isEn.value ? 'Xiaohongshu' : '小红书' },
+  { value: 'douyin', label: isEn.value ? 'TikTok / Douyin' : '抖音' },
+  { value: 'weibo', label: isEn.value ? 'Weibo' : '微博' },
+  { value: 'general', label: isEn.value ? 'General' : '通用' }
+])
 
-const examples = [
-  '新款智能手表上市',
-  '咖啡店周年庆促销',
-  '健身房开业活动',
-  '护肤品好物分享',
-  '旅行Vlog推荐'
-]
+const examples = computed(() =>
+  isEn.value
+    ? ['New smartwatch launch', 'Coffee shop anniversary sale', 'Gym grand opening event', 'Skincare product review', 'Travel Vlog recommendation']
+    : ['新款智能手表上市', '咖啡店周年庆促销', '健身房开业活动', '护肤品好物分享', '旅行Vlog推荐']
+)
 
 const handleGenerate = () => {
   if (!props.topic.trim() || props.isGenerating) {

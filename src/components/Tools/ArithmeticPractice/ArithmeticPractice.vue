@@ -3,6 +3,9 @@ import { computed, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface Question {
   left: number
@@ -54,7 +57,7 @@ const generateQuestions = () => {
 
 const checkAnswers = () => {
   if (!info.questions.length) {
-    ElMessage.warning('请先生成练习题后再批改答案。')
+    ElMessage.warning(isEn.value ? 'Please generate questions before checking answers.' : '请先生成练习题后再批改答案。')
     return
   }
 
@@ -63,7 +66,7 @@ const checkAnswers = () => {
     info.questions.forEach(item => {
       item.invalid = !String(item.userAnswer).trim()
     })
-    ElMessage.warning('请先填写所有题目的答案，再点击批改。')
+    ElMessage.warning(isEn.value ? 'Please fill in all answers before checking.' : '请先填写所有题目的答案，再点击批改。')
     return
   }
 
@@ -83,38 +86,38 @@ const correctCount = computed(() => info.questions.filter(item => item.correct).
 
     <div class="p-4 rounded-2xl bg-white shadow-sm border border-slate-200">
       <div class="mb-4 text-slate-800">
-        <div class="text-h2 font-semibold">小学加减法练习</div>
-        <div class="mt-1 text-body-sm text-slate-500">为小学阶段提供清晰舒适的题目展示与在线批改体验。</div>
+        <div class="text-h2 font-semibold">{{ isEn ? 'Elementary Arithmetic Practice' : '小学加减法练习' }}</div>
+        <div class="mt-1 text-body-sm text-slate-500">{{ isEn ? 'Clean question display and instant online grading for elementary math.' : '为小学阶段提供清晰舒适的题目展示与在线批改体验。' }}</div>
       </div>
 
       <el-form label-position="top" label-width="120px" class="space-y-4">
         <el-row :gutter="24">
           <el-col :xs="24" :sm="24" :md="8">
-            <el-form-item label="题目数量">
+            <el-form-item :label="isEn ? 'Question Count' : '题目数量'">
               <el-input-number v-model="info.questionCount" :min="5" :max="50" :step="1" class="w-full" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="24" :md="8">
-            <el-form-item label="最大数值">
+            <el-form-item :label="isEn ? 'Max Operand' : '最大数值'">
               <el-input-number v-model="info.maxOperand" :min="5" :max="100" :step="1" class="w-full" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="24" :md="8">
-            <el-form-item label="题型选择">
+            <el-form-item :label="isEn ? 'Operation Mode' : '题型选择'">
               <el-radio-group v-model="info.mode" class="w-full">
-                <el-radio-button label="add">加法</el-radio-button>
-                <el-radio-button label="subtract">减法</el-radio-button>
-                <el-radio-button label="both">加减混合</el-radio-button>
+                <el-radio-button label="add">{{ isEn ? 'Addition' : '加法' }}</el-radio-button>
+                <el-radio-button label="subtract">{{ isEn ? 'Subtraction' : '减法' }}</el-radio-button>
+                <el-radio-button label="both">{{ isEn ? 'Mixed' : '加减混合' }}</el-radio-button>
               </el-radio-group>
             </el-form-item>
           </el-col>
         </el-row>
 
         <div class="flex flex-wrap gap-3 items-center">
-          <el-button type="primary" @click="generateQuestions">生成练习题</el-button>
-          <el-button type="success" @click="checkAnswers">批改答案</el-button>
-          <el-button @click="info.questions = []; info.checked = false">清空</el-button>
-          <span class="text-body-sm text-slate-500">可一次生成最多 50 题，适合课堂练习与家庭作业。</span>
+          <el-button type="primary" @click="generateQuestions">{{ isEn ? 'Generate Questions' : '生成练习题' }}</el-button>
+          <el-button type="success" @click="checkAnswers">{{ isEn ? 'Check Answers' : '批改答案' }}</el-button>
+          <el-button @click="info.questions = []; info.checked = false">{{ isEn ? 'Clear' : '清空' }}</el-button>
+          <span class="text-body-sm text-slate-500">{{ isEn ? 'Generate up to 50 questions at once, great for classwork and homework.' : '可一次生成最多 50 题，适合课堂练习与家庭作业。' }}</span>
         </div>
       </el-form>
 
@@ -122,7 +125,7 @@ const correctCount = computed(() => info.questions.filter(item => item.correct).
 
       <div v-if="info.questions.length" class="space-y-4">
         <el-alert
-          title="请填写每题答案后点击“批改答案”，批改结果会在题目下方即时显示。"
+          :title="isEn ? 'Fill in each answer and click “Check Answers” to see instant results below each question.' : '请填写每题答案后点击“批改答案”，批改结果会在题目下方即时显示。'"
           type="info"
           :closable="false"
         />
@@ -140,28 +143,29 @@ const correctCount = computed(() => info.questions.filter(item => item.correct).
               <el-input
                 size="small"
                 v-model="question.userAnswer"
-                placeholder="输入答案"
+                :placeholder="isEn ? 'Answer' : '输入答案'"
                 :class="question.invalid ? 'invalid-answer-input' : ''"
                 style="width: 120px"
               />
             </div>
             <div v-if="info.checked" class="mt-2 text-body-sm text-slate-600">
-              <span v-if="question.correct" class="text-green-600">正确：答案 {{ question.answer }}</span>
-              <span v-else class="text-red-600">错误：正确答案 {{ question.answer }}</span>
+              <span v-if="question.correct" class="text-green-600">{{ isEn ? `Correct: ${question.answer}` : `正确：答案 ${question.answer}` }}</span>
+              <span v-else class="text-red-600">{{ isEn ? `Wrong: Answer is ${question.answer}` : `错误：正确答案 ${question.answer}` }}</span>
             </div>
           </el-card>
         </div>
 
         <div v-if="info.checked" class="mt-4">
-          <el-tag type="success">答对 {{ correctCount }} / {{ info.questions.length }} 题</el-tag>
+          <el-tag type="success">{{ isEn ? `Score: ${correctCount} / ${info.questions.length}` : `答对 ${correctCount} / ${info.questions.length} 题` }}</el-tag>
         </div>
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        这是一个面向小学加减法练习的工具，支持加法、减法和加减混合题型。
-        选择题目数量、最大数值后点击“生成练习题”，填写答案后点击“批改答案”，可以快速得到批改结果。
+        {{ isEn
+          ? 'An elementary addition and subtraction practice tool supporting addition, subtraction, and mixed modes. Choose the number of questions and max operand, click "Generate Questions", enter your answers, and click "Check Answers" for instant grading.'
+          : '这是一个面向小学加减法练习的工具，支持加法、减法和加减混合题型。选择题目数量、最大数值后点击“生成练习题”，填写答案后点击“批改答案”，可以快速得到批改结果。' }}
       </el-text>
     </ToolDetail>
   </div>

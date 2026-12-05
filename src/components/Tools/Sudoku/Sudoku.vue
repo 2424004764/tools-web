@@ -5,10 +5,9 @@ import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import Refresh from '~icons/ep/refresh'
 import Edit from '~icons/ep/edit'
 import Check from '~icons/ep/check'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: "数独游戏",
-})
+const { isEn } = useLocale()
 
 interface Cell {
   value: number
@@ -483,39 +482,39 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Sudoku' : '数独游戏'"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white">
       <!-- 游戏控制 -->
       <div class="flex flex-wrap gap-4 mb-6 items-center">
         <div class="flex items-center gap-2">
-          <span class="text-sm font-medium">难度：</span>
-          <el-select v-model="gameState.difficulty" @change="changeDifficulty" style="width: 100px">
-            <el-option label="简单" value="easy" />
-            <el-option label="中等" value="medium" />
-            <el-option label="困难" value="hard" />
+          <span class="text-sm font-medium">{{ isEn ? 'Difficulty:' : '难度：' }}</span>
+          <el-select v-model="gameState.difficulty" @change="changeDifficulty" style="width: 110px">
+            <el-option :label="isEn ? 'Easy' : '简单'" value="easy" />
+            <el-option :label="isEn ? 'Medium' : '中等'" value="medium" />
+            <el-option :label="isEn ? 'Hard' : '困难'" value="hard" />
           </el-select>
         </div>
         
         <el-button type="primary" @click="restartGame" :icon="Refresh">
-          重新开始
+          {{ isEn ? 'Restart' : '重新开始' }}
         </el-button>
         
         <el-button :type="noteMode ? 'success' : 'default'" @click="noteMode = !noteMode" :icon="Edit">
-          {{ noteMode ? '笔记模式' : '输入模式' }}
+          {{ noteMode ? (isEn ? 'Notes Mode' : '笔记模式') : (isEn ? 'Input Mode' : '输入模式') }}
         </el-button>
         
         <el-button type="warning" @click="getHint" :icon="Check" :disabled="!gameState.selectedCell">
-          提示 ({{ gameState.hints }})
+          {{ isEn ? 'Hint' : '提示' }} ({{ gameState.hints }})
         </el-button>
         
         <div class="flex gap-4 text-sm">
           <div class="flex items-center gap-1">
-            <span class="text-gray-600">时间：</span>
+            <span class="text-gray-600">{{ isEn ? 'Time:' : '时间：' }}</span>
             <span class="font-bold text-green-600">{{ formatTime(gameState.time) }}</span>
           </div>
           <div class="flex items-center gap-1">
-            <span class="text-gray-600">错误：</span>
+            <span class="text-gray-600">{{ isEn ? 'Mistakes:' : '错误：' }}</span>
             <span class="font-bold text-red-600">{{ gameState.mistakes }}</span>
           </div>
         </div>
@@ -577,7 +576,7 @@ onMounted(() => {
           <el-button @click="inputNumber(0)" 
                      :type="gameState.selectedCell ? 'danger' : 'default'"
                      :disabled="!gameState.selectedCell">
-            清除
+            {{ isEn ? 'Clear' : '清除' }}
           </el-button>
         </div>
       </div>
@@ -585,16 +584,46 @@ onMounted(() => {
       <!-- 完成提示 -->
       <div v-if="gameState.isCompleted" 
            class="mt-6 p-4 bg-green-50 border border-green-200 rounded-lg text-center">
-        <div class="text-green-800 font-bold text-lg mb-2">🎉 恭喜完成！</div>
+        <div class="text-green-800 font-bold text-lg mb-2">{{ isEn ? '🎉 Puzzle Completed!' : '🎉 恭喜完成！' }}</div>
         <div class="text-green-600">
-          用时：{{ formatTime(gameState.time) }} | 错误：{{ gameState.mistakes }} | 提示：{{ gameState.hints }}
+          {{ isEn
+            ? `Time: ${formatTime(gameState.time)} | Mistakes: ${gameState.mistakes} | Hints: ${gameState.hints}`
+            : `用时：${formatTime(gameState.time)} | 错误：${gameState.mistakes} | 提示：${gameState.hints}` }}
         </div>
       </div>
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="游戏说明">
-      <el-text>
+    <ToolDetail :title="isEn ? 'How to Play' : '游戏说明'">
+      <el-text v-if="isEn">
+        Sudoku is a classic logic-based number-placement puzzle. The goal is to fill a 9×9 grid with digits 1–9 so that each row, each column, and each 3×3 subgrid contains all digits 1–9 without repetition.
+        <br><br>
+        <strong>Rules:</strong>
+        <br>• Fill the 9×9 grid with numbers 1–9
+        <br>• No duplicate digits in any row, column, or 3×3 box
+        <br>• Bold preset numbers are fixed and cannot be changed
+        <br>• Empty cells can be filled in
+        <br><br>
+        <strong>Controls:</strong>
+        <br>• Click an empty cell to select it
+        <br>• Click a number button or press keys 1–9 on your keyboard
+        <br>• Click Clear (or press Backspace/Delete) to erase a cell
+        <br>• Notes Mode: jot down candidate digits in a cell
+        <br>• Hint: reveal the correct digit for the selected cell
+        <br><br>
+        <strong>Tips:</strong>
+        <br>• <strong>Naked Single</strong>: a cell has only one possible candidate
+        <br>• <strong>Elimination</strong>: rule out numbers already present in the row, column, or box
+        <br>• <strong>Box/Line Reduction</strong>: use 3×3 box constraints to narrow candidates
+        <br>• <strong>X-Wing</strong>: advanced pattern-based elimination technique
+        <br>• <strong>Pencil Marks</strong>: track candidates using Notes Mode
+        <br><br>
+        <strong>Difficulty Levels:</strong>
+        <br>• <strong>Easy</strong>: beginner-friendly, solvable with basic techniques
+        <br>• <strong>Medium</strong>: moderate challenge requiring intermediate logic
+        <br>• <strong>Hard</strong>: tests advanced deductive reasoning
+      </el-text>
+      <el-text v-else>
         数独是一款经典的逻辑推理游戏，起源于瑞士，后来在日本流行并传遍世界。游戏目标是在9x9的网格中填入数字1-9，使每行、每列和每个3x3宫格都包含1-9且不重复。
         <br><br>
         <strong>游戏规则：</strong>

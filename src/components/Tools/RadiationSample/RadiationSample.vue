@@ -2,10 +2,28 @@
 import { reactive, ref, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: "物品辐射量示例",
-})
+const { isEn } = useLocale()
+
+const categoryEnMap: Record<string, string> = {
+  '全部': 'All',
+  '日常生活': 'Daily Life',
+  '医疗检查': 'Medical Exams',
+  '航空旅行': 'Air Travel',
+  '自然环境': 'Natural Environment',
+  '职业暴露': 'Occupational Exposure',
+  '食物和物品': 'Food & Objects',
+  '事故参考': 'Incident Reference',
+  '宇宙空间': 'Outer Space',
+  '工业应用': 'Industrial Use',
+}
+
+const getCategoryLabel = (cat: string) => (isEn.value ? categoryEnMap[cat] || cat : cat)
+const formatUnit = (unit: string) => {
+  if (!isEn.value) return unit
+  return unit.replace('/年', '/yr').replace('/天', '/day')
+}
 
 // 辐射量数据
 const radiationData = ref([
@@ -117,27 +135,36 @@ const getRadiationColor = (radiation: string) => {
 // 获取辐射等级
 const getRadiationLevel = (radiation: string) => {
   const value = parseFloat(radiation.split('-')[0])
-  if (value < 0.01) return '极低'
-  if (value < 0.1) return '很低'
-  if (value < 1) return '低'
-  if (value < 10) return '中'
-  return '高'
+  if (value < 0.01) return isEn.value ? 'Very Low' : '极低'
+  if (value < 0.1) return isEn.value ? 'Low' : '很低'
+  if (value < 1) return isEn.value ? 'Mild' : '低'
+  if (value < 10) return isEn.value ? 'Moderate' : '中'
+  return isEn.value ? 'High' : '高'
+}
+
+const getRadiationBadgeClass = (radiation: string) => {
+  const value = parseFloat(radiation.split('-')[0])
+  if (value < 0.01) return 'bg-green-100 text-green-800'
+  if (value < 0.1) return 'bg-blue-100 text-blue-800'
+  if (value < 1) return 'bg-yellow-100 text-yellow-800'
+  if (value < 10) return 'bg-orange-100 text-orange-800'
+  return 'bg-red-100 text-red-800'
 }
 </script>
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Radiation Dose Reference' : '物品辐射量示例'"></DetailHeader>
 
     <div class="p-3 md:p-4 rounded-2xl bg-white mb-4">
       <div class="mb-4">
-        <h3 class="text-body md:text-body-lg font-semibold mb-2">辐射量单位说明</h3>
+        <h3 class="text-body md:text-body-lg font-semibold mb-2">{{ isEn ? 'Radiation Unit Guide' : '辐射量单位说明' }}</h3>
         <div class="bg-blue-50 p-2 md:p-3 rounded-lg">
           <p class="text-caption md:text-body-sm text-blue-800 mb-2">
-            <strong>mSv (毫希沃特)</strong>：衡量辐射对人体影响的单位，考虑了不同类型辐射的生物效应
+            <strong>{{ isEn ? 'mSv (millisievert)' : 'mSv (毫希沃特)' }}</strong>{{ isEn ? ': A unit measuring the biological effect of radiation on the human body.' : '：衡量辐射对人体影响的单位，考虑了不同类型辐射的生物效应' }}
           </p>
           <p class="text-caption md:text-body-sm text-blue-800">
-            <strong>参考标准</strong>：国际原子能机构建议公众年辐射限值为1mSv，职业人员为20mSv
+            <strong>{{ isEn ? 'Reference Standard' : '参考标准' }}</strong>{{ isEn ? ': The IAEA recommends an annual limit of 1 mSv for the public and 20 mSv for radiation workers.' : '：国际原子能机构建议公众年辐射限值为1mSv，职业人员为20mSv' }}
           </p>
         </div>
       </div>
@@ -156,7 +183,7 @@ const getRadiationLevel = (radiation: string) => {
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             ]"
           >
-            {{ category }}
+            {{ getCategoryLabel(category) }}
           </button>
         </div>
       </div>
@@ -166,35 +193,31 @@ const getRadiationLevel = (radiation: string) => {
         <table class="w-full border-collapse border border-gray-300">
           <thead>
             <tr class="bg-gray-50">
-              <th class="border border-gray-300 px-4 py-2 text-left">类别</th>
-              <th class="border border-gray-300 px-4 py-2 text-left">物品/活动</th>
-              <th class="border border-gray-300 px-4 py-2 text-left">辐射量</th>
-              <th class="border border-gray-300 px-4 py-2 text-left">等级</th>
-              <th class="border border-gray-300 px-4 py-2 text-left">说明</th>
+              <th class="border border-gray-300 px-4 py-2 text-left">{{ isEn ? 'Category' : '类别' }}</th>
+              <th class="border border-gray-300 px-4 py-2 text-left">{{ isEn ? 'Item / Activity' : '物品/活动' }}</th>
+              <th class="border border-gray-300 px-4 py-2 text-left">{{ isEn ? 'Dose' : '辐射量' }}</th>
+              <th class="border border-gray-300 px-4 py-2 text-left">{{ isEn ? 'Level' : '等级' }}</th>
+              <th class="border border-gray-300 px-4 py-2 text-left">{{ isEn ? 'Description' : '说明' }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(item, index) in filteredData" :key="index" class="hover:bg-gray-50">
               <td class="border border-gray-300 px-4 py-2">
                 <span class="px-2 py-1 text-caption rounded-full bg-blue-100 text-blue-800">
-                  {{ item.category }}
+                  {{ getCategoryLabel(item.category) }}
                 </span>
               </td>
               <td class="border border-gray-300 px-4 py-2 font-medium">{{ item.item }}</td>
               <td class="border border-gray-300 px-4 py-2">
                 <span :class="getRadiationColor(item.radiation)" class="font-semibold">
-                  {{ item.radiation }} {{ item.unit }}
+                  {{ item.radiation }} {{ formatUnit(item.unit) }}
                 </span>
               </td>
               <td class="border border-gray-300 px-4 py-2">
                 <span 
                   :class="[
                     'px-2 py-1 text-caption rounded-full',
-                    getRadiationLevel(item.radiation) === '极低' ? 'bg-green-100 text-green-800' :
-                    getRadiationLevel(item.radiation) === '很低' ? 'bg-blue-100 text-blue-800' :
-                    getRadiationLevel(item.radiation) === '低' ? 'bg-yellow-100 text-yellow-800' :
-                    getRadiationLevel(item.radiation) === '中' ? 'bg-orange-100 text-orange-800' :
-                    'bg-red-100 text-red-800'
+                    getRadiationBadgeClass(item.radiation)
                   ]"
                 >
                   {{ getRadiationLevel(item.radiation) }}
@@ -216,23 +239,19 @@ const getRadiationLevel = (radiation: string) => {
           <div class="flex items-start justify-between mb-2">
             <h4 class="font-medium text-body-sm text-gray-900 flex-1 pr-2">{{ item.item }}</h4>
             <span class="px-2 py-1 text-caption rounded-full bg-blue-100 text-blue-800 flex-shrink-0">
-              {{ item.category }}
+              {{ getCategoryLabel(item.category) }}
             </span>
           </div>
           
           <div class="flex items-center justify-between mb-2">
             <div class="flex items-center space-x-2">
               <span :class="getRadiationColor(item.radiation)" class="font-semibold text-body-sm">
-                {{ item.radiation }} {{ item.unit }}
+                {{ item.radiation }} {{ formatUnit(item.unit) }}
               </span>
               <span 
                 :class="[
                   'px-2 py-1 text-caption rounded-full',
-                  getRadiationLevel(item.radiation) === '极低' ? 'bg-green-100 text-green-800' :
-                  getRadiationLevel(item.radiation) === '很低' ? 'bg-blue-100 text-blue-800' :
-                  getRadiationLevel(item.radiation) === '低' ? 'bg-yellow-100 text-yellow-800' :
-                  getRadiationLevel(item.radiation) === '中' ? 'bg-orange-100 text-orange-800' :
-                  'bg-red-100 text-red-800'
+                  getRadiationBadgeClass(item.radiation)
                 ]"
               >
                 {{ getRadiationLevel(item.radiation) }}
@@ -246,20 +265,26 @@ const getRadiationLevel = (radiation: string) => {
 
       <!-- 安全提示 -->
       <div class="mt-4 md:mt-6 p-3 md:p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-        <h4 class="text-body md:text-body-lg font-semibold text-yellow-800 mb-2">安全提示</h4>
-        <ul class="text-caption md:text-body-sm text-yellow-700 space-y-1">
+        <h4 class="text-body md:text-body-lg font-semibold text-yellow-800 mb-2">{{ isEn ? 'Safety Tips' : '安全提示' }}</h4>
+        <ul v-if="!isEn" class="text-caption md:text-body-sm text-yellow-700 space-y-1">
           <li>• 以上数据仅供参考，实际辐射量可能因设备、环境等因素而有所差异</li>
           <li>• 短期少量辐射暴露一般不会对健康造成显著影响</li>
           <li>• 孕妇和儿童对辐射更敏感，应避免不必要的医疗辐射检查</li>
           <li>• 如有辐射安全疑问，请咨询相关专业人员</li>
         </ul>
+        <ul v-else class="text-caption md:text-body-sm text-yellow-700 space-y-1">
+          <li>• Data above is for reference only; actual doses may vary by device and environment.</li>
+          <li>• Short-term low-dose exposure generally does not cause significant health effects.</li>
+          <li>• Pregnant women and children are more sensitive to radiation and should avoid unnecessary medical scans.</li>
+          <li>• Consult a qualified professional if you have radiation safety concerns.</li>
+        </ul>
       </div>
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="工具说明">
+    <ToolDetail :title="isEn ? 'Tool Description' : '工具说明'">
       <el-text>
-        本工具提供常见物品和活动的辐射量参考数据，帮助您了解日常生活中的辐射水平。数据来源于国际原子能机构、世界卫生组织等权威机构的公开资料，仅供科普参考使用。
+        {{ isEn ? 'Reference radiation doses for common items and activities to help you understand everyday radiation levels. Data is compiled from public materials by the IAEA, WHO, and other authorities for educational reference only.' : '本工具提供常见物品和活动的辐射量参考数据，帮助您了解日常生活中的辐射水平。数据来源于国际原子能机构、世界卫生组织等权威机构的公开资料，仅供科普参考使用。' }}
       </el-text>
     </ToolDetail>
 

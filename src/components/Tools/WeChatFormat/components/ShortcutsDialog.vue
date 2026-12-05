@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="快捷键"
+    :title="isEn ? 'Shortcuts' : '快捷键'"
     width="500px"
     :close-on-click-modal="false"
   >
@@ -32,43 +32,46 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const visible = ref(false)
 
-const shortcutGroups = [
+const shortcutGroups = computed(() => [
   {
-    title: '文件操作',
+    title: isEn.value ? 'File Operations' : '文件操作',
     items: [
-      { keys: ['Ctrl', 'S'], description: '保存草稿' },
-      { keys: ['Ctrl', 'P'], description: '导出 PDF' },
+      { keys: ['Ctrl', 'S'], description: isEn.value ? 'Save Draft' : '保存草稿' },
+      { keys: ['Ctrl', 'P'], description: isEn.value ? 'Export PDF' : '导出 PDF' },
     ],
   },
   {
-    title: '编辑操作',
+    title: isEn.value ? 'Edit Operations' : '编辑操作',
     items: [
-      { keys: ['Ctrl', 'Z'], description: '撤销' },
-      { keys: ['Ctrl', 'Y'], description: '重做' },
-      { keys: ['Ctrl', 'Shift', 'Z'], description: '重做' },
+      { keys: ['Ctrl', 'Z'], description: isEn.value ? 'Undo' : '撤销' },
+      { keys: ['Ctrl', 'Y'], description: isEn.value ? 'Redo' : '重做' },
+      { keys: ['Ctrl', 'Shift', 'Z'], description: isEn.value ? 'Redo' : '重做' },
     ],
   },
   {
-    title: '文本格式',
+    title: isEn.value ? 'Text Formatting' : '文本格式',
     items: [
-      { keys: ['Ctrl', 'B'], description: '粗体' },
-      { keys: ['Ctrl', 'I'], description: '斜体' },
-      { keys: ['Ctrl', 'K'], description: '插入链接' },
+      { keys: ['Ctrl', 'B'], description: isEn.value ? 'Bold' : '粗体' },
+      { keys: ['Ctrl', 'I'], description: isEn.value ? 'Italic' : '斜体' },
+      { keys: ['Ctrl', 'K'], description: isEn.value ? 'Insert Link' : '插入链接' },
     ],
   },
   {
-    title: '视图',
+    title: isEn.value ? 'View' : '视图',
     items: [
-      { keys: ['F11'], description: '全屏模式' },
-      { keys: ['Esc'], description: '退出全屏' },
-      { keys: ['Ctrl', '/'], description: '显示快捷键' },
+      { keys: ['F11'], description: isEn.value ? 'Fullscreen' : '全屏模式' },
+      { keys: ['Esc'], description: isEn.value ? 'Exit Fullscreen' : '退出全屏' },
+      { keys: ['Ctrl', '/'], description: isEn.value ? 'Show Shortcuts' : '显示快捷键' },
     ],
   },
-]
+])
 
 const open = () => {
   visible.value = true

@@ -7,7 +7,9 @@ import ToolDetail from "@/components/Layout/ToolDetail/ToolDetail.vue";
 import { copy } from '@/utils/string';
 import { sanitizeCustomHtml } from '@/utils/sanitizeHtml';
 import { chat } from '@/components/Tools/AiTextToVideo/api';
+import { useLocale } from '@/i18n';
 
+const { isEn } = useLocale();
 const route = useRoute();
 
 const info = reactive({
@@ -20,13 +22,15 @@ const interviewPrompts = [
   {
     id: 'general',
     title: '通用行业面试',
+    titleEn: 'General Industry Interview',
     description: '针对通用行业岗位的技术面试',
+    descriptionEn: 'Simulated interview tailored for general industry roles',
     icon: '💼',
     inputs: [
-      { key: 'position', label: '目标岗位', placeholder: '如：高级产品经理 / 软件工程师（后端） / 市场营销专员', required: true },
-      { key: 'company', label: '公司/行业', placeholder: '如：字节跳动 / 阿里巴巴 / 快速消费品行业 / 金融科技', required: true },
-      { key: 'experience', label: '经验水平', placeholder: '如：应届生 / 3年工作经验 / 资深专家', required: true },
-      { key: 'resume', label: '我的简历/核心技能（越详细越好）', placeholder: '如：拥有5年后端开发经验，精通Java、Spring Boot、MySQL和Redis', required: true }
+      { key: 'position', label: '目标岗位', labelEn: 'Target Role', placeholder: '如：高级产品经理 / 软件工程师（后端） / 市场营销专员', placeholderEn: 'e.g. Senior Product Manager / Backend Software Engineer / Marketing Specialist', required: true },
+      { key: 'company', label: '公司/行业', labelEn: 'Company / Industry', placeholder: '如：字节跳动 / 阿里巴巴 / 快速消费品行业 / 金融科技', placeholderEn: 'e.g. Google / FinTech / Consumer Goods', required: true },
+      { key: 'experience', label: '经验水平', labelEn: 'Experience Level', placeholder: '如：应届生 / 3年工作经验 / 资深专家', placeholderEn: 'e.g. New Grad / 3 years / Senior', required: true },
+      { key: 'resume', label: '我的简历/核心技能（越详细越好）', labelEn: 'Resume / Core Skills (more detail is better)', placeholder: '如：拥有5年后端开发经验，精通Java、Spring Boot、MySQL和Redis', placeholderEn: 'e.g. 5 years of backend development, proficient in Java, Spring Boot, MySQL, and Redis', required: true }
     ],
     template: `# 角色：AI面试官 (InterviewerAI)
 
@@ -128,7 +132,7 @@ const startInterview = () => {
 
   // 自动发送开始消息
   nextTick(() => {
-    const startMessage = `您好！我已经准备好了，可以开始面试吗？`;
+    const startMessage = isEn.value ? 'Hello! I am ready. Shall we begin the interview?' : `您好！我已经准备好了，可以开始面试吗？`;
     sendMessage(startMessage);
   });
 };
@@ -170,14 +174,14 @@ const sendMessage = async (userInput?: string) => {
     ];
 
     // Agnes 免费对话（走 /api/ai-proxy 通用代理）
-    const assistantMessage = await chat('agnes/agnes-2.5-flash', apiMessages) || '抱歉，我暂时无法回复。';
+    const assistantMessage = await chat('agnes/agnes-2.5-flash', apiMessages) || (isEn.value ? 'Sorry, I am unable to reply right now.' : '抱歉，我暂时无法回复。');
     if (currentSession !== interviewSessionId) return;
     messages.value.push({ type: 'assistant', content: assistantMessage });
 
   } catch (e) {
     console.error('请求失败:', e);
     if (currentSession !== interviewSessionId) return;
-    messages.value.push({ type: 'assistant', content: '抱歉，请求出现错误，请稍后重试。' });
+    messages.value.push({ type: 'assistant', content: isEn.value ? 'Sorry, an error occurred. Please try again later.' : '抱歉，请求出现错误，请稍后重试。' });
   } finally {
     if (currentSession === interviewSessionId) {
       isLoading.value = false;
@@ -244,7 +248,7 @@ const renderMessageContent = (msg: { type: 'user' | 'assistant', content: string
     <div v-if="!showChat" class="space-y-6">
       <!-- 选择面试类型 -->
       <div v-if="!selectedPrompt" class="p-4 rounded-2xl bg-white">
-        <h3 class="text-body-lg font-medium mb-4 text-gray-800">选择面试类型</h3>
+        <h3 class="text-body-lg font-medium mb-4 text-gray-800">{{ isEn ? 'Select Interview Type' : '选择面试类型' }}</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div
             v-for="prompt in interviewPrompts"
@@ -254,8 +258,8 @@ const renderMessageContent = (msg: { type: 'user' | 'assistant', content: string
           >
             <div class="text-center">
               <div class="text-h1 mb-2">{{ prompt.icon }}</div>
-              <h4 class="font-medium text-gray-800 mb-2">{{ prompt.title }}</h4>
-              <p class="text-body-sm text-gray-600">{{ prompt.description }}</p>
+              <h4 class="font-medium text-gray-800 mb-2">{{ isEn ? prompt.titleEn : prompt.title }}</h4>
+              <p class="text-body-sm text-gray-600">{{ isEn ? prompt.descriptionEn : prompt.description }}</p>
             </div>
           </div>
         </div>
@@ -266,13 +270,13 @@ const renderMessageContent = (msg: { type: 'user' | 'assistant', content: string
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center">
             <span class="text-h2 mr-3">{{ selectedPrompt.icon }}</span>
-            <h3 class="text-body-lg font-medium text-gray-800">{{ selectedPrompt.title }}</h3>
+            <h3 class="text-body-lg font-medium text-gray-800">{{ isEn ? selectedPrompt.titleEn : selectedPrompt.title }}</h3>
           </div>
           <button
             @click="selectAgain"
             class="text-gray-500 hover:text-gray-700 text-body-sm"
           >
-            重新选择
+            {{ isEn ? 'Change Type' : '重新选择' }}
           </button>
         </div>
 
@@ -283,20 +287,20 @@ const renderMessageContent = (msg: { type: 'user' | 'assistant', content: string
             class="flex flex-col"
           >
             <label class="text-body-sm font-medium text-gray-700 mb-2">
-              {{ input.label }}
+              {{ isEn ? input.labelEn : input.label }}
               <span v-if="input.required" class="text-red-500">*</span>
             </label>
             <textarea
               v-if="input.key === 'resume'"
               v-model="promptInputs[input.key]"
-              :placeholder="input.placeholder"
+              :placeholder="isEn ? input.placeholderEn : input.placeholder"
               :required="input.required"
               class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent min-h-[120px]"
             />
             <input
               v-else
               v-model="promptInputs[input.key]"
-              :placeholder="input.placeholder"
+              :placeholder="isEn ? input.placeholderEn : input.placeholder"
               :required="input.required"
               class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
@@ -308,7 +312,7 @@ const renderMessageContent = (msg: { type: 'user' | 'assistant', content: string
               :disabled="!canStartInterview"
               class="w-full px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
             >
-              开始面试
+              {{ isEn ? 'Start Interview' : '开始面试' }}
             </button>
           </div>
         </div>
@@ -322,13 +326,13 @@ const renderMessageContent = (msg: { type: 'user' | 'assistant', content: string
         <div class="flex items-center justify-between">
           <div class="flex items-center">
             <span class="text-body-lg mr-2">{{ selectedPrompt?.icon }}</span>
-            <span class="font-medium text-blue-800">{{ selectedPrompt?.title }}进行中</span>
+            <span class="font-medium text-blue-800">{{ isEn ? `${selectedPrompt?.titleEn} in Progress` : `${selectedPrompt?.title}进行中` }}</span>
           </div>
           <button
             @click="selectAgain"
             class="text-blue-600 hover:text-blue-800 text-body-sm"
           >
-            结束面试
+            {{ isEn ? 'End Interview' : '结束面试' }}
           </button>
         </div>
       </div>
@@ -368,7 +372,7 @@ const renderMessageContent = (msg: { type: 'user' | 'assistant', content: string
                 @touchstart="handleButtonPress"
                 class="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity text-caption bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded"
               >
-                复制
+                {{ isEn ? 'Copy' : '复制' }}
               </button>
             </div>
           </div>
@@ -381,14 +385,14 @@ const renderMessageContent = (msg: { type: 'user' | 'assistant', content: string
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                面试官正在思考...
+                {{ isEn ? 'Interviewer is thinking...' : '面试官正在思考...' }}
               </span>
             </div>
           </div>
 
           <!-- 欢迎提示 -->
           <div v-if="messages.length === 0 && !isLoading" class="text-center text-gray-400 py-8">
-            <p>面试即将开始，请做好准备...</p>
+            <p>{{ isEn ? 'The interview is about to begin. Get ready...' : '面试即将开始，请做好准备...' }}</p>
           </div>
         </div>
       </div>
@@ -398,7 +402,7 @@ const renderMessageContent = (msg: { type: 'user' | 'assistant', content: string
         <textarea
           v-model="inputMessage"
           @keydown.enter.prevent="sendMessage()"
-          placeholder="输入你的回答..."
+          :placeholder="isEn ? 'Type your answer...' : '输入你的回答...'"
           class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
           rows="2"
           :disabled="isLoading"
@@ -408,14 +412,21 @@ const renderMessageContent = (msg: { type: 'user' | 'assistant', content: string
           :disabled="isLoading || !inputMessage.trim()"
           class="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors self-end"
         >
-          {{ isLoading ? '发送中...' : '发送' }}
+          {{ isLoading ? (isEn ? 'Sending...' : '发送中...') : (isEn ? 'Send' : '发送') }}
         </button>
       </div>
     </div>
 
     <!-- 功能说明 -->
-    <ToolDetail title="功能说明" class="mt-4">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'" class="mt-4">
+      <el-text v-if="isEn">
+        AI mock interview assistant simulating realistic interview scenarios to help you sharpen your skills.
+        <br>• <strong>Personalized Setup</strong>: Tailor questions to your target role, company, and experience
+        <br>• <strong>Adaptive Dialogue</strong>: AI interviewer follows up based on your answers
+        <br>• <strong>Structured Evaluation</strong>: Covers behavioral (STAR), situational, and technical questions
+        <br>• <strong>Actionable Feedback</strong>: Receive detailed strengths and improvement tips after the interview
+      </el-text>
+      <el-text v-else>
         AI智能面试助手，模拟真实面试场景，帮助您提升面试表现。
         <br>• <strong>多种面试类型</strong>：涵盖通用行业岗位
         <br>• <strong>个性化配置</strong>：根据目标岗位、经验年限等定制面试内容

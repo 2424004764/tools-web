@@ -21,8 +21,36 @@ import {
   type FoodCategory,
 } from '@/api/food-log'
 import { useUserStore } from '@/store/modules/user'
+import { useLocale } from '@/i18n'
 
-const info = { title: '今日吃啥' }
+const { isEn } = useLocale()
+
+const MEAL_LABELS_EN: Record<FoodMeal, string> = {
+  breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
+  snack: 'Snack',
+}
+
+const CATEGORY_LABELS_EN: Record<FoodCategory, string> = {
+  staple: 'Staple',
+  meat: 'Meat & Eggs',
+  vegetable: 'Vegetables',
+  fruit: 'Fruit',
+  dairy: 'Dairy',
+  drink: 'Drink',
+  dessert: 'Dessert',
+  snack: 'Snack',
+  other: 'Other',
+}
+
+const mealLabel = (meal: FoodMeal) => (isEn.value ? MEAL_LABELS_EN[meal] : MEAL_LABELS[meal])
+const categoryOptions = computed(() =>
+  (Object.keys(CATEGORY_LABELS) as FoodCategory[]).map((value) => ({
+    value,
+    label: isEn.value ? CATEGORY_LABELS_EN[value] : CATEGORY_LABELS[value],
+  }))
+)
 
 const userStore = useUserStore()
 
@@ -81,7 +109,7 @@ function inferMealByTime(): FoodMeal {
 // ============ 加载 ============
 async function load() {
   if (!userStore.getLoginStatus) {
-    ElMessage.warning('请先登录后再记录')
+    ElMessage.warning(isEn.value ? 'Please sign in to log food' : '请先登录后再记录')
     return
   }
   loading.value = true
@@ -92,7 +120,7 @@ async function load() {
     summary.value = res.summary
   } catch (err: any) {
     console.error('[food-log] load error', err)
-    ElMessage.error(err?.response?.data?.error || '加载失败')
+    ElMessage.error(err?.response?.data?.error || (isEn.value ? 'Failed to load' : '加载失败'))
   } finally {
     loading.value = false
   }
@@ -137,11 +165,11 @@ function openEdit(item: FoodLogItem) {
 async function submit() {
   const name = form.value.name.trim()
   if (!name) {
-    ElMessage.warning('请输入食物名称')
+    ElMessage.warning(isEn.value ? 'Please enter a food name' : '请输入食物名称')
     return
   }
   if (form.value.calories != null && (form.value.calories < 0 || form.value.calories > 100000)) {
-    ElMessage.warning('卡路里应在 0-100000 之间')
+    ElMessage.warning(isEn.value ? 'Calories must be between 0 and 100,000' : '卡路里应在 0-100000 之间')
     return
   }
   submitting.value = true
@@ -156,15 +184,15 @@ async function submit() {
     }
     if (formMode.value === 'edit' && editingId.value) {
       await updateFoodLog(editingId.value, payload)
-      ElMessage.success('已更新')
+      ElMessage.success(isEn.value ? 'Updated' : '已更新')
     } else {
       await createFoodLog(payload)
-      ElMessage.success('已记录')
+      ElMessage.success(isEn.value ? 'Logged' : '已记录')
     }
     formVisible.value = false
     await reloadAll()
   } catch (err: any) {
-    ElMessage.error(err?.response?.data?.error || '保存失败')
+    ElMessage.error(err?.response?.data?.error || (isEn.value ? 'Failed to save' : '保存失败'))
   } finally {
     submitting.value = false
   }
@@ -174,19 +202,23 @@ async function submit() {
 async function onDelete(item: FoodLogItem) {
   try {
     await ElMessageBox.confirm(
-      `确认删除「${item.name}」？`,
-      '删除记录',
-      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
+      isEn.value ? `Delete “${item.name}”?` : `确认删除「${item.name}」？`,
+      isEn.value ? 'Delete Entry' : '删除记录',
+      {
+        type: 'warning',
+        confirmButtonText: isEn.value ? 'Delete' : '删除',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+      },
     )
   } catch {
     return
   }
   try {
     await deleteFoodLog(item.id)
-    ElMessage.success('已删除')
+    ElMessage.success(isEn.value ? 'Deleted' : '已删除')
     await reloadAll()
   } catch (err: any) {
-    ElMessage.error(err?.response?.data?.error || '删除失败')
+    ElMessage.error(err?.response?.data?.error || (isEn.value ? 'Failed to delete' : '删除失败'))
   }
 }
 
@@ -224,13 +256,15 @@ async function loadHistory() {
     historyList.value = res.items
   } catch (err: any) {
     console.error('[food-log] history load error', err)
-    ElMessage.error(err?.response?.data?.error || '历史记录加载失败')
+    ElMessage.error(err?.response?.data?.error || (isEn.value ? 'Failed to load history' : '历史记录加载失败'))
   } finally {
     historyLoading.value = false
   }
 }
 
 const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+const WEEKDAY_LABELS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTH_LABELS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 interface HistoryGroup {
   key: string
@@ -255,7 +289,13 @@ const historyGroups = computed<HistoryGroup[]>(() => {
     if (gi === undefined) {
       const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
       const dayOffset = Math.round((today0 - dayStart) / 86400000)
-      const label = dayOffset === 0 ? '今天' : dayOffset === 1 ? '昨天' : `${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAY_LABELS[d.getDay()]}`
+      const label = dayOffset === 0
+        ? (isEn.value ? 'Today' : '今天')
+        : dayOffset === 1
+          ? (isEn.value ? 'Yesterday' : '昨天')
+          : isEn.value
+            ? `${MONTH_LABELS_EN[d.getMonth()]} ${d.getDate()}, ${WEEKDAY_LABELS_EN[d.getDay()]}`
+            : `${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAY_LABELS[d.getDay()]}`
       groups.push({ key, label, items: [], count: 0, totalCalories: 0 })
       gi = groups.length - 1
       indexByKey.set(key, gi)
@@ -273,7 +313,7 @@ const historyGroups = computed<HistoryGroup[]>(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title">
+    <DetailHeader :title="isEn ? 'Food Log' : '今日吃啥'">
       <template #right>
         <button
           v-if="userStore.getLoginStatus"
@@ -284,7 +324,7 @@ const historyGroups = computed<HistoryGroup[]>(() => {
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
-          记录一条
+          {{ isEn ? 'Add Entry' : '记录一条' }}
         </button>
       </template>
     </DetailHeader>
@@ -292,26 +332,26 @@ const historyGroups = computed<HistoryGroup[]>(() => {
     <!-- 概览 -->
     <div v-if="userStore.getLoginStatus" class="mt-4 grid grid-cols-2 md:grid-cols-5 gap-3">
       <div class="rounded-xl bg-white p-4 border border-border-default">
-        <div class="text-caption text-ink-500">今日总条数</div>
+        <div class="text-caption text-ink-500">{{ isEn ? 'Today Entries' : '今日总条数' }}</div>
         <div class="mt-1 text-2xl font-semibold text-ink-900 tabular-nums">{{ summary.count }}</div>
       </div>
       <div class="rounded-xl bg-white p-4 border border-border-default">
-        <div class="text-caption text-ink-500">总卡路里</div>
+        <div class="text-caption text-ink-500">{{ isEn ? 'Total Calories' : '总卡路里' }}</div>
         <div class="mt-1 text-2xl font-semibold text-accent-700 tabular-nums">
           {{ summary.totalCalories }}
           <span class="text-caption text-ink-500 font-normal">kcal</span>
         </div>
       </div>
       <div class="rounded-xl bg-white p-4 border border-border-default">
-        <div class="text-caption text-ink-500">早餐</div>
+        <div class="text-caption text-ink-500">{{ isEn ? 'Breakfast' : '早餐' }}</div>
         <div class="mt-1 text-xl font-semibold text-ink-900 tabular-nums">{{ summary.byMeal.breakfast }}</div>
       </div>
       <div class="rounded-xl bg-white p-4 border border-border-default">
-        <div class="text-caption text-ink-500">午餐</div>
+        <div class="text-caption text-ink-500">{{ isEn ? 'Lunch' : '午餐' }}</div>
         <div class="mt-1 text-xl font-semibold text-ink-900 tabular-nums">{{ summary.byMeal.lunch }}</div>
       </div>
       <div class="rounded-xl bg-white p-4 border border-border-default">
-        <div class="text-caption text-ink-500">晚餐</div>
+        <div class="text-caption text-ink-500">{{ isEn ? 'Dinner' : '晚餐' }}</div>
         <div class="mt-1 text-xl font-semibold text-ink-900 tabular-nums">{{ summary.byMeal.dinner }}</div>
       </div>
     </div>
@@ -319,10 +359,10 @@ const historyGroups = computed<HistoryGroup[]>(() => {
     <!-- 列表（按 meal 分组） -->
     <div v-loading="loading" class="mt-4 space-y-3">
       <div v-if="!userStore.getLoginStatus" class="rounded-xl bg-white p-8 text-center text-ink-500 border border-border-default">
-        请先登录后再记录
+        {{ isEn ? 'Please sign in to log food' : '请先登录后再记录' }}
       </div>
       <div v-else-if="list.length === 0" class="rounded-xl bg-white p-8 text-center text-ink-500 border border-border-default">
-        还没有记录，点击右上角「记录一条」开始
+        {{ isEn ? 'No entries yet. Click “Add Entry” in the top-right to start.' : '还没有记录，点击右上角「记录一条」开始' }}
       </div>
       <section
         v-for="group in groupedByMeal"
@@ -332,9 +372,9 @@ const historyGroups = computed<HistoryGroup[]>(() => {
         <header class="flex items-center justify-between mb-3">
           <h3 class="text-body font-semibold text-ink-900 flex items-center gap-2">
             <span class="inline-block w-1.5 h-4 rounded-full bg-accent-500"></span>
-            {{ MEAL_LABELS[group.meal] }}
+            {{ mealLabel(group.meal) }}
           </h3>
-          <span class="text-caption text-ink-500">{{ group.items.length }} 条</span>
+          <span class="text-caption text-ink-500">{{ isEn ? `${group.items.length} items` : `${group.items.length} 条` }}</span>
         </header>
         <ul class="divide-y divide-border-subtle">
           <FoodLogItemRow
@@ -353,12 +393,12 @@ const historyGroups = computed<HistoryGroup[]>(() => {
       <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
         <h3 class="text-body font-semibold text-ink-900 flex items-center gap-2">
           <span class="inline-block w-1.5 h-4 rounded-full bg-accent-500"></span>
-          历史记录
+          {{ isEn ? 'History' : '历史记录' }}
         </h3>
         <el-radio-group v-model="historyDays" size="small" @change="loadHistory">
-          <el-radio-button :value="7">最近7天</el-radio-button>
-          <el-radio-button :value="14">最近14天</el-radio-button>
-          <el-radio-button :value="30">最近30天</el-radio-button>
+          <el-radio-button :value="7">{{ isEn ? 'Last 7 days' : '最近7天' }}</el-radio-button>
+          <el-radio-button :value="14">{{ isEn ? 'Last 14 days' : '最近14天' }}</el-radio-button>
+          <el-radio-button :value="30">{{ isEn ? 'Last 30 days' : '最近30天' }}</el-radio-button>
         </el-radio-group>
       </div>
       <div v-loading="historyLoading" class="space-y-3">
@@ -366,7 +406,7 @@ const historyGroups = computed<HistoryGroup[]>(() => {
           v-if="!historyLoading && historyGroups.length === 0"
           class="rounded-xl bg-white p-8 text-center text-ink-500 border border-border-default"
         >
-          最近 {{ historyDays }} 天还没有记录
+          {{ isEn ? `No entries in the last ${historyDays} days` : `最近 ${historyDays} 天还没有记录` }}
         </div>
         <section
           v-for="g in historyGroups"
@@ -376,7 +416,7 @@ const historyGroups = computed<HistoryGroup[]>(() => {
           <header class="flex items-center justify-between mb-3">
             <h4 class="text-body-sm font-semibold text-ink-900">{{ g.label }}</h4>
             <span class="text-caption text-ink-500">
-              {{ g.count }} 条<template v-if="g.totalCalories > 0"> · {{ g.totalCalories }} kcal</template>
+              {{ isEn ? `${g.count} items` : `${g.count} 条` }}<template v-if="g.totalCalories > 0"> · {{ g.totalCalories }} kcal</template>
             </span>
           </header>
           <ul class="divide-y divide-border-subtle">
@@ -395,48 +435,48 @@ const historyGroups = computed<HistoryGroup[]>(() => {
     <!-- 新增 / 编辑弹窗 -->
     <el-dialog
       v-model="formVisible"
-      :title="formMode === 'edit' ? '编辑记录' : '记录一条'"
+      :title="formMode === 'edit' ? (isEn ? 'Edit Entry' : '编辑记录') : (isEn ? 'Add Entry' : '记录一条')"
       :width="isMobile ? '92vw' : '520px'"
       :close-on-click-modal="false"
       :close-on-press-escape="false"
     >
       <el-form label-width="80px" class="!mt-2">
-        <el-form-item label="名称" required>
+        <el-form-item :label="isEn ? 'Name' : '名称'" required>
           <el-input
             v-model="form.name"
-            placeholder="如：白米饭 / 炸鸡腿 / 苹果"
+            :placeholder="isEn ? 'e.g. Rice / Chicken / Apple' : '如：白米饭 / 炸鸡腿 / 苹果'"
             maxlength="50"
             show-word-limit
             clearable
           />
         </el-form-item>
-        <el-form-item label="时段">
+        <el-form-item :label="isEn ? 'Meal' : '时段'">
           <el-radio-group v-model="form.meal">
-            <el-radio-button value="breakfast">早餐</el-radio-button>
-            <el-radio-button value="lunch">午餐</el-radio-button>
-            <el-radio-button value="dinner">晚餐</el-radio-button>
-            <el-radio-button value="snack">加餐</el-radio-button>
+            <el-radio-button value="breakfast">{{ isEn ? 'Breakfast' : '早餐' }}</el-radio-button>
+            <el-radio-button value="lunch">{{ isEn ? 'Lunch' : '午餐' }}</el-radio-button>
+            <el-radio-button value="dinner">{{ isEn ? 'Dinner' : '晚餐' }}</el-radio-button>
+            <el-radio-button value="snack">{{ isEn ? 'Snack' : '加餐' }}</el-radio-button>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="分类">
+        <el-form-item :label="isEn ? 'Category' : '分类'">
           <el-select v-model="form.category" class="!w-full">
             <el-option
-              v-for="(label, value) in CATEGORY_LABELS"
-              :key="value"
-              :label="label"
-              :value="value"
+              v-for="opt in categoryOptions"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="数量">
+        <el-form-item :label="isEn ? 'Quantity' : '数量'">
           <el-input
             v-model="form.quantity"
-            placeholder="可选，如 1 碗 / 200g / 2 个"
+            :placeholder="isEn ? 'Optional, e.g. 1 bowl / 200g / 2 pcs' : '可选，如 1 碗 / 200g / 2 个'"
             maxlength="30"
             clearable
           />
         </el-form-item>
-        <el-form-item label="卡路里">
+        <el-form-item :label="isEn ? 'Calories' : '卡路里'">
           <el-input-number
             v-model="form.calories"
             :min="0"
@@ -444,15 +484,15 @@ const historyGroups = computed<HistoryGroup[]>(() => {
             :step="10"
             controls-position="right"
             class="!w-full"
-            placeholder="估算 kcal，可选"
+            :placeholder="isEn ? 'Est. kcal, optional' : '估算 kcal，可选'"
           />
         </el-form-item>
-        <el-form-item label="备注">
+        <el-form-item :label="isEn ? 'Note' : '备注'">
           <el-input
             v-model="form.note"
             type="textarea"
             :rows="2"
-            placeholder="可选"
+            :placeholder="isEn ? 'Optional' : '可选'"
             maxlength="200"
             show-word-limit
           />
@@ -463,22 +503,37 @@ const historyGroups = computed<HistoryGroup[]>(() => {
           <el-button
             @click="formVisible = false"
             :class="isMobile ? '!w-full !order-2' : '!order-1'"
-          >取消</el-button>
+          >{{ isEn ? 'Cancel' : '取消' }}</el-button>
           <el-button
             type="primary"
             :loading="submitting"
             @click="submit"
             :class="isMobile ? '!w-full !order-1' : '!order-2'"
-          >{{ formMode === 'edit' ? '保存修改' : '保存' }}</el-button>
+          >{{ formMode === 'edit' ? (isEn ? 'Save Changes' : '保存修改') : (isEn ? 'Save' : '保存') }}</el-button>
         </div>
       </template>
     </el-dialog>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'About' : '功能说明'">
       <div class="space-y-3 text-body-sm text-ink-800">
-        <p><strong>用途：</strong>快速记录今天吃了什么，按早 / 中 / 晚 / 加餐分组，可选填入估算卡路里，每天自动统计条数与总卡路里。下方「历史记录」默认展示最近 7 天，可切换最近 14 天 / 30 天查看更早的记录。</p>
-        <p><strong>使用建议：</strong>不需要精确到克，只需大致估算。吃过的随手记一条就行，避免最后补记遗漏。</p>
-        <p><strong>隐私：</strong>所有记录仅本人可见，存储在 Cloudflare D1 持久化数据中。删除单条不影响其他数据。</p>
+        <p>
+          <strong>{{ isEn ? 'Purpose: ' : '用途：' }}</strong>
+          {{ isEn
+            ? 'Quickly log what you eat today, grouped by breakfast / lunch / dinner / snack, with optional estimated calories and automatic daily totals. The History section below shows the last 7 days by default, with options for 14 or 30 days.'
+            : '快速记录今天吃了什么，按早 / 中 / 晚 / 加餐分组，可选填入估算卡路里，每天自动统计条数与总卡路里。下方「历史记录」默认展示最近 7 天，可切换最近 14 天 / 30 天查看更早的记录。' }}
+        </p>
+        <p>
+          <strong>{{ isEn ? 'Tips: ' : '使用建议：' }}</strong>
+          {{ isEn
+            ? 'No need to measure to the exact gram—rough estimates are fine. Log items right after eating so you do not forget later.'
+            : '不需要精确到克，只需大致估算。吃过的随手记一条就行，避免最后补记遗漏。' }}
+        </p>
+        <p>
+          <strong>{{ isEn ? 'Privacy: ' : '隐私：' }}</strong>
+          {{ isEn
+            ? 'All entries are private to your account and stored persistently in Cloudflare D1. Deleting an item does not affect other records.'
+            : '所有记录仅本人可见，存储在 Cloudflare D1 持久化数据中。删除单条不影响其他数据。' }}
+        </p>
       </div>
     </ToolDetail>
   </div>

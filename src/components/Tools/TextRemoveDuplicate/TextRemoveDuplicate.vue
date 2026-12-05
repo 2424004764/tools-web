@@ -3,10 +3,13 @@ import { reactive, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "文本去重",
-  content: '我是文本\n我是文本',
+  content: isEn.value ? 'Sample text\nSample text' : '我是文本\n我是文本',
   tranRes: '',
 })
 
@@ -32,7 +35,7 @@ const copyRes = async () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Remove Duplicate Lines' : '文本去重'"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white">
       <div>
@@ -40,8 +43,8 @@ const copyRes = async () => {
       </div>
 
       <div class="mt-4">
-        <el-button type="primary" @click="copyRes">复制结果</el-button>
-        <el-button type="danger" @click="clear">清空内容</el-button>
+        <el-button type="primary" @click="copyRes">{{ isEn ? 'Copy Result' : '复制结果' }}</el-button>
+        <el-button type="danger" @click="clear">{{ isEn ? 'Clear' : '清空内容' }}</el-button>
       </div>
 
       <div class="mt-3 min-h-md bg-gray-100 p-3 mb-3">
@@ -50,9 +53,9 @@ const copyRes = async () => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        可以删除或去除文本或字符串中的重复行
+        {{ isEn ? 'Remove duplicate lines from text or strings.' : '可以删除或去除文本或字符串中的重复行' }}
       </el-text> 
     </ToolDetail>
 

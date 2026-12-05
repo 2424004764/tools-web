@@ -19,6 +19,9 @@ import {
   countSharpTurns,
 } from './constants'
 import type { MapPoint, MapRoute, TravelMapDay, BaseLayer, LngLat, PointCategory, RouteProfile } from './types'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = {
   title: '旅游地图',
@@ -64,7 +67,7 @@ const visibleMapPoints = computed<MapPoint[]>(() => {
 const dayRoutes = computed(() => routes.value.filter((r) => !r.dayId || r.dayId === activeDay.value?.id))
 const dateRange = computed(() => {
   const dates = days.value.map((d) => d.date).filter(Boolean)
-  if (!dates.length) return '尚未设置日期'
+  if (!dates.length) return isEn.value ? 'No dates set' : '尚未设置日期'
   if (dates.length === 1) return dates[0]
   return `${dates[0]} - ${dates[dates.length - 1]}`
 })
@@ -156,7 +159,7 @@ function startTitleEditing() {
 }
 
 function finishTitleEditing() {
-  title.value = title.value.trim() || '我的旅游地图'
+  title.value = title.value.trim() || (isEn.value ? 'My Travel Map' : '我的旅游地图')
   titleEditing.value = false
 }
 
@@ -198,18 +201,25 @@ function createDay() {
 async function deleteDay(day: TravelMapDay) {
   if (days.value.length <= 1) return
   try {
-    await ElMessageBox.confirm(`确定删除“${day.title || `第 ${day.dayNumber} 天`}”吗？其中的点位和路线也会从地图中移除。`, '删除行程日', {
-      confirmButtonText: '删除',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    const dayLabel = day.title || (isEn.value ? `Day ${day.dayNumber}` : `第 ${day.dayNumber} 天`)
+    await ElMessageBox.confirm(
+      isEn.value
+        ? `Delete "${dayLabel}"? Points and routes in this day will also be removed.`
+        : `确定删除“${dayLabel}”吗？其中的点位和路线也会从地图中移除。`,
+      isEn.value ? 'Delete Day' : '删除行程日',
+      {
+        confirmButtonText: isEn.value ? 'Delete' : '删除',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning',
+      }
+    )
     days.value = days.value
       .filter((item) => item.id !== day.id)
       .map((item, index) => ({ ...item, dayNumber: index + 1, title: item.title || `第 ${index + 1} 天` }))
     if (activeDayId.value === day.id || !days.value.some((item) => item.id === activeDayId.value)) {
       activeDayId.value = days.value[0].id
     }
-    ElMessage.success(`已删除：${day.title || `第 ${day.dayNumber} 天`}`)
+    ElMessage.success(isEn.value ? `Deleted: ${dayLabel}` : `已删除：${dayLabel}`)
   } catch {
     // 用户取消删除
   }
@@ -370,7 +380,7 @@ async function runGeocode() {
     geocodeOpen.value = geocodeResults.value.length > 0
   } catch (error: any) {
     if (requestId !== geocodeRequestId) return
-    ElMessage.error(error?.message || '地点搜索失败')
+    ElMessage.error(error?.message || (isEn.value ? 'Place search failed' : '地点搜索失败'))
     geocodeResults.value = []
     geocodeOpen.value = false
   } finally {
@@ -388,14 +398,14 @@ function pickGeocodeResult(place: GeocodedPlace) {
   geocodeQuery.value = ''
   geocodeResults.value = []
   geocodeOpen.value = false
-  ElMessage.success(`已定位：${place.name}`)
+  ElMessage.success(isEn.value ? `Located: ${place.name}` : `已定位：${place.name}`)
 }
 
 function addTemporarySearchPlace() {
   const place = temporarySearchPlace.value
   if (!place) return
   if (points.value.length >= LIMITS.points) {
-    ElMessage.warning(`单张地图最多 ${LIMITS.points} 个点位`)
+    ElMessage.warning(isEn.value ? `Maximum ${LIMITS.points} points per map` : `单张地图最多 ${LIMITS.points} 个点位`)
     return
   }
   points.value = [
@@ -413,18 +423,22 @@ function addTemporarySearchPlace() {
     },
   ]
   temporarySearchPlace.value = null
-  ElMessage.success(`已加入行程：${place.name}`)
+  ElMessage.success(isEn.value ? `Added to itinerary: ${place.name}` : `已加入行程：${place.name}`)
 }
 
 // ---------- 登录拦截 ----------
 
 function requireLogin(): boolean {
   if (isLoggedIn.value) return true
-  ElMessageBox.confirm('保存地图需要先登录，是否前往登录？', '未登录', {
-    confirmButtonText: '去登录',
-    cancelButtonText: '继续逛逛',
-    type: 'info',
-  })
+  ElMessageBox.confirm(
+    isEn.value ? 'Sign in is required to save maps. Go to sign in?' : '保存地图需要先登录，是否前往登录？',
+    isEn.value ? 'Not Signed In' : '未登录',
+    {
+      confirmButtonText: isEn.value ? 'Sign In' : '去登录',
+      cancelButtonText: isEn.value ? 'Continue Browsing' : '继续逛逛',
+      type: 'info',
+    }
+  )
     .then(() => {
       window.location.href = `/login?redirect=${encodeURIComponent('/travel-map/')}`
     })
@@ -672,7 +686,7 @@ onUnmounted(() => {
 
 function openNewPointDialog(ll: { lng: number; lat: number }) {
   if (points.value.length >= LIMITS.points) {
-    ElMessage.warning(`单张地图最多 ${LIMITS.points} 个点位`)
+    ElMessage.warning(isEn.value ? `Maximum ${LIMITS.points} points per map` : `单张地图最多 ${LIMITS.points} 个点位`)
     return
   }
   editingPoint.value = null
@@ -686,7 +700,7 @@ function handleMapClick(ll: { lng: number; lat: number }) {
     openNewPointDialog(ll)
   } else if (mode.value === 'route') {
     if (draftPath.value.length >= LIMITS.routeNodes) {
-      ElMessage.warning(`单条路线最多 ${LIMITS.routeNodes} 个节点`)
+      ElMessage.warning(isEn.value ? `Maximum ${LIMITS.routeNodes} nodes per route` : `单条路线最多 ${LIMITS.routeNodes} 个节点`)
       return
     }
     draftPath.value = [...draftPath.value, [ll.lng, ll.lat]]
@@ -722,9 +736,9 @@ async function copyCoordFromContextMenu() {
   const text = `${lng.toFixed(6)}, ${lat.toFixed(6)}`
   try {
     await navigator.clipboard.writeText(text)
-    ElMessage.success(`已复制坐标：${text}`)
+    ElMessage.success(isEn.value ? `Copied coordinates: ${text}` : `已复制坐标：${text}`)
   } catch {
-    ElMessage.info(`坐标：${text}`)
+    ElMessage.info(isEn.value ? `Coordinates: ${text}` : `坐标：${text}`)
   }
 }
 
@@ -847,13 +861,17 @@ function handlePointDelete(id: string) {
 
 async function deletePointFromItinerary(point: MapPoint) {
   try {
-    await ElMessageBox.confirm(`确定删除“${point.name}”吗？`, '删除节点', {
-      confirmButtonText: '删除',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? `Delete "${point.name}"?` : `确定删除“${point.name}”吗？`,
+      isEn.value ? 'Delete Point' : '删除节点',
+      {
+        confirmButtonText: isEn.value ? 'Delete' : '删除',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning',
+      }
+    )
     handlePointDelete(point.id)
-    ElMessage.success(`已删除：${point.name}`)
+    ElMessage.success(isEn.value ? `Deleted: ${point.name}` : `已删除：${point.name}`)
   } catch {
     // 用户取消删除
   }
@@ -1000,7 +1018,7 @@ onUnmounted(() => {
 
 function startDrawRoute() {
   if (routes.value.length >= LIMITS.routes) {
-    ElMessage.warning(`单张地图最多 ${LIMITS.routes} 条路线`)
+    ElMessage.warning(isEn.value ? `Maximum ${LIMITS.routes} routes per map` : `单张地图最多 ${LIMITS.routes} 条路线`)
     return
   }
   ;(window as any).__travelMapRouteDuration = 0
@@ -1010,7 +1028,7 @@ function startDrawRoute() {
   osrmSegmentDurations.value = []
   mode.value = 'route'
   draftPath.value = []
-  ElMessage.info('在地图上依次点击添加直线节点，完成后点「结束绘制」')
+  ElMessage.info(isEn.value ? 'Click on the map to add straight-line nodes, then click "Done"' : '在地图上依次点击添加直线节点，完成后点「结束绘制」')
 }
 
 function undoDraftNode() {
@@ -1039,7 +1057,7 @@ function undoDraftNode() {
 
 function finishDrawRoute() {
   if (draftPath.value.length < 2) {
-    ElMessage.warning('至少需要 2 个节点才能形成一条路线')
+    ElMessage.warning(isEn.value ? 'At least 2 nodes are required for a route' : '至少需要 2 个节点才能形成一条路线')
     return
   }
   const index = routes.value.length
@@ -1076,7 +1094,7 @@ function finishDrawRoute() {
   osrmSegmentDurations.value = []
   selectedPointId.value = null
   mode.value = 'browse'
-  ElMessage.success('路线已添加')
+  ElMessage.success(isEn.value ? 'Route added' : '路线已添加')
 }
 
 function cancelDrawRoute() {
@@ -1140,11 +1158,11 @@ const osrmSegmentDurations = ref<number[]>([])
 
 function startDrawOsrmRoute() {
   if (routes.value.length >= LIMITS.routes) {
-    ElMessage.warning(`单张地图最多 ${LIMITS.routes} 条路线`)
+    ElMessage.warning(isEn.value ? `Maximum ${LIMITS.routes} routes per map` : `单张地图最多 ${LIMITS.routes} 条路线`)
     return
   }
   if (!points.value.length) {
-    ElMessage.warning('地图上还没有点位，先标几个点再来连')
+    ElMessage.warning(isEn.value ? 'No points on the map yet — add some points first' : '地图上还没有点位，先标几个点再来连')
     return
   }
   ;(window as any).__travelMapRouteDuration = 0
@@ -1155,7 +1173,9 @@ function startDrawOsrmRoute() {
   osrmSegmentLengths.value = []
   osrmSegmentDurations.value = []
   const profileLabel = OSRM_PROFILES.find((p) => p.value === osrmProfile.value)?.label || ''
-  ElMessage.info(`沿道路画路线（${profileLabel}）：依次点中点位，每次点中会调 OSRM 实时算路，完成后点「结束绘制」`)
+  ElMessage.info(isEn.value
+    ? `Route along roads (${profileLabel}): click points in order to calculate road routes via OSRM, then click "Done"`
+    : `沿道路画路线（${profileLabel}）：依次点中点位，每次点中会调 OSRM 实时算路，完成后点「结束绘制」`)
 }
 
 /**
@@ -1170,7 +1190,7 @@ async function handleOsrmRouteFromPoint(payload: { id: string; lng: number; lat:
   const { id, lng, lat } = payload
   const beforeAnchors = osrmAnchorPoints.value.length
   if (beforeAnchors >= LIMITS.routeNodes) {
-    ElMessage.warning(`单条路线最多 ${LIMITS.routeNodes} 个节点`)
+    ElMessage.warning(isEn.value ? `Maximum ${LIMITS.routeNodes} nodes per route` : `单条路线最多 ${LIMITS.routeNodes} 个节点`)
     return
   }
   // 记录用户点中的点位（用户视角的锚点）
@@ -1227,7 +1247,7 @@ async function handleOsrmRouteFromPoint(payload: { id: string; lng: number; lat:
     osrmSegmentDistances.value = [...osrmSegmentDistances.value, result.distance]
     osrmSegmentDurations.value = [...osrmSegmentDurations.value, result.duration]
     ;(window as any).__travelMapRouteDuration = osrmSegmentDurations.value.reduce((a, b) => a + b, 0)
-    ElMessage.success(`已算路 ${formatDistance(result.distance)}`)
+    ElMessage.success(isEn.value ? `Routed ${formatDistance(result.distance)}` : `已算路 ${formatDistance(result.distance)}`)
   } catch (error: any) {
     // 先判断是不是"被更新点击打断了"——这种情况属于用户主动连点，
     // 不应该回滚 selectedPointId（新调用已经把它接管）。
@@ -1237,11 +1257,11 @@ async function handleOsrmRouteFromPoint(payload: { id: string; lng: number; lat:
       // 不弹错误、不回滚选中态；让更新的那次调用去管
     } else {
       if (error?.code === 'timeout') {
-        ElMessage.error('OSRM 请求超时，请稍后重试')
+        ElMessage.error(isEn.value ? 'OSRM request timed out, please try again' : 'OSRM 请求超时，请稍后重试')
       } else if (error instanceof OsrmError) {
-        ElMessage.error(`OSRM 算路失败：${error.message}`)
+        ElMessage.error(isEn.value ? `OSRM routing failed: ${error.message}` : `OSRM 算路失败：${error.message}`)
       } else {
-        ElMessage.error(`OSRM 算路失败：${error?.message || '未知错误'}`)
+        ElMessage.error(isEn.value ? `OSRM routing failed: ${error?.message || 'Unknown error'}` : `OSRM 算路失败：${error?.message || '未知错误'}`)
       }
       // 失败时回退选中态：保留更早的成功选中
       selectedPointId.value = previousSelected
@@ -1260,12 +1280,12 @@ async function handleOsrmRouteFromPoint(payload: { id: string; lng: number; lat:
 async function handleSave(opts: { silent?: boolean; viewOnly?: boolean } = {}): Promise<boolean> {
   if (!requireLogin()) return false
   if (!mapId.value) {
-    ElMessage.warning('地图尚未初始化，请刷新页面重试')
+    ElMessage.warning(isEn.value ? 'Map is not initialized yet, please refresh' : '地图尚未初始化，请刷新页面重试')
     return false
   }
   // 两种画线模式都阻止保存：draftPath 是未提交的半成品路线
   if ((mode.value === 'route' || mode.value === 'route-osrm') && draftPath.value.length) {
-    if (!opts.silent) ElMessage.warning('请先结束或取消当前路线绘制')
+    if (!opts.silent) ElMessage.warning(isEn.value ? 'Please finish or cancel the current route first' : '请先结束或取消当前路线绘制')
     return false
   }
   // 上一枪还在路上：记下意图，这轮跑完立刻补存，保证排序/编辑不丢
@@ -1323,10 +1343,10 @@ async function handleSave(opts: { silent?: boolean; viewOnly?: boolean } = {}): 
     saveRetryCount = 0
     if (!opts.viewOnly) {
       saveState.value = 'saved'
-      lastSavedAt.value = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+      lastSavedAt.value = new Date().toLocaleTimeString(isEn.value ? 'en-US' : 'zh-CN', { hour: '2-digit', minute: '2-digit' })
     }
     // 自动保存的 toast 静默——每改一个字就弹一次会刷屏；手动点保存才提示
-    if (!opts.silent) ElMessage.success('已保存')
+    if (!opts.silent) ElMessage.success(isEn.value ? 'Saved' : '已保存')
     return true
   } catch (error: any) {
     if (!opts.viewOnly) saveState.value = 'error'
@@ -1370,7 +1390,7 @@ async function toggleShare(value: string | number | boolean) {
     return
   }
   if (next && slug.value) {
-    ElMessage.success('已分享，地图现在会出现在地图广场')
+    ElMessage.success(isEn.value ? 'Shared! Your map is now visible in Map Plaza' : '已分享，地图现在会出现在地图广场')
   }
 }
 
@@ -1378,9 +1398,9 @@ async function copyShareUrl() {
   if (!shareUrl.value) return
   try {
     await navigator.clipboard.writeText(shareUrl.value)
-    ElMessage.success('分享链接已复制')
+    ElMessage.success(isEn.value ? 'Share link copied' : '分享链接已复制')
   } catch {
-    ElMessage.warning('复制失败，请手动选中链接复制')
+    ElMessage.warning(isEn.value ? 'Copy failed, please copy the link manually' : '复制失败，请手动选中链接复制')
   }
 }
 
@@ -1391,7 +1411,7 @@ function goPlaza() {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title">
+    <DetailHeader :title="isEn ? 'Travel Map' : '旅游地图'">
       <template #right>
         <div class="flex items-center gap-2">
           <button
@@ -1399,7 +1419,7 @@ function goPlaza() {
             class="px-3 py-1.5 text-sm rounded-lg border border-border-subtle text-ink-700 hover:bg-gray-50 transition-colors"
             @click="goPlaza"
           >
-            地图广场
+            {{ isEn ? 'Map Plaza' : '地图广场' }}
           </button>
           <button
             v-if="isLoggedIn"
@@ -1407,17 +1427,17 @@ function goPlaza() {
             class="px-3 py-1.5 text-sm rounded-lg border border-accent-300 text-accent-700 hover:bg-accent-50 transition-colors"
             @click="drawerVisible = true"
           >
-            我的地图
+            {{ isEn ? 'My Maps' : '我的地图' }}
           </button>
           <!-- 现在内容改动会自动保存；按钮作为「立即保存」出口，附「已自动保存」/ dirty 提示 -->
           <button
             type="button"
             class="px-3 py-1.5 text-sm rounded-lg text-ink-700 border border-border-subtle hover:bg-gray-50 transition-colors disabled:opacity-50"
             :disabled="saving"
-            :title="dirty ? '有改动，等 1.5 秒自动保存，或点这里立即保存' : '已自动保存'"
+            :title="dirty ? (isEn ? 'Unsaved changes — auto-saves in 1.5s, or click to save now' : '有改动，等 1.5 秒自动保存，或点这里立即保存') : (isEn ? 'Auto-saved' : '已自动保存')"
             @click="handleSave()"
           >
-            {{ saving ? '保存中…' : dirty ? '立即保存' : '已保存' }}
+            {{ saving ? (isEn ? 'Saving…' : '保存中…') : dirty ? (isEn ? 'Save Now' : '立即保存') : (isEn ? 'Saved' : '已保存') }}
           </button>
         </div>
       </template>
@@ -1427,41 +1447,42 @@ function goPlaza() {
     <div v-if="!isLoggedIn" class="px-4">
       <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex items-center justify-between gap-3">
         <p class="text-body-sm text-amber-900">
-          当前未登录，可以自由试用标点和画线，但<strong>无法保存或分享</strong>。
+          <template v-if="isEn">Not signed in. You can try adding points and routes, but <strong>cannot save or share</strong>.</template>
+          <template v-else>当前未登录，可以自由试用标点和画线，但<strong>无法保存或分享</strong>。</template>
         </p>
         <a
           :href="`/login?redirect=${encodeURIComponent('/travel-map/')}`"
           class="shrink-0 px-3 py-1.5 text-sm rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition-colors"
-        >去登录</a>
+        >{{ isEn ? 'Sign In' : '去登录' }}</a>
       </div>
     </div>
 
     <div class="travel-map-workspace" @click="closeContextMenu" @keydown.esc="closeContextMenu">
       <div class="travel-map-search-overlay" @click.stop>
         <div class="travel-map-search-bar">
-          <span class="travel-map-search-region">全国</span>
+          <span class="travel-map-search-region">{{ isEn ? 'China' : '全国' }}</span>
           <el-input
             ref="searchInputRef"
             v-model="geocodeQuery"
             clearable
-            placeholder="搜索地点、景点、露营地…"
-            aria-label="搜索添加新的目的地"
+            :placeholder="isEn ? 'Search places, sights, campsites…' : '搜索地点、景点、露营地…'"
+            :aria-label="isEn ? 'Search to add destination' : '搜索添加新的目的地'"
             class="travel-map-search-input"
             @input="scheduleGeocodeSearch"
             @keyup.enter="runGeocode"
             @clear="clearGeocodeSearch"
           />
-          <button type="button" class="travel-map-search-submit" aria-label="搜索" @click="runGeocode">⌕</button>
+          <button type="button" class="travel-map-search-submit" :aria-label="isEn ? 'Search' : '搜索'" @click="runGeocode">⌕</button>
           <button
             v-if="geocodeQuery || geocodeResults.length || temporarySearchPlace"
             type="button"
             class="travel-map-search-close"
-            aria-label="清空搜索"
+            :aria-label="isEn ? 'Clear search' : '清空搜索'"
             @click="closeGeocodeSearch"
           >×</button>
         </div>
         <div v-if="geocodeLoading || (geocodeOpen && geocodeResults.length)" class="travel-map-search-results">
-          <div v-if="geocodeLoading" class="travel-map-search-state">搜索中…</div>
+          <div v-if="geocodeLoading" class="travel-map-search-state">{{ isEn ? 'Searching…' : '搜索中…' }}</div>
           <button v-for="result in geocodeResults" :key="`${result.lng}-${result.lat}-${result.name}`" type="button" class="travel-map-search-result" @click="pickGeocodeResult(result)">
             <span class="travel-map-search-result-info">
               <span class="travel-map-search-result-name">{{ result.name }}</span>
@@ -1471,8 +1492,8 @@ function goPlaza() {
               class="travel-map-search-result-add"
               role="button"
               tabindex="0"
-              title="直接加入当天行程"
-              aria-label="加入当天行程"
+              :title="isEn ? 'Add to current day' : '直接加入当天行程'"
+              :aria-label="isEn ? 'Add to current day' : '加入当天行程'"
               @click.stop="temporarySearchPlace = result; addTemporarySearchPlace()"
             >+</span>
           </button>
@@ -1482,21 +1503,21 @@ function goPlaza() {
             <span class="travel-map-search-preview-name">{{ temporarySearchPlace.name }}</span>
             <span v-if="temporarySearchPlace.address" class="travel-map-search-preview-addr">{{ temporarySearchPlace.address }}</span>
           </div>
-          <button type="button" class="travel-map-search-preview-add" @click="addTemporarySearchPlace">＋ 加入当天</button>
-          <button type="button" class="travel-map-search-preview-close" aria-label="关闭预览" @click="temporarySearchPlace = null">×</button>
+          <button type="button" class="travel-map-search-preview-add" @click="addTemporarySearchPlace">{{ isEn ? '+ Add to Day' : '＋ 加入当天' }}</button>
+          <button type="button" class="travel-map-search-preview-close" :aria-label="isEn ? 'Close preview' : '关闭预览'" @click="temporarySearchPlace = null">×</button>
         </div>
       </div>
 
       <div class="travel-map-floating-panel" :class="{ collapsed: itineraryCollapsed }">
         <div class="travel-map-floating-header">
           <div class="travel-map-floating-title-row" @click.stop>
-            <div v-if="!titleEditing" class="travel-map-floating-title">{{ title || '我的旅游地图' }}</div>
+            <div v-if="!titleEditing" class="travel-map-floating-title">{{ title || (isEn ? 'My Travel Map' : '我的旅游地图') }}</div>
             <el-input
               v-else
               v-model="title"
               maxlength="60"
-              placeholder="地图名称"
-              aria-label="地图名称"
+              :placeholder="isEn ? 'Map name' : '地图名称'"
+              :aria-label="isEn ? 'Map name' : '地图名称'"
               class="travel-map-floating-title-input"
               autofocus
               @blur="finishTitleEditing"
@@ -1506,20 +1527,20 @@ function goPlaza() {
               v-if="!titleEditing"
               type="button"
               class="travel-map-title-edit-button"
-              title="编辑地图名称"
-              aria-label="编辑地图名称"
+              :title="isEn ? 'Edit map name' : '编辑地图名称'"
+              :aria-label="isEn ? 'Edit map name' : '编辑地图名称'"
               @click="startTitleEditing"
-            >编辑</button>
+            >{{ isEn ? 'Edit' : '编辑' }}</button>
           </div>
-          <button type="button" class="travel-map-collapse-button" :aria-label="itineraryCollapsed ? '展开行程' : '收起行程'" @click="itineraryCollapsed = !itineraryCollapsed"><span class="travel-map-collapse-glyph">{{ itineraryCollapsed ? '›' : '‹' }}</span></button>
+          <button type="button" class="travel-map-collapse-button" :aria-label="itineraryCollapsed ? (isEn ? 'Expand itinerary' : '展开行程') : (isEn ? 'Collapse itinerary' : '收起行程')" @click="itineraryCollapsed = !itineraryCollapsed"><span class="travel-map-collapse-glyph">{{ itineraryCollapsed ? '›' : '‹' }}</span></button>
           <div class="travel-map-floating-date">{{ dateRange }}</div>
           <div v-show="!itineraryCollapsed" class="travel-map-floating-actions">
-            <button type="button" @click="mapRef?.fitAll()">◉ 总览</button>
-            <button type="button" @click="drawerVisible = true">▣ 我的地图</button>
-            <button type="button" @click="shareDialogVisible = true">↗ 分享</button>
+            <button type="button" @click="mapRef?.fitAll()">{{ isEn ? '◉ Fit All' : '◉ 总览' }}</button>
+            <button type="button" @click="drawerVisible = true">{{ isEn ? '▣ My Maps' : '▣ 我的地图' }}</button>
+            <button type="button" @click="shareDialogVisible = true">{{ isEn ? '↗ Share' : '↗ 分享' }}</button>
           </div>
           <div v-show="!itineraryCollapsed" class="travel-map-layer-switcher" @click.stop>
-            <span>底图</span>
+            <span>{{ isEn ? 'Map' : '底图' }}</span>
             <button
               v-for="layer in BASE_LAYERS"
               :key="layer.value"
@@ -1533,9 +1554,9 @@ function goPlaza() {
             <button
               type="button"
               :class="{ active: simplePointLabel }"
-              :title="simplePointLabel ? '点位当前只显示名称，点击恢复完整图标' : '只显示点位名称、隐藏图标背景框（连线保留）'"
+              :title="simplePointLabel ? (isEn ? 'Showing names only; click to restore full icons' : '点位当前只显示名称，点击恢复完整图标') : (isEn ? 'Show point names only without icon frames' : '只显示点位名称、隐藏图标背景框（连线保留）')"
               @click="simplePointLabel = !simplePointLabel"
-            >仅名称</button>
+            >{{ isEn ? 'Names Only' : '仅名称' }}</button>
           </div>
           <!-- 保存状态条：拖动/编辑后让用户明确知道存没存上 -->
           <div
@@ -1546,18 +1567,18 @@ function goPlaza() {
             aria-live="polite"
           >
             <span v-if="saveState === 'saving'" class="travel-map-save-spinner" aria-hidden="true"></span>
-            <template v-if="saveState === 'saving'">保存中…</template>
-            <template v-else-if="saveState === 'saved'">✓ 已保存 {{ lastSavedAt }}</template>
+            <template v-if="saveState === 'saving'">{{ isEn ? 'Saving…' : '保存中…' }}</template>
+            <template v-else-if="saveState === 'saved'">{{ isEn ? `✓ Saved ${lastSavedAt}` : `✓ 已保存 ${lastSavedAt}` }}</template>
             <template v-else-if="saveState === 'error'">
-              保存失败，稍后自动重试
-              <span role="button" tabindex="0" class="travel-map-save-retry" @click="handleSave()">立即重试</span>
+              {{ isEn ? 'Save failed, retrying soon' : '保存失败，稍后自动重试' }}
+              <span role="button" tabindex="0" class="travel-map-save-retry" @click="handleSave()">{{ isEn ? 'Retry now' : '立即重试' }}</span>
             </template>
           </div>
         </div>
         <div
           v-show="!itineraryCollapsed"
           v-loading="saving && !savingViewOnly"
-          element-loading-text="保存中…"
+          :element-loading-text="isEn ? 'Saving…' : '保存中…'"
           element-loading-background="rgba(248, 250, 252, 0.55)"
           class="travel-map-floating-days"
         >
@@ -1570,14 +1591,14 @@ function goPlaza() {
               @keydown.enter="activeDayId = activeDayId === day.id ? '' : day.id"
               @keydown.space.prevent="activeDayId = activeDayId === day.id ? '' : day.id"
             >
-              <span>第{{ day.dayNumber }}天 <span v-if="day.startLocation">◎ {{ day.startLocation }}</span><span v-if="activeDayId === day.id" class="travel-map-day-count"> · {{ activeDaySummary.pointCount }}个点<template v-if="activeDaySummary.pointDistance > 0"> · 共{{ formatDistance(activeDaySummary.pointDistance) }}</template><template v-if="activeDaySummary.routeCount > 0"> · {{ activeDaySummary.routeCount }}条路线</template></span></span>
+              <span>{{ isEn ? `Day ${day.dayNumber}` : `第${day.dayNumber}天` }} <span v-if="day.startLocation">◎ {{ day.startLocation }}</span><span v-if="activeDayId === day.id" class="travel-map-day-count"> · {{ isEn ? `${activeDaySummary.pointCount} pts` : `${activeDaySummary.pointCount}个点` }}<template v-if="activeDaySummary.pointDistance > 0"> · {{ isEn ? formatDistance(activeDaySummary.pointDistance) : `共${formatDistance(activeDaySummary.pointDistance)}` }}</template><template v-if="activeDaySummary.routeCount > 0"> · {{ isEn ? `${activeDaySummary.routeCount} routes` : `${activeDaySummary.routeCount}条路线` }}</template></span></span>
               <span class="travel-map-day-toggle" :class="{ expanded: activeDayId === day.id }" aria-hidden="true"></span>
               <button
                 v-if="days.length > 1"
                 type="button"
                 class="travel-map-day-delete"
-                :aria-label="`删除${day.title || `第 ${day.dayNumber} 天`}`"
-                title="删除这一天"
+                :aria-label="isEn ? `Delete ${day.title || `Day ${day.dayNumber}`}` : `删除${day.title || `第 ${day.dayNumber} 天`}`"
+                :title="isEn ? 'Delete this day' : '删除这一天'"
                 @click.stop="deleteDay(day)"
               >
                 <span class="travel-map-day-delete-icon" aria-hidden="true"></span>
@@ -1585,17 +1606,17 @@ function goPlaza() {
             </div>
             <div v-if="activeDayId === day.id" class="travel-map-day-body">
               <div class="travel-map-day-date-field">
-                <span class="travel-map-day-date-label">日期</span>
+                <span class="travel-map-day-date-label">{{ isEn ? 'Date' : '日期' }}</span>
                 <el-input
                   v-model="day.date"
                   type="date"
                   size="small"
-                  :aria-label="`第${day.dayNumber}天日期`"
+                  :aria-label="isEn ? `Day ${day.dayNumber} date` : `第${day.dayNumber}天日期`"
                   class="travel-map-day-date-input"
                   @change="fillFollowingDates(days.findIndex((item) => item.id === day.id))"
                 />
               </div>
-              <div v-if="day.startTime || day.startLocation" class="travel-map-day-meta">出发 {{ day.startTime || '--:--' }} · {{ day.startLocation || '未设置地点' }}</div>
+              <div v-if="day.startTime || day.startLocation" class="travel-map-day-meta">{{ isEn ? 'Depart' : '出发' }} {{ day.startTime || '--:--' }} · {{ day.startLocation || (isEn ? 'No location' : '未设置地点') }}</div>
               <!-- 行整体承担「点击定位」：HTML 规范不允许 button 嵌套 button（行内还有
                    序号/删除按钮和拖拽把手），这里用 div[role=button] + 键盘事件替代 -->
               <template v-for="(p, index) in dayPoints" :key="p.id">
@@ -1621,8 +1642,8 @@ function goPlaza() {
                   role="button"
                   tabindex="0"
                   class="travel-map-stop-drag"
-                  :aria-label="`调整${p.name}顺序（当前第 ${index + 1} 个），按上下方向键移动`"
-                  title="拖动排序（聚焦后也可按 ↑↓）"
+                  :aria-label="isEn ? `Reorder ${p.name} (position ${index + 1}), use arrow keys` : `调整${p.name}顺序（当前第 ${index + 1} 个），按上下方向键移动`"
+                  :title="isEn ? 'Drag to reorder (or use ↑↓ keys)' : '拖动排序（聚焦后也可按 ↑↓）'"
                   @keydown.up.prevent="reorderDayPoints(index, index - 1)"
                   @keydown.down.prevent="reorderDayPoints(index, index + 1)"
                 ><span class="travel-map-stop-drag-grip" aria-hidden="true">⠿</span></span>
@@ -1630,8 +1651,8 @@ function goPlaza() {
                   type="button"
                   class="travel-map-stop-index"
                   :class="{ visited: p.visited }"
-                  :aria-label="p.visited ? `取消${p.name}的已到达标记` : `标记${p.name}为已到达`"
-                  :title="p.visited ? '取消已到达' : '标记为已到达'"
+                  :aria-label="p.visited ? (isEn ? `Unmark ${p.name} as visited` : `取消${p.name}的已到达标记`) : (isEn ? `Mark ${p.name} as visited` : `标记${p.name}为已到达`)"
+                  :title="p.visited ? (isEn ? 'Unmark visited' : '取消已到达') : (isEn ? 'Mark as visited' : '标记为已到达')"
                   @click.stop="togglePointVisited(p)"
                 >{{ p.visited ? '✓' : index + 1 }}</button>
                 <span class="travel-map-stop-main">
@@ -1641,7 +1662,7 @@ function goPlaza() {
                       :model-value="p.category"
                       size="small"
                       class="travel-map-stop-category-select"
-                      :aria-label="`${p.name}点位类型`"
+                      :aria-label="isEn ? `${p.name} category` : `${p.name}点位类型`"
                       @click.stop
                       @update:model-value="(category) => updatePointCategory(p, category as PointCategory)"
                     >
@@ -1655,19 +1676,19 @@ function goPlaza() {
                   </span>
                   <span v-if="p.note" class="travel-map-stop-note" :title="p.note">{{ p.note }}</span>
                 </span>
-                <span class="travel-map-stop-time">{{ p.stayMinutes ? `${p.stayMinutes}分钟` : '' }}</span>
+                <span class="travel-map-stop-time">{{ p.stayMinutes ? (isEn ? `${p.stayMinutes}m` : `${p.stayMinutes}分钟`) : '' }}</span>
                 <button
                   type="button"
                   class="travel-map-stop-edit"
-                  :aria-label="`编辑${p.name}`"
-                  title="编辑点位详情"
+                  :aria-label="isEn ? `Edit ${p.name}` : `编辑${p.name}`"
+                  :title="isEn ? 'Edit point details' : '编辑点位详情'"
                   @click.stop="handlePointClick(p.id)"
                 >✎</button>
                 <button
                   type="button"
                   class="travel-map-stop-delete"
-                  :aria-label="`删除${p.name}`"
-                  title="删除节点"
+                  :aria-label="isEn ? `Delete ${p.name}` : `删除${p.name}`"
+                  :title="isEn ? 'Delete point' : '删除节点'"
                   @click.stop="deletePointFromItinerary(p)"
                   >×</button>
                 </div>
@@ -1684,49 +1705,49 @@ function goPlaza() {
                   type="button"
                   class="travel-map-route-dot"
                   :style="{ backgroundColor: r.color }"
-                  title="点击切换路线颜色"
-                  aria-label="切换路线颜色"
+                  :title="isEn ? 'Click to change route color' : '点击切换路线颜色'"
+                  :aria-label="isEn ? 'Change route color' : '切换路线颜色'"
                   @click.stop="cycleRouteColor(r)"
                 ></button>
                 <span class="travel-map-route-name">{{ r.name }}</span>
                 <span class="travel-map-stop-time">
-                  {{ formatDistance(r.distance) }}<template v-if="r.durationSeconds"> · {{ Math.round(r.durationSeconds / 60) }}分</template><template v-if="r.kind === 'road' && getSharpTurns(r.id) > 0"> · 急弯{{ getSharpTurns(r.id) }}</template>
+                  {{ formatDistance(r.distance) }}<template v-if="r.durationSeconds"> · {{ isEn ? `${Math.round(r.durationSeconds / 60)}m` : `${Math.round(r.durationSeconds / 60)}分` }}</template><template v-if="r.kind === 'road' && getSharpTurns(r.id) > 0"> · {{ isEn ? `${getSharpTurns(r.id)} turns` : `急弯${getSharpTurns(r.id)}` }}</template>
                 </span>
                 <button
                   type="button"
                   class="travel-map-stop-delete"
-                  :aria-label="`删除路线${r.name}`"
-                  title="删除路线"
+                  :aria-label="isEn ? `Delete route ${r.name}` : `删除路线${r.name}`"
+                  :title="isEn ? 'Delete route' : '删除路线'"
                   @click.stop="deleteRoute(r.id)"
                 >×</button>
               </div>
               <button type="button" class="travel-map-add-stop" @click.stop="openGeocodeSearch">
-                ⌕ 搜索添加新的目的地
+                {{ isEn ? '⌕ Search to add destination' : '⌕ 搜索添加新的目的地' }}
               </button>
             </div>
           </div>
         </div>
-        <button v-show="!itineraryCollapsed" type="button" class="travel-map-add-day" @click="createDay">＋ 添加一天</button>
+        <button v-show="!itineraryCollapsed" type="button" class="travel-map-add-day" @click="createDay">{{ isEn ? '+ Add Day' : '＋ 添加一天' }}</button>
       </div>
       <!-- 底部悬浮工具栏：浏览 / 标点 / 画直线 / 沿道路画路线 / 绘制控制 -->
       <div class="travel-map-toolbar" @click.stop>
         <template v-if="mode === 'route' || mode === 'route-osrm'">
           <span class="travel-map-toolbar-status">
-            <template v-if="mode === 'route'">📏 画直线</template>
-            <template v-else>🚶 沿道路（{{ OSRM_PROFILES.find((p) => p.value === osrmProfile)?.label }}）<span v-if="osrmLoading">· 算路中…</span></template>
+            <template v-if="mode === 'route'">{{ isEn ? '📏 Straight Line' : '📏 画直线' }}</template>
+            <template v-else>{{ isEn ? `🚶 Along Road (${OSRM_PROFILES.find((p) => p.value === osrmProfile)?.label})` : `🚶 沿道路（${OSRM_PROFILES.find((p) => p.value === osrmProfile)?.label}）` }}<span v-if="osrmLoading">{{ isEn ? '· Routing…' : '· 算路中…' }}</span></template>
             <strong class="travel-map-toolbar-dist">{{ formatDistance(draftDistance) }}</strong>
           </span>
-          <button type="button" class="travel-map-tool-btn" :disabled="!draftPath.length" title="撤销一步 (Ctrl+Z)" @click="undoDraftNode">↶ 撤销</button>
-          <button type="button" class="travel-map-tool-btn primary" :disabled="draftPath.length < 2" title="完成绘制 (Enter)" @click="finishDrawRoute">✓ 完成</button>
-          <button type="button" class="travel-map-tool-btn" title="取消绘制 (Esc)" @click="cancelDrawRoute">取消</button>
+          <button type="button" class="travel-map-tool-btn" :disabled="!draftPath.length" :title="isEn ? 'Undo step (Ctrl+Z)' : '撤销一步 (Ctrl+Z)'" @click="undoDraftNode">{{ isEn ? '↶ Undo' : '↶ 撤销' }}</button>
+          <button type="button" class="travel-map-tool-btn primary" :disabled="draftPath.length < 2" :title="isEn ? 'Finish drawing (Enter)' : '完成绘制 (Enter)'" @click="finishDrawRoute">{{ isEn ? '✓ Done' : '✓ 完成' }}</button>
+          <button type="button" class="travel-map-tool-btn" :title="isEn ? 'Cancel drawing (Esc)' : '取消绘制 (Esc)'" @click="cancelDrawRoute">{{ isEn ? 'Cancel' : '取消' }}</button>
         </template>
         <template v-else>
-          <button type="button" class="travel-map-tool-btn" :class="{ active: mode === 'browse' }" title="浏览地图、点击点位编辑" @click="mode = 'browse'">👆 浏览</button>
-          <button type="button" class="travel-map-tool-btn" :class="{ active: mode === 'point' }" title="点击地图任意位置标点 (Esc 退出)" @click="setMode('point')">📍 {{ mode === 'point' ? '点击地图标点…' : '标点' }}</button>
-          <button type="button" class="travel-map-tool-btn" title="在地图上依次点击画直线路线" @click="startDrawRoute">📏 画直线</button>
+          <button type="button" class="travel-map-tool-btn" :class="{ active: mode === 'browse' }" :title="isEn ? 'Browse map & click points to edit' : '浏览地图、点击点位编辑'" @click="mode = 'browse'">{{ isEn ? '👆 Browse' : '👆 浏览' }}</button>
+          <button type="button" class="travel-map-tool-btn" :class="{ active: mode === 'point' }" :title="isEn ? 'Click anywhere on map to add point (Esc to exit)' : '点击地图任意位置标点 (Esc 退出)'" @click="setMode('point')">📍 {{ mode === 'point' ? (isEn ? 'Click map…' : '点击地图标点…') : (isEn ? 'Add Point' : '标点') }}</button>
+          <button type="button" class="travel-map-tool-btn" :title="isEn ? 'Click on map to draw a straight-line route' : '在地图上依次点击画直线路线'" @click="startDrawRoute">{{ isEn ? '📏 Straight' : '📏 画直线' }}</button>
           <div class="travel-map-osrm-group">
-            <button type="button" class="travel-map-tool-btn" title="依次点击已有点位，沿真实道路自动算路" @click="startDrawOsrmRoute">🛣️ 沿道路</button>
-            <select v-model="osrmProfile" class="travel-map-osrm-select" aria-label="出行方式" title="选择沿道路算路的出行方式">
+            <button type="button" class="travel-map-tool-btn" :title="isEn ? 'Click existing points to route along real roads' : '依次点击已有点位，沿真实道路自动算路'" @click="startDrawOsrmRoute">{{ isEn ? '🛣️ Road' : '🛣️ 沿道路' }}</button>
+            <select v-model="osrmProfile" class="travel-map-osrm-select" :aria-label="isEn ? 'Travel mode' : '出行方式'" :title="isEn ? 'Select travel mode for road routing' : '选择沿道路算路的出行方式'">
               <option v-for="p in OSRM_PROFILES" :key="p.value" :value="p.value">{{ p.emoji }} {{ p.label }}</option>
             </select>
           </div>
@@ -1734,16 +1755,16 @@ function goPlaza() {
             type="button"
             class="travel-map-tool-btn"
             :class="{ active: hidePointLabels }"
-            :title="hidePointLabels ? '恢复显示地图上的点位标签' : '临时隐藏地图上的点位标签，方便看全览'"
+            :title="hidePointLabels ? (isEn ? 'Show point labels on map' : '恢复显示地图上的点位标签') : (isEn ? 'Temporarily hide point labels for overview' : '临时隐藏地图上的点位标签，方便看全览')"
             @click="hidePointLabels = !hidePointLabels"
-          >{{ hidePointLabels ? '👁️ 显示标签' : '🙈 隐藏标签' }}</button>
+          >{{ hidePointLabels ? (isEn ? '👁️ Show Labels' : '👁️ 显示标签') : (isEn ? '🙈 Hide Labels' : '🙈 隐藏标签') }}</button>
           <button
             type="button"
             class="travel-map-tool-btn"
             :class="{ active: hideDistanceLabels }"
-            :title="hideDistanceLabels ? '恢复显示连线与路线距离标签' : '临时隐藏连线与路线距离标签，方便缩远看全览'"
+            :title="hideDistanceLabels ? (isEn ? 'Show route distance labels' : '恢复显示连线与路线距离标签') : (isEn ? 'Temporarily hide distance labels for overview' : '临时隐藏连线与路线距离标签，方便缩远看全览')"
             @click="hideDistanceLabels = !hideDistanceLabels"
-          >{{ hideDistanceLabels ? '👁️ 显示距离' : '🙈 隐藏距离' }}</button>
+          >{{ hideDistanceLabels ? (isEn ? '👁️ Show Dist' : '👁️ 显示距离') : (isEn ? '🙈 Hide Dist' : '🙈 隐藏距离') }}</button>
         </template>
       </div>
 
@@ -1753,9 +1774,9 @@ function goPlaza() {
         :style="{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }"
         @click.stop
       >
-        <button type="button" @click="addPointFromContextMenu">📍 在此新增点位</button>
-        <button type="button" @click="startRouteFromContextMenu">📏 从此处画直线</button>
-        <button type="button" @click="copyCoordFromContextMenu">📋 复制经纬度</button>
+        <button type="button" @click="addPointFromContextMenu">{{ isEn ? '📍 Add Point Here' : '📍 在此新增点位' }}</button>
+        <button type="button" @click="startRouteFromContextMenu">{{ isEn ? '📏 Draw Line From Here' : '📏 从此处画直线' }}</button>
+        <button type="button" @click="copyCoordFromContextMenu">{{ isEn ? '📋 Copy Coordinates' : '📋 复制经纬度' }}</button>
       </div>
       <div class="travel-map-map-shell">
         <div class="w-full h-[640px] sm:h-[720px] rounded-2xl overflow-hidden border border-border-subtle">
@@ -1786,18 +1807,28 @@ function goPlaza() {
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
-
-
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <div class="space-y-3 text-body-sm text-ink-800">
-        <p><strong>标点：</strong>点击工具条的「标点」，然后在地图上点击想标注的位置，填写名称、分类（露营地 / 商店超市 / 水源 / 观景点等）、海拔和备注；也可以在「标点」模式下右键地图直接新增。</p>
-        <p><strong>海拔：</strong>天地图官方没有提供「经纬度查海拔」的接口，因此海拔需要手动填写，可参考户外 App 或地形图等高线。把底图切到「地形」可以直观看到山势起伏。</p>
-        <p><strong>画直线：</strong>点击「画直线」后在地图上依次点击各个节点，系统会实时显示累计里程；点「结束绘制」保存这条路线。节点之间是直线段，不依赖路网，适合徒步、越野和自驾的概略规划。</p>
-        <p><strong>多张地图：</strong>登录后可以在「我的地图」里创建、切换和删除多张地图，每次出行一张互不干扰。</p>
-        <p><strong>分享：</strong>打开「分享到地图广场」开关后会生成公开链接，任何人无需登录都能查看；同时这张地图会出现在「地图广场」。关掉开关后链接立即失效，广场里也不再显示。</p>
-        <p class="text-ink-500">上限：单张地图最多 {{ LIMITS.points }} 个点位、{{ LIMITS.routes }} 条路线，单条路线最多 {{ LIMITS.routeNodes }} 个节点。</p>
-        <p>高德官方路书：可在高德地图规划更完整的驾车/公共交通路线。</p>
-        <a href="https://www.amap.com/plan" target="_blank" rel="noopener noreferrer" class="text-accent-600 hover:underline">打开高德官方路书</a>
+        <template v-if="isEn">
+          <p><strong>Add Points:</strong> Click "Add Point" on the toolbar, then click anywhere on the map to add a point with name, category, elevation, and notes. You can also right-click the map to add a point.</p>
+          <p><strong>Elevation:</strong> Tianditu does not provide an elevation lookup API, so please enter elevation manually. Switch the base layer to Terrain to see topography.</p>
+          <p><strong>Draw Routes:</strong> Use "Straight" for freehand straight-line routes or "Road" to route along real roads between existing points via OSRM.</p>
+          <p><strong>Multiple Maps:</strong> Sign in to create, switch, and manage multiple maps in "My Maps".</p>
+          <p><strong>Share:</strong> Toggle "Share to Map Plaza" to generate a public link viewable without login.</p>
+          <p class="text-ink-500">Limits: up to {{ LIMITS.points }} points and {{ LIMITS.routes }} routes per map, {{ LIMITS.routeNodes }} nodes per route.</p>
+          <p>Amap Route Planner: plan detailed driving or transit routes on Amap.</p>
+          <a href="https://www.amap.com/plan" target="_blank" rel="noopener noreferrer" class="text-accent-600 hover:underline">Open Amap Route Planner</a>
+        </template>
+        <template v-else>
+          <p><strong>标点：</strong>点击工具条的「标点」，然后在地图上点击想标注的位置，填写名称、分类（露营地 / 商店超市 / 水源 / 观景点等）、海拔和备注；也可以在「标点」模式下右键地图直接新增。</p>
+          <p><strong>海拔：</strong>天地图官方没有提供「经纬度查海拔」的接口，因此海拔需要手动填写，可参考户外 App 或地形图等高线。把底图切到「地形」可以直观看到山势起伏。</p>
+          <p><strong>画直线：</strong>点击「画直线」后在地图上依次点击各个节点，系统会实时显示累计里程；点「结束绘制」保存这条路线。节点之间是直线段，不依赖路网，适合徒步、越野和自驾的概略规划。</p>
+          <p><strong>多张地图：</strong>登录后可以在「我的地图」里创建、切换和删除多张地图，每次出行一张互不干扰。</p>
+          <p><strong>分享：</strong>打开「分享到地图广场」开关后会生成公开链接，任何人无需登录都能查看；同时这张地图会出现在「地图广场」。关掉开关后链接立即失效，广场里也不再显示。</p>
+          <p class="text-ink-500">上限：单张地图最多 {{ LIMITS.points }} 个点位、{{ LIMITS.routes }} 条路线，单条路线最多 {{ LIMITS.routeNodes }} 个节点。</p>
+          <p>高德官方路书：可在高德地图规划更完整的驾车/公共交通路线。</p>
+          <a href="https://www.amap.com/plan" target="_blank" rel="noopener noreferrer" class="text-accent-600 hover:underline">打开高德官方路书</a>
+        </template>
       </div>
     </ToolDetail>
 
@@ -1823,22 +1854,22 @@ function goPlaza() {
       }"
     />
 
-    <el-dialog v-model="shareDialogVisible" title="分享与地图信息" width="440px" append-to-body>
+    <el-dialog v-model="shareDialogVisible" :title="isEn ? 'Share & Map Info' : '分享与地图信息'" width="440px" append-to-body>
       <div class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-ink-600 mb-1">地图简介（选填）</label>
+          <label class="block text-xs font-medium text-ink-600 mb-1">{{ isEn ? 'Map Description (Optional)' : '地图简介（选填）' }}</label>
           <el-input
             v-model="description"
             type="textarea"
             :rows="2"
             maxlength="500"
-            placeholder="写一点这条线路的亮点、适合季节或注意事项…"
+            :placeholder="isEn ? 'Highlights, best season, or tips for this route…' : '写一点这条线路的亮点、适合季节或注意事项…'"
           />
         </div>
         <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-gray-50 border border-border-subtle">
           <div class="min-w-0">
-            <div class="text-sm font-medium text-ink-900">分享到地图广场</div>
-            <p class="text-xs text-ink-500 mt-0.5">开启后生成公开链接，任何人无需登录即可查看</p>
+            <div class="text-sm font-medium text-ink-900">{{ isEn ? 'Share to Map Plaza' : '分享到地图广场' }}</div>
+            <p class="text-xs text-ink-500 mt-0.5">{{ isEn ? 'Generate a public link viewable by anyone without signing in' : '开启后生成公开链接，任何人无需登录即可查看' }}</p>
           </div>
           <el-switch
             :model-value="isPublic"
@@ -1847,11 +1878,11 @@ function goPlaza() {
           />
         </div>
         <div v-if="!isLoggedIn" class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
-          请先登录后再开启公开分享。
+          {{ isEn ? 'Please sign in first to enable public sharing.' : '请先登录后再开启公开分享。' }}
         </div>
         <div v-if="isPublic && shareUrl" class="flex items-center gap-2">
           <el-input :model-value="shareUrl" readonly size="small" />
-          <el-button size="small" type="primary" @click="copyShareUrl">复制链接</el-button>
+          <el-button size="small" type="primary" @click="copyShareUrl">{{ isEn ? 'Copy Link' : '复制链接' }}</el-button>
         </div>
       </div>
     </el-dialog>

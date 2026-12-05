@@ -34,6 +34,9 @@ import {
   imagePromptExamples
 } from './prompts'
 import * as agnesApi from './api'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const userStore = useUserStore()
 const userModels = useUserModels()
@@ -171,16 +174,16 @@ async function loadOpenProviders() {
 function saveUserApiKey() {
   const slug = newApiKeyProviderSlug.value.trim()
   if (!slug) {
-    ElMessage.warning('请选择厂商')
+    ElMessage.warning(isEn.value ? 'Please select a provider' : '请选择厂商')
     return
   }
   if (!newApiKeyValue.value.trim()) {
-    ElMessage.warning('API Key 不能为空')
+    ElMessage.warning(isEn.value ? 'API Key cannot be empty' : 'API Key 不能为空')
     return
   }
   userApiKeys.value = { ...userApiKeys.value, [slug]: newApiKeyValue.value.trim() }
   localStorage.setItem('ai_user_api_keys_by_provider', JSON.stringify(userApiKeys.value))
-  ElMessage.success(`已保存厂商 Key：${slug}`)
+  ElMessage.success(isEn.value ? `Saved provider key: ${slug}` : `已保存厂商 Key：${slug}`)
   newApiKeyProviderSlug.value = ''
   newApiKeyValue.value = ''
 }
@@ -190,7 +193,7 @@ function deleteUserApiKey(slug: string) {
   delete next[slug]
   userApiKeys.value = next
   localStorage.setItem('ai_user_api_keys_by_provider', JSON.stringify(next))
-  ElMessage.success(`已删除厂商 Key：${slug}`)
+  ElMessage.success(isEn.value ? `Deleted provider key: ${slug}` : `已删除厂商 Key：${slug}`)
 }
 
 // 每个Tab独立的生成状态
@@ -378,10 +381,13 @@ const imagePromptExamples = [
 
 const formatTime = (seconds: number): string => {
   if (seconds < 60) {
-    return `${seconds}秒`
+    return isEn.value ? `${seconds}s` : `${seconds}秒`
   }
   const minutes = Math.floor(seconds / 60)
   const remainingSeconds = seconds % 60
+  if (isEn.value) {
+    return remainingSeconds > 0 ? `${minutes}m ${remainingSeconds}s` : `${minutes}m`
+  }
   return remainingSeconds > 0 ? `${minutes}分${remainingSeconds}秒` : `${minutes}分钟`
 }
 
@@ -427,7 +433,7 @@ const handleImageUpload = async (event: Event) => {
       })
 
       if (!response.ok) {
-        throw new Error('图片上传失败')
+        throw new Error(isEn.value ? 'Image upload failed' : '图片上传失败')
       }
 
       const data = await response.json()
@@ -436,9 +442,9 @@ const handleImageUpload = async (event: Event) => {
       }
     }
 
-    ElMessage.success('图片上传成功')
+    ElMessage.success(isEn.value ? 'Image uploaded' : '图片上传成功')
   } catch (error: any) {
-    ElMessage.error(error.message || '图片上传失败')
+    ElMessage.error(error.message || (isEn.value ? 'Image upload failed' : '图片上传失败'))
   } finally {
     isUploading.value = false
     // 清空input
@@ -453,11 +459,15 @@ const removeImage = (index: number) => {
 const addPresetImage = (url: string) => {
   const maxImages = imageMode.value === 'single' ? 1 : 2
   if (uploadedImages.value.length >= maxImages) {
-    ElMessage.warning(`${imageMode.value === 'single' ? '单图模式只能添加1张' : '双图模式只能添加2张'}图片`)
+    ElMessage.warning(
+      isEn.value
+        ? `${imageMode.value === 'single' ? 'Single mode allows only 1' : 'Dual mode allows only 2'} image(s)`
+        : `${imageMode.value === 'single' ? '单图模式只能添加1张' : '双图模式只能添加2张'}图片`
+    )
     return
   }
   uploadedImages.value.push(url)
-  ElMessage.success('已添加预设图片')
+  ElMessage.success(isEn.value ? 'Preset image added' : '已添加预设图片')
 }
 
 const switchImageMode = (mode: 'single' | 'double') => {
@@ -500,7 +510,7 @@ const backToAppList = () => {
 const analyzeDream = async () => {
   
   if (!dreamInput.value.trim()) {
-    ElMessage.warning('请描述你的梦境')
+    ElMessage.warning(isEn.value ? 'Please describe your dream' : '请描述你的梦境')
     return
   }
 
@@ -582,11 +592,11 @@ const analyzeDream = async () => {
     // 清空输入
     dreamInput.value = ''
 
-    ElMessage.success(isFollowUp ? '回答完成' : '解梦完成')
+    ElMessage.success(isFollowUp ? (isEn.value ? 'Response complete' : '回答完成') : (isEn.value ? 'Dream analysis complete' : '解梦完成'))
   } catch (error: any) {
     // 移除失败的用户消息
     dreamChatMessages.value.pop()
-    ElMessage.error('解梦失败: ' + (error.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Analysis failed: ' : '解梦失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     isDreamAnalyzing.value = false
     dreamStreamingContent.value = ''
@@ -609,7 +619,7 @@ const newDreamTopic = () => {
 const generateCityGuide = async () => {
   
   if (!cityInput.value.trim()) {
-    ElMessage.warning('请输入城市名称')
+    ElMessage.warning(isEn.value ? 'Please enter a city name' : '请输入城市名称')
     return
   }
 
@@ -709,9 +719,9 @@ const generateCityGuide = async () => {
     // 清空输入
     cityInput.value = ''
 
-    ElMessage.success('城市指南生成完成')
+    ElMessage.success(isEn.value ? 'City guide generated' : '城市指南生成完成')
   } catch (error: any) {
-    ElMessage.error('生成失败: ' + (error.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Generation failed: ' : '生成失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误')))
     // 失败时移除刚添加的用户消息
     if (cityChatMessages.value.length > 0) {
       cityChatMessages.value.pop()
@@ -730,13 +740,13 @@ const clearCityHistory = () => {
 
 const newCityTopic = () => {
   clearCityHistory()
-  ElMessage.success('已开启新话题')
+  ElMessage.success(isEn.value ? 'Started a new topic' : '已开启新话题')
 }
 
 const generatePetAvatar = async () => {
   
   if (!petImage.value) {
-    ElMessage.warning('请先上传宠物照片')
+    ElMessage.warning(isEn.value ? 'Please upload a pet photo first' : '请先上传宠物照片')
     return
   }
 
@@ -760,10 +770,10 @@ const generatePetAvatar = async () => {
 
     if (result.images && result.images.length > 0) {
       petGeneratedImage.value = result.images[0]
-      ElMessage.success('头像生成完成')
+      ElMessage.success(isEn.value ? 'Avatar generated' : '头像生成完成')
     }
   } catch (error: any) {
-    ElMessage.error('生成失败: ' + (error.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Generation failed: ' : '生成失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     isPetGenerating.value = false
   }
@@ -776,7 +786,7 @@ const downloadPetAvatar = () => {
   link.href = petGeneratedImage.value
   link.download = `pet-avatar-${Date.now()}.png`
   link.click()
-  ElMessage.success('下载成功')
+  ElMessage.success(isEn.value ? 'Downloaded' : '下载成功')
 }
 
 const usePetPreset = (url: string) => {
@@ -790,7 +800,7 @@ const generateBlessings = async () => {
   const isFollowUp = blessingsChatMessages.value.length > 0
 
   if (isFollowUp && !blessingsFollowUpQuestion.value.trim()) {
-    ElMessage.warning('请输入追问内容')
+    ElMessage.warning(isEn.value ? 'Please enter a follow-up question' : '请输入追问内容')
     return
   }
 
@@ -885,9 +895,9 @@ const generateBlessings = async () => {
       blessingsFollowUpQuestion.value = ''
     }
 
-    ElMessage.success('祝福语生成完成')
+    ElMessage.success(isEn.value ? 'Blessings generated' : '祝福语生成完成')
   } catch (error: any) {
-    ElMessage.error('生成失败: ' + (error.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Generation failed: ' : '生成失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误')))
     if (blessingsChatMessages.value.length > 0) {
       blessingsChatMessages.value.pop()
     }
@@ -905,14 +915,14 @@ const clearBlessingsHistory = () => {
 
 const newBlessingsTopic = () => {
   clearBlessingsHistory()
-  ElMessage.success('已开启新话题')
+  ElMessage.success(isEn.value ? 'Started a new topic' : '已开启新话题')
 }
 
 // 智能文案助手
 const generateCopywriting = async () => {
   
   if (!copyTopic.value.trim()) {
-    ElMessage.warning('请输入文案主题')
+    ElMessage.warning(isEn.value ? 'Please enter a copywriting topic' : '请输入文案主题')
     return
   }
 
@@ -1002,9 +1012,9 @@ ${copyPlatform.value === 'douyin' ? '注意：抖音文案要口语化，适合�
     // 清空输入
     copyTopic.value = ''
 
-    ElMessage.success('文案生成完成')
+    ElMessage.success(isEn.value ? 'Copy generated' : '文案生成完成')
   } catch (error: any) {
-    ElMessage.error('生成失败: ' + (error.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Generation failed: ' : '生成失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误')))
     // 失败时移除刚添加的用户消息
     if (copyChatMessages.value.length > 0) {
       copyChatMessages.value.pop()
@@ -1023,20 +1033,20 @@ const clearCopyHistory = () => {
 
 const newCopyTopic = () => {
   clearCopyHistory()
-  ElMessage.success('已开启新话题')
+  ElMessage.success(isEn.value ? 'Started a new topic' : '已开启新话题')
 }
 
 const copyCopywriting = () => {
   if (!copyResult.value) return
   navigator.clipboard.writeText(copyResult.value)
-  ElMessage.success('已复制到剪贴板')
+  ElMessage.success(isEn.value ? 'Copied to clipboard' : '已复制到剪贴板')
 }
 
 // AI证件照
 const generateIdPhoto = async () => {
   
   if (!idPhotoImage.value) {
-    ElMessage.warning('请先上传照片')
+    ElMessage.warning(isEn.value ? 'Please upload a photo first' : '请先上传照片')
     return
   }
 
@@ -1059,10 +1069,10 @@ const generateIdPhoto = async () => {
 
     if (result.images && result.images.length > 0) {
       idPhotoGenerated.value = result.images[0]
-      ElMessage.success('证件照生成完成')
+      ElMessage.success(isEn.value ? 'ID photo generated' : '证件照生成完成')
     }
   } catch (error: any) {
-    ElMessage.error('生成失败: ' + (error.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Generation failed: ' : '生成失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     isIdPhotoGenerating.value = false
   }
@@ -1075,7 +1085,7 @@ const downloadIdPhoto = () => {
   link.href = idPhotoGenerated.value
   link.download = `id-photo-${Date.now()}.png`
   link.click()
-  ElMessage.success('下载成功')
+  ElMessage.success(isEn.value ? 'Downloaded' : '下载成功')
 }
 
 const useIdPhotoPreset = (url: string) => {
@@ -1086,7 +1096,7 @@ const useIdPhotoPreset = (url: string) => {
 const queryAdditiveHazard = async () => {
   
   if (!additiveInput.value.trim()) {
-    ElMessage.warning('请输入添加剂名称')
+    ElMessage.warning(isEn.value ? 'Please enter an additive name' : '请输入添加剂名称')
     return
   }
 
@@ -1206,9 +1216,9 @@ const queryAdditiveHazard = async () => {
     // 清空输入
     additiveInput.value = ''
 
-    ElMessage.success('查询完成')
+    ElMessage.success(isEn.value ? 'Query complete' : '查询完成')
   } catch (error: any) {
-    ElMessage.error('查询失败: ' + (error.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Query failed: ' : '查询失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误')))
     // 失败时移除刚添加的用户消息
     if (additiveChatMessages.value.length > 0) {
       additiveChatMessages.value.pop()
@@ -1227,14 +1237,14 @@ const clearAdditiveHistory = () => {
 
 const newAdditiveTopic = () => {
   clearAdditiveHistory()
-  ElMessage.success('已开启新话题')
+  ElMessage.success(isEn.value ? 'Started a new topic' : '已开启新话题')
 }
 
 // 药品说明书解读
 const queryMedicineGuide = async () => {
   
   if (!medicineInput.value.trim() && !medicineUploadedImage.value) {
-    ElMessage.warning('请输入药品名称或上传说明书照片')
+    ElMessage.warning(isEn.value ? 'Please enter a medicine name or upload a leaflet photo' : '请输入药品名称或上传说明书照片')
     return
   }
 
@@ -1448,11 +1458,11 @@ const queryMedicineGuide = async () => {
     medicineInput.value = ''
     medicineUploadedImage.value = ''
 
-    ElMessage.success(isFollowUp ? '回答完成' : '解读完成')
+    ElMessage.success(isFollowUp ? (isEn.value ? 'Response complete' : '回答完成') : (isEn.value ? 'Analysis complete' : '解读完成'))
   } catch (error: any) {
     // 移除失败的用户消息
     medicineChatMessages.value.pop()
-    ElMessage.error('解读失败: ' + (error.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Analysis failed: ' : '解读失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     isMedicineQuerying.value = false
     medicineStreamingContent.value = ''
@@ -1477,7 +1487,7 @@ const newMedicineTopic = () => {
 const analyzeContractRisk = async () => {
   
   if (!contractInput.value.trim() && !contractUploadedImage.value) {
-    ElMessage.warning('请输入合同内容或上传合同照片')
+    ElMessage.warning(isEn.value ? 'Please enter contract content or upload a contract photo' : '请输入合同内容或上传合同照片')
     return
   }
 
@@ -1691,11 +1701,11 @@ ${contractInput.value}
     contractInput.value = ''
     contractUploadedImage.value = ''
 
-    ElMessage.success('分析完成')
+    ElMessage.success(isEn.value ? 'Analysis complete' : '分析完成')
   } catch (error: any) {
     // 移除失败的用户消息
     contractChatMessages.value.pop()
-    ElMessage.error('分析失败: ' + (error.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Analysis failed: ' : '分析失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     isContractAnalyzing.value = false
     contractStreamingContent.value = ''
@@ -1711,21 +1721,21 @@ const clearContractHistory = () => {
 
 const newContractTopic = () => {
   clearContractHistory()
-  ElMessage.success('已开启新话题')
+  ElMessage.success(isEn.value ? 'Started a new topic' : '已开启新话题')
 }
 
 // 食物热量识别
 const queryFoodCalorie = async () => {
   
   if (!foodInput.value.trim() && !foodUploadedImage.value) {
-    ElMessage.warning('请输入食物名称或上传食物照片')
+    ElMessage.warning(isEn.value ? 'Please enter a food name or upload a food photo' : '请输入食物名称或上传食物照片')
     return
   }
 
   // 保存用户消息
   const userMessage: any = {
     role: 'user',
-    content: foodInput.value || '请识别图片中的食物'
+    content: foodInput.value || (isEn.value ? 'Please identify the food in the image' : '请识别图片中的食物')
   }
   if (foodUploadedImage.value) {
     userMessage.image = foodUploadedImage.value
@@ -1858,7 +1868,7 @@ ${foodInput.value ? `\n补充说明：${foodInput.value}` : ''}
         // 只有文本时
         // 首次查询需要份量
         if (!foodPortion.value.trim()) {
-          ElMessage.warning('请输入份量')
+          ElMessage.warning(isEn.value ? 'Please enter portion size' : '请输入份量')
           // 移除刚添加的用户消息
           foodChatMessages.value.pop()
           isFoodQuerying.value = false
@@ -1962,11 +1972,11 @@ ${foodInput.value ? `\n补充说明：${foodInput.value}` : ''}
     foodInput.value = ''
     foodUploadedImage.value = ''
 
-    ElMessage.success('查询完成')
+    ElMessage.success(isEn.value ? 'Query complete' : '查询完成')
   } catch (error: any) {
     // 移除失败的用户消息
     foodChatMessages.value.pop()
-    ElMessage.error('查询失败: ' + (error.message || '未知错误'))
+    ElMessage.error((isEn.value ? 'Query failed: ' : '查询失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误')))
   } finally {
     isFoodQuerying.value = false
     foodStreamingContent.value = ''
@@ -1983,12 +1993,12 @@ const clearFoodHistory = () => {
 
 const newFoodTopic = () => {
   clearFoodHistory()
-  ElMessage.success('已开启新话题')
+  ElMessage.success(isEn.value ? 'Started a new topic' : '已开启新话题')
 }
 
 const switchTab = (tab: 'text-to-video' | 'image-to-video' | 'text-to-image' | 'image-to-image' | 'ai-chat' | 'apps' | 'model-config') => {
   if (tab === 'model-config' && !userStore.getLoginStatus) {
-    ElMessage.warning('模型配置需要登录后使用')
+    ElMessage.warning(isEn.value ? 'Sign in required for Model Config' : '模型配置需要登录后使用')
     router.push('/login?redirect=' + encodeURIComponent(router.currentRoute.value.fullPath))
     return
   }
@@ -2014,7 +2024,7 @@ const sendChatMessage = async () => {
 
 
   if (!chatInput.value.trim()) {
-    ElMessage.warning('请输入消息')
+    ElMessage.warning(isEn.value ? 'Please enter a message' : '请输入消息')
     return
   }
 
@@ -2076,11 +2086,11 @@ const sendChatMessage = async () => {
     )
 
     // 更新会话标题（用第一条用户消息）
-    if (currentSession.messages.length === 2 && currentSession.title === '新对话') {
+    if (currentSession.messages.length === 2 && (currentSession.title === '新对话' || currentSession.title === 'New Chat')) {
       currentSession.title = userMessage.slice(0, 20) + (userMessage.length > 20 ? '...' : '')
     }
   } catch (error: any) {
-    ElMessage.error(error.message || '对话失败')
+    ElMessage.error(error.message || (isEn.value ? 'Chat failed' : '对话失败'))
     // 移除刚才添加的用户消息和AI消息
     currentSession.messages.pop()
     currentSession.messages.pop()
@@ -2092,7 +2102,7 @@ const sendChatMessage = async () => {
 const createNewSession = () => {
   const newSession = {
     id: Date.now().toString(),
-    title: '新对话',
+    title: isEn.value ? 'New Chat' : '新对话',
     messages: []
   }
   chatSessions.value.unshift(newSession)
@@ -2119,16 +2129,16 @@ const clearChat = () => {
     const session = chatSessions.value.find(s => s.id === currentSessionId.value)
     if (session) {
       session.messages = []
-      ElMessage.success('当前对话已清空')
+      ElMessage.success(isEn.value ? 'Current chat cleared' : '当前对话已清空')
     }
   }
 }
 
 const copyMessage = (content: string) => {
   navigator.clipboard.writeText(content).then(() => {
-    ElMessage.success('已复制到剪贴板')
+    ElMessage.success(isEn.value ? 'Copied to clipboard' : '已复制到剪贴板')
   }).catch(() => {
-    ElMessage.error('复制失败')
+    ElMessage.error(isEn.value ? 'Copy failed' : '复制失败')
   })
 }
 
@@ -2140,7 +2150,7 @@ const renderMarkdown = (content: string) => {
 const generateTextToImage = async () => {
   
   if (!imagePrompt.value.trim()) {
-    ElMessage.warning('请输入图片描述')
+    ElMessage.warning(isEn.value ? 'Please enter an image prompt' : '请输入图片描述')
     return
   }
 
@@ -2150,7 +2160,7 @@ const generateTextToImage = async () => {
 
   try {
     currentStageStartTime.value = Date.now()
-    startElapsedTimer('正在生成图片', 'text-to-image')
+    startElapsedTimer(isEn.value ? 'Generating image' : '正在生成图片', 'text-to-image')
 
     const selectedAspectRatioForImage = aspectRatioOptions.find(r => r.value === imageAspectRatio.value)!
     const images = await agnesApi.generateImage(
@@ -2167,12 +2177,14 @@ const generateTextToImage = async () => {
 
     stopElapsedTimer()
     textToImageResult.value.generateTime = Math.round((Date.now() - currentStageStartTime.value) / 1000)
-    currentStepTextToImage.value = `图片生成完成！耗时 ${formatTime(textToImageResult.value.generateTime)}`
-    ElMessage.success('图片生成成功')
+    currentStepTextToImage.value = isEn.value
+      ? `Image generated! Elapsed ${formatTime(textToImageResult.value.generateTime)}`
+      : `图片生成完成！耗时 ${formatTime(textToImageResult.value.generateTime)}`
+    ElMessage.success(isEn.value ? 'Image generated successfully' : '图片生成成功')
   } catch (error: any) {
     stopElapsedTimer()
-    ElMessage.error(error.message || '生成失败')
-    currentStepTextToImage.value = `生成失败: ${error.message || '未知错误'}`
+    ElMessage.error(error.message || (isEn.value ? 'Generation failed' : '生成失败'))
+    currentStepTextToImage.value = (isEn.value ? 'Generation failed: ' : '生成失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误'))
     console.error('文生图错误:', error)
   } finally {
     isGeneratingTextToImage.value = false
@@ -2219,16 +2231,16 @@ const handleImageToImageUpload = async (event: Event) => {
     })
 
     if (!response.ok) {
-      throw new Error('图片上传失败')
+      throw new Error(isEn.value ? 'Image upload failed' : '图片上传失败')
     }
 
     const data = await response.json()
     if (data.success) {
       imageToImageSourceImage.value = data.data.url
-      ElMessage.success('图片上传成功')
+      ElMessage.success(isEn.value ? 'Image uploaded' : '图片上传成功')
     }
   } catch (error: any) {
-    ElMessage.error(error.message || '图片上传失败')
+    ElMessage.error(error.message || (isEn.value ? 'Image upload failed' : '图片上传失败'))
   } finally {
     isUploading.value = false
     if (target) target.value = ''
@@ -2242,14 +2254,14 @@ const removeSourceImage = () => {
 const generateImageToImage = async () => {
   
   if (!imageToImageSourceImage.value) {
-    ElMessage.warning('请先上传参考图片')
+    ElMessage.warning(isEn.value ? 'Please upload a reference image first' : '请先上传参考图片')
     return
   }
 
   // 防御性：直接读 DOM 校验，避免 v-model 链路丢值导致误判
   const promptFromDom = (document.getElementById('image-to-image-prompt-input') as HTMLTextAreaElement | null)?.value?.trim() || ''
   if (!imageToImagePrompt.value.trim() && !promptFromDom) {
-    ElMessage.warning('请输入修改描述')
+    ElMessage.warning(isEn.value ? 'Please enter a modification prompt' : '请输入修改描述')
     return
   }
 
@@ -2259,7 +2271,7 @@ const generateImageToImage = async () => {
 
   try {
     currentStageStartTime.value = Date.now()
-    startElapsedTimer('正在生成图片', 'image-to-image')
+    startElapsedTimer(isEn.value ? 'Generating image' : '正在生成图片', 'image-to-image')
 
     // 防御性：直接从 DOM 读 textarea 当前值（绕过中间层 v-model 链路可能丢值的问题）
     const promptFromDom = (document.getElementById('image-to-image-prompt-input') as HTMLTextAreaElement | null)?.value?.trim() || ''
@@ -2282,12 +2294,14 @@ const generateImageToImage = async () => {
 
     stopElapsedTimer()
     imageToImageResult.value.generateTime = Math.round((Date.now() - currentStageStartTime.value) / 1000)
-    currentStepImageToImage.value = `图片生成完成！耗时 ${formatTime(imageToImageResult.value.generateTime)}`
-    ElMessage.success('图片生成成功')
+    currentStepImageToImage.value = isEn.value
+      ? `Image generated! Elapsed ${formatTime(imageToImageResult.value.generateTime)}`
+      : `图片生成完成！耗时 ${formatTime(imageToImageResult.value.generateTime)}`
+    ElMessage.success(isEn.value ? 'Image generated successfully' : '图片生成成功')
   } catch (error: any) {
     stopElapsedTimer()
-    ElMessage.error(error.message || '生成失败')
-    currentStepImageToImage.value = `生成失败: ${error.message || '未知错误'}`
+    ElMessage.error(error.message || (isEn.value ? 'Generation failed' : '生成失败'))
+    currentStepImageToImage.value = (isEn.value ? 'Generation failed: ' : '生成失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误'))
     console.error('图生图错误:', error)
   } finally {
     isGeneratingImageToImage.value = false
@@ -2340,7 +2354,7 @@ const startElapsedTimer = (stage: string, tab: 'text-to-video' | 'image-to-video
   currentStageStartTime.value = Date.now()
   elapsedTimer.value = window.setInterval(() => {
     const elapsed = Math.round((Date.now() - currentStageStartTime.value) / 1000)
-    const stepText = `${stage} (已耗时 ${elapsed}秒)...`
+    const stepText = isEn.value ? `${stage} (${elapsed}s elapsed)...` : `${stage} (已耗时 ${elapsed}秒)...`
 
     // 根据Tab更新对应的状态
     switch (tab) {
@@ -2373,7 +2387,7 @@ onUnmounted(() => {
 
 const generateVideo = async () => {
   if (!topic.value.trim()) {
-    ElMessage.warning('请输入视频主题')
+    ElMessage.warning(isEn.value ? 'Please enter a video topic' : '请输入视频主题')
     return
   }
 
@@ -2390,7 +2404,7 @@ const generateVideo = async () => {
     // 根据开关决定是否生成提示词
     if (autoGeneratePrompt.value) {
       currentStage.value = 1
-      startElapsedTimer('正在生成视频文案', 'text-to-video')
+      startElapsedTimer(isEn.value ? 'Generating video script' : '正在生成视频文案', 'text-to-video')
 
       script = await agnesApi.generateOptimizedPrompt(userModels.chatModel.value, topic.value.trim())
 
@@ -2404,7 +2418,7 @@ const generateVideo = async () => {
 
     // 第二步：生成视频
     currentStage.value = 2
-    startElapsedTimer('正在生成视频', 'text-to-video')
+    startElapsedTimer(isEn.value ? 'Generating video' : '正在生成视频', 'text-to-video')
 
     const selectedDuration = durationOptions.find(d => d.value === duration.value)!
     const selectedAspectRatio = aspectRatioOptions.find(r => r.value === aspectRatio.value)!
@@ -2435,12 +2449,12 @@ const generateVideo = async () => {
     textToVideoResult.value.videoUrl = videoUrl
 
     currentStage.value = 3
-    currentStepTextToVideo.value = `视频生成完成！`
-    ElMessage.success('视频生成成功')
+    currentStepTextToVideo.value = isEn.value ? 'Video generated!' : '视频生成完成！'
+    ElMessage.success(isEn.value ? 'Video generated successfully' : '视频生成成功')
   } catch (error: any) {
     stopElapsedTimer()
-    ElMessage.error(error.message || '生成失败')
-    currentStepTextToVideo.value = `生成失败: ${error.message || '未知错误'}`
+    ElMessage.error(error.message || (isEn.value ? 'Generation failed' : '生成失败'))
+    currentStepTextToVideo.value = (isEn.value ? 'Generation failed: ' : '生成失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误'))
     console.error('文生视频错误:', error)
   } finally {
     isGeneratingTextToVideo.value = false
@@ -2515,17 +2529,17 @@ const handleVideoMouseLeave = (event: Event) => {
 
 const generateImageToVideo = async () => {
   if (uploadedImages.value.length === 0) {
-    ElMessage.warning('请先上传图片')
+    ElMessage.warning(isEn.value ? 'Please upload an image first' : '请先上传图片')
     return
   }
 
   if (imageMode.value === 'double' && uploadedImages.value.length < 2) {
-    ElMessage.warning('双图模式需要上传2张图片')
+    ElMessage.warning(isEn.value ? 'Dual mode requires 2 images' : '双图模式需要上传2张图片')
     return
   }
 
   if (!videoPrompt.value.trim()) {
-    ElMessage.warning('请输入视频描述')
+    ElMessage.warning(isEn.value ? 'Please enter a video prompt' : '请输入视频描述')
     return
   }
 
@@ -2540,7 +2554,7 @@ const generateImageToVideo = async () => {
     // 如果开启优化，先生成提示词
     if (autoGenerateImagePrompt.value) {
       currentStage.value = 1
-      startElapsedTimer('正在优化视频描述', 'image-to-video')
+      startElapsedTimer(isEn.value ? 'Optimizing video prompt' : '正在优化视频描述', 'image-to-video')
 
       finalPrompt = await agnesApi.generateOptimizedPrompt(userModels.chatModel.value, videoPrompt.value.trim())
 
@@ -2549,7 +2563,7 @@ const generateImageToVideo = async () => {
 
     // 生成视频
     currentStage.value = 2
-    startElapsedTimer('正在生成视频', 'image-to-video')
+    startElapsedTimer(isEn.value ? 'Generating video' : '正在生成视频', 'image-to-video')
 
     const selectedDuration = durationOptions.find(d => d.value === duration.value)!
     const selectedAspectRatio = aspectRatioOptions.find(r => r.value === aspectRatio.value)!
@@ -2581,12 +2595,12 @@ const generateImageToVideo = async () => {
     imageToVideoResult.value.videoUrl = videoUrl
 
     currentStage.value = 3
-    currentStepImageToVideo.value = '视频生成完成！'
-    ElMessage.success('视频生成成功')
+    currentStepImageToVideo.value = isEn.value ? 'Video generated!' : '视频生成完成！'
+    ElMessage.success(isEn.value ? 'Video generated successfully' : '视频生成成功')
   } catch (error: any) {
     stopElapsedTimer()
-    ElMessage.error(error.message || '生成失败')
-    currentStepImageToVideo.value = `生成失败: ${error.message || '未知错误'}`
+    ElMessage.error(error.message || (isEn.value ? 'Generation failed' : '生成失败'))
+    currentStepImageToVideo.value = (isEn.value ? 'Generation failed: ' : '生成失败: ') + (error.message || (isEn.value ? 'Unknown error' : '未知错误'))
     console.error('图生视频错误:', error)
   } finally {
     isGeneratingImageToVideo.value = false
@@ -2603,22 +2617,24 @@ const generateImageToVideo = async () => {
       <details class="mb-4 border border-gray-200 rounded-lg">
         <summary class="px-3 py-2 cursor-pointer text-body-sm text-gray-700 hover:bg-gray-50 flex items-center justify-between">
           <span>
-            🔑 我的 API Key
-            <span v-if="userApiKeyCount > 0" class="ml-1 text-caption text-green-600">（已配置 {{ userApiKeyCount }} 个）</span>
-            <span v-else class="ml-1 text-caption text-gray-400">（未配置）</span>
+            {{ isEn ? '🔑 My API Keys' : '🔑 我的 API Key' }}
+            <span v-if="userApiKeyCount > 0" class="ml-1 text-caption text-green-600">{{ isEn ? `(${userApiKeyCount} configured)` : `（已配置 ${userApiKeyCount} 个）` }}</span>
+            <span v-else class="ml-1 text-caption text-gray-400">{{ isEn ? '(Not configured)' : '（未配置）' }}</span>
           </span>
-          <span class="text-caption text-gray-400">点击展开</span>
+          <span class="text-caption text-gray-400">{{ isEn ? 'Click to expand' : '点击展开' }}</span>
         </summary>
         <div class="px-3 py-2 border-t border-gray-200 space-y-2">
           <p class="text-caption text-gray-500">
-            {{ userStore.getLoginStatus ? '你也可以用自己的 Key 覆盖系统配置。' : '游客必须配置 Key 才能使用 AI 功能。Key 仅保存在你的浏览器本地，不会上传到服务器。' }}
+            {{ userStore.getLoginStatus
+              ? (isEn ? 'You can also override the system configuration with your own key.' : '你也可以用自己的 Key 覆盖系统配置。')
+              : (isEn ? 'Guests must configure a key to use AI features. Keys are stored locally in your browser and never uploaded.' : '游客必须配置 Key 才能使用 AI 功能。Key 仅保存在你的浏览器本地，不会上传到服务器。') }}
           </p>
           <div class="flex flex-col md:flex-row gap-2">
             <select
               v-model="newApiKeyProviderSlug"
               class="flex-1 px-3 py-1.5 border rounded text-caption"
             >
-              <option value="" disabled>选择已开放 Key 的厂商…</option>
+              <option value="" disabled>{{ isEn ? 'Select an available provider…' : '选择已开放 Key 的厂商…' }}</option>
               <option v-for="p in openProviders" :key="p.slug" :value="p.slug">
                 {{ p.icon || '🔌' }} {{ p.name }}（{{ p.slug }}）
               </option>
@@ -2632,23 +2648,23 @@ const generateImageToVideo = async () => {
             <button
               @click="saveUserApiKey"
               class="px-3 py-1.5 bg-blue-500 text-white rounded text-caption hover:bg-blue-600"
-            >💾 保存</button>
+            >{{ isEn ? '💾 Save' : '💾 保存' }}</button>
           </div>
           <p v-if="openProviders.length === 0" class="text-caption text-gray-400">
-            暂无可配置 Key 的厂商（管理员尚未开放任何厂商）。
+            {{ isEn ? 'No configurable providers available yet.' : '暂无可配置 Key 的厂商（管理员尚未开放任何厂商）。' }}
           </p>
           <div v-if="Object.keys(userApiKeys).length > 0" class="border-t pt-2 mt-2">
-            <div class="text-caption font-semibold text-gray-600 mb-1">已保存的厂商 Key：</div>
+            <div class="text-caption font-semibold text-gray-600 mb-1">{{ isEn ? 'Saved Provider Keys:' : '已保存的厂商 Key：' }}</div>
             <div
               v-for="(key, slug) in userApiKeys"
               :key="slug"
               class="flex items-center justify-between text-caption py-1"
             >
-              <span class="font-mono text-gray-700">厂商 <b>{{ slug }}</b> 的 Key</span>
+              <span class="font-mono text-gray-700">{{ isEn ? 'Key for ' : '厂商 ' }}<b>{{ slug }}</b>{{ isEn ? '' : ' 的 Key' }}</span>
               <button
                 @click="deleteUserApiKey(slug)"
                 class="px-2 py-0.5 bg-red-100 text-red-600 rounded hover:bg-red-200"
-              >删除</button>
+              >{{ isEn ? 'Delete' : '删除' }}</button>
             </div>
           </div>
         </div>
@@ -2667,7 +2683,7 @@ const generateImageToVideo = async () => {
                   ? 'bg-blue-500 text-white shadow-md'
                   : 'bg-gray-50 text-gray-700 hover:bg-gray-100']"
             >
-              🎬 文生视频
+              {{ isEn ? '🎬 Text to Video' : '🎬 文生视频' }}
             </button>
             <button
               @click="switchTab('image-to-video')"
@@ -2676,7 +2692,7 @@ const generateImageToVideo = async () => {
                   ? 'bg-blue-500 text-white shadow-md'
                   : 'bg-gray-50 text-gray-700 hover:bg-gray-100']"
             >
-              🖼️ 图生视频
+              {{ isEn ? '🖼️ Image to Video' : '🖼️ 图生视频' }}
             </button>
             <button
               @click="switchTab('text-to-image')"
@@ -2685,7 +2701,7 @@ const generateImageToVideo = async () => {
                   ? 'bg-blue-500 text-white shadow-md'
                   : 'bg-gray-50 text-gray-700 hover:bg-gray-100']"
             >
-              🎨 文生图
+              {{ isEn ? '🎨 Text to Image' : '🎨 文生图' }}
             </button>
             <button
               @click="switchTab('image-to-image')"
@@ -2694,7 +2710,7 @@ const generateImageToVideo = async () => {
                   ? 'bg-blue-500 text-white shadow-md'
                   : 'bg-gray-50 text-gray-700 hover:bg-gray-100']"
             >
-              🎭 图生图
+              {{ isEn ? '🎭 Image to Image' : '🎭 图生图' }}
             </button>
             <button
               @click="switchTab('ai-chat')"
@@ -2703,7 +2719,7 @@ const generateImageToVideo = async () => {
                   ? 'bg-blue-500 text-white shadow-md'
                   : 'bg-gray-50 text-gray-700 hover:bg-gray-100']"
             >
-              💬 AI对话
+              {{ isEn ? '💬 AI Chat' : '💬 AI对话' }}
             </button>
             <button
               @click="switchTab('apps')"
@@ -2712,7 +2728,7 @@ const generateImageToVideo = async () => {
                   ? 'bg-blue-500 text-white shadow-md'
                   : 'bg-gray-50 text-gray-700 hover:bg-gray-100']"
             >
-              🎯 应用
+              {{ isEn ? '🎯 Apps' : '🎯 应用' }}
             </button>
             <button
               v-if="userStore.getLoginStatus"
@@ -2722,7 +2738,7 @@ const generateImageToVideo = async () => {
                   ? 'bg-blue-500 text-white shadow-md'
                   : 'bg-gray-50 text-gray-700 hover:bg-gray-100']"
             >
-              ⚙️ 模型配置
+              {{ isEn ? '⚙️ Model Config' : '⚙️ 模型配置' }}
             </button>
           </div>
         </div>
@@ -2852,7 +2868,7 @@ const generateImageToVideo = async () => {
             <template #default="{ app }">
               <!-- 应用加载中：仅对非命名应用生效（命名应用直接用专属组件渲染） -->
               <div v-if="app && !customAppData && !isNamedSystemApp(app)" class="flex justify-center items-center py-12 text-gray-500">
-                加载应用中...
+                {{ isEn ? 'Loading app...' : '加载应用中...' }}
               </div>
 
               <!-- 解梦应用 -->
@@ -3063,7 +3079,7 @@ const generateImageToVideo = async () => {
           class="w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
         />
         <div class="absolute -bottom-10 left-0 right-0 text-center text-white text-body-sm">
-          图片 {{ currentImageIndex + 1 }}
+          {{ isEn ? `Image ${currentImageIndex + 1}` : `图片 ${currentImageIndex + 1}` }}
         </div>
       </div>
     </div>
@@ -3071,35 +3087,37 @@ const generateImageToVideo = async () => {
     <ToolDetail>
       <div class="space-y-4 text-body-sm text-gray-700">
         <section>
-          <h3 class="font-semibold mb-2">功能介绍</h3>
-          <p>基于 Agnes AI 的文生视频工具，输入主题自动生成专业视频 Prompt 并创作短视频。支持 5-15 秒时长，多种宽高比选择，24帧流畅播放。</p>
+          <h3 class="font-semibold mb-2">{{ isEn ? 'Overview' : '功能介绍' }}</h3>
+          <p>{{ isEn ? 'An AI text-to-video tool powered by Agnes AI. Enter a topic to automatically generate a professional video prompt and create short videos with 5–15s duration, multiple aspect ratios, and smooth 24fps playback.' : '基于 Agnes AI 的文生视频工具，输入主题自动生成专业视频 Prompt 并创作短视频。支持 5-15 秒时长，多种宽高比选择，24帧流畅播放。' }}</p>
         </section>
 
         <section>
-          <h3 class="font-semibold mb-2">使用说明</h3>
+          <h3 class="font-semibold mb-2">{{ isEn ? 'How to Use' : '使用说明' }}</h3>
           <ol class="list-decimal list-inside space-y-1">
-            <li>在 <a href="https://agnes-ai.com" target="_blank" class="text-blue-500">agnes-ai.com</a> 注册并获取 API Key</li>
-            <li>填写 API Key 并保存（已登录保存到服务器，未登录保存到本地）</li>
-            <li>输入视频主题，建议描述主体、动作、场景、镜头运动、光照和视觉风格</li>
-            <li>选择视频时长（5秒/10秒/15秒）和宽高比（9:16竖屏/16:9横屏/1:1方形等）</li>
-            <li>点击生成，系统会先生成英文 Prompt，再提交视频任务并轮询查询进度</li>
-            <li>生成完成后可在线预览或下载视频</li>
+            <li v-if="isEn">Register and obtain an API Key at <a href="https://agnes-ai.com" target="_blank" class="text-blue-500">agnes-ai.com</a></li>
+            <li v-else>在 <a href="https://agnes-ai.com" target="_blank" class="text-blue-500">agnes-ai.com</a> 注册并获取 API Key</li>
+            <li>{{ isEn ? 'Enter and save your API Key (stored on server when signed in, or locally for guests)' : '填写 API Key 并保存（已登录保存到服务器，未登录保存到本地）' }}</li>
+            <li>{{ isEn ? 'Enter a video topic describing subject, action, scene, camera motion, lighting, and visual style' : '输入视频主题，建议描述主体、动作、场景、镜头运动、光照和视觉风格' }}</li>
+            <li>{{ isEn ? 'Choose video duration (5s/10s/15s) and aspect ratio (9:16 portrait / 16:9 landscape / 1:1 square, etc.)' : '选择视频时长（5秒/10秒/15秒）和宽高比（9:16竖屏/16:9横屏/1:1方形等）' }}</li>
+            <li>{{ isEn ? 'Click Generate to create an English prompt, submit the video task, and poll for progress' : '点击生成，系统会先生成英文 Prompt，再提交视频任务并轮询查询进度' }}</li>
+            <li>{{ isEn ? 'Preview online or download the video once generation completes' : '生成完成后可在线预览或下载视频' }}</li>
           </ol>
         </section>
 
         <section>
-          <h3 class="font-semibold mb-2">Prompt 最佳实践</h3>
-          <p class="mb-2">建议使用结构：<strong>[主体] + [动作] + [场景] + [镜头运动] + [光照] + [风格]</strong></p>
-          <p class="text-gray-600 italic">示例：A young astronaut walking across a red desert planet, dust blowing in the wind, slow cinematic tracking shot, dramatic sunset lighting, realistic sci-fi style</p>
+          <h3 class="font-semibold mb-2">{{ isEn ? 'Prompt Best Practices' : 'Prompt 最佳实践' }}</h3>
+          <p v-if="isEn" class="mb-2">Recommended structure: <strong>[Subject] + [Action] + [Scene] + [Camera Motion] + [Lighting] + [Style]</strong></p>
+          <p v-else class="mb-2">建议使用结构：<strong>[主体] + [动作] + [场景] + [镜头运动] + [光照] + [风格]</strong></p>
+          <p class="text-gray-600 italic">{{ isEn ? 'Example: ' : '示例：' }}A young astronaut walking across a red desert planet, dust blowing in the wind, slow cinematic tracking shot, dramatic sunset lighting, realistic sci-fi style</p>
         </section>
 
         <section>
-          <h3 class="font-semibold mb-2">技术参数</h3>
+          <h3 class="font-semibold mb-2">{{ isEn ? 'Technical Specs' : '技术参数' }}</h3>
           <ul class="list-disc list-inside space-y-1">
-            <li>模型：agnes-video-v2.0</li>
-            <li>帧率：固定 24fps</li>
-            <li>时长：5秒(121帧) / 10秒(241帧) / 15秒(361帧)</li>
-            <li>宽高比：9:16 (720x1280) / 16:9 (1280x720) / 1:1 (1024x1024) / 4:3 (1024x768) / 3:4 (768x1024)</li>
+            <li>{{ isEn ? 'Model: agnes-video-v2.0' : '模型：agnes-video-v2.0' }}</li>
+            <li>{{ isEn ? 'Frame rate: Fixed 24fps' : '帧率：固定 24fps' }}</li>
+            <li>{{ isEn ? 'Duration: 5s (121 frames) / 10s (241 frames) / 15s (361 frames)' : '时长：5秒(121帧) / 10秒(241帧) / 15秒(361帧)' }}</li>
+            <li>{{ isEn ? 'Aspect Ratios: 9:16 (720x1280) / 16:9 (1280x720) / 1:1 (1024x1024) / 4:3 (1024x768) / 3:4 (768x1024)' : '宽高比：9:16 (720x1280) / 16:9 (1280x720) / 1:1 (1024x1024) / 4:3 (1024x768) / 3:4 (768x1024)' }}</li>
           </ul>
         </section>
       </div>

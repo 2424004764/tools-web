@@ -3,6 +3,9 @@ import { ref, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { chatDb } from "@/utils/supabase";
 import { supabase } from "@/utils/supabase";
+import { useLocale } from "@/i18n";
+
+const { isEn } = useLocale();
 
 // Props
 interface Props {
@@ -40,14 +43,14 @@ const SEND_COOLDOWN = 1000;
 
 // 表情分类
 const emojiCategories = [
-  { name: '笑脸', emojis: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰'] },
-  { name: '爱心', emojis: ['😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏'] },
-  { name: '手势', emojis: ['👋', '👍', '👎', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💪', '🦵', '🦶', '👂', '👃', '🧠'] },
-  { name: '动物', emojis: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔'] },
-  { name: '食物', emojis: ['🍎', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🍅'] },
+  { key: 'smile', name: '笑脸', enName: 'Smileys', emojis: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰'] },
+  { key: 'love', name: '爱心', enName: 'Love', emojis: ['😘', '😗', '😙', '😚', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏'] },
+  { key: 'gesture', name: '手势', enName: 'Gestures', emojis: ['👋', '👍', '👎', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💪', '🦵', '🦶', '👂', '👃', '🧠'] },
+  { key: 'animal', name: '动物', enName: 'Animals', emojis: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔'] },
+  { key: 'food', name: '食物', enName: 'Food', emojis: ['🍎', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🫐', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🍅'] },
 ];
 
-const activeEmojiCategory = ref('笑脸');
+const activeEmojiCategory = ref('smile');
 
 // Supabase channel 实例
 let messageChannel: any = null;
@@ -118,7 +121,7 @@ const initChat = async () => {
       });
 
       if (amIMentioned && !isMyMsg) {
-        ElMessage.warning(`${newMsg.nickname} 在消息中提到了你！`);
+        ElMessage.warning(isEn.value ? `${newMsg.nickname} mentioned you!` : `${newMsg.nickname} 在消息中提到了你！`);
       }
 
       nextTick(() => scrollToBottom());
@@ -175,7 +178,7 @@ const sendMessage = async () => {
 
   const now = Date.now();
   if (now - lastSendTime.value < SEND_COOLDOWN) {
-    ElMessage.warning("发送太频繁，请稍后再试");
+    ElMessage.warning(isEn.value ? "Sending too fast, please wait" : "发送太频繁，请稍后再试");
     return;
   }
 
@@ -187,7 +190,7 @@ const sendMessage = async () => {
     inputMessage.value = "";
   } catch (error: any) {
     console.error("发送消息失败:", error);
-    ElMessage.error("发送失败，请重试");
+    ElMessage.error(isEn.value ? "Failed to send, please retry" : "发送失败，请重试");
   }
 };
 
@@ -205,9 +208,9 @@ const scrollToBottom = () => {
 const copyMessage = async (content: string) => {
   try {
     await navigator.clipboard.writeText(content);
-    ElMessage.success("消息已复制");
+    ElMessage.success(isEn.value ? "Message copied" : "消息已复制");
   } catch {
-    ElMessage.error("复制失败");
+    ElMessage.error(isEn.value ? "Copy failed" : "复制失败");
   }
 };
 
@@ -236,14 +239,15 @@ const formatTime = (timestamp: number) => {
   const now = new Date();
   const diff = now.getTime() - timestamp;
 
-  if (diff < 60000) return '刚刚';
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}分钟前`;
+  if (diff < 60000) return isEn.value ? 'Just now' : '刚刚';
+  if (diff < 3600000) return isEn.value ? `${Math.floor(diff / 60000)}m ago` : `${Math.floor(diff / 60000)}分钟前`;
 
   const isToday = date.toDateString() === now.toDateString();
+  const locale = isEn.value ? 'en-US' : 'zh-CN';
   if (isToday) {
-    return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   } else {
-    return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return date.toLocaleString(locale, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
   }
 };
 
@@ -375,8 +379,8 @@ onUnmounted(() => {
     <!-- 聊天头部 -->
     <div class="chat-header flex items-center justify-between px-3 py-2 border-b border-gray-200 bg-gray-50">
       <div class="flex items-center gap-2">
-        <span class="text-body-sm font-medium text-gray-700">聊天</span>
-        <span v-if="onlineUsers.length > 0" class="text-caption text-green-600">({{ onlineUsers.length }}人在线)</span>
+        <span class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Chat' : '聊天' }}</span>
+        <span v-if="onlineUsers.length > 0" class="text-caption text-green-600">({{ isEn ? `${onlineUsers.length} online` : `${onlineUsers.length}人在线` }})</span>
       </div>
     </div>
 
@@ -388,7 +392,7 @@ onUnmounted(() => {
       <div v-if="messages.length === 0" class="flex items-center justify-center h-full text-gray-400 text-body-sm">
         <div class="text-center">
           <div class="text-h2 mb-1">💬</div>
-          <p>开始聊天吧</p>
+          <p>{{ isEn ? 'Start chatting' : '开始聊天吧' }}</p>
         </div>
       </div>
 
@@ -405,7 +409,7 @@ onUnmounted(() => {
               class="w-6 h-6 rounded-full flex items-center justify-center text-white text-caption font-medium flex-shrink-0"
               :class="msg.isSelf ? 'bg-blue-500' : 'bg-green-500'"
             >
-              {{ (msg.nickname || '匿').charAt(0) }}
+              {{ (msg.nickname || (isEn ? 'A' : '匿')).charAt(0) }}
             </div>
 
             <!-- 消息内容 -->
@@ -445,9 +449,9 @@ onUnmounted(() => {
                 <button
                   @click="copyMessage(msg.content)"
                   class="text-caption text-gray-400 hover:text-gray-600 mr-1"
-                  title="复制"
+                  :title="isEn ? 'Copy' : '复制'"
                 >
-                  复制
+                  {{ isEn ? 'Copy' : '复制' }}
                 </button>
               </div>
             </div>
@@ -464,22 +468,22 @@ onUnmounted(() => {
         <div class="flex gap-1 mb-2 overflow-x-auto pb-1">
           <button
             v-for="cat in emojiCategories"
-            :key="cat.name"
-            @click="activeEmojiCategory = cat.name"
+            :key="cat.key"
+            @click="activeEmojiCategory = cat.key"
             :class="[
               'px-2 py-0.5 text-caption rounded-full whitespace-nowrap',
-              activeEmojiCategory === cat.name
+              activeEmojiCategory === cat.key
                 ? 'bg-blue-500 text-white'
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             ]"
           >
-            {{ cat.name }}
+            {{ isEn ? cat.enName : cat.name }}
           </button>
         </div>
 
         <!-- 最近使用 -->
-        <div v-if="recentEmojis.length > 0 && activeEmojiCategory === '笑脸'" class="mb-2">
-          <div class="text-caption text-gray-400 mb-1">最近使用</div>
+        <div v-if="recentEmojis.length > 0 && activeEmojiCategory === 'smile'" class="mb-2">
+          <div class="text-caption text-gray-400 mb-1">{{ isEn ? 'Recently Used' : '最近使用' }}</div>
           <div class="flex flex-wrap gap-1">
             <button
               v-for="emoji in recentEmojis"
@@ -495,7 +499,7 @@ onUnmounted(() => {
         <!-- 当前分类的表情 -->
         <div class="flex flex-wrap gap-1 max-h-32 overflow-y-auto">
           <button
-            v-for="emoji in emojiCategories.find(c => c.name === activeEmojiCategory)?.emojis || []"
+            v-for="emoji in emojiCategories.find(c => c.key === activeEmojiCategory)?.emojis || []"
             :key="emoji"
             @click="selectEmoji(emoji)"
             class="text-body-lg p-1 hover:bg-gray-100 rounded"
@@ -511,21 +515,21 @@ onUnmounted(() => {
           :type="showEmojiPicker ? 'primary' : 'default'"
           size="small"
         >
-          {{ showEmojiPicker ? '收' : '😊' }}
+          {{ showEmojiPicker ? (isEn ? 'Close' : '收') : '😊' }}
         </el-button>
         <el-input
           v-model="inputMessage"
           type="textarea"
           :rows="1"
           :autosize="{ minRows: 1, maxRows: 3 }"
-          placeholder="输入消息..."
+          :placeholder="isEn ? 'Type a message...' : '输入消息...'"
           maxlength="500"
           @keydown="handleKeydown"
           class="flex-1"
           size="small"
         />
         <el-button type="primary" @click="sendMessage" :disabled="!inputMessage.trim()" size="small">
-          发送
+          {{ isEn ? 'Send' : '发送' }}
         </el-button>
       </div>
     </div>

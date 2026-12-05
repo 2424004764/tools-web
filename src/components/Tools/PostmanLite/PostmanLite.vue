@@ -3,12 +3,15 @@ import { ref, reactive, computed, onBeforeUnmount } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 type KV = { key: string; value: string; enabled: boolean }
 
 type FormItem = { key: string; type: 'text' | 'file'; value?: string; files?: File[]; enabled: boolean }
 
-const info = reactive({ title: '在线请求调试' })
+const info = reactive({ title: computed(() => isEn.value ? 'Online Request Debugger' : '在线请求调试') })
 
 const method = ref<'GET'|'POST'|'PUT'|'DELETE'|'PATCH'|'HEAD'|'OPTIONS'>('GET')
 const url = ref('')
@@ -131,7 +134,7 @@ async function send() {
       respBody.value = ''
     } else {
       let text = ''
-      try { text = new TextDecoder('utf-8').decode(buf) } catch { text = '[二进制内容]' }
+      try { text = new TextDecoder('utf-8').decode(buf) } catch { text = isEn.value ? '[Binary content]' : '[二进制内容]' }
       if (ct.includes('application/json')) {
         try { respBody.value = JSON.stringify(JSON.parse(text), null, 2) }
         catch { respBody.value = text }
@@ -140,7 +143,7 @@ async function send() {
       }
     }
   } catch (e: any) {
-    respStatus.value = '请求失败'
+    respStatus.value = isEn.value ? 'Request failed' : '请求失败'
     respBody.value = String(e?.message || e)
   } finally {
     loading.value = false
@@ -206,7 +209,7 @@ function exportCurl() {
           const names = (i.files || []).map(f => f.name)
           if (names.length === 0) {
             // 未选择文件时导出占位
-            parts.push('-F', shellQuote(`${i.key}=@<选择文件路径>`))
+            parts.push('-F', shellQuote(`${i.key}=@<${isEn.value ? 'select-file-path' : '选择文件路径'}>`))
           } else {
             names.forEach(n => parts.push('-F', shellQuote(`${i.key}=@./${n}`)))
           }
@@ -346,12 +349,12 @@ function formatRespJson() {
           <el-option label="OPTIONS" value="OPTIONS" />
         </el-select>
         <el-input v-model="url" placeholder="https://api.example.com/path" />
-        <el-button type="primary" :loading="loading" @click="send">发送</el-button>
-        <el-button text @click="showCurlDialog = true">导入 cURL</el-button>
-        <el-button text @click="exportCurl">复制 cURL</el-button>
+        <el-button type="primary" :loading="loading" @click="send">{{ isEn ? 'Send' : '发送' }}</el-button>
+        <el-button text @click="showCurlDialog = true">{{ isEn ? 'Import cURL' : '导入 cURL' }}</el-button>
+        <el-button text @click="exportCurl">{{ isEn ? 'Copy cURL' : '复制 cURL' }}</el-button>
       </div>
 
-      <div v-if="builtUrl && builtUrl !== url" class="text-caption text-gray-500">最终请求: {{ builtUrl }}</div>
+      <div v-if="builtUrl && builtUrl !== url" class="text-caption text-gray-500">{{ isEn ? 'Final URL:' : '最终请求:' }} {{ builtUrl }}</div>
 
       <el-tabs type="border-card">
         <el-tab-pane label="Params">
@@ -360,9 +363,9 @@ function formatRespJson() {
               <el-checkbox v-model="p.enabled" />
               <el-input v-model="p.key" placeholder="key" style="width: 220px" />
               <el-input v-model="p.value" placeholder="value" />
-              <el-button text type="danger" @click="removeRow(params, i)">删除</el-button>
+              <el-button text type="danger" @click="removeRow(params, i)">{{ isEn ? 'Delete' : '删除' }}</el-button>
             </div>
-            <el-button text type="primary" @click="addRow(params)">添加参数</el-button>
+            <el-button text type="primary" @click="addRow(params)">{{ isEn ? 'Add Param' : '添加参数' }}</el-button>
           </div>
         </el-tab-pane>
 
@@ -372,9 +375,9 @@ function formatRespJson() {
               <el-checkbox v-model="h.enabled" />
               <el-input v-model="h.key" placeholder="Header" style="width: 260px" />
               <el-input v-model="h.value" placeholder="Value" />
-              <el-button text type="danger" @click="removeRow(headers, i)">删除</el-button>
+              <el-button text type="danger" @click="removeRow(headers, i)">{{ isEn ? 'Delete' : '删除' }}</el-button>
             </div>
-            <el-button text type="primary" @click="addRow(headers)">添加Header</el-button>
+            <el-button text type="primary" @click="addRow(headers)">{{ isEn ? 'Add Header' : '添加Header' }}</el-button>
           </div>
         </el-tab-pane>
 
@@ -389,7 +392,7 @@ function formatRespJson() {
             </el-radio-group>
 
             <div v-if="bodyMode === 'json' || bodyMode === 'raw'">
-              <el-input v-model="bodyText" type="textarea" :rows="8" placeholder='JSON 或任意文本。JSON示例: {"a":1}' />
+              <el-input v-model="bodyText" type="textarea" :rows="8" :placeholder="isEn ? 'JSON or raw text. JSON example: {“a”:1}' : 'JSON 或任意文本。JSON示例: {“a”:1}'" />
             </div>
 
             <div v-if="bodyMode === 'form'" class="space-y-2">
@@ -397,9 +400,9 @@ function formatRespJson() {
                 <el-checkbox v-model="f.enabled" />
                 <el-input v-model="f.key" placeholder="key" style="width: 220px" />
                 <el-input v-model="f.value" placeholder="value" />
-                <el-button text type="danger" @click="removeRow(formItems, i)">删除</el-button>
+                <el-button text type="danger" @click="removeRow(formItems, i)">{{ isEn ? 'Delete' : '删除' }}</el-button>
               </div>
-              <el-button text type="primary" @click="addFormItem">添加字段</el-button>
+              <el-button text type="primary" @click="addFormItem">{{ isEn ? 'Add Field' : '添加字段' }}</el-button>
             </div>
 
             <div v-if="bodyMode === 'form-data'" class="space-y-2">
@@ -408,8 +411,8 @@ function formatRespJson() {
                   <el-checkbox v-model="f.enabled" />
                   <el-input v-model="f.key" placeholder="key" style="width: 220px" />
                   <el-select v-model="f.type" style="width: 120px">
-                    <el-option label="文本" value="text" />
-                    <el-option label="文件" value="file" />
+                    <el-option :label="isEn ? 'Text' : '文本'" value="text" />
+                    <el-option :label="isEn ? 'File' : '文件'" value="file" />
                   </el-select>
                   <template v-if="f.type === 'text'">
                     <el-input v-model="f.value" placeholder="value" />
@@ -417,35 +420,35 @@ function formatRespJson() {
                   <template v-else>
                     <input type="file" multiple @change="onFileChange(i, $event)" />
                   </template>
-                  <el-button text type="danger" @click="removeRow(formItems, i)">删除</el-button>
+                  <el-button text type="danger" @click="removeRow(formItems, i)">{{ isEn ? 'Delete' : '删除' }}</el-button>
                 </div>
                 <div v-if="f.type === 'file' && f.files?.length" class="text-caption text-gray-500">
-                  已选: {{ f.files.map(ff => ff.name).join(', ') }}
+                  {{ isEn ? 'Selected:' : '已选:' }} {{ f.files.map(ff => ff.name).join(', ') }}
                 </div>
               </div>
-              <el-button text type="primary" @click="addFormItem">添加字段</el-button>
+              <el-button text type="primary" @click="addFormItem">{{ isEn ? 'Add Field' : '添加字段' }}</el-button>
             </div>
           </div>
         </el-tab-pane>
       </el-tabs>
     </div>
 
-    <ToolDetail title="响应">
+    <ToolDetail :title="isEn ? 'Response' : '响应'">
       <div class="space-y-2">
         <div class="text-body-sm">
-          状态: {{ respStatus }}
-          <span v-if="respTime !== null"> | 时间: {{ respTime }}ms</span>
-          <span v-if="respSize !== null"> | 大小: {{ (respSize/1024).toFixed(2) }} KB</span>
+          {{ isEn ? 'Status:' : '状态:' }} {{ respStatus }}
+          <span v-if="respTime !== null"> | {{ isEn ? 'Time:' : '时间:' }} {{ respTime }}ms</span>
+          <span v-if="respSize !== null"> | {{ isEn ? 'Size:' : '大小:' }} {{ (respSize/1024).toFixed(2) }} KB</span>
         </div>
         <el-tabs>
           <el-tab-pane label="Body">
             <div v-if="respContentType.startsWith('image/')">
-              <img :src="respPreviewUrl || ''" alt="响应图片" style="max-width:100%;max-height:60vh;" />
+              <img :src="respPreviewUrl || ''" :alt="isEn ? 'Response image' : '响应图片'" style="max-width:100%;max-height:60vh;" />
             </div>
             <div v-else>
               <div class="mb-2 flex items-center gap-2">
-                <el-button size="small" @click="formatRespJson" v-if="respBody">美化 JSON</el-button>
-                <el-button size="small" @click="copy(respBody)" v-if="respBody">复制响应</el-button>
+                <el-button size="small" @click="formatRespJson" v-if="respBody">{{ isEn ? 'Format JSON' : '美化 JSON' }}</el-button>
+                <el-button size="small" @click="copy(respBody)" v-if="respBody">{{ isEn ? 'Copy Response' : '复制响应' }}</el-button>
               </div>
               <el-input type="textarea" :rows="12" v-model="respBody" />
             </div>
@@ -460,17 +463,17 @@ function formatRespJson() {
       </div>
     </ToolDetail>
 
-    <ToolDetail title="说明">
+    <ToolDetail :title="isEn ? 'Notes' : '说明'">
       <el-text>
-        仅支持目标接口已开启 CORS 或同源的请求；如需跨域访问，可在服务端增加通用代理后再使用。
+        {{ isEn ? 'Only supports requests to endpoints with CORS enabled or same-origin requests; for cross-origin access, add a server-side proxy.' : '仅支持目标接口已开启 CORS 或同源的请求；如需跨域访问，可在服务端增加通用代理后再使用。' }}
       </el-text>
     </ToolDetail>
 
-    <el-dialog v-model="showCurlDialog" title="导入 cURL" width="600px">
-      <el-input v-model="curlText" type="textarea" :rows="10" placeholder="粘贴 curl 命令，例如：curl 'https://api.example.com' -X POST -H 'Content-Type: application/json'" />
+    <el-dialog v-model="showCurlDialog" :title="isEn ? 'Import cURL' : '导入 cURL'" width="600px">
+      <el-input v-model="curlText" type="textarea" :rows="10" :placeholder="isEn ? 'Paste curl command, e.g. curl https://api.example.com -X POST -H Content-Type: application/json' : '粘贴 curl 命令，例如：curl https://api.example.com -X POST -H Content-Type: application/json'" />
       <template #footer>
-        <el-button @click="showCurlDialog = false">取消</el-button>
-        <el-button type="primary" @click="confirmImportCurl">导入</el-button>
+        <el-button @click="showCurlDialog = false">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" @click="confirmImportCurl">{{ isEn ? 'Import' : '导入' }}</el-button>
       </template>
     </el-dialog>
   </div>

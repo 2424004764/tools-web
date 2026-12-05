@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue'
+import { reactive, ref, computed, onMounted } from 'vue'
 import functionsRequest from '@/utils/functionsRequest'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
@@ -15,6 +15,9 @@ import Document from '~icons/ep/document'
 import html2canvas from 'html2canvas'
 import jsPDF from 'jspdf'
 import type { FormRules } from 'element-plus'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface Resume {
   id: string
@@ -61,16 +64,16 @@ const pagination = ref<Pagination>({
 })
 
 // 学历选项
-const degreeOptions = [
-  { value: '博士', label: '博士研究生' },
-  { value: '硕士', label: '硕士研究生' },
-  { value: '本科', label: '本科/学士' },
-  { value: '专科', label: '专科/大专' },
-  { value: '高中', label: '高中' },
-  { value: '中专', label: '中专/中职' },
-  { value: '初中', label: '初中' },
-  { value: '其他', label: '其他' }
-]
+const degreeOptions = computed(() => [
+  { value: '博士', label: isEn.value ? 'Ph.D. / Doctorate' : '博士研究生' },
+  { value: '硕士', label: isEn.value ? 'Master’s Degree' : '硕士研究生' },
+  { value: '本科', label: isEn.value ? 'Bachelor’s Degree' : '本科/学士' },
+  { value: '专科', label: isEn.value ? 'Associate Degree' : '专科/大专' },
+  { value: '高中', label: isEn.value ? 'High School' : '高中' },
+  { value: '中专', label: isEn.value ? 'Vocational School' : '中专/中职' },
+  { value: '初中', label: isEn.value ? 'Middle School' : '初中' },
+  { value: '其他', label: isEn.value ? 'Other' : '其他' }
+])
 
 // 1. 优化：抽取默认表单数据函数
 const getDefaultFormData = () => ({
@@ -131,21 +134,21 @@ const loading = ref(false)
 const operationLoadings = ref<Record<string, boolean>>({})
 
 // 3. 优化：表单校验规则 - 修复类型错误
-const formRules: FormRules = {
+const formRules = computed<FormRules>(() => ({
   name: [
-    { required: true, message: '请输入简历名称', trigger: 'blur' },
-    { min: 1, max: 100, message: '简历名称长度在 1 到 100 个字符', trigger: 'blur' }
+    { required: true, message: isEn.value ? 'Please enter resume title' : '请输入简历名称', trigger: 'blur' },
+    { min: 1, max: 100, message: isEn.value ? 'Resume title must be 1 to 100 characters' : '简历名称长度在 1 到 100 个字符', trigger: 'blur' }
   ],
   'personalInfo.name': [
-    { max: 50, message: '姓名长度不能超过 50 个字符', trigger: 'blur' }
+    { max: 50, message: isEn.value ? 'Name cannot exceed 50 characters' : '姓名长度不能超过 50 个字符', trigger: 'blur' }
   ],
   'personalInfo.phone': [
-    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号码', trigger: 'blur' }
+    { pattern: /^1[3-9]\d{9}$/, message: isEn.value ? 'Please enter a valid mobile number' : '请输入正确的手机号码', trigger: 'blur' }
   ],
   'personalInfo.email': [
-    { type: 'email' as const, message: '请输入正确的邮箱地址', trigger: 'blur' }
+    { type: 'email' as const, message: isEn.value ? 'Please enter a valid email address' : '请输入正确的邮箱地址', trigger: 'blur' }
   ]
-}
+}))
 
 // 4. 优化：统一JSON字段解析函数
 const parseJsonField = (field: any, defaultValue: any) => {
@@ -201,7 +204,7 @@ const fetchResumes = async (page = 1, pageSize = 12) => {
     }
   } catch (error) {
     console.error('获取简历列表失败:', error)
-    ElMessage.error('获取简历列表失败')
+    ElMessage.error(isEn.value ? 'Failed to load resumes' : '获取简历列表失败')
   } finally {
     loading.value = false
   }
@@ -239,16 +242,16 @@ const createResume = async () => {
     const response = await functionsRequest.post('/api/resumes', formData)
 
     if (response.status === 201) {
-      ElMessage.success('创建成功')
+      ElMessage.success(isEn.value ? 'Created successfully' : '创建成功')
       showForm.value = false
       resetForm()
       await fetchResumes(pagination.value.page, pagination.value.pageSize)
     } else {
-      ElMessage.error('创建失败')
+      ElMessage.error(isEn.value ? 'Failed to create' : '创建失败')
     }
   } catch (error) {
     console.error('创建简历失败:', error)
-    ElMessage.error('创建失败')
+    ElMessage.error(isEn.value ? 'Failed to create' : '创建失败')
   } finally {
     operationLoadings.value['create'] = false
   }
@@ -264,18 +267,18 @@ const updateResume = async () => {
     const response = await functionsRequest.put(`/api/resumes/${targetId}`, formData)
 
     if (response.status === 200) {
-      ElMessage.success('更新成功')
+      ElMessage.success(isEn.value ? 'Updated successfully' : '更新成功')
       showForm.value = false
       isEditing.value = false
       editingResumeId.value = null
       resetForm()
       await fetchResumes(pagination.value.page, pagination.value.pageSize)
     } else {
-      ElMessage.error('更新失败')
+      ElMessage.error(isEn.value ? 'Failed to update' : '更新失败')
     }
   } catch (error) {
     console.error('更新简历失败:', error)
-    ElMessage.error('更新失败')
+    ElMessage.error(isEn.value ? 'Failed to update' : '更新失败')
   } finally {
     operationLoadings.value[targetId] = false
   }
@@ -285,11 +288,13 @@ const updateResume = async () => {
 const deleteResume = async (resume: Resume) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除简历"${resume.name}"吗？此操作不可恢复。`,
-      '删除确认',
+      isEn.value
+        ? `Are you sure you want to delete resume "${resume.name}"? This action cannot be undone.`
+        : `确定要删除简历"${resume.name}"吗？此操作不可恢复。`,
+      isEn.value ? 'Delete Confirmation' : '删除确认',
       {
-        confirmButtonText: '删除',
-        cancelButtonText: '取消',
+        confirmButtonText: isEn.value ? 'Delete' : '删除',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
         type: 'warning',
         confirmButtonClass: 'el-button--danger'
       }
@@ -299,15 +304,15 @@ const deleteResume = async (resume: Resume) => {
     const response = await functionsRequest.delete(`/api/resumes/${resume.id}`)
 
     if (response.status === 200) {
-      ElMessage.success('删除成功')
+      ElMessage.success(isEn.value ? 'Deleted successfully' : '删除成功')
       await fetchResumes(pagination.value.page, pagination.value.pageSize)
     } else {
-      ElMessage.error('删除失败')
+      ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
     }
   } catch (error) {
     if (error !== 'cancel') {
       console.error('删除简历失败:', error)
-      ElMessage.error('删除失败')
+      ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
     }
   } finally {
     operationLoadings.value[resume.id] = false
@@ -400,7 +405,7 @@ const removeCertificate = (index: number) => removeArrayItem(formData.certificat
 const formatTime = (timeStr: string) => {
   if (!timeStr) return ''
   try {
-    return new Date(timeStr).toLocaleString('zh-CN')
+    return new Date(timeStr).toLocaleString(isEn.value ? 'en-US' : 'zh-CN')
   } catch (error) {
     return timeStr
   }
@@ -411,7 +416,9 @@ const formatWorkDate = (dateStr: string) => {
   try {
     const date = new Date(dateStr)
     if (isNaN(date.getTime())) return dateStr
-    return `${date.getFullYear()}年${String(date.getMonth() + 1).padStart(2, '0')}月`
+    return isEn.value
+      ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+      : `${date.getFullYear()}年${String(date.getMonth() + 1).padStart(2, '0')}月`
   } catch (error) {
     return dateStr
   }
@@ -432,7 +439,7 @@ const exportLoading = ref(false)
 // 导出为图片
 const exportAsImage = async () => {
   if (!currentResume.value) {
-    ElMessage.warning('没有可导出的简历内容')
+    ElMessage.warning(isEn.value ? 'No resume content to export' : '没有可导出的简历内容')
     return
   }
 
@@ -440,7 +447,7 @@ const exportAsImage = async () => {
   try {
     const element = document.querySelector('.resume-preview') as HTMLElement
     if (!element) {
-      ElMessage.error('无法找到简历预览内容')
+      ElMessage.error(isEn.value ? 'Resume preview not found' : '无法找到简历预览内容')
       return
     }
 
@@ -455,8 +462,8 @@ const exportAsImage = async () => {
     })
 
     // 生成文件名：简历名称_姓名
-    const resumeName = currentResume.value.name || '简历'
-    const personName = currentResume.value.personalInfo?.name || '未知姓名'
+    const resumeName = currentResume.value.name || (isEn.value ? 'Resume' : '简历')
+    const personName = currentResume.value.personalInfo?.name || (isEn.value ? 'Unknown' : '未知姓名')
     const fileName = `${resumeName}_${personName}.png`
 
     // 创建下载链接
@@ -467,10 +474,10 @@ const exportAsImage = async () => {
     link.click()
     document.body.removeChild(link)
 
-    ElMessage.success('图片导出成功')
+    ElMessage.success(isEn.value ? 'Image exported successfully' : '图片导出成功')
   } catch (error) {
     console.error('导出图片失败:', error)
-    ElMessage.error('导出图片失败，请重试')
+    ElMessage.error(isEn.value ? 'Failed to export image, please try again' : '导出图片失败，请重试')
   } finally {
     exportLoading.value = false
   }
@@ -479,7 +486,7 @@ const exportAsImage = async () => {
 // 导出为PDF
 const exportAsPDF = async () => {
   if (!currentResume.value) {
-    ElMessage.warning('没有可导出的简历内容')
+    ElMessage.warning(isEn.value ? 'No resume content to export' : '没有可导出的简历内容')
     return
   }
 
@@ -487,7 +494,7 @@ const exportAsPDF = async () => {
   try {
     const element = document.querySelector('.resume-preview') as HTMLElement
     if (!element) {
-      ElMessage.error('无法找到简历预览内容')
+      ElMessage.error(isEn.value ? 'Resume preview not found' : '无法找到简历预览内容')
       return
     }
 
@@ -551,17 +558,17 @@ const exportAsPDF = async () => {
     }
     
     // 生成文件名：简历名称_姓名
-    const resumeName = currentResume.value.name || '简历'
-    const personName = currentResume.value.personalInfo?.name || '未知姓名'
+    const resumeName = currentResume.value.name || (isEn.value ? 'Resume' : '简历')
+    const personName = currentResume.value.personalInfo?.name || (isEn.value ? 'Unknown' : '未知姓名')
     const fileName = `${resumeName}_${personName}.pdf`
     
     // 保存PDF
     pdf.save(fileName)
     
-    ElMessage.success('PDF导出成功')
+    ElMessage.success(isEn.value ? 'PDF exported successfully' : 'PDF导出成功')
   } catch (error) {
     console.error('导出PDF失败:', error)
-    ElMessage.error('导出PDF失败，请重试')
+    ElMessage.error(isEn.value ? 'Failed to export PDF, please try again' : '导出PDF失败，请重试')
   } finally {
     exportLoading.value = false
   }
@@ -574,7 +581,7 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Resume Manager' : info.title"></DetailHeader>
 
     <div class="resume-container">
       <!-- 操作栏 -->
@@ -584,8 +591,8 @@ onMounted(() => {
             <el-icon class="header-icon"><Briefcase /></el-icon>
           </div>
           <div>
-            <h3 class="header-title">我的简历</h3>
-            <p class="header-subtitle">共 {{ pagination.total }} 份简历</p>
+            <h3 class="header-title">{{ isEn ? 'My Resumes' : '我的简历' }}</h3>
+            <p class="header-subtitle">{{ isEn ? `${pagination.total} resumes in total` : `共 ${pagination.total} 份简历` }}</p>
           </div>
         </div>
         <div class="header-actions">
@@ -603,7 +610,7 @@ onMounted(() => {
             @click="newResume" 
             :icon="Plus"
           >
-            新建简历
+            {{ isEn ? 'New Resume' : '新建简历' }}
           </el-button>
         </div>
       </div>
@@ -612,9 +619,9 @@ onMounted(() => {
       <div v-loading="loading" class="resume-grid">
         <div v-if="resumes.length === 0 && !loading" class="empty-state">
           <el-icon class="empty-icon"><Briefcase /></el-icon>
-          <h3 class="empty-title">暂无简历</h3>
-          <p class="empty-desc">开始创建你的第一份简历吧</p>
-          <el-button type="primary" @click="newResume" :icon="Plus">创建简历</el-button>
+          <h3 class="empty-title">{{ isEn ? 'No Resumes Yet' : '暂无简历' }}</h3>
+          <p class="empty-desc">{{ isEn ? 'Create your first resume to get started' : '开始创建你的第一份简历吧' }}</p>
+          <el-button type="primary" @click="newResume" :icon="Plus">{{ isEn ? 'Create Resume' : '创建简历' }}</el-button>
         </div>
         
         <div
@@ -663,12 +670,12 @@ onMounted(() => {
           <div class="resume-content">
             <div class="personal-info">
               <el-icon><Briefcase /></el-icon>
-              <span>{{ resume.personalInfo?.name || '未填写姓名' }}</span>
+              <span>{{ resume.personalInfo?.name || (isEn ? 'Unnamed' : '未填写姓名') }}</span>
             </div>
           </div>
           
           <div class="resume-footer">
-            <span class="time-text">更新于 {{ formatTime(resume.updateTime) }}</span>
+            <span class="time-text">{{ isEn ? 'Updated ' : '更新于 ' }}{{ formatTime(resume.updateTime) }}</span>
           </div>
         </div>
       </div>
@@ -690,7 +697,7 @@ onMounted(() => {
       <!-- 简历表单 -->
       <el-dialog
         v-model="showForm"
-        :title="isEditing ? '编辑简历' : '新建简历'"
+        :title="isEditing ? (isEn ? 'Edit Resume' : '编辑简历') : (isEn ? 'New Resume' : '新建简历')"
         width="90%"
         max-width="900px"
         class="resume-dialog"
@@ -706,13 +713,13 @@ onMounted(() => {
           >
             <!-- 基本信息 -->
             <div class="form-section">
-              <h4 class="section-title">基本信息</h4>
+              <h4 class="section-title">{{ isEn ? 'Basic Info' : '基本信息' }}</h4>
               <el-row :gutter="20">
                 <el-col :span="24">
-                  <el-form-item label="简历名称" prop="name">
+                  <el-form-item :label="isEn ? 'Resume Title' : '简历名称'" prop="name">
                     <el-input 
                       v-model="formData.name" 
-                      placeholder="请输入简历名称" 
+                      :placeholder="isEn ? 'Enter resume title' : '请输入简历名称'" 
                       size="large"
                     />
                   </el-form-item>
@@ -722,35 +729,35 @@ onMounted(() => {
 
             <!-- 个人信息 -->
             <div class="form-section">
-              <h4 class="section-title">个人信息</h4>
+              <h4 class="section-title">{{ isEn ? 'Personal Info' : '个人信息' }}</h4>
               <el-row :gutter="20">
                 <el-col :span="12">
-                  <el-form-item label="姓名" prop="personalInfo.name">
-                    <el-input v-model="formData.personalInfo.name" placeholder="请输入姓名" />
+                  <el-form-item :label="isEn ? 'Name' : '姓名'" prop="personalInfo.name">
+                    <el-input v-model="formData.personalInfo.name" :placeholder="isEn ? 'Enter your name' : '请输入姓名'" />
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                  <el-form-item label="电话" prop="personalInfo.phone">
-                    <el-input v-model="formData.personalInfo.phone" placeholder="请输入手机号码" />
+                  <el-form-item :label="isEn ? 'Phone' : '电话'" prop="personalInfo.phone">
+                    <el-input v-model="formData.personalInfo.phone" :placeholder="isEn ? 'Enter phone number' : '请输入手机号码'" />
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                  <el-form-item label="邮箱" prop="personalInfo.email">
-                    <el-input v-model="formData.personalInfo.email" placeholder="请输入邮箱地址" />
+                  <el-form-item :label="isEn ? 'Email' : '邮箱'" prop="personalInfo.email">
+                    <el-input v-model="formData.personalInfo.email" :placeholder="isEn ? 'Enter email address' : '请输入邮箱地址'" />
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                  <el-form-item label="地址">
-                    <el-input v-model="formData.personalInfo.address" placeholder="请输入地址" />
+                  <el-form-item :label="isEn ? 'Address' : '地址'">
+                    <el-input v-model="formData.personalInfo.address" :placeholder="isEn ? 'Enter address' : '请输入地址'" />
                   </el-form-item>
                 </el-col>
                 <el-col :span="24">
-                  <el-form-item label="个人简介">
+                  <el-form-item :label="isEn ? 'Summary' : '个人简介'">
                     <el-input
                       v-model="formData.personalInfo.summary"
                       type="textarea"
                       :rows="3"
-                      placeholder="请输入个人简介"
+                      :placeholder="isEn ? 'Enter personal summary' : '请输入个人简介'"
                     />
                   </el-form-item>
                 </el-col>
@@ -760,8 +767,8 @@ onMounted(() => {
             <!-- 工作经历 -->
             <div class="form-section">
               <div class="section-header">
-                <h4 class="section-title">工作经历</h4>
-                <el-button type="primary" size="small" @click="addWorkExperience" :icon="Plus">添加</el-button>
+                <h4 class="section-title">{{ isEn ? 'Work Experience' : '工作经历' }}</h4>
+                <el-button type="primary" size="small" @click="addWorkExperience" :icon="Plus">{{ isEn ? 'Add' : '添加' }}</el-button>
               </div>
               <div v-for="(work, index) in formData.workExperience" :key="index" class="experience-item">
                 <div class="item-header">
@@ -778,42 +785,42 @@ onMounted(() => {
                 </div>
                 <el-row :gutter="20">
                   <el-col :span="12">
-                    <el-form-item label="公司名称">
-                      <el-input v-model="work.company" placeholder="请输入公司名称" />
+                    <el-form-item :label="isEn ? 'Company' : '公司名称'">
+                      <el-input v-model="work.company" :placeholder="isEn ? 'Enter company name' : '请输入公司名称'" />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
-                    <el-form-item label="职位">
-                      <el-input v-model="work.position" placeholder="请输入职位" />
+                    <el-form-item :label="isEn ? 'Position' : '职位'">
+                      <el-input v-model="work.position" :placeholder="isEn ? 'Enter position' : '请输入职位'" />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
-                    <el-form-item label="开始时间">
+                    <el-form-item :label="isEn ? 'Start Date' : '开始时间'">
                       <el-date-picker
                         v-model="work.startDate"
                         type="month"
-                        placeholder="选择开始时间"
+                        :placeholder="isEn ? 'Select start date' : '选择开始时间'"
                         style="width: 100%"
                       />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
-                    <el-form-item label="结束时间">
+                    <el-form-item :label="isEn ? 'End Date' : '结束时间'">
                       <el-date-picker
                         v-model="work.endDate"
                         type="month"
-                        placeholder="选择结束时间"
+                        :placeholder="isEn ? 'Select end date' : '选择结束时间'"
                         style="width: 100%"
                       />
                     </el-form-item>
                   </el-col>
                   <el-col :span="24">
-                    <el-form-item label="工作描述">
+                    <el-form-item :label="isEn ? 'Description' : '工作描述'">
                       <el-input
                         v-model="work.description"
                         type="textarea"
                         :rows="3"
-                        placeholder="请输入工作描述"
+                        :placeholder="isEn ? 'Enter job description' : '请输入工作描述'"
                       />
                     </el-form-item>
                   </el-col>
@@ -824,8 +831,8 @@ onMounted(() => {
             <!-- 教育经历 -->
             <div class="form-section">
               <div class="section-header">
-                <h4 class="section-title">教育经历</h4>
-                <el-button type="primary" size="small" @click="addEducation" :icon="Plus">添加</el-button>
+                <h4 class="section-title">{{ isEn ? 'Education' : '教育经历' }}</h4>
+                <el-button type="primary" size="small" @click="addEducation" :icon="Plus">{{ isEn ? 'Add' : '添加' }}</el-button>
               </div>
               <div v-for="(edu, index) in formData.education" :key="index" class="experience-item">
                 <div class="item-header">
@@ -842,20 +849,20 @@ onMounted(() => {
                 </div>
                 <el-row :gutter="20">
                   <el-col :span="12">
-                    <el-form-item label="学校名称">
-                      <el-input v-model="edu.school" placeholder="请输入学校名称" />
+                    <el-form-item :label="isEn ? 'School' : '学校名称'">
+                      <el-input v-model="edu.school" :placeholder="isEn ? 'Enter school name' : '请输入学校名称'" />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
-                    <el-form-item label="专业">
-                      <el-input v-model="edu.major" placeholder="请输入专业" />
+                    <el-form-item :label="isEn ? 'Major' : '专业'">
+                      <el-input v-model="edu.major" :placeholder="isEn ? 'Enter major' : '请输入专业'" />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
-                    <el-form-item label="学历">
+                    <el-form-item :label="isEn ? 'Degree' : '学历'">
                       <el-select 
                         v-model="edu.degree" 
-                        placeholder="请选择学历" 
+                        :placeholder="isEn ? 'Select degree' : '请选择学历'" 
                         style="width: 100%"
                         clearable
                       >
@@ -869,21 +876,21 @@ onMounted(() => {
                     </el-form-item>
                   </el-col>
                   <el-col :span="6">
-                    <el-form-item label="开始时间">
+                    <el-form-item :label="isEn ? 'Start Year' : '开始时间'">
                       <el-date-picker
                         v-model="edu.startDate"
                         type="year"
-                        placeholder="选择年份"
+                        :placeholder="isEn ? 'Select year' : '选择年份'"
                         style="width: 100%"
                       />
                     </el-form-item>
                   </el-col>
                   <el-col :span="6">
-                    <el-form-item label="结束时间">
+                    <el-form-item :label="isEn ? 'End Year' : '结束时间'">
                       <el-date-picker
                         v-model="edu.endDate"
                         type="year"
-                        placeholder="选择年份"
+                        :placeholder="isEn ? 'Select year' : '选择年份'"
                         style="width: 100%"
                       />
                     </el-form-item>
@@ -895,13 +902,13 @@ onMounted(() => {
             <!-- 技能 -->
             <div class="form-section">
               <div class="section-header">
-                <h4 class="section-title">专业技能</h4>
-                <el-button type="primary" size="small" @click="addSkill" :icon="Plus">添加</el-button>
+                <h4 class="section-title">{{ isEn ? 'Skills' : '专业技能' }}</h4>
+                <el-button type="primary" size="small" @click="addSkill" :icon="Plus">{{ isEn ? 'Add' : '添加' }}</el-button>
               </div>
               <div v-for="(_, index) in formData.skills" :key="index" class="skill-item">
                 <el-input
                   v-model="formData.skills[index]"
-                  placeholder="请输入技能"
+                  :placeholder="isEn ? 'Enter a skill' : '请输入技能'"
                   style="margin-bottom: 10px;"
                 >
                   <template #append>
@@ -919,8 +926,8 @@ onMounted(() => {
             <!-- 项目经历 -->
             <div class="form-section">
               <div class="section-header">
-                <h4 class="section-title">项目经历</h4>
-                <el-button type="primary" size="small" @click="addProject" :icon="Plus">添加</el-button>
+                <h4 class="section-title">{{ isEn ? 'Projects' : '项目经历' }}</h4>
+                <el-button type="primary" size="small" @click="addProject" :icon="Plus">{{ isEn ? 'Add' : '添加' }}</el-button>
               </div>
               <div v-for="(project, index) in formData.projects" :key="index" class="experience-item">
                 <div class="item-header">
@@ -937,42 +944,42 @@ onMounted(() => {
                 </div>
                 <el-row :gutter="20">
                   <el-col :span="24">
-                    <el-form-item label="项目名称">
-                      <el-input v-model="project.name" placeholder="请输入项目名称" />
+                    <el-form-item :label="isEn ? 'Project Name' : '项目名称'">
+                      <el-input v-model="project.name" :placeholder="isEn ? 'Enter project name' : '请输入项目名称'" />
                     </el-form-item>
                   </el-col>
                   <el-col :span="24">
-                    <el-form-item label="技术栈">
-                      <el-input v-model="project.technologies" placeholder="请输入技术栈，如：Vue3, TypeScript, Element Plus" />
+                    <el-form-item :label="isEn ? 'Tech Stack' : '技术栈'">
+                      <el-input v-model="project.technologies" :placeholder="isEn ? 'e.g. Vue3, TypeScript, Element Plus' : '请输入技术栈，如：Vue3, TypeScript, Element Plus'" />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
-                    <el-form-item label="开始时间">
+                    <el-form-item :label="isEn ? 'Start Date' : '开始时间'">
                       <el-date-picker
                         v-model="project.startDate"
                         type="month"
-                        placeholder="选择开始时间"
+                        :placeholder="isEn ? 'Select start date' : '选择开始时间'"
                         style="width: 100%"
                       />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
-                    <el-form-item label="结束时间">
+                    <el-form-item :label="isEn ? 'End Date' : '结束时间'">
                       <el-date-picker
                         v-model="project.endDate"
                         type="month"
-                        placeholder="选择结束时间"
+                        :placeholder="isEn ? 'Select end date' : '选择结束时间'"
                         style="width: 100%"
                       />
                     </el-form-item>
                   </el-col>
                   <el-col :span="24">
-                    <el-form-item label="项目描述">
+                    <el-form-item :label="isEn ? 'Description' : '项目描述'">
                       <el-input
                         v-model="project.description"
                         type="textarea"
                         :rows="3"
-                        placeholder="请输入项目描述"
+                        :placeholder="isEn ? 'Enter project description' : '请输入项目描述'"
                       />
                     </el-form-item>
                   </el-col>
@@ -983,8 +990,8 @@ onMounted(() => {
             <!-- 证书 -->
             <div class="form-section">
               <div class="section-header">
-                <h4 class="section-title">证书</h4>
-                <el-button type="primary" size="small" @click="addCertificate" :icon="Plus">添加</el-button>
+                <h4 class="section-title">{{ isEn ? 'Certificates' : '证书' }}</h4>
+                <el-button type="primary" size="small" @click="addCertificate" :icon="Plus">{{ isEn ? 'Add' : '添加' }}</el-button>
               </div>
               <div v-for="(cert, index) in formData.certificates" :key="index" class="experience-item">
                 <div class="item-header">
@@ -1001,21 +1008,21 @@ onMounted(() => {
                 </div>
                 <el-row :gutter="20">
                   <el-col :span="12">
-                    <el-form-item label="证书名称">
-                      <el-input v-model="cert.name" placeholder="请输入证书名称" />
+                    <el-form-item :label="isEn ? 'Certificate Name' : '证书名称'">
+                      <el-input v-model="cert.name" :placeholder="isEn ? 'Enter certificate name' : '请输入证书名称'" />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
-                    <el-form-item label="颁发机构">
-                      <el-input v-model="cert.issuer" placeholder="请输入颁发机构" />
+                    <el-form-item :label="isEn ? 'Issuer' : '颁发机构'">
+                      <el-input v-model="cert.issuer" :placeholder="isEn ? 'Enter issuing organization' : '请输入颁发机构'" />
                     </el-form-item>
                   </el-col>
                   <el-col :span="12">
-                    <el-form-item label="获得时间">
+                    <el-form-item :label="isEn ? 'Date' : '获得时间'">
                       <el-date-picker
                         v-model="cert.date"
                         type="month"
-                        placeholder="选择获得时间"
+                        :placeholder="isEn ? 'Select date' : '选择获得时间'"
                         style="width: 100%"
                       />
                     </el-form-item>
@@ -1026,25 +1033,25 @@ onMounted(() => {
 
             <!-- 其他信息 -->
             <div class="form-section">
-              <h4 class="section-title">其他信息</h4>
+              <h4 class="section-title">{{ isEn ? 'Additional Info' : '其他信息' }}</h4>
               <el-row :gutter="20">
                 <el-col :span="12">
-                  <el-form-item label="兴趣爱好">
+                  <el-form-item :label="isEn ? 'Hobbies' : '兴趣爱好'">
                     <el-input
                       v-model="formData.others.hobbies"
                       type="textarea"
                       :rows="3"
-                      placeholder="请输入兴趣爱好"
+                      :placeholder="isEn ? 'Enter hobbies' : '请输入兴趣爱好'"
                     />
                   </el-form-item>
                 </el-col>
                 <el-col :span="12">
-                  <el-form-item label="语言能力">
+                  <el-form-item :label="isEn ? 'Languages' : '语言能力'">
                     <el-input
                       v-model="formData.others.languages"
                       type="textarea"
                       :rows="3"
-                      placeholder="请输入语言能力"
+                      :placeholder="isEn ? 'Enter language skills' : '请输入语言能力'"
                     />
                   </el-form-item>
                 </el-col>
@@ -1059,7 +1066,7 @@ onMounted(() => {
               :disabled="!!(isOperationLoading('create') || (editingResumeId && isOperationLoading(editingResumeId)))" 
               @click="showForm = false; isEditing = false"
             >
-              取消
+              {{ isEn ? 'Cancel' : '取消' }}
             </el-button>
             <el-button 
               type="primary" 
@@ -1068,7 +1075,7 @@ onMounted(() => {
               :disabled="!!(isOperationLoading('create') || (editingResumeId && isOperationLoading(editingResumeId)))"
               @click="isEditing ? updateResume() : createResume()"
             >
-              {{ isEditing ? '保存修改' : '创建简历' }}
+              {{ isEditing ? (isEn ? 'Save Changes' : '保存修改') : (isEn ? 'Create Resume' : '创建简历') }}
             </el-button>
           </div>
         </template>
@@ -1077,7 +1084,7 @@ onMounted(() => {
       <!-- 简历预览 -->
       <el-dialog
         v-model="showPreview"
-        title="简历预览"
+        :title="isEn ? 'Resume Preview' : '简历预览'"
         width="850px"
         class="preview-dialog"
         :close-on-click-modal="false"
@@ -1086,8 +1093,8 @@ onMounted(() => {
         <template #header>
           <div class="preview-header-section">
             <div class="dialog-title-area">
-              <span class="dialog-title">简历预览</span>
-              <span class="a4-indicator">📄 A4纸张尺寸 (794×1123px)</span>
+              <span class="dialog-title">{{ isEn ? 'Resume Preview' : '简历预览' }}</span>
+              <span class="a4-indicator">{{ isEn ? '📄 A4 Size (794×1123px)' : '📄 A4纸张尺寸 (794×1123px)' }}</span>
             </div>
             <div class="export-buttons">
               <el-button
@@ -1097,7 +1104,7 @@ onMounted(() => {
                 :loading="exportLoading"
                 @click="exportAsImage"
               >
-                导出图片
+                {{ isEn ? 'Export PNG' : '导出图片' }}
               </el-button>
               <el-button
                 type="success"
@@ -1106,7 +1113,7 @@ onMounted(() => {
                 :loading="exportLoading"
                 @click="exportAsPDF"
               >
-                导出PDF
+                {{ isEn ? 'Export PDF' : '导出PDF' }}
               </el-button>
             </div>
           </div>
@@ -1115,7 +1122,7 @@ onMounted(() => {
         <div class="preview-container">
           <div v-if="currentResume" class="resume-preview" id="resume-preview">
             <div class="preview-header">
-              <h2>{{ currentResume.personalInfo?.name || '未填写姓名' }}</h2>
+              <h2>{{ currentResume.personalInfo?.name || (isEn ? 'Unnamed' : '未填写姓名') }}</h2>
               <div class="contact-info">
                 <span v-if="currentResume.personalInfo?.phone">📞 {{ currentResume.personalInfo.phone }}</span>
                 <span v-if="currentResume.personalInfo?.email">📧 {{ currentResume.personalInfo.email }}</span>
@@ -1125,19 +1132,19 @@ onMounted(() => {
             
             <!-- 个人简介 -->
             <div v-if="currentResume.personalInfo?.summary" class="preview-section">
-              <h4>个人简介</h4>
+              <h4>{{ isEn ? 'Summary' : '个人简介' }}</h4>
               <p>{{ currentResume.personalInfo.summary }}</p>
             </div>
 
             <!-- 工作经历 -->
             <div v-if="currentResume.workExperience && currentResume.workExperience.length > 0" class="preview-section">
-              <h4>工作经历</h4>
+              <h4>{{ isEn ? 'Work Experience' : '工作经历' }}</h4>
               <div v-for="(work, index) in currentResume.workExperience" :key="index" class="experience-item">
                 <div v-if="work.company || work.position" class="work-item">
                   <div class="work-header">
-                    <h5>{{ work.position || '职位' }} - {{ work.company || '公司' }}</h5>
+                    <h5>{{ work.position || (isEn ? 'Position' : '职位') }} - {{ work.company || (isEn ? 'Company' : '公司') }}</h5>
                     <span class="work-period">
-                      {{ formatWorkDate(work.startDate) }} - {{ formatWorkDate(work.endDate) || '至今' }}
+                      {{ formatWorkDate(work.startDate) }} - {{ formatWorkDate(work.endDate) || (isEn ? 'Present' : '至今') }}
                     </span>
                   </div>
                   <p v-if="work.description" class="work-description">{{ work.description }}</p>
@@ -1147,12 +1154,12 @@ onMounted(() => {
 
             <!-- 教育经历 -->
             <div v-if="currentResume.education && currentResume.education.length > 0" class="preview-section">
-              <h4>教育经历</h4>
+              <h4>{{ isEn ? 'Education' : '教育经历' }}</h4>
               <div v-for="(edu, index) in currentResume.education" :key="index" class="experience-item">
                 <div v-if="edu.school || edu.major" class="edu-item">
                   <div class="edu-header">
-                    <h5>{{ edu.school || '学校' }} - {{ edu.major || '专业' }}</h5>
-                    <span class="edu-period">{{ formatWorkDate(edu.startDate) }} - {{ formatWorkDate(edu.endDate) || '至今' }}</span>
+                    <h5>{{ edu.school || (isEn ? 'School' : '学校') }} - {{ edu.major || (isEn ? 'Major' : '专业') }}</h5>
+                    <span class="edu-period">{{ formatWorkDate(edu.startDate) }} - {{ formatWorkDate(edu.endDate) || (isEn ? 'Present' : '至今') }}</span>
                   </div>
                   <p v-if="edu.degree" class="edu-degree">{{ edu.degree }}</p>
                 </div>
@@ -1161,24 +1168,24 @@ onMounted(() => {
 
             <!-- 专业技能 -->
             <div v-if="currentResume.skills && currentResume.skills.length > 0" class="preview-section">
-              <h4>专业技能</h4>
+              <h4>{{ isEn ? 'Skills' : '专业技能' }}</h4>
               <div class="skills-text">
-                {{ currentResume.skills.filter(s => s && s.trim()).join('、') }}
+                {{ currentResume.skills.filter(s => s && s.trim()).join(isEn ? ', ' : '、') }}
               </div>
             </div>
 
             <!-- 项目经历 -->
             <div v-if="currentResume.projects && currentResume.projects.length > 0" class="preview-section">
-              <h4>项目经历</h4>
+              <h4>{{ isEn ? 'Projects' : '项目经历' }}</h4>
               <div v-for="(project, index) in currentResume.projects" :key="index" class="experience-item">
                 <div v-if="project.name || project.description" class="project-item">
                   <div class="project-header">
-                    <h5>{{ project.name || '项目名称' }}</h5>
+                    <h5>{{ project.name || (isEn ? 'Project Name' : '项目名称') }}</h5>
                     <span class="project-period">
-                      {{ formatWorkDate(project.startDate) }} - {{ formatWorkDate(project.endDate) || '至今' }}
+                      {{ formatWorkDate(project.startDate) }} - {{ formatWorkDate(project.endDate) || (isEn ? 'Present' : '至今') }}
                     </span>
                   </div>
-                  <p v-if="project.technologies" class="project-tech">技术栈：{{ project.technologies }}</p>
+                  <p v-if="project.technologies" class="project-tech">{{ isEn ? 'Tech Stack: ' : '技术栈：' }}{{ project.technologies }}</p>
                   <p v-if="project.description" class="project-description">{{ project.description }}</p>
                 </div>
               </div>
@@ -1186,13 +1193,13 @@ onMounted(() => {
 
             <!-- 证书 -->
             <div v-if="currentResume.certificates && currentResume.certificates.length > 0" class="preview-section">
-              <h4>证书</h4>
+              <h4>{{ isEn ? 'Certificates' : '证书' }}</h4>
               <div class="certificates-list">
                 <div v-for="(cert, index) in currentResume.certificates" :key="index" class="cert-item">
                   <div v-if="cert.name || cert.issuer">
-                    <strong>{{ cert.name || '证书名称' }}</strong>
+                    <strong>{{ cert.name || (isEn ? 'Certificate' : '证书名称') }}</strong>
                     <span v-if="cert.issuer"> - {{ cert.issuer }}</span>
-                    <span v-if="cert.date" class="cert-date">（{{ formatWorkDate(cert.date) }}）</span>
+                    <span v-if="cert.date" class="cert-date">{{ isEn ? ` (${formatWorkDate(cert.date)})` : `（${formatWorkDate(cert.date)}）` }}</span>
                   </div>
                 </div>
               </div>
@@ -1200,12 +1207,12 @@ onMounted(() => {
 
             <!-- 其他信息 -->
             <div v-if="currentResume.others && (currentResume.others.hobbies || currentResume.others.languages)" class="preview-section">
-              <h4>其他信息</h4>
+              <h4>{{ isEn ? 'Additional Info' : '其他信息' }}</h4>
               <div v-if="currentResume.others.hobbies" class="other-item">
-                <strong>兴趣爱好：</strong>{{ currentResume.others.hobbies }}
+                <strong>{{ isEn ? 'Hobbies: ' : '兴趣爱好：' }}</strong>{{ currentResume.others.hobbies }}
               </div>
               <div v-if="currentResume.others.languages" class="other-item">
-                <strong>语言能力：</strong>{{ currentResume.others.languages }}
+                <strong>{{ isEn ? 'Languages: ' : '语言能力：' }}</strong>{{ currentResume.others.languages }}
               </div>
             </div>
           </div>
@@ -1214,27 +1221,27 @@ onMounted(() => {
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <div class="feature-list">
         <div class="feature-item">
-          <h5>📝 完整信息录入</h5>
-          <p>支持个人信息、工作经历、教育背景、专业技能、项目经历、证书等全方位信息管理</p>
+          <h5>{{ isEn ? '📝 Complete Sections' : '📝 完整信息录入' }}</h5>
+          <p>{{ isEn ? 'Manage personal info, work experience, education, skills, projects, certificates, and more.' : '支持个人信息、工作经历、教育背景、专业技能、项目经历、证书等全方位信息管理' }}</p>
         </div>
         <div class="feature-item">
-          <h5>📄 多格式导出</h5>
-          <p>支持将简历导出为高清图片(PNG)或PDF文件，便于打印和分享，支持自动分页</p>
+          <h5>{{ isEn ? '📄 Multi-Format Export' : '📄 多格式导出' }}</h5>
+          <p>{{ isEn ? 'Export resumes as high-resolution PNG images or multi-page A4 PDFs ready for printing and sharing.' : '支持将简历导出为高清图片(PNG)或PDF文件，便于打印和分享，支持自动分页' }}</p>
         </div>
         <div class="feature-item">
-          <h5>🔒 数据安全</h5>
-          <p>所有简历数据安全存储在云端，支持多设备同步访问</p>
+          <h5>{{ isEn ? '🔒 Cloud Storage' : '🔒 数据安全' }}</h5>
+          <p>{{ isEn ? 'Your resumes are securely stored in the cloud and synced across devices.' : '所有简历数据安全存储在云端，支持多设备同步访问' }}</p>
         </div>
         <div class="feature-item">
-          <h5>👀 实时预览</h5>
-          <p>支持简历内容实时预览，所见即所得的编辑体验</p>
+          <h5>{{ isEn ? '👀 Live Preview' : '👀 实时预览' }}</h5>
+          <p>{{ isEn ? 'Preview your formatted A4 resume anytime with a clean WYSIWYG layout.' : '支持简历内容实时预览，所见即所得的编辑体验' }}</p>
         </div>
         <div class="feature-item">
-          <h5>📱 响应式设计</h5>
-          <p>完美适配PC和移动端，随时随地管理您的简历</p>
+          <h5>{{ isEn ? '📱 Responsive Design' : '📱 响应式设计' }}</h5>
+          <p>{{ isEn ? 'Works smoothly on both desktop and mobile devices so you can manage resumes anywhere.' : '完美适配PC和移动端，随时随地管理您的简历' }}</p>
         </div>
       </div>
     </ToolDetail>

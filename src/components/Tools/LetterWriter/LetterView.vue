@@ -4,7 +4,9 @@ import { useRoute } from 'vue-router'
 import { copy } from '@/utils/string'
 import { ElMessage } from 'element-plus'
 import Loading from '~icons/ep/loading'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const route = useRoute()
 
 interface Letter {
@@ -28,7 +30,7 @@ const state = reactive({
 const loadLetter = async () => {
   const slug = route.params.slug as string
   if (!slug) {
-    state.error = '无效的链接'
+    state.error = isEn.value ? 'Invalid link' : '无效的链接'
     state.loading = false
     return
   }
@@ -47,7 +49,7 @@ const loadLetter = async () => {
     const data = await res.json()
 
     if (!res.ok) {
-      state.error = data.error || '信件不存在'
+      state.error = data.error || (isEn.value ? 'Letter not found' : '信件不存在')
       state.loading = false
       return
     }
@@ -56,7 +58,7 @@ const loadLetter = async () => {
     state.loading = false
   } catch (error) {
     console.error('加载信件失败:', error)
-    state.error = '加载失败，请稍后重试'
+    state.error = isEn.value ? 'Failed to load, please try again later' : '加载失败，请稍后重试'
     state.loading = false
   }
 }
@@ -68,9 +70,9 @@ onMounted(() => {
 // 复制全文
 const copyContent = () => {
   if (!state.letter) return
-  const fullText = `收件人: ${state.letter.recipient}\n\n${state.letter.title}\n\n${state.letter.content}\n\n${state.letter.sender}\n${new Date(state.letter.createTime).toLocaleDateString()}`
+  const fullText = `${isEn.value ? 'To' : '收件人'}: ${state.letter.recipient}\n\n${state.letter.title}\n\n${state.letter.content}\n\n${state.letter.sender}\n${new Date(state.letter.createTime).toLocaleDateString()}`
   copy(fullText)
-  ElMessage.success('已复制到剪贴板')
+  ElMessage.success(isEn.value ? 'Copied to clipboard' : '已复制到剪贴板')
 }
 
 // 获取风格样式类名
@@ -94,14 +96,14 @@ const getStyleClass = (style: string) => {
         <el-icon class="is-loading" :size="32">
           <Loading />
         </el-icon>
-        <span class="ml-2 text-gray-600">加载中...</span>
+        <span class="ml-2 text-gray-600">{{ isEn ? 'Loading...' : '加载中...' }}</span>
       </div>
 
       <!-- 错误 -->
       <div v-else-if="state.error" class="flex flex-col items-center justify-center min-h-[400px]">
         <div class="text-6xl mb-4">📭</div>
         <div class="text-h3 text-gray-600 mb-2">{{ state.error }}</div>
-        <el-button type="primary" @click="$router.push('/letter-writer/')">返回写信工具</el-button>
+        <el-button type="primary" @click="$router.push('/letter-writer/')">{{ isEn ? 'Back to Letter Writer' : '返回写信工具' }}</el-button>
       </div>
 
       <!-- 信件内容 -->
@@ -109,7 +111,7 @@ const getStyleClass = (style: string) => {
         <div :class="['letter-container', getStyleClass(state.letter.style)]">
           <!-- 信头 -->
           <div class="letter-header">
-            <div class="letter-recipient">致: {{ state.letter.recipient }}</div>
+            <div class="letter-recipient">{{ isEn ? 'To: ' : '致: ' }}{{ state.letter.recipient }}</div>
           </div>
 
           <!-- 标题 -->
@@ -127,8 +129,8 @@ const getStyleClass = (style: string) => {
 
         <!-- 操作按钮 -->
         <div class="flex justify-center gap-3 mt-6">
-          <el-button type="primary" @click="copyContent">📋 复制全文</el-button>
-          <el-button @click="$router.push('/letter-writer/')">✍️ 写一封信</el-button>
+          <el-button type="primary" @click="copyContent">{{ isEn ? '📋 Copy Full Text' : '📋 复制全文' }}</el-button>
+          <el-button @click="$router.push('/letter-writer/')">{{ isEn ? '✍️ Write a Letter' : '✍️ 写一封信' }}</el-button>
         </div>
       </div>
     </div>

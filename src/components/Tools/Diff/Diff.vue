@@ -5,6 +5,9 @@ import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import Codemirror from "codemirror-editor-vue3";
 import "@/utils/codemirror-compat";
 import "codemirror/mode/javascript/javascript.js";
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "文本对比",
@@ -121,7 +124,7 @@ watch([() => info.leftTxt, () => info.rightTxt], () => {
     <div class="p-4 rounded-2xl bg-white">
       <div class="flex justify-between">
         <div class="flex-1">
-          <div class="mb-1 text-body-sm text-gray-600">旧文本</div>
+          <div class="mb-1 text-body-sm text-gray-600">{{ isEn ? 'Original Text' : '旧文本' }}</div>
           <Codemirror
             ref="leftRef"
             v-model:value="info.leftTxt"
@@ -129,12 +132,12 @@ watch([() => info.leftTxt, () => info.rightTxt], () => {
             border
             height="450"
             width="100%"
-            placeholder="请输入旧文本..."
+            :placeholder="isEn ? 'Enter original text...' : '请输入旧文本...'"
             @ready="onReady"
           />
         </div>
         <div class="flex-1 ml-3">
-          <div class="mb-1 text-body-sm text-gray-600">新文本</div>
+          <div class="mb-1 text-body-sm text-gray-600">{{ isEn ? 'Modified Text' : '新文本' }}</div>
           <Codemirror
             ref="rightRef"
             v-model:value="info.rightTxt"
@@ -142,7 +145,7 @@ watch([() => info.leftTxt, () => info.rightTxt], () => {
             border
             height="450"
             width="100%"
-            placeholder="请输入新文本..."
+            :placeholder="isEn ? 'Enter modified text...' : '请输入新文本...'"
             @ready="onReady"
           />
         </div>
@@ -150,9 +153,12 @@ watch([() => info.leftTxt, () => info.rightTxt], () => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        在线文本差异比对支持中文、英文、代码比对，不限制字数轻松比对文本。红色行表示旧文本中独有的行（删除），绿色行表示新文本中独有的行（新增）。
+        {{ isEn
+          ? 'Online text diff tool for comparing text and code. Red lines indicate lines unique to the original text (removed), and green lines indicate lines unique to the modified text (added).'
+          : '在线文本差异比对支持中文、英文、代码比对，不限制字数轻松比对文本。红色行表示旧文本中独有的行（删除），绿色行表示新文本中独有的行（新增）。'
+        }}
       </el-text>
     </ToolDetail>
 

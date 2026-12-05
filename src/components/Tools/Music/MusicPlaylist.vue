@@ -46,6 +46,9 @@ import {
 } from './constants'
 import type { SongMeta, PlaylistMeta, PlaylistDetail } from './types'
 import type { RequestUploadUrlResult } from '@/api/music-playlist'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -81,56 +84,58 @@ const loadSongs = async () => {
 const onDeleteSong = async (song: SongMeta) => {
   try {
     await ElMessageBox.confirm(
-      `确认删除歌曲「${song.title}」？音频文件会一并清理，且关联歌单会自动移除。`,
-      '删除歌曲',
-      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
+      isEn.value
+        ? `Delete song "${song.title}"? The audio file will be removed and it will be removed from all playlists.`
+        : `确认删除歌曲「${song.title}」？音频文件会一并清理，且关联歌单会自动移除。`,
+      isEn.value ? 'Delete Song' : '删除歌曲',
+      { type: 'warning', confirmButtonText: isEn.value ? 'Delete' : '删除', cancelButtonText: isEn.value ? 'Cancel' : '取消' }
     )
   } catch {
     return
   }
   try {
     await deleteSong(song.id)
-    ElMessage.success('已删除')
+    ElMessage.success(isEn.value ? 'Deleted' : '已删除')
     await loadSongs()
     await loadPlaylists()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.error || '删除失败')
+    ElMessage.error(e?.response?.data?.error || (isEn.value ? 'Delete failed' : '删除失败'))
   }
 }
 
 const onTogglePublic = async (song: SongMeta) => {
   try {
     await updateSong(song.id, { isPublic: !song.isPublic })
-    ElMessage.success(song.isPublic ? '已关闭分享' : '已开启分享')
+    ElMessage.success(song.isPublic ? (isEn.value ? 'Sharing disabled' : '已关闭分享') : (isEn.value ? 'Sharing enabled' : '已开启分享'))
     await loadSongs()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.error || '更新失败')
+    ElMessage.error(e?.response?.data?.error || (isEn.value ? 'Update failed' : '更新失败'))
   }
 }
 
 const onCopySongLink = (song: SongMeta) => {
   const url = `${window.location.origin}/music-playlist/song/${song.slug}`
   navigator.clipboard.writeText(url).then(
-    () => ElMessage.success('已复制分享链接'),
-    () => ElMessage.error('复制失败，请手动选择')
+    () => ElMessage.success(isEn.value ? 'Share link copied' : '已复制分享链接'),
+    () => ElMessage.error(isEn.value ? 'Copy failed, please copy manually' : '复制失败，请手动选择')
   )
 }
 
 const onEditSong = async (song: SongMeta) => {
   try {
     const { value } = await ElMessageBox.prompt(
-      '修改歌曲标题',
-      '编辑歌曲',
+      isEn.value ? 'Edit song title' : '修改歌曲标题',
+      isEn.value ? 'Edit Song' : '编辑歌曲',
       {
         inputValue: song.title,
-        inputPlaceholder: '请输入新标题',
-        confirmButtonText: '保存',
-        cancelButtonText: '取消',
+        inputPlaceholder: isEn.value ? 'Enter new title' : '请输入新标题',
+        confirmButtonText: isEn.value ? 'Save' : '保存',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
       }
     )
     if (value && value.trim() && value.trim() !== song.title) {
       await updateSong(song.id, { title: value.trim() })
-      ElMessage.success('已更新')
+      ElMessage.success(isEn.value ? 'Updated' : '已更新')
       await loadSongs()
     }
   } catch {
@@ -152,7 +157,7 @@ let lastPlayTs = 0
 
 const onPlaySong = async (song: SongMeta) => {
   if (!song.playUrl) {
-    ElMessage.warning('该歌曲暂时无法播放（缺少 R2 公开地址）')
+    ElMessage.warning(isEn.value ? 'This song cannot be played right now (missing public URL)' : '该歌曲暂时无法播放（缺少 R2 公开地址）')
     return
   }
   // 同一首：恢复播放（用户可能暂停了）
@@ -217,7 +222,7 @@ const openPlaylist = async (p: PlaylistMeta) => {
     editingPlaylist.value = await getPlaylist(p.id)
     showPlaylistEditor.value = true
   } catch (e: any) {
-    ElMessage.error('加载歌单失败')
+    ElMessage.error(isEn.value ? 'Failed to load playlist' : '加载歌单失败')
   }
 }
 
@@ -228,14 +233,18 @@ const closePlaylistEditor = () => {
 
 const onCreatePlaylist = async () => {
   try {
-    const { value } = await ElMessageBox.prompt('为新歌单起个名字', '新建歌单', {
-      inputPlaceholder: '例如：开车循环',
-      confirmButtonText: '创建',
-      cancelButtonText: '取消',
-    })
+    const { value } = await ElMessageBox.prompt(
+      isEn.value ? 'Name your new playlist' : '为新歌单起个名字',
+      isEn.value ? 'New Playlist' : '新建歌单',
+      {
+        inputPlaceholder: isEn.value ? 'e.g. Driving Mix' : '例如：开车循环',
+        confirmButtonText: isEn.value ? 'Create' : '创建',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+      }
+    )
     if (!value?.trim()) return
     const created = await createPlaylist({ title: value.trim() })
-    ElMessage.success('已创建')
+    ElMessage.success(isEn.value ? 'Created' : '已创建')
     await loadPlaylists()
     await openPlaylist(created)
   } catch {
@@ -246,37 +255,39 @@ const onCreatePlaylist = async () => {
 const onDeletePlaylist = async (p: PlaylistMeta) => {
   try {
     await ElMessageBox.confirm(
-      `确认删除歌单「${p.title}」？歌单本身会被删除，但歌单里的歌曲仍保留。`,
-      '删除歌单',
-      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
+      isEn.value
+        ? `Delete playlist "${p.title}"? The playlist will be removed, but its songs will be kept.`
+        : `确认删除歌单「${p.title}」？歌单本身会被删除，但歌单里的歌曲仍保留。`,
+      isEn.value ? 'Delete Playlist' : '删除歌单',
+      { type: 'warning', confirmButtonText: isEn.value ? 'Delete' : '删除', cancelButtonText: isEn.value ? 'Cancel' : '取消' }
     )
   } catch {
     return
   }
   try {
     await deletePlaylist(p.id)
-    ElMessage.success('已删除')
+    ElMessage.success(isEn.value ? 'Deleted' : '已删除')
     await loadPlaylists()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.error || '删除失败')
+    ElMessage.error(e?.response?.data?.error || (isEn.value ? 'Delete failed' : '删除失败'))
   }
 }
 
 const onTogglePlaylistPublic = async (p: PlaylistMeta) => {
   try {
     await updatePlaylist(p.id, { isPublic: !p.isPublic })
-    ElMessage.success(p.isPublic ? '已关闭分享' : '已开启分享')
+    ElMessage.success(p.isPublic ? (isEn.value ? 'Sharing disabled' : '已关闭分享') : (isEn.value ? 'Sharing enabled' : '已开启分享'))
     await loadPlaylists()
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.error || '更新失败')
+    ElMessage.error(e?.response?.data?.error || (isEn.value ? 'Update failed' : '更新失败'))
   }
 }
 
 const onCopyPlaylistLink = (p: PlaylistMeta) => {
   const url = `${window.location.origin}/music-playlist/playlist/${p.slug}`
   navigator.clipboard.writeText(url).then(
-    () => ElMessage.success('已复制分享链接'),
-    () => ElMessage.error('复制失败，请手动选择')
+    () => ElMessage.success(isEn.value ? 'Share link copied' : '已复制分享链接'),
+    () => ElMessage.error(isEn.value ? 'Copy failed, please copy manually' : '复制失败，请手动选择')
   )
 }
 
@@ -296,9 +307,9 @@ const onAddSongToPlaylist = async (songId: string) => {
     editingPlaylist.value = await updatePlaylist(editingPlaylist.value.id, {
       addSongIds: [songId],
     })
-    ElMessage.success('已加入歌单')
+    ElMessage.success(isEn.value ? 'Added to playlist' : '已加入歌单')
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.error || '加入失败')
+    ElMessage.error(e?.response?.data?.error || (isEn.value ? 'Failed to add' : '加入失败'))
   } finally {
     addingSongId.value = null
   }
@@ -310,9 +321,9 @@ const onRemoveSongFromPlaylist = async (songId: string) => {
     editingPlaylist.value = await updatePlaylist(editingPlaylist.value.id, {
       removeSongIds: [songId],
     })
-    ElMessage.success('已从歌单移除')
+    ElMessage.success(isEn.value ? 'Removed from playlist' : '已从歌单移除')
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.error || '移除失败')
+    ElMessage.error(e?.response?.data?.error || (isEn.value ? 'Failed to remove' : '移除失败'))
   }
 }
 
@@ -320,20 +331,20 @@ const onRenamePlaylist = async () => {
   if (!editingPlaylist.value) return
   try {
     const { value } = await ElMessageBox.prompt(
-      '修改歌单标题',
-      '编辑歌单',
+      isEn.value ? 'Edit playlist title' : '修改歌单标题',
+      isEn.value ? 'Edit Playlist' : '编辑歌单',
       {
         inputValue: editingPlaylist.value.title,
-        inputPlaceholder: '请输入新标题',
-        confirmButtonText: '保存',
-        cancelButtonText: '取消',
+        inputPlaceholder: isEn.value ? 'Enter new title' : '请输入新标题',
+        confirmButtonText: isEn.value ? 'Save' : '保存',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
       }
     )
     if (value && value.trim() && value.trim() !== editingPlaylist.value.title) {
       editingPlaylist.value = await updatePlaylist(editingPlaylist.value.id, {
         title: value.trim(),
       })
-      ElMessage.success('已更新')
+      ElMessage.success(isEn.value ? 'Updated' : '已更新')
       await loadPlaylists()
     }
   } catch {
@@ -385,7 +396,7 @@ const openUploadModal = async () => {
 const closeUploadModal = () => {
   // 上传进行中禁止关闭
   if (phase.value === 'uploading') {
-    ElMessage.warning('还有上传任务在进行中，请等待完成')
+    ElMessage.warning(isEn.value ? 'Uploads in progress, please wait' : '还有上传任务在进行中，请等待完成')
     return
   }
   showUploadModal.value = false
@@ -405,7 +416,9 @@ const loadStorageQuota = async () => {
 const storageQuotaText = computed(() => {
   const q = storageQuotaInfo.value
   if (!q) return ''
-  return `剩余存储空间 ${formatStorageBytes(q.remainingBytes)} / ${formatStorageBytes(q.quotaBytes)}`
+  return isEn.value
+    ? `Storage left: ${formatStorageBytes(q.remainingBytes)} / ${formatStorageBytes(q.quotaBytes)}`
+    : `剩余存储空间 ${formatStorageBytes(q.remainingBytes)} / ${formatStorageBytes(q.quotaBytes)}`
 })
 
 /** 存储额度占用进度条（已用 + 未确认预留，0~100） */
@@ -482,12 +495,12 @@ const processFiles = async (files: File[]) => {
   const accepted: File[] = []
   for (const file of files) {
     if (!(ALLOWED_MIME as readonly string[]).includes(file.type)) {
-      ElMessage.warning(`已跳过不支持的文件：${file.name}（仅支持 mp3 / m4a / wav）`)
+      ElMessage.warning(isEn.value ? `Skipped unsupported file: ${file.name} (mp3 / m4a / wav only)` : `已跳过不支持的文件：${file.name}（仅支持 mp3 / m4a / wav）`)
       continue
     }
     // 单文件大小上限（与后端 MAX_FILE_SIZE_BYTES 一致，本地兜底；后端仍会兜底拒绝）
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      ElMessage.warning(`已跳过超大文件：${file.name}（上限 ${MAX_FILE_SIZE_BYTES / 1024 / 1024}MB）`)
+      ElMessage.warning(isEn.value ? `Skipped oversized file: ${file.name} (max ${MAX_FILE_SIZE_BYTES / 1024 / 1024}MB)` : `已跳过超大文件：${file.name}（上限 ${MAX_FILE_SIZE_BYTES / 1024 / 1024}MB）`)
       continue
     }
     accepted.push(file)
@@ -516,7 +529,7 @@ const processFiles = async (files: File[]) => {
           u.status = 'ready'
         } catch (err: any) {
           u.status = 'failed'
-          u.errorMsg = `计算 SHA-256 失败：${err?.message || err}`
+          u.errorMsg = isEn.value ? `SHA-256 failed: ${err?.message || err}` : `计算 SHA-256 失败：${err?.message || err}`
         }
       })
   )
@@ -590,13 +603,13 @@ const confirmUpload = async () => {
       if (reservationId) void releaseStorageReservation(reservationId)
       console.error('upload error:', err)
       item.status = 'failed'
-      item.errorMsg = err?.response?.data?.error || err?.message || '上传失败'
+      item.errorMsg = err?.response?.data?.error || err?.message || (isEn.value ? 'Upload failed' : '上传失败')
       // 存储额度不足（HTTP 402）：引导去购买
       if (err?.response?.status === 402) {
         ElMessageBox.confirm(
-          err?.response?.data?.error || '存储空间不足，请先购买存储额度',
-          '存储空间不足',
-          { type: 'warning', confirmButtonText: '去购买', cancelButtonText: '取消' },
+          err?.response?.data?.error || (isEn.value ? 'Insufficient storage quota. Please purchase more storage.' : '存储空间不足，请先购买存储额度'),
+          isEn.value ? 'Insufficient Storage' : '存储空间不足',
+          { type: 'warning', confirmButtonText: isEn.value ? 'Purchase' : '去购买', cancelButtonText: isEn.value ? 'Cancel' : '取消' },
         )
           .then(() => router.push('/me/credits'))
           .catch(() => {})
@@ -607,7 +620,7 @@ const confirmUpload = async () => {
   await loadStorageQuota()
   await loadSongs()
   phase.value = 'pick' // 允许下一批：选新文件、按新额度预览
-  if (anySucceeded) ElMessage.success('上传任务完成')
+  if (anySucceeded) ElMessage.success(isEn.value ? 'Upload complete' : '上传任务完成')
 }
 
 const dismissUploadItem = (key: string) => {
@@ -645,7 +658,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col mt-3" :class="{ 'has-player': !!currentSong }">
-    <DetailHeader title="音乐播放列表" />
+    <DetailHeader :title="isEn ? 'Music Playlist' : '音乐播放列表'" />
 
     <!-- 未登录：橙色横幅 + 跳转登录 -->
     <div v-if="!userStore.isLoggedIn" class="login-banner">
@@ -653,10 +666,10 @@ onBeforeUnmount(() => {
         <el-icon :size="20"><Key /></el-icon>
       </div>
       <div class="banner-text">
-        <div class="banner-title">需要登录才能使用</div>
-        <div class="banner-desc">登录后可上传 mp3 / m4a / wav 音频，管理自己的歌单并生成分享链接。</div>
+        <div class="banner-title">{{ isEn ? 'Sign in required' : '需要登录才能使用' }}</div>
+        <div class="banner-desc">{{ isEn ? 'Sign in to upload mp3 / m4a / wav audio, manage your playlists, and generate share links.' : '登录后可上传 mp3 / m4a / wav 音频，管理自己的歌单并生成分享链接。' }}</div>
       </div>
-      <el-button type="primary" :icon="Connection" @click="goToLogin">前往登录</el-button>
+      <el-button type="primary" :icon="Connection" @click="goToLogin">{{ isEn ? 'Sign In' : '前往登录' }}</el-button>
     </div>
 
     <!-- 已登录主界面：左侧菜单 + 右侧内容 -->
@@ -669,7 +682,7 @@ onBeforeUnmount(() => {
           @click="activeMenu = 'songs'"
         >
           <el-icon><Headset /></el-icon>
-          <span class="menu-label">我的歌曲</span>
+          <span class="menu-label">{{ isEn ? 'My Songs' : '我的歌曲' }}</span>
           <el-tag v-if="songs.length" size="small" effect="plain" type="info">{{ songs.length }}</el-tag>
         </div>
         <div
@@ -678,7 +691,7 @@ onBeforeUnmount(() => {
           @click="activeMenu = 'playlists'"
         >
           <el-icon><Files /></el-icon>
-          <span class="menu-label">我的歌单</span>
+          <span class="menu-label">{{ isEn ? 'My Playlists' : '我的歌单' }}</span>
           <el-tag v-if="playlists.length" size="small" effect="plain" type="info">{{ playlists.length }}</el-tag>
         </div>
       </aside>
@@ -690,12 +703,12 @@ onBeforeUnmount(() => {
           <div class="section-head">
             <div class="section-title">
               <el-icon><Document /></el-icon>
-              <span>我的歌曲</span>
+              <span>{{ isEn ? 'My Songs' : '我的歌曲' }}</span>
             </div>
             <div class="section-tools">
               <el-input
                 v-model="keyword"
-                placeholder="搜索标题"
+                :placeholder="isEn ? 'Search title' : '搜索标题'"
                 clearable
                 size="small"
                 style="width: 220px"
@@ -704,7 +717,7 @@ onBeforeUnmount(() => {
               />
               <el-button :icon="Refresh" size="small" plain circle @click="loadSongs" />
               <el-button type="primary" :icon="Upload" size="small" @click="openUploadModal">
-                上传音频
+                {{ isEn ? 'Upload Audio' : '上传音频' }}
               </el-button>
             </div>
           </div>
@@ -713,33 +726,33 @@ onBeforeUnmount(() => {
             v-loading="loadingSongs"
             :data="songs"
             stripe
-            empty-text="还没有歌曲，点击右上「上传音频」开始"
+            :empty-text="isEn ? 'No songs yet. Click “Upload Audio” above to start.' : '还没有歌曲，点击右上「上传音频」开始'"
           >
-            <el-table-column label="标题" :min-width="isMobile ? 0 : 180">
+            <el-table-column :label="isEn ? 'Title' : '标题'" :min-width="isMobile ? 0 : 180">
               <template #default="{ row }">
                 <div class="cell-title" :class="{ playing: currentSong?.id === row.id }" @click="onPlaySong(row)">
                   <!-- 默认：静止播放图标（hover 时变成主色调） -->
                   <el-icon v-if="currentSong?.id !== row.id" class="cell-icon"><VideoPlay /></el-icon>
                   <!-- 正在播放：三柱跳动均衡器（暂停时冻结） -->
-                  <span v-else class="np-eq" :class="{ paused: !isPlaying }" :aria-label="isPlaying ? '正在播放' : '已暂停'">
+                  <span v-else class="np-eq" :class="{ paused: !isPlaying }" :aria-label="isPlaying ? (isEn ? 'Playing' : '正在播放') : (isEn ? 'Paused' : '已暂停')">
                     <span class="bar"></span><span class="bar"></span><span class="bar"></span>
                   </span>
                   <span class="cell-title-text">{{ row.title }}</span>
                 </div>
               </template>
             </el-table-column>
-            <el-table-column v-if="false" prop="artist" label="艺人" min-width="120" />
-            <el-table-column v-if="false" prop="album" label="专辑" min-width="120" />
-            <el-table-column v-if="!isMobile" label="时长" width="90">
+            <el-table-column v-if="false" prop="artist" :label="isEn ? 'Artist' : '艺人'" min-width="120" />
+            <el-table-column v-if="false" prop="album" :label="isEn ? 'Album' : '专辑'" min-width="120" />
+            <el-table-column v-if="!isMobile" :label="isEn ? 'Duration' : '时长'" width="90">
               <template #default="{ row }">{{ formatDuration(row.durationSec) }}</template>
             </el-table-column>
-            <el-table-column v-if="!isMobile" label="大小" width="90">
+            <el-table-column v-if="!isMobile" :label="isEn ? 'Size' : '大小'" width="90">
               <template #default="{ row }">{{ formatBytes(row.fileSize) }}</template>
             </el-table-column>
-            <el-table-column v-if="!isMobile" label="播放" width="80">
+            <el-table-column v-if="!isMobile" :label="isEn ? 'Plays' : '播放'" width="80">
               <template #default="{ row }">{{ row.playCount }}</template>
             </el-table-column>
-            <el-table-column v-if="!isMobile" label="分享" width="100">
+            <el-table-column v-if="!isMobile" :label="isEn ? 'Share' : '分享'" width="100">
               <template #default="{ row }">
                 <el-switch
                   :model-value="row.isPublic"
@@ -748,14 +761,14 @@ onBeforeUnmount(() => {
                 />
               </template>
             </el-table-column>
-            <el-table-column label="操作" :width="isMobile ? 132 : 220" fixed="right">
+            <el-table-column :label="isEn ? 'Actions' : '操作'" :width="isMobile ? 132 : 220" fixed="right">
               <template #default="{ row }">
                 <el-button-group>
                   <el-button :icon="Edit" size="small" plain @click="onEditSong(row)">
-                    <span v-if="!isMobile" class="ops-label">编辑</span>
+                    <span v-if="!isMobile" class="ops-label">{{ isEn ? 'Edit' : '编辑' }}</span>
                   </el-button>
                   <el-button v-if="row.isPublic" :icon="DocumentCopy" size="small" plain @click="onCopySongLink(row)">
-                    <span v-if="!isMobile" class="ops-label">复制链接</span>
+                    <span v-if="!isMobile" class="ops-label">{{ isEn ? 'Copy Link' : '复制链接' }}</span>
                   </el-button>
                   <el-button :icon="Delete" size="small" type="danger" plain @click="onDeleteSong(row)" />
                 </el-button-group>
@@ -771,10 +784,10 @@ onBeforeUnmount(() => {
           <div class="section-head">
             <div class="section-title">
               <el-icon><Document /></el-icon>
-              <span>我的歌单</span>
+              <span>{{ isEn ? 'My Playlists' : '我的歌单' }}</span>
             </div>
             <el-button type="primary" :icon="Plus" size="small" @click="onCreatePlaylist">
-              新建歌单
+              {{ isEn ? 'New Playlist' : '新建歌单' }}
             </el-button>
           </div>
 
@@ -783,27 +796,27 @@ onBeforeUnmount(() => {
               <div class="card-head" @click.stop>
                 <span class="card-title">{{ p.title }}</span>
                 <div class="card-share">
-                  <span class="card-share-text">{{ p.isPublic ? '已开启分享' : '已关闭分享' }}</span>
+                  <span class="card-share-text">{{ p.isPublic ? (isEn ? 'Shared' : '已开启分享') : (isEn ? 'Private' : '已关闭分享') }}</span>
                   <el-switch
                     :model-value="p.isPublic"
                     size="small"
                     @change="onTogglePlaylistPublic(p)"
                   />
                   <el-button v-if="p.isPublic" :icon="DocumentCopy" size="small" plain @click="onCopyPlaylistLink(p)">
-                    <span v-if="!isMobile" class="ops-label">复制链接</span>
+                    <span v-if="!isMobile" class="ops-label">{{ isEn ? 'Copy Link' : '复制链接' }}</span>
                   </el-button>
                 </div>
               </div>
-              <div class="card-desc">{{ p.description || '（无描述）' }}</div>
+              <div class="card-desc">{{ p.description || (isEn ? '(No description)' : '（无描述）') }}</div>
               <div class="card-meta">
-                <el-tag size="small" effect="plain">{{ p.songCount }} 首</el-tag>
-                <el-tag size="small" effect="plain" type="info">浏览 {{ p.viewCount }}</el-tag>
+                <el-tag size="small" effect="plain">{{ isEn ? `${p.songCount} songs` : `${p.songCount} 首` }}</el-tag>
+                <el-tag size="small" effect="plain" type="info">{{ isEn ? `Views ${p.viewCount}` : `浏览 ${p.viewCount}` }}</el-tag>
               </div>
               <div class="card-actions" @click.stop>
                 <el-button :icon="Delete" size="small" type="danger" plain @click="onDeletePlaylist(p)" />
               </div>
             </div>
-            <el-empty v-if="!loadingPlaylists && playlists.length === 0" description="还没有歌单" />
+            <el-empty v-if="!loadingPlaylists && playlists.length === 0" :description="isEn ? 'No playlists yet' : '还没有歌单'" />
           </div>
         </template>
       </section>
@@ -813,7 +826,7 @@ onBeforeUnmount(() => {
     <div v-if="currentSong" class="now-playing-bar">
       <div class="np-info">
         <el-tag size="small" :type="isPlaying ? 'success' : 'info'" effect="dark">
-          {{ isPlaying ? '正在播放' : '已暂停' }}
+          {{ isPlaying ? (isEn ? 'Playing' : '正在播放') : (isEn ? 'Paused' : '已暂停') }}
         </el-tag>
         <span class="np-title">{{ currentSong.title }}</span>
         <span v-if="currentSong.artist" class="np-artist">— {{ currentSong.artist }}</span>
@@ -829,14 +842,14 @@ onBeforeUnmount(() => {
         @pause="onAudioPause"
         @ended="onAudioEnded"
       >
-        您的浏览器不支持 audio 元素。
+        {{ isEn ? 'Your browser does not support the audio element.' : '您的浏览器不支持 audio 元素。' }}
       </audio>
     </div>
 
     <!-- 上传弹窗（两段式） -->
     <el-dialog
       v-model="showUploadModal"
-      title="上传音频"
+      :title="isEn ? 'Upload Audio' : '上传音频'"
       width="600px"
       :close-on-click-modal="false"
       :close-on-press-escape="!hasActiveUpload"
@@ -847,7 +860,7 @@ onBeforeUnmount(() => {
         <div class="free-quota-header">
           <span class="free-quota-label">{{ storageQuotaText }}</span>
           <span v-if="batchTotalSize > 0" class="free-quota-delta">
-            本次将占用 {{ formatBytes(batchTotalSize) }}
+            {{ isEn ? `This batch: ${formatBytes(batchTotalSize)}` : `本次将占用 ${formatBytes(batchTotalSize)}` }}
           </span>
         </div>
         <el-progress
@@ -875,24 +888,22 @@ onBeforeUnmount(() => {
           @change="handleFileSelect"
         />
         <el-icon :size="36" color="#ea580c"><Upload /></el-icon>
-        <div class="upload-title">点击或拖拽 mp3 / m4a / wav 到此处</div>
+        <div class="upload-title">{{ isEn ? 'Click or drag mp3 / m4a / wav files here' : '点击或拖拽 mp3 / m4a / wav 到此处' }}</div>
         <div class="upload-desc">
-          单文件 ≤ {{ MAX_FILE_SIZE_BYTES / 1024 / 1024 }}MB
-          · 可多选
-          · 占用存储空间，删除歌曲可返还
+          {{ isEn ? `Max ${MAX_FILE_SIZE_BYTES / 1024 / 1024}MB per file · Multi-select · Uses storage quota (refunded on delete)` : `单文件 ≤ ${MAX_FILE_SIZE_BYTES / 1024 / 1024}MB · 可多选 · 占用存储空间，删除歌曲可返还` }}
         </div>
       </div>
 
       <div v-if="uploadingFiles.length" class="upload-queue">
         <div class="queue-title">
-          <span>任务列表（{{ uploadingFiles.length }}）</span>
+          <span>{{ isEn ? `Queue (${uploadingFiles.length})` : `任务列表（${uploadingFiles.length}）` }}</span>
           <el-button
             v-if="phase === 'pick'"
             size="small"
             plain
             @click="clearAllUploadingFiles"
           >
-            全部清除
+            {{ isEn ? 'Clear All' : '全部清除' }}
           </el-button>
         </div>
         <div
@@ -914,16 +925,16 @@ onBeforeUnmount(() => {
               :status="u.status === 'done' ? 'success' : undefined"
             />
             <div class="row-status">
-              <template v-if="u.status === 'hashing'">计算指纹…</template>
-              <template v-else-if="u.status === 'ready'">待上传</template>
-              <template v-else-if="u.status === 'signing'">申请签名…</template>
-              <template v-else-if="u.status === 'uploading'">上传中 {{ Math.round(u.progress) }}%</template>
-              <template v-else-if="u.status === 'saving'">保存元数据…</template>
-              <template v-else-if="u.status === 'done'">完成</template>
+              <template v-if="u.status === 'hashing'">{{ isEn ? 'Hashing…' : '计算指纹…' }}</template>
+              <template v-else-if="u.status === 'ready'">{{ isEn ? 'Ready' : '待上传' }}</template>
+              <template v-else-if="u.status === 'signing'">{{ isEn ? 'Signing…' : '申请签名…' }}</template>
+              <template v-else-if="u.status === 'uploading'">{{ isEn ? `Uploading ${Math.round(u.progress)}%` : `上传中 ${Math.round(u.progress)}%` }}</template>
+              <template v-else-if="u.status === 'saving'">{{ isEn ? 'Saving metadata…' : '保存元数据…' }}</template>
+              <template v-else-if="u.status === 'done'">{{ isEn ? 'Done' : '完成' }}</template>
               <template v-else-if="u.status === 'skipped'">
-                <span class="skipped-text">已存在：「{{ u.existingTitle }}」（跳过）</span>
+                <span class="skipped-text">{{ isEn ? `Already exists: "${u.existingTitle}" (skipped)` : `已存在：「${u.existingTitle}」（跳过）` }}</span>
               </template>
-              <template v-else-if="u.status === 'failed'">{{ u.errorMsg || '失败' }}</template>
+              <template v-else-if="u.status === 'failed'">{{ u.errorMsg || (isEn ? 'Failed' : '失败') }}</template>
               <template v-else>—</template>
             </div>
           </div>
@@ -940,21 +951,21 @@ onBeforeUnmount(() => {
         <!-- 合计 + 存储额度说明 footer -->
         <div class="upload-summary">
           <div class="summary-row">
-            <span class="summary-label">本批合计（{{ formatBytes(batchTotalSize) }}）</span>
+            <span class="summary-label">{{ isEn ? `Batch Total (${formatBytes(batchTotalSize)})` : `本批合计（${formatBytes(batchTotalSize)}）` }}</span>
             <span class="summary-value">
               <span class="cost-num">{{ formatBytes(batchTotalSize) }}</span>
             </span>
           </div>
           <div class="summary-row quality-note">
             <span class="quality-icon">🎵</span>
-            <span class="quality-text">不会压缩音质，完全原版上传 · 删除歌曲会返还存储空间</span>
+            <span class="quality-text">{{ isEn ? 'Lossless original upload · Deleting songs refunds storage quota' : '不会压缩音质，完全原版上传 · 删除歌曲会返还存储空间' }}</span>
           </div>
         </div>
       </div>
 
       <template #footer>
         <el-button @click="closeUploadModal">
-          {{ phase === 'uploading' ? '上传中…' : '关闭' }}
+          {{ phase === 'uploading' ? (isEn ? 'Uploading…' : '上传中…') : (isEn ? 'Close' : '关闭') }}
         </el-button>
         <el-button
           v-if="phase === 'pick'"
@@ -962,7 +973,7 @@ onBeforeUnmount(() => {
           :disabled="!canConfirm"
           @click="confirmUpload"
         >
-          确认上传<span v-if="uploadingFiles.length">（{{ uploadingFiles.length }} 个文件）</span>
+          {{ isEn ? 'Confirm Upload' : '确认上传' }}<span v-if="uploadingFiles.length">{{ isEn ? ` (${uploadingFiles.length} files)` : `（${uploadingFiles.length} 个文件）` }}</span>
         </el-button>
       </template>
     </el-dialog>
@@ -970,7 +981,7 @@ onBeforeUnmount(() => {
     <!-- 歌单编辑器（抽屉） -->
     <el-drawer
       v-model="showPlaylistEditor"
-      :title="editingPlaylist ? `编辑歌单：${editingPlaylist.title}` : '编辑歌单'"
+      :title="editingPlaylist ? (isEn ? `Edit Playlist: ${editingPlaylist.title}` : `编辑歌单：${editingPlaylist.title}`) : (isEn ? 'Edit Playlist' : '编辑歌单')"
       direction="rtl"
       size="520px"
       @close="closePlaylistEditor"
@@ -980,24 +991,24 @@ onBeforeUnmount(() => {
           <div class="pl-meta">
             <div class="pl-title-row">
               <span class="pl-title">{{ editingPlaylist.title }}</span>
-              <el-button :icon="Edit" size="small" plain @click="onRenamePlaylist">改名</el-button>
+              <el-button :icon="Edit" size="small" plain @click="onRenamePlaylist">{{ isEn ? 'Rename' : '改名' }}</el-button>
             </div>
             <div class="pl-stats">
-              <el-tag size="small" effect="plain">{{ editingPlaylist.songCount }} 首</el-tag>
-              <el-tag size="small" effect="plain" type="info">浏览 {{ editingPlaylist.viewCount }}</el-tag>
+              <el-tag size="small" effect="plain">{{ isEn ? `${editingPlaylist.songCount} songs` : `${editingPlaylist.songCount} 首` }}</el-tag>
+              <el-tag size="small" effect="plain" type="info">{{ isEn ? `Views ${editingPlaylist.viewCount}` : `浏览 ${editingPlaylist.viewCount}` }}</el-tag>
               <el-tag size="small" effect="plain" :type="editingPlaylist.isPublic ? 'success' : 'info'">
-                {{ editingPlaylist.isPublic ? '已分享' : '未分享' }}
+                {{ editingPlaylist.isPublic ? (isEn ? 'Shared' : '已分享') : (isEn ? 'Private' : '未分享') }}
               </el-tag>
             </div>
           </div>
 
           <div class="pl-section">
-            <div class="pl-section-title">歌单内歌曲（{{ songsInPlaylist.length }}）</div>
-            <div v-if="songsInPlaylist.length === 0" class="pl-empty">歌单为空，从下方添加</div>
+            <div class="pl-section-title">{{ isEn ? `Songs in Playlist (${songsInPlaylist.length})` : `歌单内歌曲（${songsInPlaylist.length}）` }}</div>
+            <div v-if="songsInPlaylist.length === 0" class="pl-empty">{{ isEn ? 'Playlist is empty, add songs below' : '歌单为空，从下方添加' }}</div>
             <div v-for="s in songsInPlaylist" :key="s.id" class="pl-song-row">
               <div class="pl-song-info" @click="onPlaySong(s)">
                 <span class="pl-song-title" :class="{ playing: currentSong?.id === s.id }">{{ s.title }}</span>
-                <span class="pl-song-artist">{{ s.artist || '未知艺人' }}</span>
+                <span class="pl-song-artist">{{ s.artist || (isEn ? 'Unknown Artist' : '未知艺人') }}</span>
               </div>
               <div class="pl-song-actions">
                 <el-button :icon="VideoPlay" size="small" plain circle @click="onPlaySong(s)" />
@@ -1007,12 +1018,12 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="pl-section">
-            <div class="pl-section-title">未加入此歌单的歌曲（{{ songsNotInPlaylist.length }}）</div>
-            <div v-if="songsNotInPlaylist.length === 0" class="pl-empty">所有歌曲都在歌单里了 ✨</div>
+            <div class="pl-section-title">{{ isEn ? `Other Songs (${songsNotInPlaylist.length})` : `未加入此歌单的歌曲（${songsNotInPlaylist.length}）` }}</div>
+            <div v-if="songsNotInPlaylist.length === 0" class="pl-empty">{{ isEn ? 'All songs are in this playlist ✨' : '所有歌曲都在歌单里了 ✨' }}</div>
             <div v-for="s in songsNotInPlaylist" :key="s.id" class="pl-song-row">
               <div class="pl-song-info" @click="onPlaySong(s)">
                 <span class="pl-song-title" :class="{ playing: currentSong?.id === s.id }">{{ s.title }}</span>
-                <span class="pl-song-artist">{{ s.artist || '未知艺人' }}</span>
+                <span class="pl-song-artist">{{ s.artist || (isEn ? 'Unknown Artist' : '未知艺人') }}</span>
               </div>
               <div class="pl-song-actions">
                 <el-button :icon="VideoPlay" size="small" plain circle @click="onPlaySong(s)" />
@@ -1020,7 +1031,7 @@ onBeforeUnmount(() => {
                   :icon="Plus" size="small" type="primary" plain :loading="addingSongId === s.id"
                   @click="onAddSongToPlaylist(s.id)"
                 >
-                  加入
+                  {{ isEn ? 'Add' : '加入' }}
                 </el-button>
               </div>
             </div>
@@ -1029,13 +1040,13 @@ onBeforeUnmount(() => {
       </template>
     </el-drawer>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <ol class="text-sm leading-7 text-gray-700">
-        <li>登录后，点击「上传音频」按钮，在弹窗里选择或拖拽音频文件。</li>
-        <li>每首歌和每个歌单都有独立的公开分享链接，复制链接发给别人即可收听，无需登录。</li>
-        <li>歌曲可以加入任意多个歌单；删除歌曲会从所有歌单中自动移除。</li>
-        <li>单文件上限 30 MB。</li>
-        <li><strong>不会压缩音质</strong>，上传的音频文件以原始字节完整保存到 R2，原版播放。</li>
+        <li>{{ isEn ? 'After signing in, click “Upload Audio” to select or drag audio files.' : '登录后，点击「上传音频」按钮，在弹窗里选择或拖拽音频文件。' }}</li>
+        <li>{{ isEn ? 'Each song and playlist has its own public share link that anyone can listen to without signing in.' : '每首歌和每个歌单都有独立的公开分享链接，复制链接发给别人即可收听，无需登录。' }}</li>
+        <li>{{ isEn ? 'Songs can belong to multiple playlists; deleting a song removes it from all playlists automatically.' : '歌曲可以加入任意多个歌单；删除歌曲会从所有歌单中自动移除。' }}</li>
+        <li>{{ isEn ? 'Max file size: 30 MB per file.' : '单文件上限 30 MB。' }}</li>
+        <li><strong>{{ isEn ? 'No quality compression' : '不会压缩音质' }}</strong>{{ isEn ? ': original audio bytes are stored intact in R2 for lossless playback.' : '，上传的音频文件以原始字节完整保存到 R2，原版播放。' }}</li>
       </ol>
     </ToolDetail>
   </div>

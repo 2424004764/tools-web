@@ -3,6 +3,9 @@ import { ref, onMounted, computed } from 'vue'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import IconLightning from '~icons/ep/lightning'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface HotItem {
   title: string
@@ -23,18 +26,18 @@ const PAGE_SIZE = 6
 // 支持的数据源。tab 名 / 接口 type / 展示名 三处必须保持一致。
 // 后端 sources 见 functions/api/hotlist/[[type]].js 的 SOURCES map。
 const SOURCES = [
-  { key: 'toutiao', label: '头条热榜', icon: '📰' },
-  { key: 'sspai', label: '少数派', icon: '✏️' },
-  { key: 'github', label: 'GitHub', icon: '⭐' },
-  { key: 'hn', label: 'Hacker News', icon: '🌐' },
-  { key: 'baidu', label: '百度热搜', icon: '🔥' },
-  { key: 'v2ex', label: 'V2EX', icon: '💬' },
+  { key: 'toutiao', label: '头条热榜', labelEn: 'Toutiao', icon: '📰' },
+  { key: 'sspai', label: '少数派', labelEn: 'SSPAI', icon: '✏️' },
+  { key: 'github', label: 'GitHub', labelEn: 'GitHub', icon: '⭐' },
+  { key: 'hn', label: 'Hacker News', labelEn: 'Hacker News', icon: '🌐' },
+  { key: 'baidu', label: '百度热搜', labelEn: 'Baidu Hot', icon: '🔥' },
+  { key: 'v2ex', label: 'V2EX', labelEn: 'V2EX', icon: '💬' },
 ]
 
 // 桌面端分组切换：一次展示一组 3 个源（一行三列），把新闻区从两行压到一行
 const GROUPS = [
-  { key: 'hot', label: '全网热榜', icon: '📊', sources: ['toutiao', 'baidu', 'sspai'] },
-  { key: 'tech', label: '技术社区', icon: '💻', sources: ['github', 'hn', 'v2ex'] },
+  { key: 'hot', label: '全网热榜', labelEn: 'Trending', icon: '📊', sources: ['toutiao', 'baidu', 'sspai'] },
+  { key: 'tech', label: '技术社区', labelEn: 'Tech', icon: '💻', sources: ['github', 'hn', 'v2ex'] },
 ]
 
 const activeGroup = ref<string>('hot') // 桌面端当前分组
@@ -82,9 +85,9 @@ async function load(type: string, force = false) {
     state.page = 0
     if (data.error) state.error = data.error
   } catch (err: any) {
-    state.error = err?.message || '加载失败'
+    state.error = err?.message || (isEn.value ? 'Failed to load' : '加载失败')
     state.items = []
-    ElMessage.warning(`加载 ${type} 失败：${state.error}`)
+    ElMessage.warning(isEn.value ? `Failed to load ${type}: ${state.error}` : `加载 ${type} 失败：${state.error}`)
   } finally {
     state.loading = false
   }
@@ -147,7 +150,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="hotlist-card mt-8" aria-label="全球与全国热门信息">
+  <section class="hotlist-card mt-8" :aria-label="isEn ? 'Global & Trending News' : '全球与全国热门信息'">
     <!-- 标题行：桌面端右侧为分组切换 + 更新时间 -->
     <header class="hotlist-header">
       <div class="flex items-center gap-2.5">
@@ -157,12 +160,12 @@ onMounted(() => {
         >
           <IconLightning class="w-4 h-4" />
         </span>
-        <h2 class="text-h3 font-bold m-0 text-ink-900">热门资讯</h2>
-        <span class="hotlist-sub">全球 · 全国 · 技术圈</span>
+        <h2 class="text-h3 font-bold m-0 text-ink-900">{{ isEn ? 'Trending News' : '热门资讯' }}</h2>
+        <span class="hotlist-sub">{{ isEn ? 'Global · Local · Tech' : '全球 · 全国 · 技术圈' }}</span>
       </div>
       <div class="hotlist-header-right">
         <!-- 分组切换：仅 ≥768px，一次换 3 个源 -->
-        <nav class="hotlist-tabs hotlist-tabs-group" role="tablist" aria-label="新闻源分组">
+        <nav class="hotlist-tabs hotlist-tabs-group" role="tablist" :aria-label="isEn ? 'News groups' : '新闻源分组'">
           <button
             v-for="g in GROUPS"
             :key="g.key"
@@ -173,17 +176,17 @@ onMounted(() => {
             @click="switchGroup(g.key)"
           >
             <span class="hotlist-tab-icon" aria-hidden="true">{{ g.icon }}</span>
-            <span>{{ g.label }}</span>
+            <span>{{ isEn ? g.labelEn : g.label }}</span>
           </button>
         </nav>
-        <span v-if="groupTime" class="hotlist-update">更新于 {{ groupTime }}</span>
+        <span v-if="groupTime" class="hotlist-update">{{ isEn ? `Updated ${groupTime}` : `更新于 ${groupTime}` }}</span>
         <!-- 移动端翻页控件：放在标题行右侧，不占额外上下高度 -->
         <div v-if="getTotalPages(active) > 1" class="hotlist-pager-inline hotlist-pager-mobile">
           <button
             type="button"
             class="hotlist-pager-icon"
             :disabled="activeState.page === 0"
-            aria-label="上一页"
+            :aria-label="isEn ? 'Previous page' : '上一页'"
             @click="prevPage(active)"
           >
             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -197,7 +200,7 @@ onMounted(() => {
             type="button"
             class="hotlist-pager-icon"
             :disabled="activeState.page >= getTotalPages(active) - 1"
-            aria-label="下一页"
+            :aria-label="isEn ? 'Next page' : '下一页'"
             @click="nextPage(active)"
           >
             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -209,7 +212,7 @@ onMounted(() => {
     </header>
 
     <!-- 源切换：仅 <768px 单列模式 -->
-    <nav class="hotlist-tabs hotlist-tabs-source" role="tablist" aria-label="新闻源">
+    <nav class="hotlist-tabs hotlist-tabs-source" role="tablist" :aria-label="isEn ? 'News sources' : '新闻源'">
       <button
         v-for="src in SOURCES"
         :key="src.key"
@@ -220,7 +223,7 @@ onMounted(() => {
         @click="switchTab(src.key)"
       >
         <span class="hotlist-tab-icon" aria-hidden="true">{{ src.icon }}</span>
-        <span>{{ src.label }}</span>
+        <span>{{ isEn ? src.labelEn : src.label }}</span>
       </button>
     </nav>
 
@@ -229,13 +232,13 @@ onMounted(() => {
       <article v-for="src in activeGroupSources" :key="src.key" class="hotlist-col">
         <header class="hotlist-col-header">
           <span class="hotlist-col-icon" aria-hidden="true">{{ src.icon }}</span>
-          <h3 class="hotlist-col-title">{{ src.label }}</h3>
+          <h3 class="hotlist-col-title">{{ isEn ? src.labelEn : src.label }}</h3>
           <div v-if="getTotalPages(src.key) > 1" class="hotlist-pager-inline">
             <button
               type="button"
               class="hotlist-pager-icon"
               :disabled="cache[src.key].page === 0"
-              aria-label="上一页"
+              :aria-label="isEn ? 'Previous page' : '上一页'"
               @click="prevPage(src.key)"
             >
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -249,7 +252,7 @@ onMounted(() => {
               type="button"
               class="hotlist-pager-icon"
               :disabled="cache[src.key].page >= getTotalPages(src.key) - 1"
-              aria-label="下一页"
+              :aria-label="isEn ? 'Next page' : '下一页'"
               @click="nextPage(src.key)"
             >
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -273,11 +276,11 @@ onMounted(() => {
         <!-- 空 / 错误 -->
         <div v-else-if="cache[src.key].items.length === 0" class="hotlist-empty">
           <template v-if="cache[src.key].error">
-            <p>数据源暂时不可用</p>
-            <button class="hotlist-retry" type="button" @click="load(src.key, true)">重试</button>
+            <p>{{ isEn ? 'Source temporarily unavailable' : '数据源暂时不可用' }}</p>
+            <button class="hotlist-retry" type="button" @click="load(src.key, true)">{{ isEn ? 'Retry' : '重试' }}</button>
           </template>
           <template v-else>
-            <p>暂无数据</p>
+            <p>{{ isEn ? 'No data' : '暂无数据' }}</p>
           </template>
         </div>
 
@@ -318,11 +321,11 @@ onMounted(() => {
     <!-- 空 / 错误 -->
     <div v-else-if="activeState.items.length === 0" class="hotlist-empty">
       <template v-if="activeState.error">
-        <p>数据源暂时不可用</p>
-        <button class="hotlist-retry" type="button" @click="load(active, true)">重试</button>
+        <p>{{ isEn ? 'Source temporarily unavailable' : '数据源暂时不可用' }}</p>
+        <button class="hotlist-retry" type="button" @click="load(active, true)">{{ isEn ? 'Retry' : '重试' }}</button>
       </template>
       <template v-else>
-        <p>暂无数据</p>
+        <p>{{ isEn ? 'No data' : '暂无数据' }}</p>
       </template>
     </div>
 

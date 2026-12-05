@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const lengthInfo: {
   [key: string]: string|number
@@ -83,11 +86,11 @@ const onInput = (key: string) => {
 <template>
     <div>
       <div>
-        <el-divider content-position="left">国际面积单位(公制)</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Metric Area Units' : '国际面积单位(公制)' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">平方千米(km<sup>2</sup>)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Square Kilometer (km' : '平方千米(km' }}<sup>2</sup>)</el-text>
             <el-input
               v-model="lengthInfo.km"
               placeholder=""
@@ -96,7 +99,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">平方米(m<sup>2</sup>)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Square Meter (m' : '平方米(m' }}<sup>2</sup>)</el-text>
             <el-input
               v-model="lengthInfo.m"
               placeholder=""
@@ -108,7 +111,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">平方分米(dm<sup>2</sup>)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Square Decimeter (dm' : '平方分米(dm' }}<sup>2</sup>)</el-text>
             <el-input
               v-model="lengthInfo.dm"
               placeholder=""
@@ -117,7 +120,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">平方厘米(cm<sup>2</sup>)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Square Centimeter (cm' : '平方厘米(cm' }}<sup>2</sup>)</el-text>
             <el-input
               v-model="lengthInfo.cm"
               placeholder=""
@@ -129,7 +132,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">平方毫米(mm<sup>2</sup>)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Square Millimeter (mm' : '平方毫米(mm' }}<sup>2</sup>)</el-text>
             <el-input
               v-model="lengthInfo.mm"
               placeholder=""
@@ -138,7 +141,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">公顷(ha)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Hectare (ha)' : '公顷(ha)' }}</el-text>
             <el-input
               v-model="lengthInfo.ha"
               placeholder=""
@@ -147,11 +150,11 @@ const onInput = (key: string) => {
             />
           </div>
         </div>
-        <el-divider content-position="left">中国传统面积单位(市制)</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Chinese Traditional Area Units' : '中国传统面积单位(市制)' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">亩</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Mu (亩)' : '亩' }}</el-text>
             <el-input
               v-model="lengthInfo.tradition_mu"
               placeholder=""
@@ -160,7 +163,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">分</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Fen (分)' : '分' }}</el-text>
             <el-input
               v-model="lengthInfo.tradition_fen"
               placeholder=""
@@ -172,7 +175,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">厘</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Li (厘)' : '厘' }}</el-text>
             <el-input
               v-model="lengthInfo.tradition_mill"
               placeholder=""
@@ -181,7 +184,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">毫</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Hao (毫)' : '毫' }}</el-text>
             <el-input
               v-model="lengthInfo.tradition_hao"
               placeholder=""
@@ -190,11 +193,11 @@ const onInput = (key: string) => {
             />
           </div>
         </div>
-        <el-divider content-position="left">英制面积单位</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Imperial Area Units' : '英制面积单位' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">平方海里(nmi<sup>2</sup>)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Sq Nautical Mile (nmi' : '平方海里(nmi' }}<sup>2</sup>)</el-text>
             <el-input
               v-model="lengthInfo.eng_nmi"
               placeholder=""
@@ -203,7 +206,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">平方英里(mi<sup>2</sup>)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Square Mile (mi' : '平方英里(mi' }}<sup>2</sup>)</el-text>
             <el-input
               v-model="lengthInfo.eng_mi"
               placeholder=""
@@ -215,7 +218,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">英亩(acre)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Acre' : '英亩(acre)' }}</el-text>
             <el-input
               v-model="lengthInfo.eng_acre"
               placeholder=""
@@ -224,7 +227,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">平方竿(rd<sup>2</sup>)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Square Rod (rd' : '平方竿(rd' }}<sup>2</sup>)</el-text>
             <el-input
               v-model="lengthInfo.eng_rd"
               placeholder=""
@@ -236,7 +239,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">平方码(yd<sup>2</sup>)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Square Yard (yd' : '平方码(yd' }}<sup>2</sup>)</el-text>
             <el-input
               v-model="lengthInfo.eng_yd"
               placeholder=""
@@ -245,7 +248,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">平方英尺(ft<sup>2</sup>)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Square Foot (ft' : '平方英尺(ft' }}<sup>2</sup>)</el-text>
             <el-input
               v-model="lengthInfo.eng_ft"
               placeholder=""
@@ -257,7 +260,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">平方英寸(in<sup>2</sup>)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Square Inch (in' : '平方英寸(in' }}<sup>2</sup>)</el-text>
             <el-input
               v-model="lengthInfo.eng_in"
               placeholder=""
@@ -269,7 +272,7 @@ const onInput = (key: string) => {
       </div>
 
       <div class="w-full text-center">
-        <el-button type="primary" @click="clear">清除全部</el-button>
+        <el-button type="primary" @click="clear">{{ isEn ? 'Clear All' : '清除全部' }}</el-button>
       </div>
     </div>
 </template>

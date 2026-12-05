@@ -3,6 +3,9 @@ import { reactive } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 const info = reactive({
   title: "色板",
   palettes: [
@@ -45,7 +48,7 @@ const copyRes = async (resStr: string) => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Color Palettes' : info.title"></DetailHeader>
 
     <div class="">
       <div class="flex flex-col">
@@ -74,9 +77,9 @@ const copyRes = async (resStr: string) => {
 
     
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        在线复制颜色，好看的颜色组合色板
+        {{ isEn ? 'Curated color palettes with one-click copy.' : '在线复制颜色，好看的颜色组合色板' }}
       </el-text> 
     </ToolDetail>
   </div>

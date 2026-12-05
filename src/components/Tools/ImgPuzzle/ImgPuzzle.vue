@@ -8,7 +8,9 @@ import RefreshIcon from '~icons/ep/refresh'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import JSZip from 'jszip'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const info = reactive({ title: '图片拼图' })
 
 // 槽位定义：每个槽位对应模板布局中的一个区域
@@ -520,11 +522,11 @@ const handleSlotUpload = (slotId: string, e: Event) => {
   const file = input.files?.[0]
   if (!file) return
   if (!file.type.startsWith('image/')) {
-    ElMessage.warning('请上传图片文件')
+    ElMessage.warning(isEn.value ? 'Please upload an image file' : '请上传图片文件')
     return
   }
   if (file.size > 20 * 1024 * 1024) {
-    ElMessage.warning('图片不能超过 20MB')
+    ElMessage.warning(isEn.value ? 'Image size must not exceed 20MB' : '图片不能超过 20MB')
     return
   }
   const reader = new FileReader()
@@ -761,11 +763,11 @@ const handleFreeFiles = (files: FileList | File[] | null) => {
   freeReplaceTarget.value = null
   Array.from(files).forEach((file, i) => {
     if (!file.type.startsWith('image/')) {
-      ElMessage.warning('请上传图片文件')
+      ElMessage.warning(isEn.value ? 'Please upload an image file' : '请上传图片文件')
       return
     }
     if (file.size > 20 * 1024 * 1024) {
-      ElMessage.warning('图片不能超过 20MB')
+      ElMessage.warning(isEn.value ? 'Image size must not exceed 20MB' : '图片不能超过 20MB')
       return
     }
     const reader = new FileReader()
@@ -1222,7 +1224,7 @@ const downloadMerged = async () => {
 const downloadZip = async () => {
   const hasContent = isFreeMode.value ? freeItems.value.length > 0 : filledCount.value > 0
   if (!hasContent) {
-    ElMessage.warning('请先上传图片')
+    ElMessage.warning(isEn.value ? 'Please upload images first' : '请先上传图片')
     return
   }
   const zip = new JSZip()
@@ -1287,7 +1289,7 @@ const groupedTemplates = computed(() => {
   return Array.from(map.entries())
     .sort((a, b) => Number(a[0]) - Number(b[0]))
     .map(([key, list]) => ({
-      count: key === 'collage' ? '拼贴' : Number(key),
+      count: key === 'collage' ? (isEn.value ? 'Collage' : '拼贴') : Number(key),
       list,
     }))
 })
@@ -1295,17 +1297,17 @@ const groupedTemplates = computed(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Image Collage & Puzzle' : info.title"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white">
       <!-- 顶部工具条 -->
       <div class="flex flex-wrap items-center gap-3 mb-4">
         <el-button type="warning" plain size="small" @click="resetAll" :disabled="isFreeMode ? freeItems.length === 0 : filledCount === 0">
           <el-icon class="mr-1"><RefreshIcon /></el-icon>
-          清空全部
+          {{ isEn ? 'Clear All' : '清空全部' }}
         </el-button>
         <div class="flex items-center gap-2 ml-auto">
-          <span class="text-xs text-gray-500">背景</span>
+          <span class="text-xs text-gray-500">{{ isEn ? 'Background' : '背景' }}</span>
           <input type="color" v-model="bgColor" class="w-8 h-8 rounded cursor-pointer" />
         </div>
       </div>
@@ -1315,7 +1317,7 @@ const groupedTemplates = computed(() => {
         <!-- 左侧：模板列表（按槽位数量分组） -->
         <div class="lg:w-72 lg:flex-shrink-0">
           <div class="flex items-center justify-between mb-2">
-            <div class="text-sm font-medium text-gray-700">选择模板</div>
+            <div class="text-sm font-medium text-gray-700">{{ isEn ? 'Templates' : '选择模板' }}</div>
             <div class="flex gap-1 text-xs">
               <button
                 type="button"
@@ -1324,7 +1326,7 @@ const groupedTemplates = computed(() => {
                   ? 'bg-blue-500 text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
                 class="px-2.5 py-0.5 rounded transition"
-              >网格</button>
+              >{{ isEn ? 'Grid' : '网格' }}</button>
               <button
                 type="button"
                 @click="selectedCategory = 'collage'"
@@ -1332,7 +1334,7 @@ const groupedTemplates = computed(() => {
                   ? 'bg-blue-500 text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
                 class="px-2.5 py-0.5 rounded transition"
-              >拼贴</button>
+              >{{ isEn ? 'Collage' : '拼贴' }}</button>
             </div>
           </div>
           <div class="overflow-y-auto pr-1" style="max-height: 70vh;">
@@ -1388,7 +1390,7 @@ const groupedTemplates = computed(() => {
                     style="aspect-ratio: 1 / 1;"
                   >
                     <el-icon class="text-2xl text-blue-400"><PlusIcon /></el-icon>
-                    <span class="text-[10px] font-medium text-blue-400">自由拼贴</span>
+                    <span class="text-[10px] font-medium text-blue-400">{{ isEn ? 'Free Collage' : '自由拼贴' }}</span>
                   </div>
                   <!-- 拼贴模板：按 elements 绝对定位，旋转/边框/阴影，允许溢出 -->
                   <div
@@ -1434,22 +1436,22 @@ const groupedTemplates = computed(() => {
           <div class="text-sm font-medium mb-2 text-gray-700 flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-3 flex-wrap">
               <template v-if="isFreeMode">
-                <span>自由拼贴（{{ freeItems.length }} 张图片）</span>
-                <span class="text-xs text-gray-500 font-normal">拖动移动 · 顶部手柄旋转 · 右下角手柄缩放</span>
+                <span>{{ isEn ? `Free Collage (${freeItems.length} images)` : `自由拼贴（${freeItems.length} 张图片）` }}</span>
+                <span class="text-xs text-gray-500 font-normal">{{ isEn ? 'Drag to move · Top handle to rotate · Bottom-right handle to resize' : '拖动移动 · 顶部手柄旋转 · 右下角手柄缩放' }}</span>
               </template>
               <template v-else>
-                <span>当前模板（{{ currentTemplate.slots.length }} 个槽位）</span>
-                <span class="text-xs text-gray-500">已上传 {{ filledCount }} / {{ currentTemplate.slots.length }}</span>
+                <span>{{ isEn ? `Template (${currentTemplate.slots.length} slots)` : `当前模板（${currentTemplate.slots.length} 个槽位）` }}</span>
+                <span class="text-xs text-gray-500">{{ isEn ? `Uploaded ${filledCount} / ${currentTemplate.slots.length}` : `已上传 ${filledCount} / ${currentTemplate.slots.length}` }}</span>
               </template>
             </div>
             <div v-if="isFreeMode ? freeItems.length > 0 : filledCount > 0" class="flex gap-2">
               <el-button type="primary" size="small" @click="downloadMerged">
                 <el-icon class="mr-1"><DownloadIcon /></el-icon>
-                下载合并图
+                {{ isEn ? 'Download Merged' : '下载合并图' }}
               </el-button>
               <el-button type="success" size="small" @click="downloadZip">
                 <el-icon class="mr-1"><DownloadIcon /></el-icon>
-                打包 ZIP 下载
+                {{ isEn ? 'Download ZIP' : '打包 ZIP 下载' }}
               </el-button>
             </div>
           </div>
@@ -1464,9 +1466,9 @@ const groupedTemplates = computed(() => {
               <div class="w-full flex items-center gap-3 flex-wrap">
                 <el-button type="primary" size="small" @click="triggerFreeUpload">
                   <el-icon class="mr-1"><PlusIcon /></el-icon>
-                  添加图片
+                  {{ isEn ? 'Add Images' : '添加图片' }}
                 </el-button>
-                <span class="text-xs text-gray-500">支持多选 / 把图片拖进画布；点击图片选中后可编辑</span>
+                <span class="text-xs text-gray-500">{{ isEn ? 'Multi-select or drag images onto canvas; click an image to edit' : '支持多选 / 把图片拖进画布；点击图片选中后可编辑' }}</span>
               </div>
               <div
                 ref="freeCanvasEl"
@@ -1487,8 +1489,8 @@ const groupedTemplates = computed(() => {
                   @click="triggerFreeUpload"
                 >
                   <el-icon class="text-4xl mb-1"><PlusIcon /></el-icon>
-                  <div class="text-sm">点击上传图片</div>
-                  <div class="text-xs text-gray-400">支持多选，也可把图片拖进画布</div>
+                  <div class="text-sm">{{ isEn ? 'Click to upload images' : '点击上传图片' }}</div>
+                  <div class="text-xs text-gray-400">{{ isEn ? 'Multi-select or drag and drop images here' : '支持多选，也可把图片拖进画布' }}</div>
                 </div>
 
                 <!-- 图片元素：中心点定位 + 平移 + 旋转 -->
@@ -1621,17 +1623,17 @@ const groupedTemplates = computed(() => {
                     {{ Math.round(getSlotPosition(slot.id).x) }}% · {{ Math.round(getSlotPosition(slot.id).y) }}%
                   </div>
                   <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
-                    <el-tooltip content="重置位置" placement="top">
+                    <el-tooltip :content="isEn ? 'Reset position' : '重置位置'" placement="top">
                       <el-button size="small" type="warning" @click.stop="resetPosition(slot.id)" circle>
                         <el-icon><RefreshIcon /></el-icon>
                       </el-button>
                     </el-tooltip>
-                    <el-tooltip content="替换图片" placement="top">
+                    <el-tooltip :content="isEn ? 'Replace image' : '替换图片'" placement="top">
                       <el-button size="small" type="primary" @click.stop="triggerUpload(slot.id)" circle>
                         <el-icon><PlusIcon /></el-icon>
                       </el-button>
                     </el-tooltip>
-                    <el-tooltip content="删除" placement="top">
+                    <el-tooltip :content="isEn ? 'Delete' : '删除'" placement="top">
                       <el-button size="small" type="danger" @click.stop="removeSlotImage(slot.id)" circle>
                         <el-icon><DeleteIcon /></el-icon>
                       </el-button>
@@ -1645,8 +1647,8 @@ const groupedTemplates = computed(() => {
                     @click="triggerUpload(slot.id)"
                   >
                     <el-icon class="text-2xl mb-1"><PlusIcon /></el-icon>
-                    <span class="text-xs">点击上传</span>
-                    <span class="text-[10px] mt-0.5 text-gray-400">槽位 {{ slot.id.replace('s', '') }}</span>
+                    <span class="text-xs">{{ isEn ? 'Upload' : '点击上传' }}</span>
+                    <span class="text-[10px] mt-0.5 text-gray-400">{{ isEn ? 'Slot ' : '槽位 ' }}{{ slot.id.replace('s', '') }}</span>
                   </button>
                 </template>
                 <input
@@ -1736,8 +1738,8 @@ const groupedTemplates = computed(() => {
                     @click="triggerUpload(el.slotId)"
                   >
                     <el-icon class="text-2xl mb-1"><PlusIcon /></el-icon>
-                    <span class="text-xs">点击上传</span>
-                    <span class="text-[10px] mt-0.5 text-gray-400">槽位 {{ el.slotId.replace('s', '') }}</span>
+                    <span class="text-xs">{{ isEn ? 'Upload' : '点击上传' }}</span>
+                    <span class="text-[10px] mt-0.5 text-gray-400">{{ isEn ? 'Slot ' : '槽位 ' }}{{ el.slotId.replace('s', '') }}</span>
                   </button>
                 </template>
                 <input
@@ -1756,14 +1758,14 @@ const groupedTemplates = computed(() => {
             v-if="currentTemplate.chat"
             class="mb-3 grid grid-cols-1 md:grid-cols-2 gap-2"
           >
-            <el-input v-model="chatLeftText" placeholder="左侧消息" maxlength="30" show-word-limit />
-            <el-input v-model="chatRightText" placeholder="右侧消息" maxlength="30" show-word-limit />
+            <el-input v-model="chatLeftText" :placeholder="isEn ? 'Left message' : '左侧消息'" maxlength="30" show-word-limit />
+            <el-input v-model="chatRightText" :placeholder="isEn ? 'Right message' : '右侧消息'" maxlength="30" show-word-limit />
           </div>
           <div
             v-if="!isFreeMode && currentTemplate.type === 'collage' && currentTemplate.elements && currentTemplate.elements.length"
             class="mt-3 bg-white border rounded-xl p-3"
           >
-            <div class="text-xs text-gray-500 mb-2">各槽位操作（画布外的独立面板，不受叠加影响）</div>
+            <div class="text-xs text-gray-500 mb-2">{{ isEn ? 'Slot Controls (separate panel outside the canvas)' : '各槽位操作（画布外的独立面板，不受叠加影响）' }}</div>
             <div class="flex flex-wrap gap-2">
               <div
                 v-for="el in currentTemplate.elements"
@@ -1771,12 +1773,12 @@ const groupedTemplates = computed(() => {
                 class="flex items-center gap-2 px-2 py-1.5 border rounded-lg bg-gray-50"
               >
                 <span class="text-xs font-medium text-gray-700">
-                  槽位{{ el.slotId.replace('s', '') }}
+                  {{ isEn ? 'Slot ' : '槽位' }}{{ el.slotId.replace('s', '') }}
                 </span>
                 <template v-if="slotImages[el.slotId]">
                   <img
                     :src="slotImages[el.slotId]"
-                    :alt="`槽位 ${el.slotId}`"
+                    :alt="`${isEn ? 'Slot' : '槽位'} ${el.slotId}`"
                     class="w-8 h-8 object-cover rounded border"
                     :style="{ objectPosition: `${getSlotPosition(el.slotId).x}% ${getSlotPosition(el.slotId).y}%` }"
                   />
@@ -1786,12 +1788,12 @@ const groupedTemplates = computed(() => {
                     <el-icon><PlusIcon /></el-icon>
                   </span>
                 </template>
-                <el-tooltip content="替换图片" placement="top">
+                <el-tooltip :content="isEn ? 'Replace image' : '替换图片'" placement="top">
                   <el-button size="small" type="primary" @click="triggerUpload(el.slotId)" circle>
                     <el-icon><PlusIcon /></el-icon>
                   </el-button>
                 </el-tooltip>
-                <el-tooltip content="删除" placement="top">
+                <el-tooltip :content="isEn ? 'Delete' : '删除'" placement="top">
                   <el-button
                     size="small"
                     type="danger"
@@ -1802,7 +1804,7 @@ const groupedTemplates = computed(() => {
                     <el-icon><DeleteIcon /></el-icon>
                   </el-button>
                 </el-tooltip>
-                <el-tooltip content="重置位置" placement="top">
+                <el-tooltip :content="isEn ? 'Reset position' : '重置位置'" placement="top">
                   <el-button
                     size="small"
                     type="warning"
@@ -1819,7 +1821,7 @@ const groupedTemplates = computed(() => {
 
           <!-- 自由拼贴：图片列表面板（微调旋转/层级/替换/删除） -->
           <div v-if="isFreeMode && freeItems.length > 0" class="mt-3 bg-white border rounded-xl p-3">
-            <div class="text-xs text-gray-500 mb-2">图片列表（点击选中画布中的图片，可微调旋转角度与层级）</div>
+            <div class="text-xs text-gray-500 mb-2">{{ isEn ? 'Image List (click to select, fine-tune rotation and layer order)' : '图片列表（点击选中画布中的图片，可微调旋转角度与层级）' }}</div>
             <div class="flex flex-col gap-2">
               <div
                 v-for="(item, idx) in sortedFreeItems"
@@ -1830,11 +1832,11 @@ const groupedTemplates = computed(() => {
               >
                 <img
                   :src="item.src"
-                  :alt="`图片 ${idx + 1}`"
+                  :alt="`${isEn ? 'Image' : '图片'} ${idx + 1}`"
                   class="w-8 h-8 object-cover rounded border"
                 />
-                <span class="text-xs font-medium text-gray-700 w-10">图{{ idx + 1 }}</span>
-                <span class="text-xs text-gray-400">旋转</span>
+                <span class="text-xs font-medium text-gray-700 w-10">{{ isEn ? `#${idx + 1}` : `图${idx + 1}` }}</span>
+                <span class="text-xs text-gray-400">{{ isEn ? 'Rotate' : '旋转' }}</span>
                 <div class="flex items-center gap-2" @click.stop>
                   <el-slider
                     v-model="item.rotation"
@@ -1847,24 +1849,24 @@ const groupedTemplates = computed(() => {
                   <span class="text-xs text-gray-500 w-11 text-right">{{ Math.round(item.rotation) }}°</span>
                 </div>
                 <div class="flex items-center gap-1 ml-auto flex-wrap" @click.stop>
-                  <el-tooltip content="置顶" placement="top">
-                    <el-button size="small" text @click="freeLayerOp(item.id, 'top')">置顶</el-button>
+                  <el-tooltip :content="isEn ? 'Bring to front' : '置顶'" placement="top">
+                    <el-button size="small" text @click="freeLayerOp(item.id, 'top')">{{ isEn ? 'Top' : '置顶' }}</el-button>
                   </el-tooltip>
-                  <el-tooltip content="上移一层" placement="top">
-                    <el-button size="small" text @click="freeLayerOp(item.id, 'up')">上移</el-button>
+                  <el-tooltip :content="isEn ? 'Move up' : '上移一层'" placement="top">
+                    <el-button size="small" text @click="freeLayerOp(item.id, 'up')">{{ isEn ? 'Up' : '上移' }}</el-button>
                   </el-tooltip>
-                  <el-tooltip content="下移一层" placement="top">
-                    <el-button size="small" text @click="freeLayerOp(item.id, 'down')">下移</el-button>
+                  <el-tooltip :content="isEn ? 'Move down' : '下移一层'" placement="top">
+                    <el-button size="small" text @click="freeLayerOp(item.id, 'down')">{{ isEn ? 'Down' : '下移' }}</el-button>
                   </el-tooltip>
-                  <el-tooltip content="置底" placement="top">
-                    <el-button size="small" text @click="freeLayerOp(item.id, 'bottom')">置底</el-button>
+                  <el-tooltip :content="isEn ? 'Send to back' : '置底'" placement="top">
+                    <el-button size="small" text @click="freeLayerOp(item.id, 'bottom')">{{ isEn ? 'Bottom' : '置底' }}</el-button>
                   </el-tooltip>
-                  <el-tooltip content="替换图片" placement="top">
+                  <el-tooltip :content="isEn ? 'Replace image' : '替换图片'" placement="top">
                     <el-button size="small" type="primary" circle @click="triggerFreeReplace(item.id)">
                       <el-icon><PlusIcon /></el-icon>
                     </el-button>
                   </el-tooltip>
-                  <el-tooltip content="删除" placement="top">
+                  <el-tooltip :content="isEn ? 'Delete' : '删除'" placement="top">
                     <el-button size="small" type="danger" circle @click="removeFreeItem(item.id)">
                       <el-icon><DeleteIcon /></el-icon>
                     </el-button>
@@ -1877,8 +1879,18 @@ const groupedTemplates = computed(() => {
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
+      <el-text v-if="isEn">
+        <strong>Image Collage &amp; Puzzle</strong> uses a two-column layout: pick a template on the left, upload images into each slot on the right, and export a single merged image.<br /><br />
+        <strong>How to use:</strong><br />
+        1. Choose a grid template (2 to 16 slots) or switch to the Collage category (including <b>Free Collage</b>).<br />
+        2. Upload an image into each slot; images auto-fit with cover mode.<br />
+        3. Drag images to adjust framing. In Collage mode, use the slot panel below to replace, delete, or reset.<br />
+        4. Click Download Merged for the composite PNG, or Download ZIP to include all original images.<br /><br />
+        <strong>Free Collage:</strong> Upload unlimited images, drag to move, use the top handle to rotate (snaps to 45°), bottom-right handle to resize, and fine-tune layers below.<br /><br />
+        <strong>Local &amp; Free:</strong> Everything runs locally in your browser with no watermarks.
+      </el-text>
+      <el-text v-else>
         <strong>图片拼图工具</strong>采用左右分栏设计：左侧选择模板，右侧给每个槽位独立上传图片，最终合成一张大图。<br /><br />
         <strong>使用方法：</strong><br />
         1. 在左侧选择一种拼图模板（如四宫格、朋友圈九宫格、电影海报等），或选「拼贴」分类下的<b>自由拼贴</b><br />

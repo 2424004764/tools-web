@@ -2,8 +2,11 @@
 import { computed, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const title = '房贷计算器'
+const { isEn } = useLocale()
+
+const title = computed(() => isEn.value ? 'Mortgage Calculator' : '房贷计算器')
 
 type RepayMethod = 'interest' | 'principal'
 
@@ -60,15 +63,21 @@ const summary = computed(() => {
   const rows = schedule.value
   if (!rows.length) return null
   if (method.value === 'interest') {
-    return { label: '每月月供', value: rows[0].payment, tail: `共 ${months.value} 期，每期固定` }
+    return {
+      label: isEn.value ? 'Monthly Payment' : '每月月供',
+      value: rows[0].payment,
+      tail: isEn.value ? `${months.value} months, fixed payment` : `共 ${months.value} 期，每期固定`,
+    }
   }
   const first = rows[0].payment
   const last = rows[rows.length - 1].payment
   const step = rows.length > 1 ? rows[0].payment - rows[1].payment : 0
   return {
-    label: '首月月供',
+    label: isEn.value ? 'First Month Payment' : '首月月供',
     value: first,
-    tail: `逐月递减约 ${fmt(step)} 元，末月 ${fmt(last)} 元`,
+    tail: isEn.value
+      ? `Decreases ~${fmt(step)}/mo, final month ${fmt(last)}`
+      : `逐月递减约 ${fmt(step)} 元，末月 ${fmt(last)} 元`,
   }
 })
 
@@ -92,13 +101,13 @@ const fmt = (n: number) =>
 const fmtShort = (n: number) =>
   n.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
 
-const ratePresets = [
-  { label: '公积金 2.6%', value: 2.6 },
-  { label: '公积金 3.1%', value: 3.1 },
-  { label: '商贷 3.0%', value: 3.0 },
-  { label: '商贷 3.6%', value: 3.6 },
-  { label: '商贷 4.2%', value: 4.2 },
-]
+const ratePresets = computed(() => [
+  { label: isEn.value ? 'Housing Fund 2.6%' : '公积金 2.6%', value: 2.6 },
+  { label: isEn.value ? 'Housing Fund 3.1%' : '公积金 3.1%', value: 3.1 },
+  { label: isEn.value ? 'Commercial 3.0%' : '商贷 3.0%', value: 3.0 },
+  { label: isEn.value ? 'Commercial 3.6%' : '商贷 3.6%', value: 3.6 },
+  { label: isEn.value ? 'Commercial 4.2%' : '商贷 4.2%', value: 4.2 },
+])
 </script>
 
 <template>
@@ -107,26 +116,26 @@ const ratePresets = [
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">房贷计算器</h1>
+        <h1 class="text-h2 font-semibold">{{ title }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          支持等额本息、等额本金两种还款方式，实时计算月供、利息总额与逐年还款明细。
+          {{ isEn ? 'Supports Equal Principal & Interest and Equal Principal repayment methods with real-time monthly payment, total interest, and yearly schedule.' : '支持等额本息、等额本金两种还款方式，实时计算月供、利息总额与逐年还款明细。' }}
         </p>
       </header>
 
       <div class="mortgage-layout">
         <div class="mortgage-form">
           <div class="mortgage-field">
-            <label>贷款总额（万元）</label>
+            <label>{{ isEn ? 'Loan Amount (10k CNY)' : '贷款总额（万元）' }}</label>
             <el-input-number v-model="totalWan" :min="1" :max="100000" :step="10" class="w-full" />
           </div>
           <div class="mortgage-field">
-            <label>贷款年限</label>
+            <label>{{ isEn ? 'Loan Term' : '贷款年限' }}</label>
             <el-select v-model="years">
-              <el-option v-for="y in [1, 3, 5, 10, 15, 20, 25, 30]" :key="y" :label="`${y} 年（${y * 12} 期）`" :value="y" />
+              <el-option v-for="y in [1, 3, 5, 10, 15, 20, 25, 30]" :key="y" :label="isEn ? `${y} yr (${y * 12} mo)` : `${y} 年（${y * 12} 期）`" :value="y" />
             </el-select>
           </div>
           <div class="mortgage-field">
-            <label>年利率（%）</label>
+            <label>{{ isEn ? 'Annual Interest Rate (%)' : '年利率（%）' }}</label>
             <el-input-number v-model="rate" :min="0.01" :max="24" :step="0.05" :precision="2" class="w-full" />
             <div class="mortgage-presets">
               <el-button v-for="p in ratePresets" :key="p.value" size="small" text @click="rate = p.value">
@@ -135,13 +144,13 @@ const ratePresets = [
             </div>
           </div>
           <div class="mortgage-field">
-            <label>还款方式</label>
+            <label>{{ isEn ? 'Repayment Method' : '还款方式' }}</label>
             <el-radio-group v-model="method">
-              <el-radio-button value="interest">等额本息</el-radio-button>
-              <el-radio-button value="principal">等额本金</el-radio-button>
+              <el-radio-button value="interest">{{ isEn ? 'Equal Installment' : '等额本息' }}</el-radio-button>
+              <el-radio-button value="principal">{{ isEn ? 'Equal Principal' : '等额本金' }}</el-radio-button>
             </el-radio-group>
             <p class="text-body-sm text-slate-500 mt-1">
-              {{ method === 'interest' ? '每月还款额固定，前期利息占比高' : '月供逐月递减，总利息更少，前期压力大' }}
+              {{ method === 'interest' ? (isEn ? 'Fixed monthly payment; higher interest share early on' : '每月还款额固定，前期利息占比高') : (isEn ? 'Monthly payment decreases over time; lower total interest' : '月供逐月递减，总利息更少，前期压力大') }}
             </p>
           </div>
         </div>
@@ -150,30 +159,30 @@ const ratePresets = [
           <div class="mortgage-cards">
             <div class="mortgage-card mortgage-card-main">
               <span class="mortgage-card-label">{{ summary.label }}</span>
-              <span class="mortgage-card-value">{{ fmt(summary.value) }}<small> 元</small></span>
+              <span class="mortgage-card-value">{{ fmt(summary.value) }}<small>{{ isEn ? ' CNY' : ' 元' }}</small></span>
               <span class="mortgage-card-tail">{{ summary.tail }}</span>
             </div>
             <div class="mortgage-card">
-              <span class="mortgage-card-label">利息总额</span>
-              <span class="mortgage-card-value">{{ fmtShort(totalInterest) }}<small> 元</small></span>
+              <span class="mortgage-card-label">{{ isEn ? 'Total Interest' : '利息总额' }}</span>
+              <span class="mortgage-card-value">{{ fmtShort(totalInterest) }}<small>{{ isEn ? ' CNY' : ' 元' }}</small></span>
             </div>
             <div class="mortgage-card">
-              <span class="mortgage-card-label">还款总额</span>
-              <span class="mortgage-card-value">{{ fmtShort(totalPayment) }}<small> 元</small></span>
+              <span class="mortgage-card-label">{{ isEn ? 'Total Repayment' : '还款总额' }}</span>
+              <span class="mortgage-card-value">{{ fmtShort(totalPayment) }}<small>{{ isEn ? ' CNY' : ' 元' }}</small></span>
             </div>
           </div>
 
           <el-table :data="yearlyRows" size="small" max-height="420" class="mt-4">
-            <el-table-column label="年份" width="80">
-              <template #default="{ row }">第 {{ row.year }} 年</template>
+            <el-table-column :label="isEn ? 'Year' : '年份'" width="80">
+              <template #default="{ row }">{{ isEn ? `Year ${row.year}` : `第 ${row.year} 年` }}</template>
             </el-table-column>
-            <el-table-column label="年还款额（元）">
+            <el-table-column :label="isEn ? 'Annual Payment (CNY)' : '年还款额（元）'">
               <template #default="{ row }">{{ fmt(row.payment) }}</template>
             </el-table-column>
-            <el-table-column label="其中利息（元）">
+            <el-table-column :label="isEn ? 'Interest (CNY)' : '其中利息（元）'">
               <template #default="{ row }">{{ fmt(row.interest) }}</template>
             </el-table-column>
-            <el-table-column label="年末剩余本金（元）">
+            <el-table-column :label="isEn ? 'Remaining Principal (CNY)' : '年末剩余本金（元）'">
               <template #default="{ row }">{{ fmt(row.remaining) }}</template>
             </el-table-column>
           </el-table>
@@ -181,9 +190,9 @@ const ratePresets = [
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        输入贷款总额、年限、年利率并选择还款方式，右侧实时给出月供、利息总额、还款总额以及逐年还款明细。等额本息每月还款固定便于规划；等额本金首月最高、逐月递减，利息更省。利率可点击常用档位快速填入，计算全部在浏览器本地完成。
+        {{ isEn ? 'Enter the loan amount, term, annual interest rate, and repayment method to see monthly payments, total interest, total repayment, and yearly breakdown in real time. Equal Installment keeps monthly payments fixed; Equal Principal starts higher and decreases each month with less total interest. All calculations run locally in your browser.' : '输入贷款总额、年限、年利率并选择还款方式，右侧实时给出月供、利息总额、还款总额以及逐年还款明细。等额本息每月还款固定便于规划；等额本金首月最高、逐月递减，利息更省。利率可点击常用档位快速填入，计算全部在浏览器本地完成。' }}
       </el-text>
     </ToolDetail>
   </div>

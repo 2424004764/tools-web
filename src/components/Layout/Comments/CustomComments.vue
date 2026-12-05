@@ -10,9 +10,11 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/store/modules/user'
 import { fetchSiteComments, submitSiteComment, type SiteComment } from '@/api/comments'
+import { useLocale } from '@/i18n'
 
 const route = useRoute()
 const userStore = useUserStore()
+const { isEn } = useLocale()
 
 const MAX_CONTENT = 1000
 const GUEST_INFO_KEY = 'comment_guest_info'
@@ -78,24 +80,24 @@ onMounted(() => {
 })
 
 // ---- 表情选择器 ----
-const EMOJI_GROUPS = [
+const EMOJI_GROUPS = computed(() => [
   {
-    name: '笑脸',
+    name: isEn.value ? 'Smileys' : '笑脸',
     emojis: ['😄', '😂', '🤣', '😊', '😍', '😘', '😜', '🤪', '🤔', '🤨', '😐', '😴', '😅', '😭', '😢', '😤', '😡', '🤯', '😱', '🥵', '🥶', '😎', '🥳', '🤗', '🤡', '😮', '😷', '🤒', '🥺', '🙃'],
   },
   {
-    name: '手势',
+    name: isEn.value ? 'Gestures' : '手势',
     emojis: ['👍', '👎', '👌', '✌️', '🤝', '🙏', '💪', '👏', '🫶', '🤙', '👆', '👇', '👉', '👈', '✋', '🤟', '🫡', '🫰', '🤛', '🤜'],
   },
   {
-    name: '爱心',
+    name: isEn.value ? 'Hearts' : '爱心',
     emojis: ['❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '💔', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '😻'],
   },
   {
-    name: '热门',
+    name: isEn.value ? 'Popular' : '热门',
     emojis: ['🎉', '🎊', '🔥', '💯', '⭐', '🌟', '✨', '⚡', '☀️', '🌙', '🌈', '🍉', '🍔', '🍟', '☕', '🍵', '🍺', '🎁', '🐶', '🐱', '🐼', '🦄', '🌸', '💩', '💀', '👻', '🤖', '🎃'],
   },
-]
+])
 const activeEmojiGroup = ref(0)
 const showPicker = ref(false)
 const pickerRef = ref<HTMLElement | null>(null)
@@ -148,7 +150,7 @@ const hashString = (s: string) => {
 
 const avatarGradient = (name: string) => AVATAR_GRADIENTS[hashString(name || '?') % AVATAR_GRADIENTS.length]
 
-const initial = (name: string) => (name || '客').trim().charAt(0).toUpperCase()
+const initial = (name: string) => (name || (isEn.value ? 'G' : '客')).trim().charAt(0).toUpperCase()
 
 const avatarError = ref<Set<string>>(new Set())
 const isImgAvatar = (c: { id: string; avatar: string }) => !!c.avatar && !avatarError.value.has(c.id)
@@ -164,11 +166,11 @@ const formatTime = (s: string) => {
   const minute = 60 * 1000
   const hour = 60 * minute
   const day = 24 * hour
-  if (diff < minute) return '刚刚'
-  if (diff < hour) return `${Math.floor(diff / minute)} 分钟前`
-  if (diff < day) return `${Math.floor(diff / hour)} 小时前`
-  if (diff < 30 * day) return `${Math.floor(diff / day)} 天前`
-  return d.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
+  if (diff < minute) return isEn.value ? 'Just now' : '刚刚'
+  if (diff < hour) return isEn.value ? `${Math.floor(diff / minute)}m ago` : `${Math.floor(diff / minute)} 分钟前`
+  if (diff < day) return isEn.value ? `${Math.floor(diff / hour)}h ago` : `${Math.floor(diff / hour)} 小时前`
+  if (diff < 30 * day) return isEn.value ? `${Math.floor(diff / day)}d ago` : `${Math.floor(diff / day)} 天前`
+  return d.toLocaleDateString(isEn.value ? 'en-US' : 'zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
 }
 
 // ---- 提交 ----
@@ -234,21 +236,21 @@ const handleSubmit = async () => {
             :class="avatarGradient(user.username)"
           >{{ initial(user.username) }}</span>
           <span class="text-body-sm font-medium text-ink-900">{{ user.username }}</span>
-          <span class="text-caption text-ink-400">已登录</span>
+          <span class="text-caption text-ink-400">{{ isEn ? 'Signed in' : '已登录' }}</span>
         </template>
 
         <!-- 游客：昵称 + 邮箱 -->
         <template v-else>
-          <span class="text-body-sm text-ink-600 shrink-0">游客评论</span>
+          <span class="text-body-sm text-ink-600 shrink-0">{{ isEn ? 'Guest' : '游客评论' }}</span>
           <el-input
             v-model="nickname"
-            placeholder="昵称（必填）"
+            :placeholder="isEn ? 'Nickname (required)' : '昵称（必填）'"
             maxlength="20"
             class="!w-36 comment-guest-input"
           />
           <el-input
             v-model="email"
-            placeholder="邮箱（必填，仅后台可见）"
+            :placeholder="isEn ? 'Email (required, private)' : '邮箱（必填，仅后台可见）'"
             maxlength="100"
             class="!w-56 comment-guest-input"
           />
@@ -261,7 +263,7 @@ const handleSubmit = async () => {
         v-model="content"
         :maxlength="MAX_CONTENT"
         rows="3"
-        placeholder="写下你的评论或建议…"
+        :placeholder="isEn ? 'Write your comment or suggestion…' : '写下你的评论或建议…'"
         class="comment-textarea w-full resize-y rounded-lg border border-border-subtle bg-white dark:bg-surface-1 px-3.5 py-2.5 text-body-sm text-ink-900 placeholder:text-ink-400 focus:outline-none focus:border-accent-400 dark:focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 transition"
       ></textarea>
 
@@ -271,7 +273,7 @@ const handleSubmit = async () => {
           <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9z" clip-rule="evenodd" />
           </svg>
-          评论将在审核通过后展示
+          {{ isEn ? 'Comments are displayed after moderation' : '评论将在审核通过后展示' }}
         </span>
 
         <span class="text-caption text-ink-400 tabular-nums">{{ content.length }}/{{ MAX_CONTENT }}</span>
@@ -281,8 +283,8 @@ const handleSubmit = async () => {
           <button
             ref="emojiBtnRef"
             type="button"
-            title="插入表情"
-            aria-label="插入表情"
+            :title="isEn ? 'Insert emoji' : '插入表情'"
+            :aria-label="isEn ? 'Insert emoji' : '插入表情'"
             class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-ink-500 hover:text-accent-600 dark:hover:text-accent-400 hover:bg-surface-2 transition"
             @click="showPicker = !showPicker"
           >
@@ -314,7 +316,7 @@ const handleSubmit = async () => {
                 :key="e"
                 type="button"
                 class="h-8 w-8 rounded-md text-lg leading-none flex items-center justify-center hover:bg-surface-2 transition"
-                :title="'插入 ' + e"
+                :title="(isEn ? 'Insert ' : '插入 ') + e"
                 @click="insertEmoji(e)"
               >{{ e }}</button>
             </div>
@@ -333,7 +335,7 @@ const handleSubmit = async () => {
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z" />
           </svg>
-          {{ submitting ? '提交中…' : '发表评论' }}
+          {{ submitting ? (isEn ? 'Submitting…' : '提交中…') : (isEn ? 'Post Comment' : '发表评论') }}
         </button>
       </div>
     </div>
@@ -344,7 +346,7 @@ const handleSubmit = async () => {
         <svg class="w-10 h-10 mx-auto text-ink-300 dark:text-ink-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 0 1-.825-.242m9.345-8.334a2.126 2.126 0 0 0-.476-.095 48.64 48.64 0 0 0-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0 0 11.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155" />
         </svg>
-        <p class="mt-3 text-body-sm text-ink-400">还没有评论，快来抢沙发～</p>
+        <p class="mt-3 text-body-sm text-ink-400">{{ isEn ? 'No comments yet. Be the first to comment!' : '还没有评论，快来抢沙发～' }}</p>
       </div>
 
       <ul v-else class="space-y-1">
@@ -375,7 +377,7 @@ const handleSubmit = async () => {
               <span
                 v-if="pendingIds.has(c.id)"
                 class="inline-flex items-center rounded-full px-1.5 py-px text-[11px] font-medium bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-warning-400"
-              >审核中</span>
+              >{{ isEn ? 'Pending' : '审核中' }}</span>
               <span class="text-caption text-ink-400">{{ formatTime(c.created_at) }}</span>
             </div>
             <p class="mt-1 text-body-sm text-ink-700 whitespace-pre-line break-words">{{ c.content }}</p>
@@ -401,7 +403,7 @@ const handleSubmit = async () => {
                     <span class="text-body-sm font-medium text-ink-900">{{ r.nickname }}</span>
                     <span
                       class="inline-flex items-center rounded-full px-1.5 py-px text-[11px] font-medium bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-400"
-                    >站长</span>
+                    >{{ isEn ? 'Admin' : '站长' }}</span>
                     <span class="text-caption text-ink-400">{{ formatTime(r.created_at) }}</span>
                   </div>
                   <p class="mt-0.5 text-body-sm text-ink-700 whitespace-pre-line break-words">{{ r.content }}</p>
@@ -426,7 +428,7 @@ const handleSubmit = async () => {
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z" />
           </svg>
-          {{ loading ? '加载中…' : `加载更多评论（共 ${total} 条）` }}
+          {{ loading ? (isEn ? 'Loading…' : '加载中…') : (isEn ? `Load more comments (${total} total)` : `加载更多评论（共 ${total} 条）`) }}
         </button>
       </div>
     </div>

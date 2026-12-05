@@ -2,6 +2,9 @@
 import { reactive, ref, onMounted, onUnmounted } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "2048",
@@ -532,19 +535,19 @@ onUnmounted(() => {
         <!-- 游戏信息 -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <div class="text-center bg-blue-50 p-3 rounded-lg border border-blue-200">
-            <h3 class="text-sm font-medium text-blue-900">得分</h3>
+            <h3 class="text-sm font-medium text-blue-900">{{ isEn ? 'Score' : '得分' }}</h3>
             <p class="text-xl font-bold text-blue-600">{{ gameState.score }}</p>
           </div>
           <div class="text-center bg-green-50 p-3 rounded-lg border border-green-200">
-            <h3 class="text-sm font-medium text-green-900">最高分</h3>
+            <h3 class="text-sm font-medium text-green-900">{{ isEn ? 'Best Score' : '最高分' }}</h3>
             <p class="text-xl font-bold text-green-600">{{ gameState.highScore }}</p>
           </div>
           <div class="text-center bg-purple-50 p-3 rounded-lg border border-purple-200">
-            <h3 class="text-sm font-medium text-purple-900">最佳方块</h3>
+            <h3 class="text-sm font-medium text-purple-900">{{ isEn ? 'Best Tile' : '最佳方块' }}</h3>
             <p class="text-xl font-bold text-purple-600">{{ gameState.bestTile }}</p>
           </div>
           <div class="text-center bg-indigo-50 p-3 rounded-lg border border-indigo-200">
-            <h3 class="text-sm font-medium text-indigo-900">游戏板</h3>
+            <h3 class="text-sm font-medium text-indigo-900">{{ isEn ? 'Board' : '游戏板' }}</h3>
             <p class="text-xl font-bold text-indigo-600">{{ config.gridSize }}×{{ config.gridSize }}</p>
           </div>
         </div>
@@ -557,7 +560,7 @@ onUnmounted(() => {
             type="success"
             class="bg-green-500 hover:bg-green-600 border-green-600"
           >
-            重新开始
+            {{ isEn ? 'Restart' : '重新开始' }}
           </el-button>
         </div>
 
@@ -595,34 +598,34 @@ onUnmounted(() => {
         <!-- 获胜提示 -->
         <div v-if="gameState.won && !gameState.gameOver" class="text-center mb-6">
           <div class="bg-yellow-50 border-2 border-yellow-300 rounded-lg p-4 shadow-md">
-            <h3 class="text-lg font-medium text-yellow-900 mb-2">恭喜获胜！</h3>
-            <p class="text-yellow-600">你已经达到了2048！可以继续游戏挑战更高分数</p>
+            <h3 class="text-lg font-medium text-yellow-900 mb-2">{{ isEn ? 'You Win!' : '恭喜获胜！' }}</h3>
+            <p class="text-yellow-600">{{ isEn ? 'You reached 2048! Keep playing to chase a higher score.' : '你已经达到了2048！可以继续游戏挑战更高分数' }}</p>
           </div>
         </div>
 
         <!-- 游戏结束提示 -->
         <div v-if="gameState.gameOver" class="text-center mb-6">
           <div class="bg-red-50 border-2 border-red-300 rounded-lg p-4 shadow-md">
-            <h3 class="text-lg font-medium text-red-900 mb-2">游戏结束！</h3>
-            <p class="text-red-600">最终得分: {{ gameState.score }}</p>
-            <p class="text-red-600">最佳方块: {{ gameState.bestTile }}</p>
+            <h3 class="text-lg font-medium text-red-900 mb-2">{{ isEn ? 'Game Over!' : '游戏结束！' }}</h3>
+            <p class="text-red-600">{{ isEn ? 'Final Score' : '最终得分' }}: {{ gameState.score }}</p>
+            <p class="text-red-600">{{ isEn ? 'Best Tile' : '最佳方块' }}: {{ gameState.bestTile }}</p>
             <p v-if="gameState.isNewRecord" class="text-yellow-600 font-medium mt-2">
-              新纪录！恭喜你创造了新的最高分！
+              {{ isEn ? 'New Record! You set a new high score!' : '新纪录！恭喜你创造了新的最高分！' }}
             </p>
           </div>
         </div>
 
         <!-- 游戏说明 -->
         <div class="bg-gray-50 rounded-lg p-4 border-2 border-gray-200 shadow-sm">
-          <h3 class="text-lg font-medium text-gray-900 mb-3">游戏说明</h3>
+          <h3 class="text-lg font-medium text-gray-900 mb-3">{{ isEn ? 'How to Play' : '游戏说明' }}</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600">
             <div class="bg-white p-3 rounded border border-gray-200">
-              <p><strong class="text-blue-600">游戏目标：</strong>通过滑动合并相同数字，达到2048</p>
-              <p><strong class="text-blue-600">操作方式：</strong>键盘方向键/WASD，鼠标拖拽，触摸滑动</p>
+              <p><strong class="text-blue-600">{{ isEn ? 'Goal: ' : '游戏目标：' }}</strong>{{ isEn ? 'Slide and merge matching numbers to reach 2048.' : '通过滑动合并相同数字，达到2048' }}</p>
+              <p><strong class="text-blue-600">{{ isEn ? 'Controls: ' : '操作方式：' }}</strong>{{ isEn ? 'Arrow keys / WASD, mouse drag, or touch swipe' : '键盘方向键/WASD，鼠标拖拽，触摸滑动' }}</p>
             </div>
             <div class="bg-white p-3 rounded border border-gray-200">
-              <p><strong class="text-green-600">合并规则：</strong>相同数字的方块相撞时会合并</p>
-              <p><strong class="text-red-600">挑战：</strong>每次移动后会随机出现新的数字</p>
+              <p><strong class="text-green-600">{{ isEn ? 'Merge Rule: ' : '合并规则：' }}</strong>{{ isEn ? 'Tiles with the same number merge when they collide.' : '相同数字的方块相撞时会合并' }}</p>
+              <p><strong class="text-red-600">{{ isEn ? 'Challenge: ' : '挑战：' }}</strong>{{ isEn ? 'A new tile spawns randomly after every move.' : '每次移动后会随机出现新的数字' }}</p>
             </div>
           </div>
         </div>
@@ -630,8 +633,16 @@ onUnmounted(() => {
     </div>
 
     <!-- 工具详情 -->
-    <ToolDetail title="描述">
-      <el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text v-if="isEn">
+        Classic 2048 puzzle game that tests your strategic thinking and number logic:<br><br>
+        Features: Classic 2048 gameplay, tile merging, and real-time score tracking.<br>
+        Controls: Use arrow keys, WASD, mouse drag, or swipe to move and merge tiles.<br>
+        Goal: Strategically combine tiles to reach 2048 or beyond.<br>
+        Benefits: Sharpens logical thinking, planning, and spatial awareness.<br><br>
+        A timeless puzzle game suitable for all ages.
+      </el-text>
+      <el-text v-else>
         经典2048益智游戏，考验你的策略思维和数字逻辑：<br><br>
         
         游戏特色：经典2048玩法，数字合并机制，实时得分统计<br>

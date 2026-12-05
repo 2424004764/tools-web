@@ -38,13 +38,13 @@
 
     <!-- 生成的文案 -->
     <div v-if="generatedScript && activeTab === 'text-to-video' && showScript" class="mb-6 p-4 bg-gray-50 rounded-lg">
-      <h3 class="text-body-sm font-semibold mb-2">生成的文案</h3>
+      <h3 class="text-body-sm font-semibold mb-2">{{ isEn ? 'Generated Script' : '生成的文案' }}</h3>
       <p class="text-body-sm text-gray-700 whitespace-pre-wrap">{{ generatedScript }}</p>
     </div>
 
     <!-- 生成的图片 -->
     <div v-if="generatedImages.length > 0" class="mb-6">
-      <h3 class="text-body-sm font-semibold mb-2">生成的图片 ({{ generatedImages.length }}张)</h3>
+      <h3 class="text-body-sm font-semibold mb-2">{{ isEn ? `Generated Images (${generatedImages.length})` : `生成的图片 (${generatedImages.length}张)` }}</h3>
       <div class="grid grid-cols-2 gap-3">
         <div v-for="(img, index) in generatedImages" :key="index" class="relative group">
           <img
@@ -56,7 +56,7 @@
             @click="$emit('download-image', img, index)"
             class="absolute bottom-2 right-2 px-3 py-1 bg-green-500 text-white rounded-lg hover:bg-green-600 text-caption opacity-0 group-hover:opacity-100 transition-opacity"
           >
-            下载
+            {{ isEn ? 'Download' : '下载' }}
           </button>
         </div>
       </div>
@@ -64,7 +64,7 @@
 
     <!-- 生成的视频 -->
     <div v-if="generatedVideoUrl">
-      <h3 class="text-body-sm font-semibold mb-2">生成的视频</h3>
+      <h3 class="text-body-sm font-semibold mb-2">{{ isEn ? 'Generated Video' : '生成的视频' }}</h3>
       <div class="flex items-start gap-3">
         <div class="relative">
           <video
@@ -81,7 +81,7 @@
           />
           <!-- 时长标签 -->
           <div v-if="videoDuration > 0" class="absolute bottom-2 right-2 bg-black bg-opacity-70 text-white text-caption px-2 py-1 rounded">
-            {{ videoDuration }}秒
+            {{ isEn ? `${videoDuration}s` : `${videoDuration}秒` }}
           </div>
           <!-- 播放进度条 -->
           <div v-if="isVideoPlaying" class="absolute bottom-0 left-0 right-0 h-1 bg-gray-300 bg-opacity-50">
@@ -96,13 +96,13 @@
             @click="$emit('download-video')"
             class="w-full py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 text-body-sm mb-2"
           >
-            下载视频
+            {{ isEn ? 'Download Video' : '下载视频' }}
           </button>
           <button
             @click="$emit('show-video-modal')"
             class="w-full py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 text-body-sm"
           >
-            全屏预览
+            {{ isEn ? 'Fullscreen Preview' : '全屏预览' }}
           </button>
         </div>
       </div>
@@ -112,6 +112,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface Props {
   activeTab: string
@@ -141,20 +144,25 @@ const showScript = computed(() => {
 })
 
 const optimizeStageLabel = computed(() => {
-  return props.activeTab === 'text-to-video' ? '生成文案' : '优化描述'
+  return props.activeTab === 'text-to-video'
+    ? (isEn.value ? 'Generate Script' : '生成文案')
+    : (isEn.value ? 'Optimize Prompt' : '优化描述')
 })
 
 const generateStageLabel = computed(() => {
   if (props.activeTab === 'text-to-video' || props.activeTab === 'image-to-video') {
-    return '生成视频'
+    return isEn.value ? 'Generate Video' : '生成视频'
   }
-  return '生成图片'
+  return isEn.value ? 'Generate Image' : '生成图片'
 })
 
 const formatTime = (seconds: number): string => {
-  if (seconds < 60) return `${seconds}秒`
+  if (seconds < 60) return isEn.value ? `${seconds}s` : `${seconds}秒`
   const minutes = Math.floor(seconds / 60)
   const remainingSeconds = seconds % 60
+  if (isEn.value) {
+    return remainingSeconds > 0 ? `${minutes}m ${remainingSeconds}s` : `${minutes}m`
+  }
   return remainingSeconds > 0 ? `${minutes}分${remainingSeconds}秒` : `${minutes}分钟`
 }
 

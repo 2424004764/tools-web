@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { buildHeatmapWeeks, hexToRgba, type HeatmapCell } from './habitUtils'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const props = withDefaults(
   defineProps<{
@@ -56,10 +59,10 @@ function onCellClick(cell: HeatmapCell) {
       <div class="flex gap-1.5">
         <!-- 星期标签 -->
         <div class="flex flex-col justify-between text-[10px] text-gray-400 py-[2px] w-5 text-right select-none">
-          <span>日</span>
-          <span>二</span>
-          <span>四</span>
-          <span>六</span>
+          <span>{{ isEn ? 'Sun' : '日' }}</span>
+          <span>{{ isEn ? 'Tue' : '二' }}</span>
+          <span>{{ isEn ? 'Thu' : '四' }}</span>
+          <span>{{ isEn ? 'Sat' : '六' }}</span>
         </div>
 
         <!-- 周列 -->
@@ -70,7 +73,7 @@ function onCellClick(cell: HeatmapCell) {
               :key="cell.date"
               type="button"
               :disabled="cell.isFuture || !interactive"
-              :title="cell.isFuture ? '' : `${cell.date}：打卡 ${cell.count} 次${interactive ? '（点击补卡/取消）' : ''}`"
+              :title="cell.isFuture ? '' : (isEn ? `${cell.date}: ${cell.count} check-in(s)${interactive ? ' (click to toggle)' : ''}` : `${cell.date}：打卡 ${cell.count} 次${interactive ? '（点击补卡/取消）' : ''}`)"
               :style="cellStyle(cell)"
               class="w-[12px] h-[12px] rounded-[2.5px] transition-transform"
               :class="[
@@ -85,7 +88,7 @@ function onCellClick(cell: HeatmapCell) {
 
       <!-- 图例 -->
       <div class="flex items-center justify-end gap-1.5 text-[11px] text-gray-400 pt-1">
-        <span>少</span>
+        <span>{{ isEn ? 'Less' : '少' }}</span>
         <span class="w-[11px] h-[11px] rounded-[2px] bg-gray-100 inline-block" />
         <span
           v-for="lv in [1, 2, 3, 4]"
@@ -93,7 +96,7 @@ function onCellClick(cell: HeatmapCell) {
           class="w-[11px] h-[11px] rounded-[2px] inline-block"
           :style="{ backgroundColor: hexToRgba(accentColor, [0, 0.28, 0.5, 0.75, 1][lv]) }"
         />
-        <span>多</span>
+        <span>{{ isEn ? 'More' : '多' }}</span>
       </div>
     </div>
   </div>

@@ -4,6 +4,9 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { fetchMyMaps, createMap, deleteMap } from '@/api/travel-maps'
 import { formatDistance } from './constants'
 import type { TravelMapMeta } from './types'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const props = defineProps<{
   modelValue: boolean
@@ -46,8 +49,8 @@ watch(
 const handleCreate = async () => {
   creating.value = true
   try {
-    const created = await createMap({ title: `我的旅游地图 ${list.value.length + 1}` })
-    ElMessage.success('已创建新地图')
+    const created = await createMap({ title: isEn.value ? `My Travel Map ${list.value.length + 1}` : `我的旅游地图 ${list.value.length + 1}` })
+    ElMessage.success(isEn.value ? 'New map created' : '已创建新地图')
     emit('open', created.id)
     visible.value = false
   } catch {
@@ -60,9 +63,11 @@ const handleCreate = async () => {
 const handleDelete = async (item: TravelMapMeta) => {
   try {
     await ElMessageBox.confirm(
-      `确定删除「${item.title}」吗？地图上的点位和路线会一并删除，且无法恢复。`,
-      '删除地图',
-      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
+      isEn.value
+        ? `Are you sure you want to delete "${item.title}"? All points and routes on it will be permanently removed.`
+        : `确定删除「${item.title}」吗？地图上的点位和路线会一并删除，且无法恢复。`,
+      isEn.value ? 'Delete Map' : '删除地图',
+      { type: 'warning', confirmButtonText: isEn.value ? 'Delete' : '删除', cancelButtonText: isEn.value ? 'Cancel' : '取消' }
     )
   } catch {
     return // 用户取消
@@ -70,7 +75,7 @@ const handleDelete = async (item: TravelMapMeta) => {
 
   try {
     await deleteMap(item.id)
-    ElMessage.success('已删除')
+    ElMessage.success(isEn.value ? 'Deleted' : '已删除')
     list.value = list.value.filter((m) => m.id !== item.id)
     emit('deleted', item.id)
   } catch {
@@ -80,12 +85,12 @@ const handleDelete = async (item: TravelMapMeta) => {
 
 const formatTime = (iso: string) => {
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('zh-CN', { hour12: false })
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(isEn.value ? 'en-US' : 'zh-CN', { hour12: false })
 }
 </script>
 
 <template>
-  <el-drawer v-model="visible" title="我的地图" size="420px" append-to-body :lock-scroll="false">
+  <el-drawer v-model="visible" :title="isEn ? 'My Maps' : '我的地图'" size="420px" append-to-body :lock-scroll="false">
     <div class="space-y-3">
       <el-button
         type="primary"
@@ -93,14 +98,14 @@ const formatTime = (iso: string) => {
         :loading="creating"
         @click="handleCreate"
       >
-        + 新建地图
+        {{ isEn ? '+ New Map' : '+ 新建地图' }}
       </el-button>
 
-      <div v-if="loading" class="py-8 text-center text-body-sm text-ink-500">加载中…</div>
+      <div v-if="loading" class="py-8 text-center text-body-sm text-ink-500">{{ isEn ? 'Loading…' : '加载中…' }}</div>
 
       <div v-else-if="!list.length" class="py-10 text-center space-y-2">
         <div class="text-3xl">🗺️</div>
-        <p class="text-body-sm text-ink-500">还没有地图，点上面的按钮创建第一张</p>
+        <p class="text-body-sm text-ink-500">{{ isEn ? 'No maps yet. Click the button above to create your first one.' : '还没有地图，点上面的按钮创建第一张' }}</p>
       </div>
 
       <div
@@ -118,17 +123,17 @@ const formatTime = (iso: string) => {
               <span
                 v-if="item.isPublic"
                 class="shrink-0 px-1.5 py-0.5 rounded text-xs bg-green-100 text-green-700"
-              >已分享</span>
+              >{{ isEn ? 'Shared' : '已分享' }}</span>
             </div>
             <p v-if="item.description" class="mt-0.5 text-xs text-ink-600 line-clamp-2">
               {{ item.description }}
             </p>
             <div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-500">
-              <span>📍 {{ item.pointCount }} 点位</span>
-              <span>🥾 {{ item.routeCount }} 路线</span>
+              <span>📍 {{ item.pointCount }} {{ isEn ? 'points' : '点位' }}</span>
+              <span>🥾 {{ item.routeCount }} {{ isEn ? 'routes' : '路线' }}</span>
               <span v-if="item.totalDistance > 0">{{ formatDistance(item.totalDistance) }}</span>
             </div>
-            <div class="mt-1 text-xs text-ink-400">更新于 {{ formatTime(item.updatedAt) }}</div>
+            <div class="mt-1 text-xs text-ink-400">{{ isEn ? 'Updated ' : '更新于 ' }}{{ formatTime(item.updatedAt) }}</div>
           </div>
         </div>
 
@@ -140,10 +145,10 @@ const formatTime = (iso: string) => {
             :disabled="item.id === currentId"
             @click="emit('open', item.id); visible = false"
           >
-            {{ item.id === currentId ? '编辑中' : '打开' }}
+            {{ item.id === currentId ? (isEn ? 'Editing' : '编辑中') : (isEn ? 'Open' : '打开') }}
           </el-button>
           <el-button size="small" type="danger" plain @click="handleDelete(item)">
-            删除
+            {{ isEn ? 'Delete' : '删除' }}
           </el-button>
         </div>
       </div>

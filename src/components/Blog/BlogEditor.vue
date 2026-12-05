@@ -20,7 +20,10 @@ import type { ToolsInfo } from '@/components/Tools/tools.type'
 import Edit from '~icons/ep/edit'
 import View from '~icons/ep/view'
 import ArrowLeft from '~icons/ep/arrow-left'
+import { useLocale } from '@/i18n'
+import { localizeToolTitle } from '@/i18n/tools'
 
+const { isEn } = useLocale()
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
@@ -86,7 +89,7 @@ const loadForEdit = async () => {
     if (isAdmin.value && 'status' in post) editingStatus.value = post.status || ''
   } catch (e) {
     console.error('load blog post for edit failed:', e)
-    ElMessage.error('文章加载失败或无权编辑')
+    ElMessage.error(isEn.value ? 'Failed to load post or no permission to edit' : '文章加载失败或无权编辑')
   } finally {
     loading.value = false
   }
@@ -113,13 +116,17 @@ const secondaryTarget = computed<'draft' | 'published' | 'keep'>(() => {
   return 'draft'
 })
 const secondaryLabel = computed(() => {
-  if (!editingId.value) return '存草稿'
-  if (editingStatus.value === 'pending' || editingStatus.value === 'published') return '保存修改'
-  return '存为草稿'
+  if (!editingId.value) return isEn.value ? 'Save Draft' : '存草稿'
+  if (editingStatus.value === 'pending' || editingStatus.value === 'published') return isEn.value ? 'Save Changes' : '保存修改'
+  return isEn.value ? 'Save as Draft' : '存为草稿'
 })
 // 主按钮（右侧）：新建=发布；已发布编辑=保存修改；其余=保存并发布
 const primaryLabel = computed(() =>
-  !editingId.value ? '发布' : editingStatus.value === 'published' ? '保存修改' : '保存并发布',
+  !editingId.value
+    ? isEn.value ? 'Publish' : '发布'
+    : editingStatus.value === 'published'
+      ? isEn.value ? 'Save Changes' : '保存修改'
+      : isEn.value ? 'Save & Publish' : '保存并发布',
 )
 
 // ---- 管理员：存草稿 / 发布 / 保存修改 ----
@@ -131,12 +138,12 @@ const saveAsAdmin = async (target: 'draft' | 'published' | 'keep') => {
       const payload: AdminBlogPostUpdatePayload = buildPayload()
       if (target !== 'keep') payload.status = target
       await updateAdminBlogPost(editingId.value, payload)
-      afterSaved(target === 'published' ? '文章已发布' : '文章已保存')
+      afterSaved(target === 'published' ? (isEn.value ? 'Post published' : '文章已发布') : (isEn.value ? 'Post saved' : '文章已保存'))
     } else {
       // 新建场景 target 只会是 draft/published（keep 仅出现在编辑已有文章时）
       const status = target === 'published' ? 'published' : 'draft'
       await createAdminBlogPost({ ...buildPayload(), slug: form.slug.trim() || undefined, status })
-      afterSaved(status === 'published' ? '文章已发布' : '草稿已保存')
+      afterSaved(status === 'published' ? (isEn.value ? 'Post published' : '文章已发布') : (isEn.value ? 'Draft saved' : '草稿已保存'))
     }
   } catch (e) {
     console.error('save blog post failed:', e)
@@ -165,11 +172,15 @@ const submitContribution = async () => {
 const goBack = async () => {
   if (form.title.trim() || form.content.trim()) {
     try {
-      await ElMessageBox.confirm('文章还未保存，离开后将丢失未保存的内容。', '返回列表', {
-        confirmButtonText: '仍要离开',
-        cancelButtonText: '继续编辑',
-        type: 'warning',
-      })
+      await ElMessageBox.confirm(
+        isEn.value ? 'You have unsaved changes. Leaving will discard them.' : '文章还未保存，离开后将丢失未保存的内容。',
+        isEn.value ? 'Leave Editor' : '返回列表',
+        {
+          confirmButtonText: isEn.value ? 'Leave anyway' : '仍要离开',
+          cancelButtonText: isEn.value ? 'Keep editing' : '继续编辑',
+          type: 'warning',
+        },
+      )
     } catch {
       return
     }
@@ -196,7 +207,7 @@ onMounted(() => {
       }
     } catch {
       sessionStorage.removeItem('blog_editor_handoff')
-      ElMessage.error('导入排版内容失败，请返回后重试')
+      ElMessage.error(isEn.value ? 'Failed to import formatted content, please try again' : '导入排版内容失败，请返回后重试')
     }
   }
   loadToolOptions()
@@ -211,8 +222,8 @@ onMounted(() => {
       <div class="flex items-center gap-3 min-w-0">
         <button
           type="button"
-          aria-label="返回文章列表"
-          title="返回文章列表"
+          :aria-label="isEn ? 'Back to posts' : '返回文章列表'"
+          :title="isEn ? 'Back to posts' : '返回文章列表'"
           class="w-9 h-9 rounded-full border border-border-subtle bg-white dark:bg-surface-1 text-ink-500 dark:text-ink-400 flex items-center justify-center cursor-pointer shrink-0 hover:border-accent-400 hover:text-accent-600 transition-colors"
           @click="goBack"
         >
@@ -220,15 +231,15 @@ onMounted(() => {
         </button>
         <div class="min-w-0">
           <h1 class="text-xl font-bold text-ink-900 dark:text-ink-100 m-0">
-            {{ editingId ? '编辑文章' : isAdmin ? '写文章' : '投稿' }}
+            {{ editingId ? (isEn ? 'Edit Post' : '编辑文章') : isAdmin ? (isEn ? 'Write Post' : '写文章') : (isEn ? 'Submit Post' : '投稿') }}
           </h1>
           <p class="mt-1 text-xs text-ink-400">
             {{
               isAdmin
-                ? '支持 Markdown；可存草稿或直接发布'
+                ? isEn ? 'Markdown supported; save as draft or publish directly' : '支持 Markdown；可存草稿或直接发布'
                 : isUserEditing
-                  ? '修改提交后将进入审核，审核通过后重新展示'
-                  : '支持 Markdown；提交后经站长审核通过即展示'
+                  ? isEn ? 'Edits will be submitted for review before going live' : '修改提交后将进入审核，审核通过后重新展示'
+                  : isEn ? 'Markdown supported; posts go live after admin review' : '支持 Markdown；提交后经站长审核通过即展示'
             }}
           </p>
         </div>
@@ -245,7 +256,7 @@ onMounted(() => {
           "
           @click="mobileView = 'edit'"
         >
-          <Edit class="w-3.5 h-3.5" aria-hidden="true" /> 编辑
+          <Edit class="w-3.5 h-3.5" aria-hidden="true" /> {{ isEn ? 'Edit' : '编辑' }}
         </button>
         <button
           type="button"
@@ -257,7 +268,7 @@ onMounted(() => {
           "
           @click="mobileView = 'preview'"
         >
-          <View class="w-3.5 h-3.5" aria-hidden="true" /> 预览
+          <View class="w-3.5 h-3.5" aria-hidden="true" /> {{ isEn ? 'Preview' : '预览' }}
         </button>
       </div>
     </div>
@@ -267,20 +278,20 @@ onMounted(() => {
       <div class="rounded-xl border border-border-subtle bg-white dark:bg-surface-1 p-4 md:p-5">
         <el-input
           v-model="form.title"
-          placeholder="文章标题（必填，≤120 字）"
+          :placeholder="isEn ? 'Post title (required, ≤120 chars)' : '文章标题（必填，≤120 字）'"
           maxlength="120"
           show-word-limit
           size="large"
           class="!mb-3"
         />
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <el-input v-model="form.tags" placeholder="标签，逗号分隔（如：JSON, 教程, 效率工具）" clearable />
-          <el-input v-model="form.summary" placeholder="摘要（选填，列表页与 SEO 展示）" maxlength="300" clearable />
+          <el-input v-model="form.tags" :placeholder="isEn ? 'Tags, comma-separated (e.g., JSON, Tutorial)' : '标签，逗号分隔（如：JSON, 教程, 效率工具）'" clearable />
+          <el-input v-model="form.summary" :placeholder="isEn ? 'Summary (optional, for list & SEO)' : '摘要（选填，列表页与 SEO 展示）'" maxlength="300" clearable />
           <!-- 封面图 URL 暂时隐藏（form.cover 与提交字段保留：编辑老文章不丢封面，后端能力不动） -->
           <el-input
             v-if="isAdmin && !editingId"
             v-model="form.slug"
-            placeholder="自定义链接（选填，小写字母/数字/连字符，如 json-tips）"
+            :placeholder="isEn ? 'Custom slug (optional, lowercase/digits/hyphens, e.g. json-tips)' : '自定义链接（选填，小写字母/数字/连字符，如 json-tips）'"
             clearable
           />
           <el-select
@@ -290,14 +301,14 @@ onMounted(() => {
             filterable
             allow-create
             default-first-option
-            placeholder="相关工具推荐（引流位，选填，最多 10 个）"
+            :placeholder="isEn ? 'Related tools (optional, up to 10)' : '相关工具推荐（引流位，选填，最多 10 个）'"
             class="md:col-span-2"
             :loading="!toolOptions.length"
           >
             <el-option
               v-for="tool in toolOptions"
               :key="tool.url"
-              :label="`${tool.title}（${tool.url}）`"
+              :label="`${localizeToolTitle(tool.url, tool.title)} (${tool.url})`"
               :value="tool.url.endsWith('/') ? tool.url.slice(0, -1) : tool.url"
             />
           </el-select>
@@ -312,12 +323,12 @@ onMounted(() => {
           :class="mobileView === 'edit' ? '' : 'hidden lg:block'"
         >
           <div class="px-4 py-2 border-b border-border-subtle text-xs text-ink-400 flex items-center justify-between">
-            <span>Markdown 正文</span>
-            <span>{{ contentLen }} 字符</span>
+            <span>{{ isEn ? 'Markdown Content' : 'Markdown 正文' }}</span>
+            <span>{{ isEn ? `${contentLen} chars` : `${contentLen} 字符` }}</span>
           </div>
           <textarea
             v-model="form.content"
-            placeholder="# 标题&#10;&#10;正文支持 Markdown 语法：**加粗**、[链接](https://…)、`代码`、代码块、图片、表格…"
+            :placeholder="isEn ? '# Heading\n\nMarkdown supported: **bold**, [link](https://...), `code`, code blocks, images, tables...' : '# 标题\n\n正文支持 Markdown 语法：**加粗**、[链接](https://…)、`代码`、代码块、图片、表格…'"
             class="blog-editor-textarea"
             spellcheck="false"
           ></textarea>
@@ -326,11 +337,11 @@ onMounted(() => {
           class="rounded-xl border border-border-subtle bg-white dark:bg-surface-1 overflow-hidden"
           :class="mobileView === 'preview' ? '' : 'hidden lg:block'"
         >
-          <div class="px-4 py-2 border-b border-border-subtle text-xs text-ink-400">预览</div>
+          <div class="px-4 py-2 border-b border-border-subtle text-xs text-ink-400">{{ isEn ? 'Preview' : '预览' }}</div>
           <div class="blog-editor-preview">
             <div v-if="form.content" class="blog-markdown" v-html="previewHtml"></div>
             <div v-else class="h-full flex items-center justify-center text-sm text-ink-300">
-              开始输入后这里会实时预览
+              {{ isEn ? 'Start typing to see live preview' : '开始输入后这里会实时预览' }}
             </div>
           </div>
         </div>
@@ -363,7 +374,7 @@ onMounted(() => {
             :loading="submitting"
             @click="submitContribution"
           >
-            {{ isUserEditing ? '提交修改审核' : '提交投稿' }}
+            {{ isUserEditing ? (isEn ? 'Submit Edits for Review' : '提交修改审核') : (isEn ? 'Submit Post' : '提交投稿') }}
           </el-button>
         </template>
       </div>

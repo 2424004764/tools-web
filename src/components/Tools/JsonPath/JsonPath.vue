@@ -5,6 +5,9 @@ import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { consumeTransfer } from '@/utils/tool-transfer'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: 'JSONPath 在线查询',
@@ -30,13 +33,13 @@ const jsonInput = ref(SAMPLE_JSON)
 const expr = ref('$.store.books[*].title')
 const deduplicate = ref(false)
 
-const EXAMPLES = [
-  { label: '所有书名', path: '$.store.books[*].title' },
-  { label: '第一本书', path: '$.store.books[0]' },
-  { label: '前两本切片', path: '$.store.books[0:2]' },
-  { label: '价格 > 100', path: '$.store.books[?(@.price > 100)].title' },
-  { label: '深度搜所有 author', path: '$..author' },
-]
+const EXAMPLES = computed(() => [
+  { label: isEn.value ? 'All titles' : '所有书名', path: '$.store.books[*].title' },
+  { label: isEn.value ? 'First book' : '第一本书', path: '$.store.books[0]' },
+  { label: isEn.value ? 'First 2 slice' : '前两本切片', path: '$.store.books[0:2]' },
+  { label: isEn.value ? 'Price > 100' : '价格 > 100', path: '$.store.books[?(@.price > 100)].title' },
+  { label: isEn.value ? 'Recursive author' : '深度搜所有 author', path: '$..author' },
+])
 
 // 轻量零依赖 JSONPath 求值器（支持 $ .prop [i] [a:b] [*] ..prop [?(@.k op v)]）
 function evalFilter(item: any, cond: string): boolean {
@@ -107,7 +110,7 @@ function queryJsonPath(root: any, pathStr: string): any[] {
       if (name) tokens.push({ type: 'prop', value: name })
     } else if (p[i] === '[') {
       const end = p.indexOf(']', i)
-      if (end === -1) throw new Error('缺少闭合括号 ]')
+      if (end === -1) throw new Error(isEn.value ? 'Missing closing bracket ]' : '缺少闭合括号 ]')
       const inner = p.slice(i + 1, end).trim()
       tokens.push({ type: 'bracket', value: inner })
       i = end + 1
@@ -185,7 +188,7 @@ const queryResult = computed(() => {
     }
     return { data: res, error: '' }
   } catch (e: any) {
-    return { data: [] as any[], error: e?.message || '解析或查询失败' }
+    return { data: [] as any[], error: e?.message || (isEn.value ? 'Parse or query failed' : '解析或查询失败') }
   }
 })
 
@@ -197,26 +200,26 @@ onMounted(() => {
   const incoming = consumeTransfer('/jsonpath')
   if (incoming?.text) {
     jsonInput.value = incoming.text
-    ElMessage.success(`已接收来自「${incoming.from || '上游工具'}」的 JSON 数据`)
+    ElMessage.success(isEn.value ? `Received JSON from “${incoming.from || 'upstream tool'}”` : `已接收来自「${incoming.from || '上游工具'}」的 JSON 数据`)
   }
 })
 </script>
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'JSONPath Evaluator' : info.title" />
 
     <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 space-y-4">
       <!-- 表达式输入栏 -->
       <div class="space-y-2">
         <div class="flex flex-wrap items-center gap-2">
-          <el-input v-model="expr" placeholder="输入 JSONPath，如 $.store.books[*].title" class="flex-1 font-mono">
+          <el-input v-model="expr" :placeholder="isEn ? 'Enter JSONPath, e.g. $.store.books[*].title' : '输入 JSONPath，如 $.store.books[*].title'" class="flex-1 font-mono">
             <template #prepend>JSONPath</template>
           </el-input>
-          <el-checkbox v-model="deduplicate" size="small">结果去重</el-checkbox>
+          <el-checkbox v-model="deduplicate" size="small">{{ isEn ? 'Deduplicate' : '结果去重' }}</el-checkbox>
         </div>
         <div class="flex flex-wrap items-center gap-1.5 text-xs">
-          <span class="text-gray-500">常用示例：</span>
+          <span class="text-gray-500">{{ isEn ? 'Examples:' : '常用示例：' }}</span>
           <el-button v-for="ex in EXAMPLES" :key="ex.path" size="small" @click="expr = ex.path">
             {{ ex.label }}
           </el-button>
@@ -228,10 +231,10 @@ onMounted(() => {
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">输入 JSON</span>
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">{{ isEn ? 'Input JSON' : '输入 JSON' }}</span>
             <div class="flex gap-2">
-              <el-button size="small" @click="jsonInput = SAMPLE_JSON">加载示例</el-button>
-              <el-button size="small" @click="jsonInput = ''">清空</el-button>
+              <el-button size="small" @click="jsonInput = SAMPLE_JSON">{{ isEn ? 'Load Sample' : '加载示例' }}</el-button>
+              <el-button size="small" @click="jsonInput = ''">{{ isEn ? 'Clear' : '清空' }}</el-button>
             </div>
           </div>
           <el-input v-model="jsonInput" type="textarea" :rows="16" class="font-mono text-xs" />
@@ -240,10 +243,10 @@ onMounted(() => {
         <div class="flex flex-col gap-2">
           <div class="flex items-center justify-between">
             <span class="text-sm font-medium text-gray-700 dark:text-gray-200">
-              匹配结果（共 {{ queryResult.data.length }} 条）
+              {{ isEn ? `Matches (${queryResult.data.length})` : `匹配结果（共 ${queryResult.data.length} 条）` }}
             </span>
             <el-button size="small" type="primary" :disabled="!outputText" @click="copy(outputText)">
-              复制结果
+              {{ isEn ? 'Copy Result' : '复制结果' }}
             </el-button>
           </div>
           <el-input :model-value="outputText" type="textarea" :rows="16" readonly class="font-mono text-xs" />
@@ -251,9 +254,9 @@ onMounted(() => {
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <el-text>
-        使用 JSONPath 表达式快速从复杂嵌套 JSON 中提取目标字段，支持属性访问、数组下标与切片、通配符 [*]、深度递归 ..key 以及条件过滤 [?(@.price > 100)]，支持去重与一键复制结果。
+        {{ isEn ? 'Extract fields from nested JSON using JSONPath expressions. Supports property access, array indexing & slicing, wildcards [*], recursive descent ..key, filter predicates [?(@.price > 100)], deduplication, and one-click copy.' : '使用 JSONPath 表达式快速从复杂嵌套 JSON 中提取目标字段，支持属性访问、数组下标与切片、通配符 [*]、深度递归 ..key 以及条件过滤 [?(@.price > 100)]，支持去重与一键复制结果。' }}
       </el-text>
     </ToolDetail>
   </div>

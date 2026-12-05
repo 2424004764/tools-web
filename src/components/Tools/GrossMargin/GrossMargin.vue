@@ -2,8 +2,11 @@
 import { computed, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const title = '毛利率计算器'
+const { isEn } = useLocale()
+
+const title = computed(() => (isEn.value ? 'Gross Margin Calculator' : '毛利率计算器'))
 
 // —— 1. 毛利率：毛利率 = (售价 − 成本) ÷ 售价 × 100% ——
 const cost = ref(100)
@@ -50,7 +53,8 @@ const dailyRevenue = computed(() => {
   return breakevenRevenue.value / 30
 })
 
-const fmtMoney = (n: number | null | undefined) => (n ?? 0).toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+const fmtMoney = (n: number | null | undefined) =>
+  (n ?? 0).toLocaleString(isEn.value ? 'en-US' : 'zh-CN', { maximumFractionDigits: 2 })
 const fmtPct = (n: number | null | undefined) => (n ?? 0).toFixed(2)
 </script>
 
@@ -60,9 +64,11 @@ const fmtPct = (n: number | null | undefined) => (n ?? 0).toFixed(2)
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">毛利率计算器</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'Gross Margin Calculator' : '毛利率计算器' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          毛利率怎么算、按目标毛利率如何定价、营业额达到多少才能盈利，一次算清。
+          {{ isEn
+            ? 'Calculate gross margin, target-margin pricing, and monthly break-even revenue in one place.'
+            : '毛利率怎么算、按目标毛利率如何定价、营业额达到多少才能盈利，一次算清。' }}
         </p>
       </header>
 
@@ -71,18 +77,18 @@ const fmtPct = (n: number | null | undefined) => (n ?? 0).toFixed(2)
         <div class="gm-card-head">
           <span class="gm-badge">1</span>
           <div>
-            <h2 class="gm-card-title">毛利率计算</h2>
-            <p class="gm-card-sub">毛利率 = (售价 − 成本) ÷ 售价 × 100%</p>
+            <h2 class="gm-card-title">{{ isEn ? 'Gross Margin' : '毛利率计算' }}</h2>
+            <p class="gm-card-sub">{{ isEn ? 'Gross Margin = (Price − Cost) ÷ Price × 100%' : '毛利率 = (售价 − 成本) ÷ 售价 × 100%' }}</p>
           </div>
         </div>
         <div class="gm-grid">
           <div class="gm-form">
             <div class="gm-field">
-              <label>进货成本（元）</label>
+              <label>{{ isEn ? 'Cost' : '进货成本（元）' }}</label>
               <el-input-number v-model="cost" :min="0" :step="10" :precision="2" controls-position="right" class="gm-input" />
             </div>
             <div class="gm-field">
-              <label>卖出售价（元）</label>
+              <label>{{ isEn ? 'Selling Price' : '卖出售价（元）' }}</label>
               <el-input-number v-model="price" :min="0" :step="10" :precision="2" controls-position="right" class="gm-input" />
             </div>
           </div>
@@ -90,17 +96,23 @@ const fmtPct = (n: number | null | undefined) => (n ?? 0).toFixed(2)
             <template v-if="margin !== null">
               <div class="gm-metric">
                 <span class="gm-metric-value" :class="{ 'gm-neg': margin < 0 }">{{ fmtPct(margin) }}%</span>
-                <span class="gm-metric-label">毛利率</span>
+                <span class="gm-metric-label">{{ isEn ? 'Gross Margin' : '毛利率' }}</span>
               </div>
               <div class="gm-sub">
-                <span>毛利额：<strong :class="{ 'gm-neg': profit < 0 }">{{ fmtMoney(profit) }}</strong> 元</span>
-                <span>加价率：<strong>{{ markup !== null ? fmtPct(markup) + '%' : '--' }}</strong></span>
+                <span>{{ isEn ? 'Gross Profit: ' : '毛利额：' }}<strong :class="{ 'gm-neg': profit < 0 }">{{ fmtMoney(profit) }}</strong>{{ isEn ? '' : ' 元' }}</span>
+                <span>{{ isEn ? 'Markup: ' : '加价率：' }}<strong>{{ markup !== null ? fmtPct(markup) + '%' : '--' }}</strong></span>
               </div>
               <p class="gm-formula">({{ fmtMoney(price) }} − {{ fmtMoney(cost) }}) ÷ {{ fmtMoney(price) }} = {{ fmtPct(margin) }}%</p>
-              <p v-if="margin < 0" class="gm-danger">售价低于成本，每卖一件亏 {{ fmtMoney(-profit) }} 元。</p>
-              <p v-else class="gm-tip">加价率 ≠ 毛利率：100 元进货卖 140 元，加价率 40%，毛利率只有 28.57%。</p>
+              <p v-if="margin < 0" class="gm-danger">
+                {{ isEn ? `Selling price is below cost, losing ${fmtMoney(-profit)} per unit.` : `售价低于成本，每卖一件亏 ${fmtMoney(-profit)} 元。` }}
+              </p>
+              <p v-else class="gm-tip">
+                {{ isEn
+                  ? 'Markup ≠ Gross Margin: buying at 100 and selling at 140 gives 40% markup, but only 28.57% gross margin.'
+                  : '加价率 ≠ 毛利率：100 元进货卖 140 元，加价率 40%，毛利率只有 28.57%。' }}
+              </p>
             </template>
-            <p v-else class="gm-empty">请输入大于 0 的售价</p>
+            <p v-else class="gm-empty">{{ isEn ? 'Please enter a selling price greater than 0' : '请输入大于 0 的售价' }}</p>
           </div>
         </div>
       </div>
@@ -110,18 +122,18 @@ const fmtPct = (n: number | null | undefined) => (n ?? 0).toFixed(2)
         <div class="gm-card-head">
           <span class="gm-badge">2</span>
           <div>
-            <h2 class="gm-card-title">目标毛利率定价</h2>
-            <p class="gm-card-sub">售价 = 成本 ÷ (1 − 毛利率)</p>
+            <h2 class="gm-card-title">{{ isEn ? 'Target Margin Pricing' : '目标毛利率定价' }}</h2>
+            <p class="gm-card-sub">{{ isEn ? 'Price = Cost ÷ (1 − Target Margin)' : '售价 = 成本 ÷ (1 − 毛利率)' }}</p>
           </div>
         </div>
         <div class="gm-grid">
           <div class="gm-form">
             <div class="gm-field">
-              <label>进货成本（元）</label>
+              <label>{{ isEn ? 'Cost' : '进货成本（元）' }}</label>
               <el-input-number v-model="cost" :min="0" :step="10" :precision="2" controls-position="right" class="gm-input" />
             </div>
             <div class="gm-field">
-              <label>目标毛利率（%）</label>
+              <label>{{ isEn ? 'Target Gross Margin (%)' : '目标毛利率（%）' }}</label>
               <el-input-number v-model="targetMargin" :min="0" :max="99.99" :step="1" :precision="2" controls-position="right" class="gm-input" />
             </div>
           </div>
@@ -129,12 +141,16 @@ const fmtPct = (n: number | null | undefined) => (n ?? 0).toFixed(2)
             <template v-if="targetPrice !== null">
               <div class="gm-metric">
                 <span class="gm-metric-value">{{ fmtMoney(targetPrice) }}</span>
-                <span class="gm-metric-label">应卖售价（元）</span>
+                <span class="gm-metric-label">{{ isEn ? 'Recommended Price' : '应卖售价（元）' }}</span>
               </div>
-              <p class="gm-formula">{{ fmtMoney(cost) }} ÷ (1 − {{ fmtPct(targetMargin) }}%) = {{ fmtMoney(targetPrice) }} 元</p>
-              <p class="gm-tip">想要 40% 毛利率，100 元的货要卖 100 ÷ (1 − 40%) ≈ 166.67 元，而不是 140 元。</p>
+              <p class="gm-formula">{{ fmtMoney(cost) }} ÷ (1 − {{ fmtPct(targetMargin) }}%) = {{ fmtMoney(targetPrice) }}{{ isEn ? '' : ' 元' }}</p>
+              <p class="gm-tip">
+                {{ isEn
+                  ? 'For a 40% gross margin on a 100 cost item, price it at 100 ÷ (1 − 40%) ≈ 166.67, not 140.'
+                  : '想要 40% 毛利率，100 元的货要卖 100 ÷ (1 − 40%) ≈ 166.67 元，而不是 140 元。' }}
+              </p>
             </template>
-            <p v-else class="gm-empty">毛利率需在 0 ~ 100% 之间</p>
+            <p v-else class="gm-empty">{{ isEn ? 'Target margin must be between 0% and 100%' : '毛利率需在 0 ~ 100% 之间' }}</p>
           </div>
         </div>
       </div>
@@ -144,30 +160,30 @@ const fmtPct = (n: number | null | undefined) => (n ?? 0).toFixed(2)
         <div class="gm-card-head">
           <span class="gm-badge">3</span>
           <div>
-            <h2 class="gm-card-title">盈亏平衡营业额</h2>
-            <p class="gm-card-sub">盈亏平衡营业额 = 固定费用总和 ÷ 毛利率</p>
+            <h2 class="gm-card-title">{{ isEn ? 'Break-Even Revenue' : '盈亏平衡营业额' }}</h2>
+            <p class="gm-card-sub">{{ isEn ? 'Break-Even Revenue = Total Fixed Costs ÷ Gross Margin' : '盈亏平衡营业额 = 固定费用总和 ÷ 毛利率' }}</p>
           </div>
         </div>
         <div class="gm-grid">
           <div class="gm-form">
             <div class="gm-field">
-              <label>房租（元/月）</label>
+              <label>{{ isEn ? 'Rent (/month)' : '房租（元/月）' }}</label>
               <el-input-number v-model="rent" :min="0" :step="1000" :precision="2" controls-position="right" class="gm-input" />
             </div>
             <div class="gm-field">
-              <label>人工（元/月）</label>
+              <label>{{ isEn ? 'Labor (/month)' : '人工（元/月）' }}</label>
               <el-input-number v-model="labor" :min="0" :step="1000" :precision="2" controls-position="right" class="gm-input" />
             </div>
             <div class="gm-field">
-              <label>水电（元/月）</label>
+              <label>{{ isEn ? 'Utilities (/month)' : '水电（元/月）' }}</label>
               <el-input-number v-model="utilities" :min="0" :step="500" :precision="2" controls-position="right" class="gm-input" />
             </div>
             <div class="gm-field">
-              <label>其他杂费（元/月）</label>
+              <label>{{ isEn ? 'Other Overhead (/month)' : '其他杂费（元/月）' }}</label>
               <el-input-number v-model="misc" :min="0" :step="500" :precision="2" controls-position="right" class="gm-input" />
             </div>
             <div class="gm-field">
-              <label>毛利率（%）</label>
+              <label>{{ isEn ? 'Gross Margin (%)' : '毛利率（%）' }}</label>
               <el-input-number v-model="breakevenMargin" :min="0" :max="100" :step="1" :precision="2" controls-position="right" class="gm-input" />
             </div>
           </div>
@@ -175,27 +191,31 @@ const fmtPct = (n: number | null | undefined) => (n ?? 0).toFixed(2)
             <template v-if="breakevenRevenue !== null">
               <div class="gm-metric">
                 <span class="gm-metric-value">{{ fmtMoney(breakevenRevenue) }}</span>
-                <span class="gm-metric-label">盈亏平衡月营业额（元）</span>
+                <span class="gm-metric-label">{{ isEn ? 'Monthly Break-Even Revenue' : '盈亏平衡月营业额（元）' }}</span>
               </div>
               <div class="gm-sub">
-                <span>固定费用合计：<strong>{{ fmtMoney(fixedTotal) }}</strong> 元/月</span>
-                <span v-if="dailyRevenue !== null">日均营业额需达：<strong>{{ fmtMoney(dailyRevenue) }}</strong> 元</span>
+                <span>{{ isEn ? 'Total Fixed Costs: ' : '固定费用合计：' }}<strong>{{ fmtMoney(fixedTotal) }}</strong>{{ isEn ? '/mo' : ' 元/月' }}</span>
+                <span v-if="dailyRevenue !== null">{{ isEn ? 'Daily Revenue Needed: ' : '日均营业额需达：' }}<strong>{{ fmtMoney(dailyRevenue) }}</strong>{{ isEn ? '' : ' 元' }}</span>
               </div>
-              <p class="gm-formula">({{ fmtMoney(rent) }} + {{ fmtMoney(labor) }} + {{ fmtMoney(utilities) }} + {{ fmtMoney(misc) }}) ÷ {{ fmtPct(breakevenMargin) }}% = {{ fmtMoney(breakevenRevenue) }} 元</p>
+              <p class="gm-formula">({{ fmtMoney(rent) }} + {{ fmtMoney(labor) }} + {{ fmtMoney(utilities) }} + {{ fmtMoney(misc) }}) ÷ {{ fmtPct(breakevenMargin) }}% = {{ fmtMoney(breakevenRevenue) }}{{ isEn ? '' : ' 元' }}</p>
               <div class="gm-warning">
-                <p>经营参考：月营业额低于 <strong>{{ fmtMoney(breakevenRevenue) }}</strong> 元就会亏损！</p>
-                <p>大于 <strong>{{ fmtMoney(breakevenRevenue) }}</strong> 元，才能盈利。</p>
+                <p v-if="isEn">Reference: monthly revenue below <strong>{{ fmtMoney(breakevenRevenue) }}</strong> results in a loss.</p>
+                <p v-else>经营参考：月营业额低于 <strong>{{ fmtMoney(breakevenRevenue) }}</strong> 元就会亏损！</p>
+                <p v-if="isEn">Exceed <strong>{{ fmtMoney(breakevenRevenue) }}</strong> to turn a profit.</p>
+                <p v-else>大于 <strong>{{ fmtMoney(breakevenRevenue) }}</strong> 元，才能盈利。</p>
               </div>
             </template>
-            <p v-else class="gm-empty">毛利率需大于 0</p>
+            <p v-else class="gm-empty">{{ isEn ? 'Gross margin must be greater than 0' : '毛利率需大于 0' }}</p>
           </div>
         </div>
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        毛利率 = (售价 − 成本) ÷ 售价 × 100%，注意不是 (售价 − 成本) ÷ 成本——后者是加价率。100 元进货卖 140 元，加价率是 40%，毛利率只有 28.57%。若想达到 40% 毛利率，应按 售价 = 成本 ÷ (1 − 毛利率) 定价，即 100 ÷ 60% ≈ 166.67 元。已知房租、人工、水电等每月固定费用与毛利率时，盈亏平衡营业额 = 固定费用总和 ÷ 毛利率，例如每月固定开销 8 万、毛利率 40%，月营业额需达到 20 万才不亏本，超过 20 万才能盈利。所有计算在浏览器本地完成。
+        {{ isEn
+          ? 'Gross Margin = (Price − Cost) ÷ Price × 100%, not (Price − Cost) ÷ Cost (which is markup). Buying at 100 and selling at 140 yields 40% markup but only 28.57% gross margin. To achieve a 40% gross margin, price at Cost ÷ (1 − Margin) = 100 ÷ 60% ≈ 166.67. Given monthly fixed costs (rent, labor, utilities, etc.) and gross margin, Break-Even Revenue = Total Fixed Costs ÷ Gross Margin. All calculations run locally in your browser.'
+          : '毛利率 = (售价 − 成本) ÷ 售价 × 100%，注意不是 (售价 − 成本) ÷ 成本——后者是加价率。100 元进货卖 140 元，加价率是 40%，毛利率只有 28.57%。若想达到 40% 毛利率，应按 售价 = 成本 ÷ (1 − 毛利率) 定价，即 100 ÷ 60% ≈ 166.67 元。已知房租、人工、水电等每月固定费用与毛利率时，盈亏平衡营业额 = 固定费用总和 ÷ 毛利率，例如每月固定开销 8 万、毛利率 40%，月营业额需达到 20 万才不亏本，超过 20 万才能盈利。所有计算在浏览器本地完成。' }}
       </el-text>
     </ToolDetail>
   </div>

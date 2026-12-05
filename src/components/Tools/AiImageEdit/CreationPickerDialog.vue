@@ -3,6 +3,9 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { fetchAiCreations, type AiCreationImage } from '@/api/ai-creations'
 import ManualUploadDialog from '@/components/Tools/MyAiCreations/ManualUploadDialog.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 // 从「我的 AI 创作」里选择图片作为上传素材（复用 fetchAiCreations 数据源）。
 // 支持多选：用户勾选 N 张 → 点「确认」一次性 emit 数组给父组件，
@@ -92,7 +95,7 @@ const load = async (reset = false) => {
     selectedById.value = new Map(selectedById.value)
     hasNext.value = result.pagination.hasNext
   } catch {
-    if (version === loadVersion) ElMessage.error('加载创作结果失败，请稍后重试')
+    if (version === loadVersion) ElMessage.error(isEn.value ? 'Failed to load creations, please try again later' : '加载创作结果失败，请稍后重试')
   } finally {
     if (version === loadVersion) loading.value = false
   }
@@ -116,7 +119,7 @@ const onUploadSuccess = async (payload: { refresh: () => Promise<unknown> }) => 
   await payload.refresh()
   uploadVisible.value = false
   refresh()
-  ElMessage.success('创作列表已刷新')
+  ElMessage.success(isEn.value ? 'Creations list refreshed' : '创作列表已刷新')
 }
 
 watch([sourceFilter, keyword], () => {
@@ -137,7 +140,7 @@ const togglePick = (img: PickerImage) => {
   } else {
     // 新勾选：达上限则拦截
     if (hasLimit.value && selectedIds.value.size >= (props.maxSelect as number)) {
-      ElMessage.warning(`已达上限 ${props.maxSelect} 张，先取消几张再选`)
+      ElMessage.warning(isEn.value ? `Limit of ${props.maxSelect} reached. Deselect some first.` : `已达上限 ${props.maxSelect} 张，先取消几张再选`)
       return
     }
     selectedIds.value.add(img.id)
@@ -154,7 +157,7 @@ const togglePick = (img: PickerImage) => {
 const submitting = ref(false)
 const confirmPick = () => {
   if (selectedImages.value.length === 0) {
-    ElMessage.warning('请先勾选素材')
+    ElMessage.warning(isEn.value ? 'Please select at least one image' : '请先勾选素材')
     return
   }
   if (submitting.value) return
@@ -195,7 +198,7 @@ onUnmounted(() => {
 <template>
   <el-dialog
     v-model="visible"
-    title="从我的创作选择素材"
+    :title="isEn ? 'Pick from My Creations' : '从我的创作选择素材'"
     :width="isMobile ? '92vw' : '860px'"
     :close-on-click-modal="true"
     append-to-body
@@ -203,19 +206,19 @@ onUnmounted(() => {
     <div class="flex flex-col gap-3">
       <div class="flex flex-wrap items-center gap-2">
         <el-radio-group v-model="sourceFilter" size="small" :disabled="submitting">
-          <el-radio-button label="all">全部</el-radio-button>
-          <el-radio-button label="ai_generated">AI 生成</el-radio-button>
-          <el-radio-button label="manual_upload">手动上传</el-radio-button>
+          <el-radio-button label="all">{{ isEn ? 'All' : '全部' }}</el-radio-button>
+          <el-radio-button label="ai_generated">{{ isEn ? 'AI Generated' : 'AI 生成' }}</el-radio-button>
+          <el-radio-button label="manual_upload">{{ isEn ? 'Manual Upload' : '手动上传' }}</el-radio-button>
         </el-radio-group>
         <el-input
           v-model="keyword"
           clearable
           size="small"
           class="min-w-[180px] flex-1"
-          placeholder="搜索文件名、提示词或标题"
+          :placeholder="isEn ? 'Search filename, prompt, or title' : '搜索文件名、提示词或标题'"
           :disabled="submitting"
         />
-        <el-button size="small" :disabled="submitting" @click="uploadVisible = true">上传图片</el-button>
+        <el-button size="small" :disabled="submitting" @click="uploadVisible = true">{{ isEn ? 'Upload Image' : '上传图片' }}</el-button>
       </div>
 
       <!-- 首次加载 / 切换筛选条件时：不展示旧列表，避免误以为筛选没有生效 -->
@@ -224,12 +227,12 @@ onUnmounted(() => {
           <circle class="opacity-25" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" />
           <path class="opacity-90" d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
         </svg>
-        <span>正在加载素材…</span>
+        <span>{{ isEn ? 'Loading assets…' : '正在加载素材…' }}</span>
       </div>
 
       <!-- 空状态 -->
       <div v-else-if="!loading && items.length === 0" class="py-16 text-center text-gray-400 text-sm">
-        {{ keyword.trim() || sourceFilter !== 'all' ? '没有匹配的创作结果' : '还没有创作结果，先去生成几张吧' }}
+        {{ keyword.trim() || sourceFilter !== 'all' ? (isEn ? 'No matching creations found' : '没有匹配的创作结果') : (isEn ? 'No creations yet. Generate some images first!' : '还没有创作结果，先去生成几张吧') }}
       </div>
 
       <!-- 图片网格：桌面 3 列 + h-56，移动 2 列 + h-40 让每张图清晰可辨 -->
@@ -263,7 +266,7 @@ onUnmounted(() => {
         >
             <img
               :src="img.thumbnail_url || img.media_url"
-              :alt="img.filename || img.prompt || '创作素材'"
+              :alt="img.filename || img.prompt || (isEn ? 'Creation asset' : '创作素材')"
 
             loading="lazy"
             :class="[
@@ -274,11 +277,11 @@ onUnmounted(() => {
 
             <div class="absolute left-2 top-2 flex gap-1">
               <span class="rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white">
-                {{ img.source_type === 'manual_upload' ? '手动上传' : 'AI 生成' }}
+                {{ img.source_type === 'manual_upload' ? (isEn ? 'Uploaded' : '手动上传') : (isEn ? 'AI Generated' : 'AI 生成') }}
               </span>
             </div>
             <div class="absolute bottom-0 left-0 right-0 truncate bg-black/60 px-2 py-1 text-xs text-white">
-              {{ img.filename || '未命名图片' }}
+              {{ img.filename || (isEn ? 'Untitled image' : '未命名图片') }}
             </div>
 
           <div
@@ -304,16 +307,16 @@ onUnmounted(() => {
                   ? 'opacity-0'
                   : 'opacity-0 group-hover:opacity-100',
               ]"
-            >{{ selectedIds.has(img.id) ? '取消' : '选择' }}</span>
+            >{{ selectedIds.has(img.id) ? (isEn ? 'Deselect' : '取消') : (isEn ? 'Select' : '选择') }}</span>
           </div>
         </div>
 
         <!-- 加载中 / 加载更多 -->
         <div v-if="loading" class="col-span-full py-4 text-center text-gray-400 text-sm">
-          加载中…
+          {{ isEn ? 'Loading…' : '加载中…' }}
         </div>
         <div v-else-if="hasNext" class="col-span-full py-2 text-center">
-          <button class="text-xs text-indigo-600 hover:underline" @click="loadMore">加载更多</button>
+          <button class="text-xs text-indigo-600 hover:underline" @click="loadMore">{{ isEn ? 'Load More' : '加载更多' }}</button>
         </div>
       </div>
     </div>
@@ -323,29 +326,26 @@ onUnmounted(() => {
     <template #footer>
       <div class="flex items-center justify-between gap-2">
         <span class="text-sm text-gray-500">
-          已选 <span class="font-semibold text-indigo-600">{{ selectedImages.length }}</span>
+          {{ isEn ? 'Selected' : '已选' }} <span class="font-semibold text-indigo-600">{{ selectedImages.length }}</span>
           <template v-if="hasLimit">
             <span class="text-gray-400">/ {{ maxSelect }}</span>
             <span class="ml-1" :class="isReachedLimit ? 'text-amber-600' : 'text-gray-400'">
-              （剩余 {{ remainingQuota }} 张
-              <template v-if="selectedImages.length > 0">
-                · 点击图片可取消勾选
-              </template>）
+              {{ isEn ? `(${remainingQuota} left` : `（剩余 ${remainingQuota} 张` }}<template v-if="selectedImages.length > 0">{{ isEn ? ' · click to deselect' : ' · 点击图片可取消勾选' }}</template>{{ isEn ? ')' : '）' }}
             </span>
           </template>
           <span v-else-if="selectedImages.length > 0" class="text-gray-400 ml-1">
-            （点击图片可取消勾选）
+            {{ isEn ? '(click image to deselect)' : '（点击图片可取消勾选）' }}
           </span>
         </span>
         <div class="flex items-center gap-2">
-          <el-button :disabled="submitting" @click="visible = false">取消</el-button>
+          <el-button :disabled="submitting" @click="visible = false">{{ isEn ? 'Cancel' : '取消' }}</el-button>
           <el-button
             type="primary"
             :loading="submitting"
             :disabled="selectedImages.length === 0"
             @click="confirmPick"
           >
-            {{ submitting ? '正在添加…' : `确认选择${selectedImages.length > 0 ? `（${selectedImages.length}）` : ''}` }}
+            {{ submitting ? (isEn ? 'Adding…' : '正在添加…') : (isEn ? `Confirm${selectedImages.length > 0 ? ` (${selectedImages.length})` : ''}` : `确认选择${selectedImages.length > 0 ? `（${selectedImages.length}）` : ''}`) }}
           </el-button>
         </div>
       </div>

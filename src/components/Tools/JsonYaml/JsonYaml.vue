@@ -2,6 +2,9 @@
 import { reactive, watch } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "JSON/YAML 格式化对比",
@@ -216,18 +219,18 @@ const swapInputOutput = () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'JSON / YAML Converter' : info.title"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white space-y-4">
       <!-- 操作按钮 -->
       <div class="flex items-center flex-wrap gap-2">
-        <span class="text-body-sm text-gray-500">示例：</span>
-        <el-button size="small" @click="loadSample('json')">JSON示例</el-button>
-        <el-button size="small" @click="loadSample('yaml')">YAML示例</el-button>
-        <el-button size="small" @click="swapInputOutput">交换输入/输出</el-button>
+        <span class="text-body-sm text-gray-500">{{ isEn ? 'Samples:' : '示例：' }}</span>
+        <el-button size="small" @click="loadSample('json')">{{ isEn ? 'JSON Sample' : 'JSON示例' }}</el-button>
+        <el-button size="small" @click="loadSample('yaml')">{{ isEn ? 'YAML Sample' : 'YAML示例' }}</el-button>
+        <el-button size="small" @click="swapInputOutput">{{ isEn ? 'Swap Input / Output' : '交换输入/输出' }}</el-button>
 
         <div class="flex items-center gap-2 ml-auto">
-          <span class="text-body-sm text-gray-500">转换方向：</span>
+          <span class="text-body-sm text-gray-500">{{ isEn ? 'Direction:' : '转换方向：' }}</span>
           <el-radio-group v-model="info.format" size="small">
             <el-radio-button value="json">JSON → YAML</el-radio-button>
             <el-radio-button value="yaml">YAML → JSON</el-radio-button>
@@ -239,26 +242,26 @@ const swapInputOutput = () => {
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>
           <label class="text-body-sm font-medium text-gray-700 mb-1 block">
-            {{ info.format === 'json' ? 'JSON 输入' : 'YAML 输入' }}
+            {{ info.format === 'json' ? (isEn ? 'JSON Input' : 'JSON 输入') : (isEn ? 'YAML Input' : 'YAML 输入') }}
           </label>
           <el-input
             v-model="info.input"
             type="textarea"
             :rows="12"
-            :placeholder="info.format === 'json' ? '输入 JSON...' : '输入 YAML...'"
+            :placeholder="info.format === 'json' ? (isEn ? 'Enter JSON...' : '输入 JSON...') : (isEn ? 'Enter YAML...' : '输入 YAML...')"
             class="font-mono text-body-sm"
           />
         </div>
         <div>
           <label class="text-body-sm font-medium text-gray-700 mb-1 block">
-            {{ info.format === 'json' ? 'YAML 输出' : 'JSON 输出' }}
+            {{ info.format === 'json' ? (isEn ? 'YAML Output' : 'YAML 输出') : (isEn ? 'JSON Output' : 'JSON 输出') }}
           </label>
           <el-input
             v-model="info.output"
             type="textarea"
             :rows="12"
             readonly
-            placeholder="转换结果..."
+            :placeholder="isEn ? 'Converted result...' : '转换结果...'"
             class="font-mono text-body-sm"
           />
         </div>
@@ -271,8 +274,18 @@ const swapInputOutput = () => {
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="描述">
-      <div class="text-body-sm leading-7 space-y-2">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <div v-if="isEn" class="text-body-sm leading-7 space-y-2">
+        <p class="font-bold">Features</p>
+        <p>Convert and compare between JSON and YAML formats in real time.</p>
+        <ul class="list-disc ml-5">
+          <li><strong>JSON → YAML</strong>: Convert JSON to clean YAML</li>
+          <li><strong>YAML → JSON</strong>: Convert YAML to formatted JSON</li>
+          <li><strong>Swap</strong>: Swap input and output with one click</li>
+          <li><strong>Samples</strong>: Built-in JSON and YAML examples</li>
+        </ul>
+      </div>
+      <div v-else class="text-body-sm leading-7 space-y-2">
         <p class="font-bold">功能说明</p>
         <p>JSON/YAML 格式化对比工具，支持两种格式之间的相互转换。</p>
         <ul class="list-disc ml-5">

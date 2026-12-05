@@ -9,6 +9,9 @@ import { ref, shallowRef, watch, onMounted, onBeforeUnmount, computed } from 'vu
 import { loadTianditu, hasTiandituKey } from '@/utils/tianditu'
 import { getCategory, DEFAULT_CENTER, DEFAULT_ZOOM, haversine, formatDistance, pathDistance, simplifyPath, detectSharpTurns } from './constants'
 import type { MapPoint, MapRoute, BaseLayer, LngLat } from './types'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const props = withDefaults(defineProps<{
   points: MapPoint[]
@@ -812,7 +815,7 @@ async function initMap() {
     loading.value = false
     emit('ready')
   } catch (error: any) {
-    errorMsg.value = error?.message || '地图加载失败'
+    errorMsg.value = error?.message || (isEn.value ? 'Failed to load map' : '地图加载失败')
     loading.value = false
   }
 }
@@ -962,21 +965,35 @@ defineExpose({ panTo, fitAll, refreshSize, getBounds, getView })
     >
       <div class="max-w-md text-center space-y-3">
         <div class="text-4xl">🗺️</div>
-        <h3 class="text-base font-semibold text-ink-900">尚未配置天地图密钥</h3>
+        <h3 class="text-base font-semibold text-ink-900">{{ isEn ? 'Tianditu API Key Not Configured' : '尚未配置天地图密钥' }}</h3>
         <p class="text-body-sm text-ink-600 leading-relaxed">
-          请到
-          <a
-            href="https://console.tianditu.gov.cn/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-accent-600 hover:underline"
-          >天地图控制台</a>
-          申请「浏览器端」类型的 tk 密钥，填入环境变量
-          <code class="px-1 py-0.5 rounded bg-gray-200 text-xs">VITE_TIANDITU_KEY</code>
-          后重启开发服务。
+          <template v-if="isEn">
+            Please apply for a Browser-side tk key at the
+            <a
+              href="https://console.tianditu.gov.cn/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-accent-600 hover:underline"
+            >Tianditu Console</a>,
+            set the environment variable
+            <code class="px-1 py-0.5 rounded bg-gray-200 text-xs">VITE_TIANDITU_KEY</code>,
+            and restart the dev server.
+          </template>
+          <template v-else>
+            请到
+            <a
+              href="https://console.tianditu.gov.cn/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-accent-600 hover:underline"
+            >天地图控制台</a>
+            申请「浏览器端」类型的 tk 密钥，填入环境变量
+            <code class="px-1 py-0.5 rounded bg-gray-200 text-xs">VITE_TIANDITU_KEY</code>
+            后重启开发服务。
+          </template>
         </p>
         <p class="text-xs text-ink-500">
-          注意：需要把 localhost、127.0.0.1 以及线上域名加进该密钥的域名白名单，否则底图不出图。
+          {{ isEn ? 'Note: Add localhost, 127.0.0.1, and your production domain to the key whitelist, otherwise map tiles will not load.' : '注意：需要把 localhost、127.0.0.1 以及线上域名加进该密钥的域名白名单，否则底图不出图。' }}
         </p>
       </div>
     </div>
@@ -985,7 +1002,7 @@ defineExpose({ panTo, fitAll, refreshSize, getBounds, getView })
       v-else-if="loading"
       class="absolute inset-0 flex items-center justify-center bg-gray-50"
     >
-      <span class="text-body-sm text-ink-500">地图加载中…</span>
+      <span class="text-body-sm text-ink-500">{{ isEn ? 'Loading map…' : '地图加载中…' }}</span>
     </div>
 
     <div

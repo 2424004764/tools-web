@@ -8,10 +8,12 @@ import IconPromotion from '~icons/ep/promotion'
 import { useComponentStore } from '@/store/modules/component'
 import { useUserStore } from '@/store/modules/user'
 import { submitFeedback, type FeedbackType } from '@/api/feedback'
+import { useLocale } from '@/i18n'
 
 const router = useRouter()
 const componentStore = useComponentStore()
 const userStore = useUserStore()
+const { isEn } = useLocale()
 
 const MIN_CONTENT = 5
 
@@ -28,11 +30,11 @@ const form = reactive({
 
 const submitting = ref(false)
 
-const typeOptions: Array<{ value: FeedbackType; label: string }> = [
-  { value: 'suggestion', label: '功能建议' },
-  { value: 'bug', label: '问题反馈' },
-  { value: 'other', label: '其他' },
-]
+const typeOptions = computed<Array<{ value: FeedbackType; label: string }>>(() => [
+  { value: 'suggestion', label: isEn.value ? 'Feature Request' : '功能建议' },
+  { value: 'bug', label: isEn.value ? 'Bug Report' : '问题反馈' },
+  { value: 'other', label: isEn.value ? 'Other' : '其他' },
+])
 
 // 打开时重置表单，避免上次的草稿串场
 watch(dialogVisible, (opened) => {
@@ -46,7 +48,7 @@ watch(dialogVisible, (opened) => {
 const handleSubmit = async () => {
   const content = form.content.trim()
   if (content.length < MIN_CONTENT) {
-    ElMessage.warning(`再多写几个字吧，至少 ${MIN_CONTENT} 个字`)
+    ElMessage.warning(isEn.value ? `Please write at least ${MIN_CONTENT} characters` : `再多写几个字吧，至少 ${MIN_CONTENT} 个字`)
     return
   }
   submitting.value = true
@@ -57,7 +59,7 @@ const handleSubmit = async () => {
       contact: form.contact.trim(),
       page_url: router.currentRoute.value.fullPath,
     })
-    ElMessage.success('感谢反馈！我们会认真查看每一条建议')
+    ElMessage.success(isEn.value ? 'Thank you for your feedback! We review every submission carefully.' : '感谢反馈！我们会认真查看每一条建议')
     dialogVisible.value = false
   } catch {
     // 错误提示由 functionsRequest 拦截器统一弹出
@@ -70,14 +72,14 @@ const handleSubmit = async () => {
 <template>
   <el-dialog
     v-model="dialogVisible"
-    title="意见反馈"
+    :title="isEn ? 'Feedback' : '意见反馈'"
     width="min(480px, 92vw)"
     :close-on-click-modal="false"
     append-to-body
   >
     <div class="flex flex-col gap-4">
       <div>
-        <div class="text-sm text-ink-600 mb-2">反馈类型</div>
+        <div class="text-sm text-ink-600 mb-2">{{ isEn ? 'Feedback Type' : '反馈类型' }}</div>
         <el-radio-group v-model="form.type">
           <el-radio-button v-for="t in typeOptions" :key="t.value" :value="t.value">
             {{ t.label }}
@@ -86,8 +88,8 @@ const handleSubmit = async () => {
       </div>
       <div>
         <div class="text-sm text-ink-600 mb-2">
-          反馈内容
-          <span class="text-ink-400 text-xs ml-1">想吐槽或想要什么工具，尽管说</span>
+          {{ isEn ? 'Details' : '反馈内容' }}
+          <span class="text-ink-400 text-xs ml-1">{{ isEn ? 'Share ideas or request a new tool' : '想吐槽或想要什么工具，尽管说' }}</span>
         </div>
         <el-input
           v-model="form.content"
@@ -95,29 +97,29 @@ const handleSubmit = async () => {
           :rows="5"
           maxlength="1000"
           show-word-limit
-          placeholder="说说你的想法：想要什么新工具？哪里不好用？遇到了什么问题？（至少 5 个字）"
+          :placeholder="isEn ? 'Tell us what you think: new tool ideas, usability issues, or bugs (at least 5 characters)' : '说说你的想法：想要什么新工具？哪里不好用？遇到了什么问题？（至少 5 个字）'"
         />
       </div>
       <div>
         <div class="text-sm text-ink-600 mb-2">
-          联系方式
-          <span class="text-ink-400 text-xs ml-1">选填</span>
+          {{ isEn ? 'Contact' : '联系方式' }}
+          <span class="text-ink-400 text-xs ml-1">{{ isEn ? 'Optional' : '选填' }}</span>
         </div>
         <el-input
           v-model="form.contact"
           maxlength="100"
-          placeholder="邮箱 / QQ 等，方便我们回访（选填）"
+          :placeholder="isEn ? 'Email / other contact so we can follow up (optional)' : '邮箱 / QQ 等，方便我们回访（选填）'"
         />
       </div>
       <p class="text-xs text-ink-400 m-0 flex items-center gap-1">
         <IconPromotion class="w-3.5 h-3.5" aria-hidden="true" />
-        {{ userStore.getLoginStatus ? '已自动附带你的账号信息，处理结果更容易通知到你' : '登录后提交会自动附带账号信息，方便回访' }}
+        {{ userStore.getLoginStatus ? (isEn ? 'Your account info is attached automatically so we can notify you.' : '已自动附带你的账号信息，处理结果更容易通知到你') : (isEn ? 'Sign in to automatically attach your account info for follow-ups.' : '登录后提交会自动附带账号信息，方便回访') }}
       </p>
     </div>
     <template #footer>
-      <el-button @click="dialogVisible = false">取消</el-button>
+      <el-button @click="dialogVisible = false">{{ isEn ? 'Cancel' : '取消' }}</el-button>
       <el-button type="primary" class="bg-brand-gradient border-none" :loading="submitting" @click="handleSubmit">
-        提交反馈
+        {{ isEn ? 'Submit' : '提交反馈' }}
       </el-button>
     </template>
   </el-dialog>

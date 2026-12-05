@@ -11,6 +11,9 @@ import * as prettier from "prettier/standalone";
 import * as parserCss from 'prettier/parser-postcss';
 import { ElMessage } from 'element-plus'
 import { minify } from "csso"
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "css代码格式化/压缩",
@@ -27,7 +30,7 @@ const formatCode = async () => {
     console.log(error)
     ElMessage({
       showClose: true,
-      message: '请填入正确代码格式',
+      message: isEn.value ? 'Please enter valid CSS code' : '请填入正确代码格式',
       type: 'error',
     })
   }
@@ -63,7 +66,7 @@ const copyRes = async () => {
       <div>
         <codemirror
           v-model="info.code"
-          placeholder="这里是代码..."
+          :placeholder="isEn ? 'Enter CSS code here...' : '这里是代码...'"
           :style="{ height: '400px' }"
           :autofocus="true"
           :indent-with-tab="true" 
@@ -72,10 +75,10 @@ const copyRes = async () => {
       </div>
       
       <div class="mt-4">
-        <el-button type="primary" @click="formatCode">格式化</el-button>
-        <el-button type="primary" @click="compress">压缩</el-button>
-        <el-button type="primary" @click="copyRes">复制</el-button>
-        <el-button type="primary" @click="clear">清空</el-button>
+        <el-button type="primary" @click="formatCode">{{ isEn ? 'Format' : '格式化' }}</el-button>
+        <el-button type="primary" @click="compress">{{ isEn ? 'Minify' : '压缩' }}</el-button>
+        <el-button type="primary" @click="copyRes">{{ isEn ? 'Copy' : '复制' }}</el-button>
+        <el-button type="primary" @click="clear">{{ isEn ? 'Clear' : '清空' }}</el-button>
       </div>
 
       <div class="mt-3 min-h-md bg-red-100 p-3 mb-3" v-show="info.isParseErr">
@@ -84,9 +87,9 @@ const copyRes = async () => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        在线css格式化，在线压缩css代码
+        {{ isEn ? 'Online CSS formatter and minifier.' : '在线css格式化，在线压缩css代码' }}
       </el-text> 
     </ToolDetail>
 

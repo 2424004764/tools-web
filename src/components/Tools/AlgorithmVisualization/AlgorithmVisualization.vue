@@ -2,23 +2,26 @@
 import { reactive, ref, onMounted, nextTick, computed, onUnmounted } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "算法可视化",
 })
 
 // 算法类型 - 添加新的排序算法
-const algorithmTypes = [
-  { label: '冒泡排序', value: 'bubbleSort' },
-  { label: '选择排序', value: 'selectionSort' },
-  { label: '插入排序', value: 'insertionSort' },
-  { label: '快速排序', value: 'quickSort' },
-  { label: '归并排序', value: 'mergeSort' },
-  { label: '堆排序', value: 'heapSort' },
-  { label: '希尔排序', value: 'shellSort' },
-  { label: '计数排序', value: 'countingSort' },
-  { label: '基数排序', value: 'radixSort' }
-]
+const algorithmTypes = computed(() => [
+  { label: isEn.value ? 'Bubble Sort' : '冒泡排序', value: 'bubbleSort' },
+  { label: isEn.value ? 'Selection Sort' : '选择排序', value: 'selectionSort' },
+  { label: isEn.value ? 'Insertion Sort' : '插入排序', value: 'insertionSort' },
+  { label: isEn.value ? 'Quick Sort' : '快速排序', value: 'quickSort' },
+  { label: isEn.value ? 'Merge Sort' : '归并排序', value: 'mergeSort' },
+  { label: isEn.value ? 'Heap Sort' : '堆排序', value: 'heapSort' },
+  { label: isEn.value ? 'Shell Sort' : '希尔排序', value: 'shellSort' },
+  { label: isEn.value ? 'Counting Sort' : '计数排序', value: 'countingSort' },
+  { label: isEn.value ? 'Radix Sort' : '基数排序', value: 'radixSort' }
+])
 
 // 状态管理 - 移除搜索相关状态
 const state = reactive({
@@ -1405,11 +1408,11 @@ const getCurrentStepDescription = () => {
 // 获取按钮文本 - 改为计算属性
 const startButtonText = computed(() => {
   if (state.isRunning) {
-    return '演示中...'
+    return isEn.value ? 'Running...' : '演示中...'
   } else if (state.isCompleted) {
-    return '重新演示'
+    return isEn.value ? 'Restart' : '重新演示'
   } else {
-    return '开始演示'
+    return isEn.value ? 'Start' : '开始演示'
   }
 })
 
@@ -1453,7 +1456,7 @@ onUnmounted(() => {
       <!-- 控制面板 - 响应式数组大小限制 -->
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <div>
-          <label class="block text-body-sm font-medium mb-2">算法类型</label>
+          <label class="block text-body-sm font-medium mb-2">{{ isEn ? 'Algorithm' : '算法类型' }}</label>
           <el-select v-model="state.selectedAlgorithm" :disabled="state.isRunning" class="w-full">
             <el-option
               v-for="algo in algorithmTypes"
@@ -1466,8 +1469,8 @@ onUnmounted(() => {
         
         <div>
           <label class="block text-body-sm font-medium mb-2">
-            数组大小: {{ state.arraySize }}
-            <span v-if="isMobile" class="text-caption text-gray-500">(手机端最大15)</span>
+            {{ isEn ? 'Array Size' : '数组大小' }}: {{ state.arraySize }}
+            <span v-if="isMobile" class="text-caption text-gray-500">{{ isEn ? '(Max 15 on mobile)' : '(手机端最大15)' }}</span>
           </label>
           <el-slider
             v-model="state.arraySize"
@@ -1480,7 +1483,7 @@ onUnmounted(() => {
         </div>
         
         <div>
-          <label class="block text-body-sm font-medium mb-2">动画速度: {{ state.animationSpeed }}%</label>
+          <label class="block text-body-sm font-medium mb-2">{{ isEn ? 'Animation Speed' : '动画速度' }}: {{ state.animationSpeed }}%</label>
           <el-slider
             v-model="state.animationSpeed"
             :min="1"
@@ -1505,21 +1508,21 @@ onUnmounted(() => {
           v-if="state.isRunning"
           @click="togglePause"
         >
-          {{ state.isPaused ? '继续' : '暂停' }}
+          {{ state.isPaused ? (isEn ? 'Resume' : '继续') : (isEn ? 'Pause' : '暂停') }}
         </el-button>
         
         <el-button
           @click="stopVisualization"
           :disabled="!state.isRunning && !state.isCompleted"
         >
-          停止
+          {{ isEn ? 'Stop' : '停止' }}
         </el-button>
         
         <el-button 
           @click="generateRandomArray" 
           :disabled="state.isRunning"
         >
-          生成新数组
+          {{ isEn ? 'New Array' : '生成新数组' }}
         </el-button>
       </div>
 
@@ -1527,29 +1530,29 @@ onUnmounted(() => {
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-gray-50 rounded-lg">
         <div class="text-center">
           <div class="text-h2 font-bold text-blue-600 font-mono">{{ formatTime(state.elapsedTime) }}</div>
-          <div class="text-body-sm text-gray-600">执行时间</div>
+          <div class="text-body-sm text-gray-600">{{ isEn ? 'Elapsed Time' : '执行时间' }}</div>
         </div>
         
         <div class="text-center">
           <div class="text-h2 font-bold text-green-600">{{ state.currentRound }} / {{ state.totalRounds }}</div>
-          <div class="text-body-sm text-gray-600">当前轮数</div>
+          <div class="text-body-sm text-gray-600">{{ isEn ? 'Current Round' : '当前轮数' }}</div>
         </div>
         
         <div class="text-center">
           <div class="text-h2 font-bold text-purple-600">{{ state.comparisons }}</div>
-          <div class="text-body-sm text-gray-600">比较次数</div>
+          <div class="text-body-sm text-gray-600">{{ isEn ? 'Comparisons' : '比较次数' }}</div>
         </div>
         
         <div class="text-center">
           <div class="text-h2 font-bold text-orange-600">{{ state.swaps }}</div>
-          <div class="text-body-sm text-gray-600">交换次数</div>
+          <div class="text-body-sm text-gray-600">{{ isEn ? 'Swaps' : '交换次数' }}</div>
         </div>
       </div>
 
       <!-- 进度信息 -->
       <div v-if="state.totalSteps > 0" class="bg-gray-50 p-4 rounded-lg">
         <div class="flex justify-between items-center mb-2">
-          <span class="text-body-sm font-medium">步骤进度: {{ state.currentStep }} / {{ state.totalSteps }}</span>
+          <span class="text-body-sm font-medium">{{ isEn ? 'Step Progress' : '步骤进度' }}: {{ state.currentStep }} / {{ state.totalSteps }}</span>
         </div>
         <el-progress :percentage="Math.round((state.currentStep / state.totalSteps) * 100)" />
         <div v-if="getCurrentStepDescription()" class="mt-2 text-body-sm text-blue-600">
@@ -1605,7 +1608,7 @@ onUnmounted(() => {
         
         <!-- 手机端提示 -->
         <div v-if="isMobile && state.arraySize > 10" class="text-caption text-gray-500 text-center mt-2">
-          💡 可以左右滑动查看完整图表
+          {{ isEn ? '💡 Swipe left/right to view the full chart' : '💡 可以左右滑动查看完整图表' }}
         </div>
       </div>
 
@@ -1613,74 +1616,83 @@ onUnmounted(() => {
       <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-10 gap-2 sm:gap-3 text-caption sm:text-body-sm">
         <div class="flex items-center space-x-1 sm:space-x-2">
           <div class="w-3 h-3 sm:w-4 sm:h-4 bg-gray-300 rounded flex-shrink-0"></div>
-          <span class="truncate">未处理</span>
+          <span class="truncate">{{ isEn ? 'Unsorted' : '未处理' }}</span>
         </div>
         <div class="flex items-center space-x-1 sm:space-x-2">
           <div class="w-3 h-3 sm:w-4 sm:h-4 bg-blue-500 rounded flex-shrink-0"></div>
-          <span class="truncate">比较中</span>
+          <span class="truncate">{{ isEn ? 'Comparing' : '比较中' }}</span>
         </div>
         <div class="flex items-center space-x-1 sm:space-x-2">
           <div class="w-3 h-3 sm:w-4 sm:h-4 bg-red-500 rounded flex-shrink-0"></div>
-          <span class="truncate">交换中</span>
+          <span class="truncate">{{ isEn ? 'Swapping' : '交换中' }}</span>
         </div>
         <div class="flex items-center space-x-1 sm:space-x-2">
           <div class="w-3 h-3 sm:w-4 sm:h-4 bg-green-500 rounded flex-shrink-0"></div>
-          <span class="truncate">已排序</span>
+          <span class="truncate">{{ isEn ? 'Sorted' : '已排序' }}</span>
         </div>
         <div class="flex items-center space-x-1 sm:space-x-2">
           <div class="w-3 h-3 sm:w-4 sm:h-4 bg-purple-500 rounded flex-shrink-0"></div>
-          <span class="truncate">基准值/间隔</span>
+          <span class="truncate">{{ isEn ? 'Pivot/Gap' : '基准值/间隔' }}</span>
         </div>
         <div class="flex items-center space-x-1 sm:space-x-2">
           <div class="w-3 h-3 sm:w-4 sm:h-4 bg-cyan-500 rounded flex-shrink-0"></div>
-          <span class="truncate">当前处理</span>
+          <span class="truncate">{{ isEn ? 'Current' : '当前处理' }}</span>
         </div>
         <div class="flex items-center space-x-1 sm:space-x-2">
           <div class="w-3 h-3 sm:w-4 sm:h-4 bg-orange-500 rounded flex-shrink-0"></div>
-          <span class="truncate">计数/分桶</span>
+          <span class="truncate">{{ isEn ? 'Count/Bucket' : '计数/分桶' }}</span>
         </div>
         <div class="flex items-center space-x-1 sm:space-x-2">
           <div class="w-3 h-3 sm:w-4 sm:h-4 bg-yellow-500 rounded flex-shrink-0"></div>
-          <span class="truncate">统计中</span>
+          <span class="truncate">{{ isEn ? 'Counting' : '统计中' }}</span>
         </div>
         <div class="flex items-center space-x-1 sm:space-x-2">
           <div class="w-3 h-3 sm:w-4 sm:h-4 bg-pink-500 rounded flex-shrink-0"></div>
-          <span class="truncate">数位高亮</span>
+          <span class="truncate">{{ isEn ? 'Digit' : '数位高亮' }}</span>
         </div>
         <div class="flex items-center space-x-1 sm:space-x-2">
           <div class="w-3 h-3 sm:w-4 sm:h-4 bg-lime-500 rounded flex-shrink-0"></div>
-          <span class="truncate">重建/收集</span>
+          <span class="truncate">{{ isEn ? 'Rebuild/Collect' : '重建/收集' }}</span>
         </div>
       </div>
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="功能说明">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
       <div class="space-y-4">
         <div>
-          <h4 class="font-medium mb-2">支持的排序算法：</h4>
+          <h4 class="font-medium mb-2">{{ isEn ? 'Supported Sorting Algorithms:' : '支持的排序算法：' }}</h4>
           <ul class="list-disc list-inside space-y-1 text-body-sm text-gray-600">
-            <li><strong>冒泡排序：</strong>通过重复遍历数组，比较相邻元素并交换，将最大元素"冒泡"到末尾</li>
-            <li><strong>选择排序：</strong>每次选择未排序部分的最小元素，放到已排序部分的末尾</li>
-            <li><strong>插入排序：</strong>将元素逐个插入到已排序部分的正确位置</li>
-            <li><strong>快速排序：</strong>选择基准值，将数组分为小于和大于基准值的两部分，递归排序</li>
-            <li><strong>归并排序：</strong>将数组分为两半，分别排序后合并</li>
-            <li><strong>堆排序：</strong>构建最大堆，重复提取最大元素</li>
-            <li><strong>希尔排序：</strong>改进的插入排序，通过间隔序列进行多轮插入排序</li>
-            <li><strong>计数排序：</strong>统计每个元素出现次数，然后重建有序数组（非比较排序）</li>
-            <li><strong>基数排序：</strong>按数位进行多轮计数排序，从低位到高位依次排序</li>
+            <li v-if="isEn"><strong>Bubble Sort:</strong> Repeatedly traverses the array, comparing and swapping adjacent elements to bubble the largest to the end</li>
+            <li v-else><strong>冒泡排序：</strong>通过重复遍历数组，比较相邻元素并交换，将最大元素"冒泡"到末尾</li>
+            <li v-if="isEn"><strong>Selection Sort:</strong> Selects the minimum element from the unsorted part and places it at the end of the sorted part</li>
+            <li v-else><strong>选择排序：</strong>每次选择未排序部分的最小元素，放到已排序部分的末尾</li>
+            <li v-if="isEn"><strong>Insertion Sort:</strong> Inserts each element into its proper position in the sorted portion</li>
+            <li v-else><strong>插入排序：</strong>将元素逐个插入到已排序部分的正确位置</li>
+            <li v-if="isEn"><strong>Quick Sort:</strong> Picks a pivot, partitions the array into smaller and larger halves, and recursively sorts</li>
+            <li v-else><strong>快速排序：</strong>选择基准值，将数组分为小于和大于基准值的两部分，递归排序</li>
+            <li v-if="isEn"><strong>Merge Sort:</strong> Divides the array in half, sorts each half, and merges them back together</li>
+            <li v-else><strong>归并排序：</strong>将数组分为两半，分别排序后合并</li>
+            <li v-if="isEn"><strong>Heap Sort:</strong> Builds a max-heap and repeatedly extracts the maximum element</li>
+            <li v-else><strong>堆排序：</strong>构建最大堆，重复提取最大元素</li>
+            <li v-if="isEn"><strong>Shell Sort:</strong> Improved insertion sort using gap sequences across multiple passes</li>
+            <li v-else><strong>希尔排序：</strong>改进的插入排序，通过间隔序列进行多轮插入排序</li>
+            <li v-if="isEn"><strong>Counting Sort:</strong> Counts occurrences of each value and reconstructs the sorted array (non-comparison sort)</li>
+            <li v-else><strong>计数排序：</strong>统计每个元素出现次数，然后重建有序数组（非比较排序）</li>
+            <li v-if="isEn"><strong>Radix Sort:</strong> Performs digit-by-digit counting sort from least to most significant digit</li>
+            <li v-else><strong>基数排序：</strong>按数位进行多轮计数排序，从低位到高位依次排序</li>
           </ul>
         </div>
         
         <div>
-          <h4 class="font-medium mb-2">使用说明：</h4>
+          <h4 class="font-medium mb-2">{{ isEn ? 'Instructions:' : '使用说明：' }}</h4>
           <ul class="list-disc list-inside space-y-1 text-body-sm text-gray-600">
-            <li>选择要演示的排序算法</li>
-            <li>调整数组大小和动画速度</li>
-            <li>点击"开始演示"观看算法执行过程</li>
-            <li>可以随时暂停、继续或停止演示</li>
-            <li>不同颜色表示元素的不同状态</li>
-            <li>实时显示执行时间、轮数、比较次数和交换次数</li>
+            <li>{{ isEn ? 'Select the sorting algorithm to visualize' : '选择要演示的排序算法' }}</li>
+            <li>{{ isEn ? 'Adjust array size and animation speed' : '调整数组大小和动画速度' }}</li>
+            <li>{{ isEn ? 'Click "Start" to watch the algorithm execute' : '点击"开始演示"观看算法执行过程' }}</li>
+            <li>{{ isEn ? 'Pause, resume, or stop the visualization anytime' : '可以随时暂停、继续或停止演示' }}</li>
+            <li>{{ isEn ? 'Different colors indicate different element states' : '不同颜色表示元素的不同状态' }}</li>
+            <li>{{ isEn ? 'Real-time display of elapsed time, rounds, comparisons, and swaps' : '实时显示执行时间、轮数、比较次数和交换次数' }}</li>
           </ul>
         </div>
       </div>

@@ -2,9 +2,11 @@
 import { onBeforeUnmount, reactive } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 // import { copy } from '@/utils/string'
 const info = reactive({
-  title: "生成随机数",
   startNum: 1,
   endNum: 100,
   resNum: 0,
@@ -51,7 +53,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Random Number Generator' : '生成随机数'"></DetailHeader>
 
     <div class="flex flex-col items-center p-4 rounded-2xl bg-white">
       <div>
@@ -64,14 +66,14 @@ onBeforeUnmount(() => {
       </div>
 
       <div>
-        <el-button @click="random" type="primary" size="large" v-if="!info.genStatus">生成</el-button>
-        <el-button @click="random" type="primary" size="large" disabled v-else>生成...</el-button>
+        <el-button @click="random" type="primary" size="large" v-if="!info.genStatus">{{ isEn ? 'Generate' : '生成' }}</el-button>
+        <el-button @click="random" type="primary" size="large" disabled v-else>{{ isEn ? 'Generating...' : '生成...' }}</el-button>
       </div>
     </div>
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        可定制范围内进行随机数字，可用于抽奖、点名等用途
+        {{ isEn ? 'Generate random numbers within a custom range, useful for raffles, roll calls, and more' : '可定制范围内进行随机数字，可用于抽奖、点名等用途' }}
       </el-text> 
     </ToolDetail>
 

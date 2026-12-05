@@ -11,6 +11,9 @@ import Upload from '~icons/ep/upload'
 import type { OssConfig } from '@/api/oss'
 import { ossStsProvider } from '@/api/oss'
 import { OssClient, callWithOss, formatSize, guessContentType, isTextFile } from '@/utils/oss'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const props = defineProps<{ config: OssConfig }>()
 
@@ -54,7 +57,7 @@ const openFile = async (key: string) => {
   }
   const name = key.split('/').filter(Boolean).pop() || key
   if (!isTextFile(name)) {
-    ElMessage.warning(`暂不支持编辑 ${name.split('.').pop()} 文件，仅支持文本类型`)
+    ElMessage.warning(isEn.value ? `Editing .${name.split('.').pop()} files is not supported, text files only` : `暂不支持编辑 ${name.split('.').pop()} 文件，仅支持文本类型`)
     return
   }
   const tab: EditorTab = reactive({
@@ -78,7 +81,7 @@ const openFile = async (key: string) => {
     tab.loading = false
     updatePreview(tab)
   } catch (e: any) {
-    ElMessage.error(e.message || '打开文件失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to open file' : '打开文件失败'))
     tab.loading = false
   }
 }
@@ -97,7 +100,7 @@ const updatePreview = (tab: EditorTab) => {
         escapeHtml(JSON.stringify(obj, null, 2))
       }</pre>`
     } catch {
-      tab.previewHtml = `<pre style="color:#ef4444">JSON 解析失败：${escapeHtml(tab.content)}</pre>`
+      tab.previewHtml = `<pre style="color:#ef4444">${isEn.value ? 'JSON parse error: ' : 'JSON 解析失败：'}${escapeHtml(tab.content)}</pre>`
     }
   } else if (ext === 'css' || ext === 'js' || ext === 'ts') {
     tab.previewHtml = `<pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:8px;font-size:12px;overflow:auto;white-space:pre-wrap;">${escapeHtml(tab.content)}</pre>`
@@ -185,11 +188,15 @@ watch(() => activeTab.value?.content, (val) => {
 const closeTab = async (tab: EditorTab) => {
   if (tab.dirty) {
     try {
-      await ElMessageBox.confirm(`${tab.name} 有未保存的修改，确认关闭？`, '关闭文件', {
-        type: 'warning',
-        confirmButtonText: '关闭',
-        cancelButtonText: '取消'
-      })
+      await ElMessageBox.confirm(
+        isEn.value ? `${tab.name} has unsaved changes. Close anyway?` : `${tab.name} 有未保存的修改，确认关闭？`,
+        isEn.value ? 'Close File' : '关闭文件',
+        {
+          type: 'warning',
+          confirmButtonText: isEn.value ? 'Close' : '关闭',
+          cancelButtonText: isEn.value ? 'Cancel' : '取消'
+        }
+      )
     } catch {
       return
     }
@@ -214,9 +221,9 @@ const saveTab = async (tab: EditorTab) => {
     await ossCall(c => c.putObject(tab.key, blob, tab.mime))
     tab.originalContent = tab.content
     tab.dirty = false
-    ElMessage.success(`${tab.name} 保存成功`)
+    ElMessage.success(isEn.value ? `${tab.name} saved` : `${tab.name} 保存成功`)
   } catch (e: any) {
-    ElMessage.error(e.message || '保存失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to save' : '保存失败'))
   } finally {
     tab.saving = false
   }
@@ -235,11 +242,15 @@ const reloadActive = async () => {
   if (!activeTab.value) return
   if (activeTab.value.dirty) {
     try {
-      await ElMessageBox.confirm('重新加载将丢失当前修改，确认？', '重新加载', {
-        type: 'warning',
-        confirmButtonText: '重新加载',
-        cancelButtonText: '取消'
-      })
+      await ElMessageBox.confirm(
+        isEn.value ? 'Reloading will discard unsaved changes. Continue?' : '重新加载将丢失当前修改，确认？',
+        isEn.value ? 'Reload' : '重新加载',
+        {
+          type: 'warning',
+          confirmButtonText: isEn.value ? 'Reload' : '重新加载',
+          cancelButtonText: isEn.value ? 'Cancel' : '取消'
+        }
+      )
     } catch {
       return
     }
@@ -252,9 +263,9 @@ const reloadActive = async () => {
     tab.originalContent = text
     tab.dirty = false
     updatePreview(tab)
-    ElMessage.success('已重新加载')
+    ElMessage.success(isEn.value ? 'Reloaded' : '已重新加载')
   } catch (e: any) {
-    ElMessage.error(e.message || '加载失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to load' : '加载失败'))
   } finally {
     tab.loading = false
   }
@@ -311,7 +322,7 @@ const loadOpenDialog = async (prefix: string) => {
     ]
     openDialogPrefix.value = prefix
   } catch (e: any) {
-    ElMessage.error(e.message || '列举失败')
+    ElMessage.error(e.message || (isEn.value ? 'Failed to list files' : '列举失败'))
   } finally {
     openDialogLoading.value = false
   }
@@ -323,7 +334,7 @@ const enterOpenFolder = (prefix: string) => {
 
 const pickOpenFile = async (key: string, name: string) => {
   if (!isTextFile(name)) {
-    ElMessage.warning('仅文本类文件可在编辑器中打开')
+    ElMessage.warning(isEn.value ? 'Only text files can be opened in the editor' : '仅文本类文件可在编辑器中打开')
     return
   }
   showOpenDialog.value = false
@@ -333,12 +344,16 @@ const pickOpenFile = async (key: string, name: string) => {
 const newFile = async () => {
   let nameInput: string | null = null
   try {
-    const res: any = await ElMessageBox.prompt('输入新文件名（包含路径，如：test.html）', '新建文件', {
-      inputPattern: /^[\w\-./]+\.[a-zA-Z0-9]+$/,
-      inputErrorMessage: '请输入合法的文件名（含扩展名）',
-      confirmButtonText: '创建',
-      cancelButtonText: '取消'
-    })
+    const res: any = await ElMessageBox.prompt(
+      isEn.value ? 'Enter new file name (with path, e.g. test.html)' : '输入新文件名（包含路径，如：test.html）',
+      isEn.value ? 'New File' : '新建文件',
+      {
+        inputPattern: /^[\w\-./]+\.[a-zA-Z0-9]+$/,
+        inputErrorMessage: isEn.value ? 'Please enter a valid file name with extension' : '请输入合法的文件名（含扩展名）',
+        confirmButtonText: isEn.value ? 'Create' : '创建',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消'
+      }
+    )
     nameInput = res.value
   } catch {
     return
@@ -359,7 +374,7 @@ const newFile = async () => {
   tabs.value.push(tab)
   activeTabId.value = tab.id
   updatePreview(tab)
-  ElMessage.success('新文件已创建（编辑后点击保存即可上传到 OSS）')
+  ElMessage.success(isEn.value ? 'File created (click Save after editing to upload to OSS)' : '新文件已创建（编辑后点击保存即可上传到 OSS）')
 }
 
 // 跟踪当前 Tab 所在的 OSS 前缀
@@ -390,17 +405,17 @@ watch(activeTabId, (id) => {
           <el-icon class="tab-close" @click.stop="closeTab(tab)"><Close /></el-icon>
         </div>
         <div v-if="tabs.length === 0" class="no-tabs">
-          还没有打开的文件
+          {{ isEn ? 'No open files' : '还没有打开的文件' }}
         </div>
       </div>
       <div class="tabs-actions">
-        <el-tooltip content="从 OSS 打开文件" placement="top">
+        <el-tooltip :content="isEn ? 'Open file from OSS' : '从 OSS 打开文件'" placement="top">
           <el-button :icon="DocumentCopy" size="small" plain @click="openDialog" />
         </el-tooltip>
-        <el-tooltip content="新建文件" placement="top">
+        <el-tooltip :content="isEn ? 'New file' : '新建文件'" placement="top">
           <el-button :icon="Plus" size="small" plain @click="newFile" />
         </el-tooltip>
-        <el-tooltip content="保存当前" placement="top">
+        <el-tooltip :content="isEn ? 'Save current' : '保存当前'" placement="top">
           <el-button
             :icon="Upload"
             size="small"
@@ -410,13 +425,13 @@ watch(activeTabId, (id) => {
             @click="saveActive"
           />
         </el-tooltip>
-        <el-tooltip content="保存全部" placement="top">
-          <el-button :icon="Upload" size="small" :disabled="!hasDirty" @click="saveAll">全部</el-button>
+        <el-tooltip :content="isEn ? 'Save all' : '保存全部'" placement="top">
+          <el-button :icon="Upload" size="small" :disabled="!hasDirty" @click="saveAll">{{ isEn ? 'All' : '全部' }}</el-button>
         </el-tooltip>
-        <el-tooltip content="重新加载" placement="top">
+        <el-tooltip :content="isEn ? 'Reload' : '重新加载'" placement="top">
           <el-button :icon="Refresh" size="small" plain :disabled="!activeTab" @click="reloadActive" />
         </el-tooltip>
-        <el-tooltip :content="showPreview ? '隐藏预览' : '显示预览'" placement="top">
+        <el-tooltip :content="showPreview ? (isEn ? 'Hide preview' : '隐藏预览') : (isEn ? 'Show preview' : '显示预览')" placement="top">
           <el-button :icon="View" size="small" :type="showPreview ? 'primary' : 'default'" @click="showPreview = !showPreview" />
         </el-tooltip>
       </div>
@@ -429,13 +444,13 @@ watch(activeTabId, (id) => {
           v-model="activeTab.content"
           class="code-textarea"
           spellcheck="false"
-          :placeholder="`编辑 ${activeTab.name}...`"
+          :placeholder="isEn ? `Edit ${activeTab.name}...` : `编辑 ${activeTab.name}...`"
         />
       </div>
       <div v-if="showPreview" class="preview-pane">
         <div class="preview-header">
           <el-icon><View /></el-icon>
-          <span>实时预览</span>
+          <span>{{ isEn ? 'Live Preview' : '实时预览' }}</span>
           <span class="preview-name">{{ activeTab.name }}</span>
         </div>
         <iframe ref="iframeRef" class="preview-iframe" sandbox="allow-scripts" :srcdoc="activeTab.previewHtml || ''" />
@@ -444,7 +459,7 @@ watch(activeTabId, (id) => {
 
     <!-- 空状态 -->
     <div v-else class="empty-editor">
-      <el-empty description="从上方工具栏点击“打开文件”选择 OSS 中的文本文件，或点击“新建文件”创建一个">
+      <el-empty :description="isEn ? 'Click “Open file” above to pick a text file from OSS, or click “New file” to create one' : '从上方工具栏点击“打开文件”选择 OSS 中的文本文件，或点击“新建文件”创建一个'">
         <template #image>
           <el-icon :size="80" color="#fdba74"><Document /></el-icon>
         </template>
@@ -454,7 +469,7 @@ watch(activeTabId, (id) => {
     <!-- 打开文件对话框 -->
     <el-dialog
       v-model="showOpenDialog"
-      title="选择 OSS 文件"
+      :title="isEn ? 'Select OSS File' : '选择 OSS 文件'"
       width="600px"
       class="open-dialog"
       destroy-on-close
@@ -490,7 +505,7 @@ watch(activeTabId, (id) => {
             <span v-if="!item.name.endsWith('/')" class="open-size">{{ formatSize(item.size) }}</span>
           </div>
           <div v-if="openDialogObjects.length === 0 && !openDialogLoading" class="open-empty">
-            空目录
+            {{ isEn ? 'Empty directory' : '空目录' }}
           </div>
         </div>
       </div>

@@ -3,17 +3,20 @@ import { reactive, ref, computed, onUnmounted, watch } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { ElMessage } from 'element-plus'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '24 点（算 24）',
 })
 
 // 难度选项（控制牌池范围）
-const difficultyOptions = [
-  { label: '简单 (1-9)', value: 'easy', min: 1, max: 9, count: 4, allowDecimal: false, desc: '全部为 1-9 的整数' },
-  { label: '普通 (1-10)', value: 'normal', min: 1, max: 10, count: 4, allowDecimal: false, desc: '可能出现 10，但仍只用整数运算' },
-  { label: '困难 (1-13)', value: 'hard', min: 1, max: 13, count: 4, allowDecimal: true, desc: '可能含 11/12/13，允许小数中间结果' },
-]
+const difficultyOptions = computed(() => [
+  { label: isEn.value ? 'Easy (1-9)' : '简单 (1-9)', value: 'easy', min: 1, max: 9, count: 4, allowDecimal: false, desc: isEn.value ? 'Integers from 1 to 9 only' : '全部为 1-9 的整数' },
+  { label: isEn.value ? 'Normal (1-10)' : '普通 (1-10)', value: 'normal', min: 1, max: 10, count: 4, allowDecimal: false, desc: isEn.value ? 'Includes 10, integer operations only' : '可能出现 10，但仍只用整数运算' },
+  { label: isEn.value ? 'Hard (1-13)' : '困难 (1-13)', value: 'hard', min: 1, max: 13, count: 4, allowDecimal: true, desc: isEn.value ? 'Includes 11/12/13, allows decimal intermediates' : '可能含 11/12/13，允许小数中间结果' },
+])
 
 // 当前难度
 const selectedDifficulty = ref<'easy' | 'normal' | 'hard'>('easy')
@@ -72,7 +75,7 @@ const expressionIsValid = computed(() => {
 
 // 当前选中的难度配置
 const currentDifficulty = computed(() => {
-  return difficultyOptions.find(o => o.value === selectedDifficulty.value)!
+  return difficultyOptions.value.find(o => o.value === selectedDifficulty.value)!
 })
 
 // =================== 游戏控制 ===================
@@ -246,19 +249,23 @@ const clearExpression = () => {
 const submitAnswer = () => {
   if (!gameState.isStarted) return
   if (gameState.remaining.length > 0) {
-    gameState.feedback = `还有 ${gameState.remaining.length} 张牌没用上，请用完所有牌`
+    gameState.feedback = isEn.value
+      ? `${gameState.remaining.length} card(s) unused. Please use all 4 cards.`
+      : `还有 ${gameState.remaining.length} 张牌没用上，请用完所有牌`
     gameState.feedbackType = 'error'
     return
   }
   const value = safeEval(gameState.expression)
   if (value === null) {
-    gameState.feedback = '表达式不合法，请检查'
+    gameState.feedback = isEn.value ? 'Invalid expression, please check' : '表达式不合法，请检查'
     gameState.feedbackType = 'error'
     return
   }
   const close = Math.abs(value - 24) < 1e-6
   if (close) {
-    gameState.feedback = `🎉 正确！${gameState.expression} = ${formatNumber(value)}`
+    gameState.feedback = isEn.value
+      ? `🎉 Correct! ${gameState.expression} = ${formatNumber(value)}`
+      : `🎉 正确！${gameState.expression} = ${formatNumber(value)}`
     gameState.feedbackType = 'success'
     gameState.streak += 1
     gameState.solvedCount += 1
@@ -269,10 +276,12 @@ const submitAnswer = () => {
       expression: gameState.expression,
       time: gameState.elapsed,
     })
-    ElMessage.success(`答对了！当前连胜 ${gameState.streak} 局`)
+    ElMessage.success(isEn.value ? `Correct! Current streak: ${gameState.streak}` : `答对了！当前连胜 ${gameState.streak} 局`)
     stopTimer()
   } else {
-    gameState.feedback = `结果 ${formatNumber(value)}，不等于 24`
+    gameState.feedback = isEn.value
+      ? `Result is ${formatNumber(value)}, not 24`
+      : `结果 ${formatNumber(value)}，不等于 24`
     gameState.feedbackType = 'error'
     gameState.streak = 0
     gameState.failedCount += 1
@@ -292,10 +301,10 @@ const skipCard = () => {
   gameState.history.unshift({
     cards: [...gameState.cards],
     solved: false,
-    expression: '跳过',
+    expression: isEn.value ? 'Skipped' : '跳过',
     time: gameState.elapsed,
   })
-  ElMessage.info('已跳过本题')
+  ElMessage.info(isEn.value ? 'Round skipped' : '已跳过本题')
   startGame()
 }
 
@@ -307,7 +316,7 @@ const showHint = () => {
     gameState.hintExpression = sol
   } else {
     gameState.hintVisible = false
-    ElMessage.warning('无解，但发牌时已保证有解，请检查输入')
+    ElMessage.warning(isEn.value ? 'No solution found; please check input' : '无解，但发牌时已保证有解，请检查输入')
   }
 }
 
@@ -457,27 +466,31 @@ watch(selectedDifficulty, () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Make 24' : info.title"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white shadow-sm">
       <!-- 顶部：标题与说明 -->
       <div class="text-center mb-5">
         <div class="text-3xl mb-1">🧮</div>
-        <h2 class="text-xl font-bold text-gray-800 mb-1">24 点</h2>
-        <p class="text-gray-500 text-xs">用四张牌的数字和 + - × ÷ （以及括号）算出 24</p>
+        <h2 class="text-xl font-bold text-gray-800 mb-1">{{ isEn ? 'Make 24' : '24 点' }}</h2>
+        <p class="text-gray-500 text-xs">{{ isEn ? 'Use 4 cards with + - × ÷ (and parentheses) to make 24' : '用四张牌的数字和 + - × ÷ （以及括号）算出 24' }}</p>
       </div>
 
       <!-- 难度选择 / 游戏未开始 -->
       <div v-if="!gameState.isStarted" class="max-w-md mx-auto">
         <div class="bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl p-5">
           <div class="text-4xl mb-3 text-center">🎴</div>
-          <p class="text-gray-700 mb-4 text-center text-sm">
+          <p class="text-gray-700 mb-4 text-center text-sm" v-if="isEn">
+            Choose a difficulty to start. 4 random cards will be dealt.<br>
+            Use +, -, ×, ÷ and parentheses to reach <b>24</b>.
+          </p>
+          <p class="text-gray-700 mb-4 text-center text-sm" v-else>
             选择难度开始游戏。系统会从牌池中随机发 4 张牌，<br>
             你需要用 +、-、×、÷ 和括号把结果算成 <b>24</b>。
           </p>
 
           <div class="mb-4">
-            <label class="block text-sm font-medium text-gray-700 mb-2">难度</label>
+            <label class="block text-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Difficulty' : '难度' }}</label>
             <div class="grid grid-cols-1 gap-2">
               <label
                 v-for="opt in difficultyOptions"
@@ -505,7 +518,7 @@ watch(selectedDifficulty, () => {
             @click="startGame"
             class="w-full bg-gradient-to-r from-blue-500 to-purple-500 text-white py-3 px-6 rounded-lg font-medium hover:from-blue-600 hover:to-purple-600 transition-all duration-200 transform hover:scale-[1.02]"
           >
-            开始游戏
+            {{ isEn ? 'Start Game' : '开始游戏' }}
           </button>
         </div>
       </div>
@@ -514,10 +527,10 @@ watch(selectedDifficulty, () => {
       <div v-else class="max-w-lg mx-auto">
         <!-- 状态栏 -->
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-gray-500">
-          <span>难度：{{ currentDifficulty.label }}</span>
-          <span>用时：<b class="text-gray-700">{{ formatTime(gameState.elapsed) }}</b></span>
-          <span>连胜：<b class="text-orange-500">{{ gameState.streak }}</b></span>
-          <span>最佳：<b class="text-purple-500">{{ gameState.bestStreak }}</b></span>
+          <span>{{ isEn ? 'Difficulty:' : '难度：' }}{{ currentDifficulty.label }}</span>
+          <span>{{ isEn ? 'Time:' : '用时：' }}<b class="text-gray-700">{{ formatTime(gameState.elapsed) }}</b></span>
+          <span>{{ isEn ? 'Streak:' : '连胜：' }}<b class="text-orange-500">{{ gameState.streak }}</b></span>
+          <span>{{ isEn ? 'Best:' : '最佳：' }}<b class="text-purple-500">{{ gameState.bestStreak }}</b></span>
         </div>
 
         <!-- 四张牌 -->
@@ -540,13 +553,13 @@ watch(selectedDifficulty, () => {
         <!-- 表达式显示 -->
         <div class="bg-gray-50 rounded-xl border border-gray-200 px-4 py-3 mb-3 min-h-[64px] flex items-center justify-between gap-3">
           <div class="flex-1 min-w-0">
-            <div class="text-xs text-gray-400 mb-1">表达式</div>
+            <div class="text-xs text-gray-400 mb-1">{{ isEn ? 'Expression' : '表达式' }}</div>
             <div class="text-2xl font-mono font-semibold text-gray-800 break-all leading-tight">
-              {{ gameState.expression || '点击下方按钮构建表达式…' }}
+              {{ gameState.expression || (isEn ? 'Tap cards & operators below...' : '点击下方按钮构建表达式…') }}
             </div>
           </div>
           <div class="text-right min-w-[72px]">
-            <div class="text-xs text-gray-400">实时值</div>
+            <div class="text-xs text-gray-400">{{ isEn ? 'Value' : '实时值' }}</div>
             <div
               class="text-2xl font-bold"
               :class="expressionValue !== null && Math.abs(expressionValue - 24) < 1e-6
@@ -587,19 +600,19 @@ watch(selectedDifficulty, () => {
               @click="undo"
               class="py-2 text-sm font-medium rounded-lg bg-amber-100 text-amber-700 hover:bg-amber-200 active:scale-95 transition"
             >
-              ⬅ 撤销
+              {{ isEn ? '⬅ Undo' : '⬅ 撤销' }}
             </button>
             <button
               @click="clearExpression"
               class="py-2 text-sm font-medium rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300 active:scale-95 transition"
             >
-              清空
+              {{ isEn ? 'Clear' : '清空' }}
             </button>
             <button
               @click="showHint"
               class="py-2 text-sm font-medium rounded-lg bg-purple-100 text-purple-700 hover:bg-purple-200 active:scale-95 transition"
             >
-              💡 提示
+              {{ isEn ? '💡 Hint' : '💡 提示' }}
             </button>
           </div>
         </div>
@@ -609,7 +622,7 @@ watch(selectedDifficulty, () => {
           v-if="gameState.hintVisible"
           class="mb-3 p-3 rounded-lg bg-purple-50 border border-purple-200 text-sm"
         >
-          <div class="font-medium text-purple-700 mb-1">参考解法</div>
+          <div class="font-medium text-purple-700 mb-1">{{ isEn ? 'Reference Solution' : '参考解法' }}</div>
           <div class="font-mono text-purple-900">{{ gameState.hintExpression }} = 24</div>
         </div>
 
@@ -632,13 +645,13 @@ watch(selectedDifficulty, () => {
               ? 'bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600'
               : 'bg-gray-300 cursor-not-allowed'"
           >
-            ✅ 提交
+            {{ isEn ? '✅ Submit' : '✅ 提交' }}
           </button>
           <button
             @click="gameState.feedbackType === 'success' ? nextRound() : skipCard()"
             class="py-3 rounded-lg font-semibold bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white active:scale-95 transition"
           >
-            {{ gameState.feedbackType === 'success' ? '➡ 下一题' : '⏭ 跳过本题' }}
+            {{ gameState.feedbackType === 'success' ? (isEn ? '➡ Next' : '➡ 下一题') : (isEn ? '⏭ Skip' : '⏭ 跳过本题') }}
           </button>
         </div>
 
@@ -647,7 +660,7 @@ watch(selectedDifficulty, () => {
             @click="resetGame"
             class="text-xs text-gray-400 hover:text-gray-600 underline"
           >
-            返回难度选择
+            {{ isEn ? 'Change Difficulty' : '返回难度选择' }}
           </button>
         </div>
       </div>
@@ -655,7 +668,7 @@ watch(selectedDifficulty, () => {
 
     <!-- 历史记录 -->
     <div v-if="gameState.history.length" class="p-4 rounded-2xl bg-white shadow-sm mt-3">
-      <h3 class="text-sm font-semibold text-gray-700 mb-2">最近记录</h3>
+      <h3 class="text-sm font-semibold text-gray-700 mb-2">{{ isEn ? 'Recent History' : '最近记录' }}</h3>
       <div class="space-y-1">
         <div
           v-for="(h, i) in gameState.history.slice(0, 8)"
@@ -669,15 +682,24 @@ watch(selectedDifficulty, () => {
         </div>
       </div>
       <div class="mt-2 flex justify-between text-xs text-gray-500">
-        <span>已解：{{ gameState.solvedCount }}</span>
-        <span>跳过/失败：{{ gameState.failedCount }}</span>
-        <span>最佳连胜：{{ gameState.bestStreak }}</span>
+        <span>{{ isEn ? 'Solved:' : '已解：' }}{{ gameState.solvedCount }}</span>
+        <span>{{ isEn ? 'Skipped/Failed:' : '跳过/失败：' }}{{ gameState.failedCount }}</span>
+        <span>{{ isEn ? 'Best Streak:' : '最佳连胜：' }}{{ gameState.bestStreak }}</span>
       </div>
     </div>
 
     <!-- 游戏说明 -->
-    <ToolDetail title="玩法说明">
-      <div class="space-y-2 text-sm text-gray-600">
+    <ToolDetail :title="isEn ? 'How to Play' : '玩法说明'">
+      <div v-if="isEn" class="space-y-2 text-sm text-gray-600">
+        <p>• Click the 4 cards to add them to your expression; each card can only be used once</p>
+        <p>• Use +, -, ×, ÷ operators and parentheses to change order of operations</p>
+        <p>• Example: <code class="bg-gray-100 px-1 rounded">3 × (8 - 6 ÷ 2) = 24</code></p>
+        <p>• Reach 24 to win; faster times and longer streaks are better</p>
+        <p>• Stuck? Click 💡 Hint to see a reference solution</p>
+        <p>• Hard mode includes 11–13 and allows intermediate decimal results</p>
+        <p>• Every dealt hand is guaranteed to have at least one solution 🎲</p>
+      </div>
+      <div v-else class="space-y-2 text-sm text-gray-600">
         <p>• 点击四张牌中的数字加入到表达式中，每张牌只能用一次</p>
         <p>• 使用 +、-、×、÷ 四个运算符；可加括号改变运算顺序</p>
         <p>• 例如 <code class="bg-gray-100 px-1 rounded">3 × (8 - 6 ÷ 2) = 24</code></p>

@@ -5,6 +5,9 @@ import Download from '~icons/ep/download'
 import Switch from '~icons/ep/switch'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "PNG/JPG格式互转",
@@ -68,7 +71,7 @@ const doConvert = () => {
     converting.value = false
     convertedSrc.value = ''
     convertedSize.value = 0
-    ElMessage.error('图片加载或解码失败，请检查文件格式')
+    ElMessage.error(isEn.value ? 'Failed to load or decode image. Please check the file format.' : '图片加载或解码失败，请检查文件格式')
   }
   img.src = originalSrc.value
 }
@@ -129,11 +132,11 @@ const download = () => {
         drag
       >
         <el-button type="primary" size="large">
-          上传 PNG 或 JPG 图片
+          {{ isEn ? 'Upload PNG or JPG Image' : '上传 PNG 或 JPG 图片' }}
         </el-button>
         <template #tip>
           <div class="el-upload__tip text-gray-400 mt-1">
-            支持 PNG、JPG 格式，自动检测并转换
+            {{ isEn ? 'Supports PNG and JPG formats with automatic detection and conversion' : '支持 PNG、JPG 格式，自动检测并转换' }}
           </div>
         </template>
       </el-upload>
@@ -151,7 +154,7 @@ const download = () => {
 
           <!-- JPG 质量滑块 -->
           <div v-if="targetFormat === 'jpeg'" class="flex items-center gap-2 ml-2">
-            <span class="text-body-sm text-gray-500 whitespace-nowrap">质量:</span>
+            <span class="text-body-sm text-gray-500 whitespace-nowrap">{{ isEn ? 'Quality:' : '质量:' }}</span>
             <el-slider
               v-model="jpegQuality"
               :min="0.1"
@@ -167,7 +170,7 @@ const download = () => {
 
           <el-button type="primary" size="small" @click="download" :disabled="!convertedSrc">
             <el-icon class="mr-1"><Download /></el-icon>
-            下载 {{ formatLabel(targetFormat) }}
+            {{ isEn ? 'Download' : '下载' }} {{ formatLabel(targetFormat) }}
           </el-button>
         </div>
 
@@ -176,18 +179,18 @@ const download = () => {
           <!-- 原图 -->
           <div class="flex-1 border rounded-lg overflow-hidden">
             <div class="bg-gray-100 px-3 py-2 text-body-sm font-medium flex justify-between items-center">
-              <span>原图 ({{ sourceFormat.toUpperCase() }})</span>
+              <span>{{ isEn ? 'Original' : '原图' }} ({{ sourceFormat.toUpperCase() }})</span>
               <span class="text-gray-500">{{ formatSize(originalSize) }}</span>
             </div>
             <div class="flex items-center justify-center bg-[repeating-conic-gradient(#eee_0%_25%,transparent_0%_50%)_50%/20px_20px] p-2 min-h-[200px]">
-              <img :src="originalSrc" class="max-w-full max-h-[400px] object-contain" alt="原图" />
+              <img :src="originalSrc" class="max-w-full max-h-[400px] object-contain" :alt="isEn ? 'Original' : '原图'" />
             </div>
           </div>
 
           <!-- 转换后 -->
           <div class="flex-1 border rounded-lg overflow-hidden" :class="{ 'opacity-50': converting }">
             <div class="bg-gray-100 px-3 py-2 text-body-sm font-medium flex justify-between items-center">
-              <span>转换后 ({{ formatLabel(targetFormat) }})</span>
+              <span>{{ isEn ? 'Converted' : '转换后' }} ({{ formatLabel(targetFormat) }})</span>
               <span class="flex items-center gap-2">
                 <span v-if="sizePercent() > 0" class="text-green-600 text-caption">-{{ sizePercent() }}%</span>
                 <span v-else-if="sizePercent() < 0" class="text-orange-500 text-caption">+{{ Math.abs(sizePercent()) }}%</span>
@@ -195,8 +198,8 @@ const download = () => {
               </span>
             </div>
             <div class="flex items-center justify-center bg-[repeating-conic-gradient(#eee_0%_25%,transparent_0%_50%)_50%/20px_20px] p-2 min-h-[200px]">
-              <img v-if="convertedSrc" :src="convertedSrc" class="max-w-full max-h-[400px] object-contain" alt="转换后" />
-              <span v-else class="text-gray-400">转换中...</span>
+              <img v-if="convertedSrc" :src="convertedSrc" class="max-w-full max-h-[400px] object-contain" :alt="isEn ? 'Converted' : '转换后'" />
+              <span v-else class="text-gray-400">{{ isEn ? 'Converting...' : '转换中...' }}</span>
             </div>
           </div>
         </div>
@@ -204,17 +207,26 @@ const download = () => {
 
       <!-- 空状态 -->
       <div v-else class="flex items-center justify-center min-h-[200px]">
-        <el-empty description="上传图片即可开始转换" :image-size="80" />
+        <el-empty :description="isEn ? 'Upload an image to start converting' : '上传图片即可开始转换'" :image-size="80" />
       </div>
     </div>
 
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        在线 PNG 与 JPG 格式互转工具。<br>
-        上传 PNG 或 JPG 图片，自动识别格式并转换为目标格式；<br>
-        转换 JPG 时可调节输出质量（10%~100%）；<br>
-        预览区域对比原图与转换后效果，显示文件大小变化；<br>
-        纯前端 Canvas 处理，无需上传服务器，保护隐私安全。
+        <template v-if="isEn">
+          Online PNG &amp; JPG format converter.<br>
+          Upload a PNG or JPG image to automatically detect and convert to the target format;<br>
+          Adjustable output quality (10%~100%) when converting to JPG;<br>
+          Side-by-side preview comparing original and converted images with file size changes;<br>
+          Pure client-side Canvas processing with no server uploads, keeping your files private.
+        </template>
+        <template v-else>
+          在线 PNG 与 JPG 格式互转工具。<br>
+          上传 PNG 或 JPG 图片，自动识别格式并转换为目标格式；<br>
+          转换 JPG 时可调节输出质量（10%~100%）；<br>
+          预览区域对比原图与转换后效果，显示文件大小变化；<br>
+          纯前端 Canvas 处理，无需上传服务器，保护隐私安全。
+        </template>
       </el-text>
     </ToolDetail>
   </div>

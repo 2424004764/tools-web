@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { useLocale } from '@/i18n'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '无限捏泡泡纸（Bubble Wrap）',
@@ -116,20 +119,21 @@ onBeforeUnmount(() => {
       <!-- 顶部状态与控制 -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-4 text-sm">
-          <span>第 <strong class="text-blue-600">{{ sheetCount }}</strong> 张</span>
-          <span>本张进度：<strong>{{ poppedInSheet }} / {{ TOTAL }}</strong></span>
-          <span>累计捏破：<strong class="text-emerald-600">{{ totalPopped }}</strong> 个</span>
+          <span v-if="isEn">Sheet <strong class="text-blue-600">#{{ sheetCount }}</strong></span>
+          <span v-else>第 <strong class="text-blue-600">{{ sheetCount }}</strong> 张</span>
+          <span>{{ isEn ? 'Progress: ' : '本张进度：' }}<strong>{{ poppedInSheet }} / {{ TOTAL }}</strong></span>
+          <span>{{ isEn ? 'Total popped: ' : '累计捏破：' }}<strong class="text-emerald-600">{{ totalPopped }}</strong>{{ isEn ? '' : ' 个' }}</span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <el-radio-group v-model="theme" size="small">
-            <el-radio-button label="blue">冰蓝</el-radio-button>
-            <el-radio-button label="pink">樱粉</el-radio-button>
-            <el-radio-button label="mint">薄荷</el-radio-button>
-            <el-radio-button label="amber">暖橘</el-radio-button>
+            <el-radio-button label="blue">{{ isEn ? 'Ice Blue' : '冰蓝' }}</el-radio-button>
+            <el-radio-button label="pink">{{ isEn ? 'Sakura Pink' : '樱粉' }}</el-radio-button>
+            <el-radio-button label="mint">{{ isEn ? 'Mint' : '薄荷' }}</el-radio-button>
+            <el-radio-button label="amber">{{ isEn ? 'Warm Amber' : '暖橘' }}</el-radio-button>
           </el-radio-group>
-          <el-switch v-model="soundOn" active-text="音效" />
-          <el-button size="small" type="primary" @click="newSheet">换一张新膜</el-button>
+          <el-switch v-model="soundOn" :active-text="isEn ? 'Sound' : '音效'" />
+          <el-button size="small" type="primary" @click="newSheet">{{ isEn ? 'New Sheet' : '换一张新膜' }}</el-button>
         </div>
       </div>
 
@@ -158,12 +162,16 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <p class="text-center text-xs text-gray-400">支持点击或按住鼠标/手指连续滑动捏破，整张捏完自动换新膜</p>
+      <p class="text-center text-xs text-gray-400">
+        {{ isEn ? 'Click or drag continuously to pop bubbles. A fresh sheet appears automatically when finished.' : '支持点击或按住鼠标/手指连续滑动捏破，整张捏完自动换新膜' }}
+      </p>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        无限解压电子泡泡纸，支持点击与滑动连捏，内置清脆爆破音效与手机触感震动，整张捏完自动刷新下一张。
+        {{ isEn
+          ? 'Endless stress-relief virtual bubble wrap. Tap or drag to pop bubbles with crisp popping sound effects and haptic feedback on mobile. Automatically refreshes with a new sheet once all bubbles are popped.'
+          : '无限解压电子泡泡纸，支持点击与滑动连捏，内置清脆爆破音效与手机触感震动，整张捏完自动刷新下一张。' }}
       </el-text>
     </ToolDetail>
   </div>

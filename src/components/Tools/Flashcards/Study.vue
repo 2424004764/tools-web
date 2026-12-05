@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { useUserStore } from '@/store/modules/user'
+import { useLocale } from '@/i18n'
 import {
   fetchDueQueue,
   reviewCard,
@@ -12,6 +13,7 @@ import {
   type FlashcardReviewResponse,
 } from '@/api/flashcards'
 
+const { isEn } = useLocale()
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
@@ -62,7 +64,7 @@ async function load() {
     queue.value = data.queue
     sessionStart.value = Date.now()
   } catch (err: any) {
-    ElMessage.error(err?.response?.data?.error || err?.message || '加载失败')
+    ElMessage.error(err?.response?.data?.error || err?.message || (isEn.value ? 'Failed to load' : '加载失败'))
   } finally {
     loading.value = false
   }
@@ -97,7 +99,7 @@ async function grade(g: 0 | 3 | 4 | 5) {
       submitting.value = false
     }, 280)
   } catch (err: any) {
-    ElMessage.error(err?.response?.data?.error || err?.message || '提交失败')
+    ElMessage.error(err?.response?.data?.error || err?.message || (isEn.value ? 'Failed to submit' : '提交失败'))
     submitting.value = false
   }
 }
@@ -108,9 +110,9 @@ function endSession() {
 
 function fmtDuration(ms: number) {
   const s = Math.floor(ms / 1000)
-  if (s < 60) return `${s} 秒`
+  if (s < 60) return isEn.value ? `${s}s` : `${s} 秒`
   const m = Math.floor(s / 60)
-  return `${m} 分 ${s % 60} 秒`
+  return isEn.value ? `${m}m ${s % 60}s` : `${m} 分 ${s % 60} 秒`
 }
 
 function reload() {
@@ -159,45 +161,45 @@ watch(finished, (v) => {
 
 <template>
   <div>
-    <ToolDetail title="闪卡复习 - 学习模式" id="flashcards-study">
+    <ToolDetail :title="isEn ? 'Flashcards - Study Mode' : '闪卡复习 - 学习模式'" id="flashcards-study">
       <template #default>
-        <div v-if="loading" class="py-12 text-center text-text-secondary">加载复习队列中...</div>
+        <div v-if="loading" class="py-12 text-center text-text-secondary">{{ isEn ? 'Loading review queue...' : '加载复习队列中...' }}</div>
 
         <div v-else-if="!queueInfo || queue.length === 0" class="py-12 text-center">
-          <div class="text-base">🎉 今日复习已完成</div>
+          <div class="text-base">{{ isEn ? '🎉 All done for today' : '🎉 今日复习已完成' }}</div>
           <div class="mt-1 text-sm text-text-secondary">
-            该卡组暂无到期卡片。<span v-if="queueInfo?.deck">（{{ queueInfo.deck.name }}）</span>
+            {{ isEn ? 'No due cards in this deck.' : '该卡组暂无到期卡片。' }}<span v-if="queueInfo?.deck">{{ isEn ? ` (${queueInfo.deck.name})` : `（${queueInfo.deck.name}）` }}</span>
           </div>
-          <el-button class="mt-4" @click="backToManage">返回卡组</el-button>
+          <el-button class="mt-4" @click="backToManage">{{ isEn ? 'Back to Deck' : '返回卡组' }}</el-button>
         </div>
 
         <div v-else-if="finished">
           <!-- 复习完成小结 -->
           <div class="rounded-2xl border border-border-subtle bg-white p-6">
-            <div class="text-center text-lg font-medium">🎉 本次复习已完成</div>
+            <div class="text-center text-lg font-medium">{{ isEn ? '🎉 Session Complete' : '🎉 本次复习已完成' }}</div>
             <div class="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
               <div class="rounded-lg bg-slate-50 p-3 text-center">
                 <div class="text-2xl font-semibold">{{ sessionStats.reviewed }}</div>
-                <div class="text-xs text-text-secondary">复习总数</div>
+                <div class="text-xs text-text-secondary">{{ isEn ? 'Reviewed' : '复习总数' }}</div>
               </div>
               <div class="rounded-lg bg-primary-50 p-3 text-center">
                 <div class="text-2xl font-semibold text-primary-700">{{ fmtDuration(sessionStats.ms) }}</div>
-                <div class="text-xs text-text-secondary">耗时</div>
+                <div class="text-xs text-text-secondary">{{ isEn ? 'Duration' : '耗时' }}</div>
               </div>
               <div class="rounded-lg bg-rose-50 p-3 text-center">
                 <div class="text-2xl font-semibold text-rose-700">{{ sessionStats.again }}</div>
-                <div class="text-xs text-text-secondary">忘记</div>
+                <div class="text-xs text-text-secondary">{{ isEn ? 'Again' : '忘记' }}</div>
               </div>
               <div class="rounded-lg bg-emerald-50 p-3 text-center">
                 <div class="text-2xl font-semibold text-emerald-700">
                   {{ sessionStats.good + sessionStats.easy }}
                 </div>
-                <div class="text-xs text-text-secondary">良好 + 简单</div>
+                <div class="text-xs text-text-secondary">{{ isEn ? 'Good + Easy' : '良好 + 简单' }}</div>
               </div>
             </div>
             <div class="mt-4 flex justify-center gap-2">
-              <el-button @click="backToManage">返回卡组</el-button>
-              <el-button type="primary" @click="reload">再刷一次</el-button>
+              <el-button @click="backToManage">{{ isEn ? 'Back to Deck' : '返回卡组' }}</el-button>
+              <el-button type="primary" @click="reload">{{ isEn ? 'Study Again' : '再刷一次' }}</el-button>
             </div>
           </div>
         </div>
@@ -209,7 +211,7 @@ watch(finished, (v) => {
             <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
               <div class="h-full bg-primary-500 transition-all" :style="{ width: `${progress.pct}%` }" />
             </div>
-            <span>到期 {{ queueInfo?.review_count }} · 新卡 {{ queueInfo?.new_count }}</span>
+            <span>{{ isEn ? `Due ${queueInfo?.review_count} · New ${queueInfo?.new_count}` : `到期 ${queueInfo?.review_count} · 新卡 ${queueInfo?.new_count}` }}</span>
           </div>
 
           <!-- 卡片 -->
@@ -218,9 +220,9 @@ watch(finished, (v) => {
             @click="flip"
           >
             <div class="mb-2 flex items-center justify-between text-xs text-text-secondary">
-              <span>{{ flipped ? '点击翻转 / 空格' : '点击或按空格查看答案' }}</span>
-              <span v-if="current?.repetitions === 0" class="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">新卡</span>
-              <span v-else>间隔 {{ current?.interval_days }} 天 · rep {{ current?.repetitions }} · ease {{ Number(current?.ease_factor || 0).toFixed(2) }}</span>
+              <span>{{ flipped ? (isEn ? 'Click to flip / Space' : '点击翻转 / 空格') : (isEn ? 'Click or press Space to show answer' : '点击或按空格查看答案') }}</span>
+              <span v-if="current?.repetitions === 0" class="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">{{ isEn ? 'New' : '新卡' }}</span>
+              <span v-else>{{ isEn ? `Interval ${current?.interval_days}d · rep ${current?.repetitions} · ease ${Number(current?.ease_factor || 0).toFixed(2)}` : `间隔 ${current?.interval_days} 天 · rep ${current?.repetitions} · ease ${Number(current?.ease_factor || 0).toFixed(2)}` }}</span>
             </div>
 
             <div class="my-4 whitespace-pre-wrap break-words text-lg leading-relaxed text-text-primary">
@@ -229,12 +231,12 @@ watch(finished, (v) => {
 
             <div v-if="preview && lastGrade !== null" class="mt-3 rounded-lg border border-primary-200 bg-primary-50 p-3 text-xs">
               <div class="font-medium text-primary-700">
-                已记录为
-                <span v-if="lastGrade === 0">忘记</span>
-                <span v-else-if="lastGrade === 3">困难</span>
-                <span v-else-if="lastGrade === 4">良好</span>
-                <span v-else-if="lastGrade === 5">简单</span>
-                · 新间隔 {{ preview.find((p) => p.grade === lastGrade)?.label }}
+                {{ isEn ? 'Recorded as ' : '已记录为' }}
+                <span v-if="lastGrade === 0">{{ isEn ? 'Again' : '忘记' }}</span>
+                <span v-else-if="lastGrade === 3">{{ isEn ? 'Hard' : '困难' }}</span>
+                <span v-else-if="lastGrade === 4">{{ isEn ? 'Good' : '良好' }}</span>
+                <span v-else-if="lastGrade === 5">{{ isEn ? 'Easy' : '简单' }}</span>
+                · {{ isEn ? 'Next interval ' : '新间隔 ' }}{{ preview.find((p) => p.grade === lastGrade)?.label }}
               </div>
             </div>
           </div>
@@ -246,41 +248,46 @@ watch(finished, (v) => {
               :disabled="submitting"
               @click="grade(0)"
             >
-              <div class="text-sm font-semibold">忘记</div>
-              <div class="mt-1 text-xs">1 · 立即</div>
+              <div class="text-sm font-semibold">{{ isEn ? 'Again' : '忘记' }}</div>
+              <div class="mt-1 text-xs">{{ isEn ? '1 · Now' : '1 · 立即' }}</div>
             </button>
             <button
               class="rounded-xl border-2 border-amber-300 bg-amber-50 px-3 py-3 text-amber-700 transition hover:bg-amber-100 disabled:opacity-50"
               :disabled="submitting"
               @click="grade(3)"
             >
-              <div class="text-sm font-semibold">困难</div>
-              <div class="mt-1 text-xs">2 · 间隔缩短</div>
+              <div class="text-sm font-semibold">{{ isEn ? 'Hard' : '困难' }}</div>
+              <div class="mt-1 text-xs">{{ isEn ? '2 · Shorter' : '2 · 间隔缩短' }}</div>
             </button>
             <button
               class="rounded-xl border-2 border-emerald-300 bg-emerald-50 px-3 py-3 text-emerald-700 transition hover:bg-emerald-100 disabled:opacity-50"
               :disabled="submitting"
               @click="grade(4)"
             >
-              <div class="text-sm font-semibold">良好</div>
-              <div class="mt-1 text-xs">3 · 正常推进</div>
+              <div class="text-sm font-semibold">{{ isEn ? 'Good' : '良好' }}</div>
+              <div class="mt-1 text-xs">{{ isEn ? '3 · Normal' : '3 · 正常推进' }}</div>
             </button>
             <button
               class="rounded-xl border-2 border-blue-300 bg-blue-50 px-3 py-3 text-blue-700 transition hover:bg-blue-100 disabled:opacity-50"
               :disabled="submitting"
               @click="grade(5)"
             >
-              <div class="text-sm font-semibold">简单</div>
-              <div class="mt-1 text-xs">4 · 间隔拉长</div>
+              <div class="text-sm font-semibold">{{ isEn ? 'Easy' : '简单' }}</div>
+              <div class="mt-1 text-xs">{{ isEn ? '4 · Longer' : '4 · 间隔拉长' }}</div>
             </button>
           </div>
 
           <div v-else class="mt-4 text-center text-xs text-text-secondary">
-            看完问题后点击卡片 / 按空格键查看答案
+            {{ isEn ? 'Click the card or press Space to reveal the answer' : '看完问题后点击卡片 / 按空格键查看答案' }}
           </div>
 
           <div class="mt-3 text-center text-xs text-text-secondary">
-            快捷键：<b>空格</b> 翻转 · <b>1</b> 忘记 · <b>2</b> 困难 · <b>3</b> 良好 · <b>4</b> 简单
+            <template v-if="isEn">
+              Shortcuts: <b>Space</b> Flip · <b>1</b> Again · <b>2</b> Hard · <b>3</b> Good · <b>4</b> Easy
+            </template>
+            <template v-else>
+              快捷键：<b>空格</b> 翻转 · <b>1</b> 忘记 · <b>2</b> 困难 · <b>3</b> 良好 · <b>4</b> 简单
+            </template>
           </div>
         </div>
       </template>

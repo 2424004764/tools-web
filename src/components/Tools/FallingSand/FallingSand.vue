@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '落沙物理沙盒（Falling Sand）',
@@ -17,15 +20,15 @@ const ACID = 5
 const STONE = 6
 const STEAM = 7
 
-const ELEMENTS = [
-  { id: SAND, name: '沙子', color: '#EAB308', desc: '自由下落堆积，不怕火和酸' },
-  { id: WATER, name: '水流', color: '#38BDF8', desc: '向低处流动并灭火' },
-  { id: WOOD, name: '木头', color: '#92400E', desc: '固体障碍，遇火燃烧、遇酸腐蚀' },
-  { id: FIRE, name: '火焰', color: '#F97316', desc: '向上跳动，仅点燃木头' },
-  { id: ACID, name: '酸液', color: '#84CC16', desc: '仅腐蚀木头，不融化沙子和岩石' },
-  { id: STONE, name: '岩石', color: '#64748B', desc: '坚固不可破坏墙体' },
-  { id: EMPTY, name: '橡皮擦', color: '#1E293B', desc: '擦除画布元素' },
-]
+const ELEMENTS = computed(() => [
+  { id: SAND, name: isEn.value ? 'Sand' : '沙子', color: '#EAB308', desc: isEn.value ? 'Falls and piles up, immune to fire and acid' : '自由下落堆积，不怕火和酸' },
+  { id: WATER, name: isEn.value ? 'Water' : '水流', color: '#38BDF8', desc: isEn.value ? 'Flows downward and extinguishes fire' : '向低处流动并灭火' },
+  { id: WOOD, name: isEn.value ? 'Wood' : '木头', color: '#92400E', desc: isEn.value ? 'Solid barrier, burns in fire, corrodes in acid' : '固体障碍，遇火燃烧、遇酸腐蚀' },
+  { id: FIRE, name: isEn.value ? 'Fire' : '火焰', color: '#F97316', desc: isEn.value ? 'Rises upward, ignites wood only' : '向上跳动，仅点燃木头' },
+  { id: ACID, name: isEn.value ? 'Acid' : '酸液', color: '#84CC16', desc: isEn.value ? 'Corrodes wood only, does not melt sand or stone' : '仅腐蚀木头，不融化沙子和岩石' },
+  { id: STONE, name: isEn.value ? 'Stone' : '岩石', color: '#64748B', desc: isEn.value ? 'Indestructible solid wall' : '坚固不可破坏墙体' },
+  { id: EMPTY, name: isEn.value ? 'Eraser' : '橡皮擦', color: '#1E293B', desc: isEn.value ? 'Erases canvas elements' : '擦除画布元素' },
+])
 
 const W = 180
 const H = 110
@@ -435,11 +438,11 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="flex items-center gap-3">
-          <span class="text-xs text-gray-500">画笔 {{ brushSize }}</span>
+          <span class="text-xs text-gray-500">{{ isEn ? `Brush ${brushSize}` : `画笔 ${brushSize}` }}</span>
           <el-slider v-model="brushSize" :min="1" :max="10" style="width: 90px" />
-          <el-button size="small" @click="paused = !paused">{{ paused ? '继续' : '暂停' }}</el-button>
-          <el-button size="small" @click="seedDemo">重置示例</el-button>
-          <el-button size="small" type="danger" plain @click="clearAll">清空</el-button>
+          <el-button size="small" @click="paused = !paused">{{ paused ? (isEn ? 'Resume' : '继续') : (isEn ? 'Pause' : '暂停') }}</el-button>
+          <el-button size="small" @click="seedDemo">{{ isEn ? 'Reset Demo' : '重置示例' }}</el-button>
+          <el-button size="small" type="danger" plain @click="clearAll">{{ isEn ? 'Clear' : '清空' }}</el-button>
         </div>
       </div>
 
@@ -457,14 +460,16 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="flex items-center justify-between text-xs text-gray-500">
-        <span>当前粒子数：{{ particleCount }}</span>
-        <span>规则：火仅点燃木头、水可灭火、酸液仅腐蚀木头，沙子与岩石耐火耐酸</span>
+        <span>{{ isEn ? `Particles: ${particleCount}` : `当前粒子数：${particleCount}` }}</span>
+        <span>{{ isEn ? 'Rules: Fire only ignites wood, water extinguishes fire, acid only corrodes wood; sand and stone are fire & acid proof' : '规则：火仅点燃木头、水可灭火、酸液仅腐蚀木头，沙子与岩石耐火耐酸' }}</span>
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        基于元胞自动机的 2D 落沙物理沙盒，支持沙子、水流、木头、火焰、酸液、岩石等元素自由绘制与物理交互，纯 Canvas 本地运算。
+        {{ isEn
+          ? 'A 2D cellular-automaton falling sand physics sandbox supporting sand, water, wood, fire, acid, and stone with interactive physics, running 100% locally on Canvas.'
+          : '基于元胞自动机的 2D 落沙物理沙盒，支持沙子、水流、木头、火焰、酸液、岩石等元素自由绘制与物理交互，纯 Canvas 本地运算。' }}
       </el-text>
     </ToolDetail>
   </div>

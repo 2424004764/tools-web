@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: 'GraphQL 查询构建器',
-})
+const { isEn } = useLocale()
+
+const info = computed(() => ({
+  title: isEn.value ? 'GraphQL Query Builder' : 'GraphQL 查询构建器',
+}))
 
 type OperationType = 'query' | 'mutation' | 'subscription'
 
@@ -149,7 +152,7 @@ const resetExample = () => {
     <div class="p-4 rounded-2xl bg-white space-y-5">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div>
-          <div class="text-body-sm text-gray-600 mb-1">操作类型</div>
+          <div class="text-body-sm text-gray-600 mb-1">{{ isEn ? 'Operation Type' : '操作类型' }}</div>
           <el-select v-model="operationType" class="w-full">
             <el-option label="query" value="query" />
             <el-option label="mutation" value="mutation" />
@@ -157,53 +160,53 @@ const resetExample = () => {
           </el-select>
         </div>
         <div>
-          <div class="text-body-sm text-gray-600 mb-1">操作名称</div>
-          <el-input v-model="operationName" placeholder="如 GetUser" />
+          <div class="text-body-sm text-gray-600 mb-1">{{ isEn ? 'Operation Name' : '操作名称' }}</div>
+          <el-input v-model="operationName" :placeholder="isEn ? 'e.g. GetUser' : '如 GetUser'" />
         </div>
         <div>
-          <div class="text-body-sm text-gray-600 mb-1">根字段名</div>
-          <el-input v-model="rootField" placeholder="如 user" />
+          <div class="text-body-sm text-gray-600 mb-1">{{ isEn ? 'Root Field' : '根字段名' }}</div>
+          <el-input v-model="rootField" :placeholder="isEn ? 'e.g. user' : '如 user'" />
         </div>
       </div>
 
       <!-- 变量定义 -->
       <div>
         <div class="flex items-center justify-between mb-2">
-          <span class="text-body-sm font-medium text-gray-700">变量定义 (Variables)</span>
-          <el-button size="small" @click="addVariable">添加变量</el-button>
+          <span class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Variables' : '变量定义 (Variables)' }}</span>
+          <el-button size="small" @click="addVariable">{{ isEn ? 'Add Variable' : '添加变量' }}</el-button>
         </div>
         <div v-for="(v, idx) in variables" :key="idx" class="flex gap-2 mb-2">
-          <el-input v-model="v.name" placeholder="变量名（不含 $）" />
-          <el-input v-model="v.type" placeholder="类型（如 ID!）" />
-          <el-input v-model="v.defaultValue" placeholder="默认值（可选）" />
-          <el-button type="danger" plain @click="removeVariable(idx)">删除</el-button>
+          <el-input v-model="v.name" :placeholder="isEn ? 'Variable name (without $)' : '变量名（不含 $）'" />
+          <el-input v-model="v.type" :placeholder="isEn ? 'Type (e.g. ID!)' : '类型（如 ID!）'" />
+          <el-input v-model="v.defaultValue" :placeholder="isEn ? 'Default value (optional)' : '默认值（可选）'" />
+          <el-button type="danger" plain @click="removeVariable(idx)">{{ isEn ? 'Delete' : '删除' }}</el-button>
         </div>
       </div>
 
       <!-- 根字段参数 -->
       <div>
         <div class="flex items-center justify-between mb-2">
-          <span class="text-body-sm font-medium text-gray-700">字段参数 (Arguments)</span>
-          <el-button size="small" @click="addArg">添加参数</el-button>
+          <span class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Arguments' : '字段参数 (Arguments)' }}</span>
+          <el-button size="small" @click="addArg">{{ isEn ? 'Add Argument' : '添加参数' }}</el-button>
         </div>
         <div v-for="(a, idx) in args" :key="idx" class="flex gap-2 mb-2">
-          <el-input v-model="a.key" placeholder="参数名（如 id）" />
-          <el-input v-model="a.value" placeholder="参数值（如 $id 或 &quot;abc&quot;）" />
-          <el-button type="danger" plain @click="removeArg(idx)">删除</el-button>
+          <el-input v-model="a.key" :placeholder="isEn ? 'Argument name (e.g. id)' : '参数名（如 id）'" />
+          <el-input v-model="a.value" :placeholder="isEn ? 'Value (e.g. $id or “abc”)' : '参数值（如 $id 或 “abc”）'" />
+          <el-button type="danger" plain @click="removeArg(idx)">{{ isEn ? 'Delete' : '删除' }}</el-button>
         </div>
       </div>
 
       <!-- 返回字段 -->
       <div>
         <div class="flex items-center justify-between mb-2">
-          <span class="text-body-sm font-medium text-gray-700">返回字段 (Selection Set)</span>
-          <el-button size="small" @click="addField">添加字段</el-button>
+          <span class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Selection Set' : '返回字段 (Selection Set)' }}</span>
+          <el-button size="small" @click="addField">{{ isEn ? 'Add Field' : '添加字段' }}</el-button>
         </div>
         <div v-for="(f, idx) in fields" :key="idx" class="flex gap-2 mb-2">
-          <el-input v-model="f.name" placeholder="字段名" />
-          <el-input v-model="f.alias" placeholder="别名（可选）" />
-          <el-input v-model="f.subFields" placeholder="子字段（逗号分隔，可选）" />
-          <el-button type="danger" plain @click="removeField(idx)">删除</el-button>
+          <el-input v-model="f.name" :placeholder="isEn ? 'Field name' : '字段名'" />
+          <el-input v-model="f.alias" :placeholder="isEn ? 'Alias (optional)' : '别名（可选）'" />
+          <el-input v-model="f.subFields" :placeholder="isEn ? 'Sub-fields (comma-separated, optional)' : '子字段（逗号分隔，可选）'" />
+          <el-button type="danger" plain @click="removeField(idx)">{{ isEn ? 'Delete' : '删除' }}</el-button>
         </div>
       </div>
 
@@ -217,10 +220,10 @@ const resetExample = () => {
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>
           <div class="flex items-center justify-between mb-2">
-            <span class="text-body-sm font-medium text-gray-700">生成的 GraphQL</span>
+            <span class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Generated GraphQL' : '生成的 GraphQL' }}</span>
             <div class="flex gap-2">
-              <el-button size="small" @click="resetExample">重置示例</el-button>
-              <el-button size="small" type="primary" @click="copyQuery">复制 Query</el-button>
+              <el-button size="small" @click="resetExample">{{ isEn ? 'Reset Example' : '重置示例' }}</el-button>
+              <el-button size="small" type="primary" @click="copyQuery">{{ isEn ? 'Copy Query' : '复制 Query' }}</el-button>
             </div>
           </div>
           <el-input :model-value="generatedQuery" type="textarea" :rows="10" readonly />
@@ -228,16 +231,18 @@ const resetExample = () => {
         <div>
           <div class="flex items-center justify-between mb-2">
             <span class="text-body-sm font-medium text-gray-700">HTTP Request Payload (JSON)</span>
-            <el-button size="small" type="primary" @click="copyPayload">复制 JSON</el-button>
+            <el-button size="small" type="primary" @click="copyPayload">{{ isEn ? 'Copy JSON' : '复制 JSON' }}</el-button>
           </div>
           <el-input :model-value="generatedPayload" type="textarea" :rows="10" readonly />
         </div>
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        可视化构建 GraphQL query / mutation / subscription 语句，支持变量定义、参数绑定、字段别名与嵌套子字段，并同步生成可直接用于 POST 请求的 JSON Payload。
+        {{ isEn
+          ? 'Visually build GraphQL query, mutation, and subscription operations with variables, arguments, field aliases, and nested sub-fields, while generating a ready-to-use JSON payload for HTTP POST requests.'
+          : '可视化构建 GraphQL query / mutation / subscription 语句，支持变量定义、参数绑定、字段别名与嵌套子字段，并同步生成可直接用于 POST 请求的 JSON Payload。' }}
       </el-text>
     </ToolDetail>
   </div>

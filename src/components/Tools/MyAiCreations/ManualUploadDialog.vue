@@ -9,7 +9,9 @@ import {
   type ManualUploadFile,
   type ManualUploadResult,
 } from '@/api/ai-creations'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const MAX_FILES = 8
 
 type UploadEntry = ManualUploadFile & {
@@ -52,11 +54,11 @@ function addFiles(selected: FileList | File[]) {
   const available = MAX_FILES - entries.value.length
   const files = Array.from(selected).filter((file) => file.type.startsWith('image/')).slice(0, available)
   if (files.length === 0) {
-    if (available <= 0) ElMessage.warning(`最多上传 ${MAX_FILES} 张图片`)
-    else ElMessage.warning('请选择图片文件')
+    if (available <= 0) ElMessage.warning(isEn.value ? `Up to ${MAX_FILES} images allowed` : `最多上传 ${MAX_FILES} 张图片`)
+    else ElMessage.warning(isEn.value ? 'Please select image files' : '请选择图片文件')
     return
   }
-  if (files.length < Array.from(selected).length) ElMessage.warning(`最多上传 ${MAX_FILES} 张图片，非图片文件已跳过`)
+  if (files.length < Array.from(selected).length) ElMessage.warning(isEn.value ? `Up to ${MAX_FILES} images allowed; non-image files skipped` : `最多上传 ${MAX_FILES} 张图片，非图片文件已跳过`)
   files.forEach((file) => {
     const { filenameBase, extension } = splitFilename(file.name)
     const previewUrl = URL.createObjectURL(file)
@@ -106,7 +108,7 @@ function close() {
 
 async function submit() {
   if (uploading.value || entries.value.length === 0) {
-    if (entries.value.length === 0) ElMessage.warning('请先选择图片')
+    if (entries.value.length === 0) ElMessage.warning(isEn.value ? 'Please select images first' : '请先选择图片')
     return
   }
   uploading.value = true
@@ -120,7 +122,7 @@ async function submit() {
         tags: parseTagInput(tagsInput.value),
       },
     )
-    ElMessage.success(`已上传 ${result.inserted} 张图片`)
+    ElMessage.success(isEn.value ? `Uploaded ${result.inserted} image(s)` : `已上传 ${result.inserted} 张图片`)
     emit('success', {
       ...result,
       refresh: () => fetchAiCreations({ source: 'manual_upload' }),
@@ -128,7 +130,7 @@ async function submit() {
     visible.value = false
     reset()
   } catch (error: any) {
-    ElMessage.error(error?.message || '上传失败，请重试')
+    ElMessage.error(error?.message || (isEn.value ? 'Upload failed, please retry' : '上传失败，请重试'))
   } finally {
     uploading.value = false
   }
@@ -147,7 +149,7 @@ defineExpose({ open: () => { visible.value = true }, close })
 <template>
   <el-dialog
     v-model="visible"
-    title="上传到我的创作"
+    :title="isEn ? 'Upload to My Creations' : '上传到我的创作'"
     width="min(680px, 92vw)"
     append-to-body
     :close-on-click-modal="false"
@@ -164,8 +166,8 @@ defineExpose({ open: () => { visible.value = true }, close })
       />
       <button class="dropzone" type="button" :disabled="uploading" @click="fileInput?.click()">
         <el-icon :size="28"><Upload /></el-icon>
-        <span>选择图片</span>
-        <small>支持多选，最多 {{ MAX_FILES }} 张</small>
+        <span>{{ isEn ? 'Select Images' : '选择图片' }}</span>
+        <small>{{ isEn ? `Multi-select supported, up to ${MAX_FILES} images` : `支持多选，最多 ${MAX_FILES} 张` }}</small>
       </button>
 
       <div v-if="entries.length" class="file-list">
@@ -174,17 +176,17 @@ defineExpose({ open: () => { visible.value = true }, close })
           <el-input
             :model-value="entry.filenameBase"
             :disabled="uploading"
-            aria-label="文件名"
+            :aria-label="isEn ? 'Filename' : '文件名'"
             @update:model-value="onFilenameInput(entry, String($event))"
           >
-            <template #append>{{ entry.extension || '无扩展名' }}</template>
+            <template #append>{{ entry.extension || (isEn ? 'No extension' : '无扩展名') }}</template>
           </el-input>
           <el-button
             text
             type="danger"
             :icon="Delete"
             :disabled="uploading"
-            :aria-label="`移除 ${entry.filename}`"
+            :aria-label="isEn ? `Remove ${entry.filename}` : `移除 ${entry.filename}`"
             @click="removeEntry(index)"
           />
         </div>
@@ -194,7 +196,7 @@ defineExpose({ open: () => { visible.value = true }, close })
       <div>
         <el-input
           v-model="tagsInput"
-          placeholder="标签（可选，逗号分隔，如：风景,头像）"
+          :placeholder="isEn ? 'Tags (optional, comma-separated, e.g. landscape,avatar)' : '标签（可选，逗号分隔，如：风景,头像）'"
           clearable
           :disabled="uploading"
           @keyup.enter="submit"
@@ -202,8 +204,8 @@ defineExpose({ open: () => { visible.value = true }, close })
       </div>
     </div>
     <template #footer>
-      <el-button :disabled="uploading" @click="close">取消</el-button>
-      <el-button type="primary" :loading="uploading" :icon="Plus" @click="submit">上传</el-button>
+      <el-button :disabled="uploading" @click="close">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+      <el-button type="primary" :loading="uploading" :icon="Plus" @click="submit">{{ isEn ? 'Upload' : '上传' }}</el-button>
     </template>
   </el-dialog>
 </template>

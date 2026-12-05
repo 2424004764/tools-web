@@ -3,7 +3,9 @@ import { ref, reactive, onMounted, onUnmounted } from "vue";
 import DetailHeader from "@/components/Layout/DetailHeader/DetailHeader.vue";
 import ToolDetail from "@/components/Layout/ToolDetail/ToolDetail.vue";
 import { chat, generateImage } from "@/components/Tools/AiTextToVideo/api";
+import { useLocale } from "@/i18n";
 
+const { isEn } = useLocale();
 const info = reactive({
   title: "AI每日励志鸡汤文",
   desc: "AI智能生成每日励志鸡汤文，支持多种风格选择，定时刷新，为你的每一天注入正能量。",
@@ -32,32 +34,37 @@ const motivationList = ref<
 
 // 风格选项
 const styleOptions = [
-  { value: "励志", label: "励志", emoji: "⚡" },
-  { value: "情感", label: "情感", emoji: "❤️" },
-  { value: "成长", label: "成长", emoji: "⭐" },
-  { value: "职场", label: "职场", emoji: "💼" },
-  { value: "学习", label: "学习", emoji: "🎓" },
-  { value: "生活", label: "生活", emoji: "🏠" },
-  { value: "友情", label: "友情", emoji: "👫" },
-  { value: "爱情", label: "爱情", emoji: "💝" },
+  { value: "励志", label: "励志", labelEn: "Motivation", emoji: "⚡" },
+  { value: "情感", label: "情感", labelEn: "Emotion", emoji: "❤️" },
+  { value: "成长", label: "成长", labelEn: "Growth", emoji: "⭐" },
+  { value: "职场", label: "职场", labelEn: "Career", emoji: "💼" },
+  { value: "学习", label: "学习", labelEn: "Study", emoji: "🎓" },
+  { value: "生活", label: "生活", labelEn: "Life", emoji: "🏠" },
+  { value: "友情", label: "友情", labelEn: "Friendship", emoji: "👫" },
+  { value: "爱情", label: "爱情", labelEn: "Love", emoji: "💝" },
 ];
+
+const getStyleLabel = (val: string) => {
+  const found = styleOptions.find((s) => s.value === val);
+  return found ? (isEn.value ? found.labelEn : found.label) : val;
+};
 
 // 生成条数选项
 const countOptions = [
-  { value: 1, label: "1条" },
-  { value: 2, label: "2条" },
-  { value: 4, label: "4条" },
-  { value: 5, label: "5条" },
-  { value: 6, label: "6条" },
-  { value: 8, label: "8条" },
-  { value: 10, label: "10条" },
+  { value: 1, label: "1条", labelEn: "1 quote" },
+  { value: 2, label: "2条", labelEn: "2 quotes" },
+  { value: 4, label: "4条", labelEn: "4 quotes" },
+  { value: 5, label: "5条", labelEn: "5 quotes" },
+  { value: 6, label: "6条", labelEn: "6 quotes" },
+  { value: 8, label: "8条", labelEn: "8 quotes" },
+  { value: 10, label: "10条", labelEn: "10 quotes" },
 ];
 
 // 刷新间隔选项
 const intervalOptions = [
-  { value: 1, label: "1分钟" },
-  { value: 5, label: "5分钟" },
-  { value: 10, label: "10分钟" },
+  { value: 1, label: "1分钟", labelEn: "1 min" },
+  { value: 5, label: "5分钟", labelEn: "5 mins" },
+  { value: 10, label: "10分钟", labelEn: "10 mins" },
 ];
 
 // 生成鸡汤文
@@ -131,7 +138,7 @@ const generateMotivations = async (isAutoRefresh: boolean = false) => {
       
       // 只有在手动刷新时才显示弹窗提示，自动刷新时不显示
       if (!isAutoRefresh) {
-        alert(`AI生成失败，已重试${maxRetries}次。请检查网络连接或稍后重试。当前显示的是上次成功生成的内容。`);
+        alert(isEn.value ? `AI generation failed after ${maxRetries} retries. Please check your network and try again later. Showing the last generated quotes.` : `AI生成失败，已重试${maxRetries}次。请检查网络连接或稍后重试。当前显示的是上次成功生成的内容。`);
       }
     }
   }
@@ -186,7 +193,7 @@ const copyMotivation = async (content: string) => {
     await navigator.clipboard.writeText(content);
     // 可以添加一个临时的成功提示
     const element = document.createElement("div");
-    element.textContent = "已复制";
+    element.textContent = isEn.value ? "Copied" : "已复制";
     element.className =
       "fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded shadow-lg z-50";
     document.body.appendChild(element);
@@ -200,7 +207,7 @@ const copyMotivation = async (content: string) => {
 
 // 格式化时间
 const formatTime = (date: Date) => {
-  return date.toLocaleTimeString("zh-CN", {
+  return date.toLocaleTimeString(isEn.value ? "en-US" : "zh-CN", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
@@ -209,7 +216,7 @@ const formatTime = (date: Date) => {
 
 // 格式化日期
 const formatDate = (date: Date) => {
-  return date.toLocaleDateString("zh-CN", {
+  return date.toLocaleDateString(isEn.value ? "en-US" : "zh-CN", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -268,7 +275,7 @@ const generateCover = async (motivation: string, motivationId: number) => {
     }
 
     console.error("生成封面失败:", error);
-    alert("封面生成失败，请稍后重试");
+    alert(isEn.value ? "Failed to generate cover, please try again later" : "封面生成失败，请稍后重试");
 
     // 生成失败时也需要重置状态
     if (currentMotivationId.value !== null) {
@@ -447,7 +454,7 @@ const handleCountChange = () => {
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           <!-- 风格选择 -->
           <div class="space-y-2">
-            <label class="text-body-sm font-medium text-gray-700">鸡汤文风格</label>
+            <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Quote Style' : '鸡汤文风格' }}</label>
             <select
               v-model="selectedStyle"
               @change="handleStyleChange"
@@ -458,14 +465,14 @@ const handleCountChange = () => {
                 :key="style.value"
                 :value="style.value"
               >
-                {{ style.emoji }} {{ style.label }}
+                {{ style.emoji }} {{ isEn ? style.labelEn : style.label }}
               </option>
             </select>
           </div>
 
           <!-- 生成条数选择 -->
           <div class="space-y-2">
-            <label class="text-body-sm font-medium text-gray-700">生成条数</label>
+            <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Count' : '生成条数' }}</label>
             <select
               v-model="generateCount"
               @change="handleCountChange"
@@ -476,7 +483,7 @@ const handleCountChange = () => {
                 :key="count.value"
                 :value="count.value"
               >
-                {{ count.label }}
+                {{ isEn ? count.labelEn : count.label }}
               </option>
             </select>
           </div>
@@ -484,7 +491,7 @@ const handleCountChange = () => {
           <!-- 刷新间隔 -->
           <div class="space-y-2">
             <label class="text-body-sm font-medium text-gray-700"
-              >自动刷新间隔</label
+              >{{ isEn ? 'Auto-Refresh Interval' : '自动刷新间隔' }}</label
             >
             <select
               v-model="refreshInterval"
@@ -497,14 +504,14 @@ const handleCountChange = () => {
                 :key="interval.value"
                 :value="interval.value"
               >
-                {{ interval.label }}
+                {{ isEn ? interval.labelEn : interval.label }}
               </option>
             </select>
           </div>
 
           <!-- 自动刷新开关 -->
           <div class="space-y-2">
-            <label class="text-body-sm font-medium text-gray-700">自动刷新</label>
+            <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Auto-Refresh' : '自动刷新' }}</label>
             <div class="flex items-center">
               <button
                 @click="toggleAutoRefresh"
@@ -521,14 +528,14 @@ const handleCountChange = () => {
                 />
               </button>
               <span class="ml-2 text-body-sm text-gray-600">
-                {{ autoRefresh ? "开启" : "关闭" }}
+                {{ autoRefresh ? (isEn ? "On" : "开启") : (isEn ? "Off" : "关闭") }}
               </span>
             </div>
           </div>
 
           <!-- 手动刷新按钮 -->
           <div class="space-y-2">
-            <label class="text-body-sm font-medium text-gray-700">操作</label>
+            <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Action' : '操作' }}</label>
             <button
               @click="refreshMotivations"
               :disabled="refreshing || loading"
@@ -536,9 +543,9 @@ const handleCountChange = () => {
             >
               <span v-if="refreshing" class="flex items-center justify-center">
                 <div class="refresh-spinner mr-2"></div>
-                刷新中...
+                {{ isEn ? 'Refreshing...' : '刷新中...' }}
               </span>
-              <span v-else>立即刷新</span>
+              <span v-else>{{ isEn ? 'Refresh Now' : '立即刷新' }}</span>
             </button>
           </div>
         </div>
@@ -549,19 +556,19 @@ const handleCountChange = () => {
         >
           <div class="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-4">
             <span
-              >状态:
+              >{{ isEn ? 'Status:' : '状态:' }}
               {{
-                loading ? "生成中..." : refreshing ? "刷新中..." : "就绪"
+                loading ? (isEn ? "Generating..." : "生成中...") : refreshing ? (isEn ? "Refreshing..." : "刷新中...") : (isEn ? "Ready" : "就绪")
               }}</span
             >
             <span v-if="lastRefreshTime">
-              上次刷新: {{ formatDate(lastRefreshTime) }}
+              {{ isEn ? 'Last refreshed:' : '上次刷新:' }} {{ formatDate(lastRefreshTime) }}
               {{ formatTime(lastRefreshTime) }}
             </span>
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-2">
-            <span>当前风格: {{ selectedStyle }}</span>
-            <span>刷新间隔: {{ refreshInterval }}分钟</span>
+            <span>{{ isEn ? 'Style:' : '当前风格:' }} {{ getStyleLabel(selectedStyle) }}</span>
+            <span>{{ isEn ? `Interval: ${refreshInterval} min` : `刷新间隔: ${refreshInterval}分钟` }}</span>
           </div>
         </div>
       </div>
@@ -570,11 +577,11 @@ const handleCountChange = () => {
       <div class="space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-body-lg font-semibold text-gray-800">
-            {{ selectedStyle }}鸡汤文 ({{ motivationList.length }}条)
+            {{ isEn ? `${getStyleLabel(selectedStyle)} Quotes (${motivationList.length})` : `${selectedStyle}鸡汤文 (${motivationList.length}条)` }}
           </h3>
           <div class="text-body-sm text-gray-500">
             {{
-              autoRefresh ? `每${refreshInterval}分钟自动刷新` : "手动刷新模式"
+              autoRefresh ? (isEn ? `Auto-refresh every ${refreshInterval} min` : `每${refreshInterval}分钟自动刷新`) : (isEn ? "Manual refresh" : "手动刷新模式")
             }}
           </div>
         </div>
@@ -586,13 +593,13 @@ const handleCountChange = () => {
             <span class="text-body-lg text-gray-600">
               {{
                 retryCount > 0
-                  ? `AI生成失败，正在进行第${retryCount + 1}次重试...`
-                  : "AI正在生成鸡汤文中..."
+                  ? (isEn ? `AI generation failed, retrying (${retryCount + 1})...` : `AI生成失败，正在进行第${retryCount + 1}次重试...`)
+                  : (isEn ? "AI is generating motivational quotes..." : "AI正在生成鸡汤文中...")
               }}
             </span>
           </div>
           <div v-if="retryCount > 0" class="mt-2 text-body-sm text-orange-600">
-            重试次数: {{ retryCount }}/3
+            {{ isEn ? 'Retries:' : '重试次数:' }} {{ retryCount }}/3
           </div>
         </div>
 
@@ -600,7 +607,7 @@ const handleCountChange = () => {
         <div v-if="refreshing && motivationList.length > 0" class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
           <div class="flex items-center justify-center space-x-2 text-blue-700">
             <div class="loading-spinner-small"></div>
-            <span>正在刷新鸡汤文，请稍候...</span>
+            <span>{{ isEn ? 'Refreshing quotes, please wait...' : '正在刷新鸡汤文，请稍候...' }}</span>
           </div>
         </div>
 
@@ -616,7 +623,7 @@ const handleCountChange = () => {
               <span
                 class="px-2 py-1 text-caption font-medium bg-yellow-100 text-yellow-800 rounded-full"
               >
-                {{ motivation.style }}
+                {{ getStyleLabel(motivation.style) }}
               </span>
             </div>
 
@@ -636,15 +643,15 @@ const handleCountChange = () => {
               >
                 <span v-if="generatingCovers[motivation.id]" class="flex items-center">
                   <div class="refresh-spinner mr-1"></div>
-                  生成中...
+                  {{ isEn ? 'Generating...' : '生成中...' }}
                 </span>
-                <span v-else>生成封面</span>
+                <span v-else>{{ isEn ? 'Generate Cover' : '生成封面' }}</span>
               </button>
               <button
                 @click="copyMotivation(motivation.content)"
                 class="opacity-0 group-hover:opacity-100 transition-opacity px-3 py-1 text-blue-600 hover:bg-blue-50 rounded-md"
               >
-                复制
+                {{ isEn ? 'Copy' : '复制' }}
               </button>
             </div>
 
@@ -665,16 +672,22 @@ const handleCountChange = () => {
         >
           <div class="text-gray-400">
             <div class="text-6xl mb-4">☕</div>
-            <div class="text-body-lg">暂无鸡汤文</div>
-            <div class="text-body-sm">点击刷新按钮生成新的鸡汤文</div>
+            <div class="text-body-lg">{{ isEn ? 'No quotes yet' : '暂无鸡汤文' }}</div>
+            <div class="text-body-sm">{{ isEn ? 'Click Refresh to generate new motivational quotes' : '点击刷新按钮生成新的鸡汤文' }}</div>
           </div>
         </div>
       </div>
 
       <!-- 使用说明 -->
       <div class="mt-8 p-4 bg-gray-50 rounded-lg">
-        <h4 class="font-medium text-gray-800 mb-2">💡 使用说明</h4>
-        <ul class="text-body-sm text-gray-600 space-y-1">
+        <h4 class="font-medium text-gray-800 mb-2">💡 {{ isEn ? 'Instructions' : '使用说明' }}</h4>
+        <ul v-if="isEn" class="text-body-sm text-gray-600 space-y-1">
+          <li>• Choose your favorite quote style and AI will automatically generate inspiring quotes</li>
+          <li>• Enable auto-refresh to periodically generate fresh quotes</li>
+          <li>• Copy any quote individually or generate a shareable cover image</li>
+          <li>• Supports multiple styles: Motivation, Emotion, Growth, Career, Study, Life, Friendship, Love</li>
+        </ul>
+        <ul v-else class="text-body-sm text-gray-600 space-y-1">
           <li>• 选择你喜欢的鸡汤文风格，AI会自动生成5条相关内容</li>
           <li>• 开启自动刷新后，系统会定时生成新的鸡汤文</li>
           <li>• 每条鸡汤文都可以单独复制，方便分享给朋友</li>
@@ -685,8 +698,8 @@ const handleCountChange = () => {
       </div>
     </div>
 
-    <ToolDetail title="描述">
-      <el-text>{{ info.desc }}</el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text>{{ isEn ? 'AI-powered daily motivational quote generator with multiple styles, auto-refresh, and cover image creation.' : info.desc }}</el-text>
     </ToolDetail>
   </div>
 
@@ -699,7 +712,7 @@ const handleCountChange = () => {
     <div class="bg-white rounded-xl max-w-4xl max-h-[90vh] overflow-hidden">
       <div class="flex items-center justify-between p-6 border-b">
         <h3 class="text-h3 font-semibold text-gray-800">
-          {{ generatedCoverUrl ? '生成的封面' : '正在生成封面...' }}
+          {{ generatedCoverUrl ? (isEn ? 'Generated Cover' : '生成的封面') : (isEn ? 'Generating Cover...' : '正在生成封面...') }}
         </h3>
         <button
           @click="closeCoverModal"
@@ -716,10 +729,10 @@ const handleCountChange = () => {
         <div v-if="!generatedCoverUrl" class="text-center py-12">
           <div class="inline-flex items-center space-x-2">
             <div class="loading-spinner-large"></div>
-            <span class="text-body-lg text-gray-600">AI正在生成封面，请稍候...</span>
+            <span class="text-body-lg text-gray-600">{{ isEn ? 'AI is generating the cover, please wait...' : 'AI正在生成封面，请稍候...' }}</span>
           </div>
           <div class="mt-4 text-body-sm text-gray-500">
-            <p>鸡汤文内容：</p>
+            <p>{{ isEn ? 'Quote:' : '鸡汤文内容：' }}</p>
             <p class="mt-2 text-body-lg font-medium text-gray-800">"{{ currentMotivation }}"</p>
           </div>
         </div>
@@ -727,14 +740,14 @@ const handleCountChange = () => {
         <!-- 生成完成状态 -->
         <div v-else class="text-center">
           <div class="mb-4">
-            <p class="text-gray-600 mb-2">鸡汤文内容：</p>
+            <p class="text-gray-600 mb-2">{{ isEn ? 'Quote:' : '鸡汤文内容：' }}</p>
             <p class="text-body-lg font-medium text-gray-800">"{{ currentMotivation }}"</p>
           </div>
           
           <div class="flex justify-center mb-6">
             <img
               :src="generatedCoverUrl"
-              alt="生成的封面"
+              :alt="isEn ? 'Generated Cover' : '生成的封面'"
               class="max-w-full max-h-[60vh] object-contain rounded-lg shadow-lg"
             />
           </div>
@@ -744,13 +757,13 @@ const handleCountChange = () => {
               @click="downloadCover"
               class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
-              下载封面
+              {{ isEn ? 'Download Cover' : '下载封面' }}
             </button>
             <button
               @click="closeCoverModal"
               class="px-6 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition-colors"
             >
-              关闭
+              {{ isEn ? 'Close' : '关闭' }}
             </button>
           </div>
         </div>

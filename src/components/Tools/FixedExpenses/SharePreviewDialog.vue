@@ -2,6 +2,9 @@
 import { nextTick, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import Download from '~icons/ep/download'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const props = defineProps<{ modelValue: boolean; imageUrl: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean]; closed: [] }>()
@@ -12,15 +15,15 @@ const resetScroll = () => {
 }
 const download = () => {
   if (!props.imageUrl) return
-  const a = document.createElement('a'); a.href = props.imageUrl; a.download = '每月固定开销.png'; document.body.appendChild(a); a.click(); a.remove(); ElMessage.success('图片已下载')
+  const a = document.createElement('a'); a.href = props.imageUrl; a.download = isEn.value ? 'monthly-fixed-expenses.png' : '每月固定开销.png'; document.body.appendChild(a); a.click(); a.remove(); ElMessage.success(isEn.value ? 'Image downloaded' : '图片已下载')
 }
 watch(() => props.modelValue, value => { if (value) nextTick(resetScroll) })
 defineExpose({ resetScroll })
 </script>
 <template>
-  <el-dialog :model-value="modelValue" title="分析汇总预览" width="92%" align-center class="fe-share-preview-dialog" destroy-on-close @update:model-value="emit('update:modelValue', $event)" @closed="emit('closed')" @opened="resetScroll">
-    <div ref="previewRef" class="fe-share-preview"><img v-if="imageUrl" :src="imageUrl" alt="固定开销分析汇总" class="fe-share-preview-image" /></div>
-    <template #footer><el-button type="primary" @click="download"><el-icon><Download /></el-icon> 下载图片</el-button></template>
+  <el-dialog :model-value="modelValue" :title="isEn ? 'Summary Preview' : '分析汇总预览'" width="92%" align-center class="fe-share-preview-dialog" destroy-on-close @update:model-value="emit('update:modelValue', $event)" @closed="emit('closed')" @opened="resetScroll">
+    <div ref="previewRef" class="fe-share-preview"><img v-if="imageUrl" :src="imageUrl" :alt="isEn ? 'Fixed Expenses Summary' : '固定开销分析汇总'" class="fe-share-preview-image" /></div>
+    <template #footer><el-button type="primary" @click="download"><el-icon><Download /></el-icon> {{ isEn ? 'Download Image' : '下载图片' }}</el-button></template>
   </el-dialog>
 </template>
 <style scoped>

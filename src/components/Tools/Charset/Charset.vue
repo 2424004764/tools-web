@@ -3,10 +3,13 @@ import { Buffer } from 'buffer'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { decode as decodeBytes, encode as encodeText } from 'iconv-lite'
+import { useLocale } from '@/i18n'
 import { commonCharsets, supportedOtherCharsets } from '@/utils/charsets'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+
+const { isEn } = useLocale()
 
 type ByteFormat = 'hex' | 'decimal'
 type Delimiter = 'none' | 'space' | 'comma' | 'newline' | 'custom'
@@ -19,13 +22,13 @@ const delimiter = ref<Delimiter>('none')
 const customDelimiter = ref(',0x')
 const error = ref('')
 
-const separatorOptions: { label: string; value: Delimiter }[] = [
-  { label: '无', value: 'none' },
-  { label: '空格', value: 'space' },
-  { label: '逗号', value: 'comma' },
-  { label: '换行', value: 'newline' },
-  { label: '自定义', value: 'custom' },
-]
+const separatorOptions = computed<{ label: string; value: Delimiter }[]>(() => [
+  { label: isEn.value ? 'None' : '无', value: 'none' },
+  { label: isEn.value ? 'Space' : '空格', value: 'space' },
+  { label: isEn.value ? 'Comma' : '逗号', value: 'comma' },
+  { label: isEn.value ? 'Newline' : '换行', value: 'newline' },
+  { label: isEn.value ? 'Custom' : '自定义', value: 'custom' },
+])
 
 const separator = computed(() => ({
   none: '',
@@ -41,7 +44,7 @@ const skipAutoEncode = ref(false)
 
 const ensureDelimiter = () => {
   if (delimiter.value === 'custom' && !customDelimiter.value) {
-    throw new Error('请输入自定义分隔符')
+    throw new Error(isEn.value ? 'Please enter a custom separator' : '请输入自定义分隔符')
   }
 }
 
@@ -55,7 +58,7 @@ const encode = () => {
     error.value = ''
   } catch (cause) {
     output.value = ''
-    error.value = cause instanceof Error ? cause.message : '编码失败'
+    error.value = cause instanceof Error ? cause.message : (isEn.value ? 'Encoding failed' : '编码失败')
   }
 }
 
@@ -68,12 +71,12 @@ const splitBytes = (value: string, currentFormat: ByteFormat) => {
     tokens = value.split(delimiterValue).map(token => token.trim()).filter(Boolean)
   } else if (currentFormat === 'hex') {
     const compact = value.replace(/\s+/g, '').replace(/0x/gi, '')
-    if (!/^[\da-f]*$/i.test(compact)) throw new Error('十六进制内容包含无效字符')
-    if (compact.length % 2 !== 0) throw new Error('十六进制内容需要由完整的字节组成')
+    if (!/^[\da-f]*$/i.test(compact)) throw new Error(isEn.value ? 'Hex input contains invalid characters' : '十六进制内容包含无效字符')
+    if (compact.length % 2 !== 0) throw new Error(isEn.value ? 'Hex input must consist of complete bytes' : '十六进制内容需要由完整的字节组成')
     tokens = compact.match(/.{2}/g) || []
   } else {
     if (currentFormat === 'decimal' && /[\s,]/.test(value)) {
-      throw new Error('十进制内容需要选择对应的分隔符')
+      throw new Error(isEn.value ? 'Decimal input requires a matching separator' : '十进制内容需要选择对应的分隔符')
     }
     tokens = value.trim() ? [value.trim()] : []
   }
@@ -81,14 +84,18 @@ const splitBytes = (value: string, currentFormat: ByteFormat) => {
   return tokens.map(token => {
     const normalized = token.replace(/^0x/i, '')
     if (currentFormat === 'hex' && !/^[\da-f]{1,2}$/i.test(normalized)) {
-      throw new Error(`无效的十六进制字节：${token}`)
+      throw new Error(isEn.value ? `Invalid hex byte: ${token}` : `无效的十六进制字节：${token}`)
     }
     if (currentFormat === 'decimal' && !/^-?\d+$/.test(normalized)) {
-      throw new Error(`无效的十进制字节：${token}`)
+      throw new Error(isEn.value ? `Invalid decimal byte: ${token}` : `无效的十进制字节：${token}`)
     }
     const byte = currentFormat === 'hex' ? Number.parseInt(normalized, 16) : Number(normalized)
     if (!Number.isInteger(byte) || byte < (currentFormat === 'decimal' ? -128 : 0) || byte > 0xff) {
-      throw new Error(`无效的${currentFormat === 'hex' ? '十六进制' : '十进制'}字节：${token}`)
+      throw new Error(
+        isEn.value
+          ? `Invalid ${currentFormat === 'hex' ? 'hex' : 'decimal'} byte: ${token}`
+          : `无效的${currentFormat === 'hex' ? '十六进制' : '十进制'}字节：${token}`,
+      )
     }
     return byte < 0 ? byte + 256 : byte
   })
@@ -97,14 +104,18 @@ const splitBytes = (value: string, currentFormat: ByteFormat) => {
 const decode = () => {
   try {
     if (delimiter.value === 'none' && format.value === 'decimal' && input.value.includes(',')) {
-      throw new Error('十进制内容无法在无分隔符时可靠解析，请选择逗号或空格分隔符')
+      throw new Error(
+        isEn.value
+          ? 'Decimal bytes cannot be parsed reliably without a separator; select Comma or Space'
+          : '十进制内容无法在无分隔符时可靠解析，请选择逗号或空格分隔符',
+      )
     }
     const bytes = splitBytes(input.value, format.value)
     output.value = decodeBytes(Buffer.from(bytes), encoding.value)
     error.value = ''
   } catch (cause) {
     output.value = ''
-    error.value = cause instanceof Error ? cause.message : '解码失败，请检查输入格式和分隔符。'
+    error.value = cause instanceof Error ? cause.message : (isEn.value ? 'Decoding failed. Please check the input format and separator.' : '解码失败，请检查输入格式和分隔符。')
   }
 }
 
@@ -139,34 +150,34 @@ const clear = () => {
 const copyOutput = async () => {
   if (!output.value) return
   await copy(output.value)
-  ElMessage.success('处理结果已复制')
+  ElMessage.success(isEn.value ? 'Result copied' : '处理结果已复制')
 }
 
-const examples = [
+const examples = computed(() => [
   {
-    label: 'API 响应',
+    label: isEn.value ? 'API Response' : 'API 响应',
     encoding: 'UTF-8',
     format: 'hex' as ByteFormat,
     delimiter: 'space' as Delimiter,
     text: '{"ok":true,"items":3}',
   },
   {
-    label: '物流扫描',
+    label: isEn.value ? 'Logistics Scan' : '物流扫描',
     encoding: 'GBK',
     format: 'hex' as ByteFormat,
     delimiter: 'comma' as Delimiter,
     text: '包裹已到达分拨中心',
   },
   {
-    label: '日文通知',
+    label: isEn.value ? 'Japanese Notice' : '日文通知',
     encoding: 'UTF-16LE',
     format: 'hex' as ByteFormat,
     delimiter: 'space' as Delimiter,
     text: '発送が完了しました',
   },
-]
+])
 
-const fillExample = (example: typeof examples[number]) => {
+const fillExample = (example: typeof examples.value[number]) => {
   input.value = example.text
   skipAutoEncode.value = false
   encoding.value = example.encoding
@@ -183,26 +194,26 @@ const fillExample = (example: typeof examples[number]) => {
     <section class="charset-workspace">
       <div class="workspace-toolbar">
         <label class="control-field charset-field">
-          <span>字符集</span>
-          <el-select v-model="encoding" filterable aria-label="字符编码">
-            <el-option-group label="常用">
+          <span>{{ isEn ? 'Charset' : '字符集' }}</span>
+          <el-select v-model="encoding" filterable :aria-label="isEn ? 'Character encoding' : '字符编码'">
+            <el-option-group :label="isEn ? 'Common' : '常用'">
               <el-option v-for="item in commonCharsets" :key="item.value" :label="item.label" :value="item.value" />
             </el-option-group>
-            <el-option-group label="其他">
+            <el-option-group :label="isEn ? 'Other' : '其他'">
               <el-option v-for="item in supportedOtherCharsets" :key="item.value" :label="item.label" :value="item.value" />
             </el-option-group>
           </el-select>
         </label>
         <label class="control-field format-field">
-          <span>输出格式</span>
-          <el-select v-model="format" aria-label="字节格式">
-            <el-option label="十六进制" value="hex" />
-            <el-option label="十进制" value="decimal" />
+          <span>{{ isEn ? 'Format' : '输出格式' }}</span>
+          <el-select v-model="format" :aria-label="isEn ? 'Byte format' : '字节格式'">
+            <el-option :label="isEn ? 'Hex' : '十六进制'" value="hex" />
+            <el-option :label="isEn ? 'Decimal' : '十进制'" value="decimal" />
           </el-select>
         </label>
         <label class="control-field separator-field">
-          <span>分隔符</span>
-          <el-select v-model="delimiter" aria-label="分隔符">
+          <span>{{ isEn ? 'Separator' : '分隔符' }}</span>
+          <el-select v-model="delimiter" :aria-label="isEn ? 'Separator' : '分隔符'">
             <el-option v-for="item in separatorOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </label>
@@ -210,13 +221,13 @@ const fillExample = (example: typeof examples[number]) => {
           v-if="delimiter === 'custom'"
           v-model="customDelimiter"
           class="custom-separator"
-          aria-label="自定义分隔符"
-          placeholder="自定义分隔符"
+          :aria-label="isEn ? 'Custom separator' : '自定义分隔符'"
+          :placeholder="isEn ? 'Custom separator' : '自定义分隔符'"
         />
         <div class="action-group">
-          <el-button type="primary" plain @click="decode">解码</el-button>
-          <el-button plain @click="swap">交换</el-button>
-          <el-button type="danger" plain @click="clear">清空</el-button>
+          <el-button type="primary" plain @click="decode">{{ isEn ? 'Decode' : '解码' }}</el-button>
+          <el-button plain @click="swap">{{ isEn ? 'Swap' : '交换' }}</el-button>
+          <el-button type="danger" plain @click="clear">{{ isEn ? 'Clear' : '清空' }}</el-button>
         </div>
       </div>
 
@@ -225,8 +236,8 @@ const fillExample = (example: typeof examples[number]) => {
       <div class="editor-grid">
         <section class="editor-panel input-panel">
           <div class="editor-heading">
-            <label for="charset-input">输入内容</label>
-            <span>{{ characterCount }} 字符</span>
+            <label for="charset-input">{{ isEn ? 'Input' : '输入内容' }}</label>
+            <span>{{ isEn ? `${characterCount} chars` : `${characterCount} 字符` }}</span>
           </div>
           <el-input
             id="charset-input"
@@ -235,16 +246,16 @@ const fillExample = (example: typeof examples[number]) => {
             type="textarea"
             resize="none"
             :rows="14"
-            placeholder="输入文本后会自动生成编码结果；输入字节序列时点击解码"
+            :placeholder="isEn ? 'Enter text to encode automatically; paste byte sequences and click Decode' : '输入文本后会自动生成编码结果；输入字节序列时点击解码'"
           />
         </section>
 
         <section class="editor-panel output-panel">
           <div class="editor-heading">
-            <label for="charset-output">处理结果</label>
+            <label for="charset-output">{{ isEn ? 'Result' : '处理结果' }}</label>
             <div class="result-meta">
-              <span>{{ outputCount }} 字符</span>
-              <el-button text type="primary" :disabled="!output" @click="copyOutput">复制结果</el-button>
+              <span>{{ isEn ? `${outputCount} chars` : `${outputCount} 字符` }}</span>
+              <el-button text type="primary" :disabled="!output" @click="copyOutput">{{ isEn ? 'Copy Result' : '复制结果' }}</el-button>
             </div>
           </div>
           <el-input
@@ -254,13 +265,13 @@ const fillExample = (example: typeof examples[number]) => {
             type="textarea"
             resize="none"
             :rows="14"
-            placeholder="编码或解码后的内容会显示在这里"
+            :placeholder="isEn ? 'Encoded or decoded output will appear here' : '编码或解码后的内容会显示在这里'"
           />
         </section>
       </div>
 
       <div class="examples-row">
-        <span class="examples-label">试试这些内容</span>
+        <span class="examples-label">{{ isEn ? 'Try examples' : '试试这些内容' }}</span>
         <el-button
           v-for="example in examples"
           :key="example.label"
@@ -273,13 +284,22 @@ const fillExample = (example: typeof examples[number]) => {
       </div>
     </section>
 
-    <ToolDetail title="说明">
+    <ToolDetail :title="isEn ? 'Description' : '说明'">
       <div class="charset-description">
-        <p>输入文本后自动生成字节序列，调整字符集、输出格式或分隔符时结果会同步更新。切换到十六进制或十进制字节后，点击“解码”可还原文本。</p>
-        <ul>
-          <li>支持 UTF-8、UTF-16LE/BE、UTF-32LE/BE、GBK、GB18030、Big5 及多种 ISO、Windows 与 IBM 字符集。</li>
-          <li>输出分隔符可选择无、空格、逗号、换行或自定义；连续十六进制字节也可直接输入后解码。</li>
-        </ul>
+        <template v-if="isEn">
+          <p>Typing text automatically generates the byte sequence and updates live as you change charset, output format, or separator. Paste hex or decimal bytes and click "Decode" to restore text.</p>
+          <ul>
+            <li>Supports UTF-8, UTF-16LE/BE, UTF-32LE/BE, GBK, GB18030, Big5, and various ISO, Windows, and IBM charsets.</li>
+            <li>Choose None, Space, Comma, Newline, or a custom separator; contiguous hex bytes can also be decoded directly.</li>
+          </ul>
+        </template>
+        <template v-else>
+          <p>输入文本后自动生成字节序列，调整字符集、输出格式或分隔符时结果会同步更新。切换到十六进制或十进制字节后，点击“解码”可还原文本。</p>
+          <ul>
+            <li>支持 UTF-8、UTF-16LE/BE、UTF-32LE/BE、GBK、GB18030、Big5 及多种 ISO、Windows 与 IBM 字符集。</li>
+            <li>输出分隔符可选择无、空格、逗号、换行或自定义；连续十六进制字节也可直接输入后解码。</li>
+          </ul>
+        </template>
       </div>
     </ToolDetail>
   </div>

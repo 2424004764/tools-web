@@ -13,6 +13,8 @@ import '@fontsource-variable/inter/wght.css'
 // loading.css 已删除（Phase 1 清理：全代码库零引用，原 .route-loading 仅占首屏 CSS 字节）
 //pinia
 import pinia from './store'
+//i18n
+import i18n from './i18n'
 import { useUserStore } from './store/modules/user'
 import { initializeAIProviders } from './spi/init'
 import { injectCloudflareAnalytics } from './utils/analytics'
@@ -22,6 +24,7 @@ import { ensureDpopBound } from './utils/dpop'
 
 const app = createApp(App)
 app.use(pinia)
+app.use(i18n)
 app.use(router)
 
 // 恢复主题偏好（light/dark，见 useTheme.ts），须在挂载前执行避免闪白

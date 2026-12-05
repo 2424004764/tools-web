@@ -5,6 +5,9 @@ import jsPDF from 'jspdf'
 import JSZip from 'jszip'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface TextLayout {
   canvas: HTMLCanvasElement
@@ -19,9 +22,9 @@ type DownloadMode = 'all' | 'range' | 'split'
 
 class PageRangeError extends Error {}
 
-const title = '文本转 PDF'
+const title = computed(() => (isEn.value ? 'Text to PDF' : '文本转 PDF'))
 const text = ref('')
-const filename = ref('文本')
+const filename = ref(isEn.value ? 'document' : '文本')
 const fontSize = ref(12)
 const margin = ref(20)
 const isExporting = ref(false)
@@ -185,31 +188,34 @@ const splitFileCount = computed(() => {
 
 const exportButtonLabel = computed(() => {
   if (downloadMode.value === 'split') {
+    if (isEn.value) {
+      return splitAsZip.value ? `Download ZIP (${splitFileCount.value || '…'} PDFs)` : `Download ${splitFileCount.value || '…'} PDFs`
+    }
     return splitAsZip.value ? `下载 ZIP（${splitFileCount.value || '…'} 个 PDF）` : `下载 ${splitFileCount.value || '…'} 个 PDF`
   }
-  if (downloadMode.value === 'range') return '下载所选页 PDF'
-  return '下载 PDF'
+  if (downloadMode.value === 'range') return isEn.value ? 'Download Selected Pages' : '下载所选页 PDF'
+  return isEn.value ? 'Download PDF' : '下载 PDF'
 })
 
 /** 解析页码范围文本（支持 1-4、7、9-12、5- 到末页，兼容中英文逗号和顿号），返回去重升序页码 */
 const parsePageSelection = (input: string, totalPages: number): number[] => {
   const normalized = input.replace(/，/g, ',').replace(/、/g, ',').replace(/\s+/g, '')
-  if (!normalized) throw new PageRangeError('请填写页码范围，如 1-4, 7, 9-12')
+  if (!normalized) throw new PageRangeError(isEn.value ? 'Please enter a page range, e.g. 1-4, 7, 9-12' : '请填写页码范围，如 1-4, 7, 9-12')
 
   const selected = new Set<number>()
   for (const part of normalized.split(',')) {
     const match = part.match(/^(\d+)(?:-(\d*))?$/)
-    if (!match) throw new PageRangeError(`页码格式不正确：“${part}”，示例 1-4, 7, 9-12`)
+    if (!match) throw new PageRangeError(isEn.value ? `Invalid page format: "${part}". Example: 1-4, 7, 9-12` : `页码格式不正确：“${part}”，示例 1-4, 7, 9-12`)
     const start = Number(match[1])
     const end = match[2] ? Number(match[2]) : part.includes('-') ? totalPages : start
     const low = Math.min(start, end)
     const high = Math.max(start, end)
-    if (low < 1 || high > totalPages) throw new PageRangeError(`页码需在 1-${totalPages} 之间`)
+    if (low < 1 || high > totalPages) throw new PageRangeError(isEn.value ? `Page numbers must be between 1 and ${totalPages}` : `页码需在 1-${totalPages} 之间`)
     for (let page = low; page <= high; page++) selected.add(page)
   }
 
   const pages = [...selected].sort((a, b) => a - b)
-  if (!pages.length) throw new PageRangeError('未选择任何页码')
+  if (!pages.length) throw new PageRangeError(isEn.value ? 'No pages selected' : '未选择任何页码')
   return pages
 }
 
@@ -239,24 +245,24 @@ const saveBlob = (blob: Blob, name: string) => {
 
 const exportPdf = async () => {
   if (!text.value.trim()) {
-    ElMessage.warning('请输入要转换的文本')
+    ElMessage.warning(isEn.value ? 'Please enter text to convert' : '请输入要转换的文本')
     return
   }
   if (downloadMode.value === 'range' && !pageRangeText.value.trim()) {
-    ElMessage.warning('请填写要下载的页码范围，如 1-4, 7, 9-12')
+    ElMessage.warning(isEn.value ? 'Please enter a page range, e.g. 1-4, 7, 9-12' : '请填写要下载的页码范围，如 1-4, 7, 9-12')
     return
   }
 
   const exportStartedAt = performance.now()
   isExporting.value = true
-  exportProgress.value = '正在准备 PDF…'
+  exportProgress.value = isEn.value ? 'Preparing PDF…' : '正在准备 PDF…'
   exportProgressPercent.value = 0
   await nextTick()
   await nextPaint()
 
   try {
     await document.fonts.ready
-    exportProgress.value = '正在排版文本…'
+    exportProgress.value = isEn.value ? 'Laying out text…' : '正在排版文本…'
     exportProgressPercent.value = 0
     await nextTick()
     await nextPaint()
@@ -295,8 +301,12 @@ const exportPdf = async () => {
         if (index > 0) pdf.addPage()
         pdf.addImage(renderPage(layout, pages[index] - 1), 'PNG', 0, 0, settings.pageWidth, settings.pageHeight)
         renderedPages++
-        const prefix = fileGroups.length > 1 ? `第 ${groupIndex + 1}/${fileGroups.length} 个文件，` : ''
-        exportProgress.value = `${prefix}正在生成第 ${index + 1}/${pages.length} 页…`
+        const prefix = fileGroups.length > 1
+          ? (isEn.value ? `File ${groupIndex + 1}/${fileGroups.length}, ` : `第 ${groupIndex + 1}/${fileGroups.length} 个文件，`)
+          : ''
+        exportProgress.value = isEn.value
+          ? `${prefix}Generating page ${index + 1}/${pages.length}…`
+          : `${prefix}正在生成第 ${index + 1}/${pages.length} 页…`
         exportProgressPercent.value = Math.min(100, Math.round(renderedPages / totalPagesToRender * 100))
         await nextTick()
         await nextPaint()
@@ -320,23 +330,23 @@ const exportPdf = async () => {
     }
 
     if (zip) {
-      exportProgress.value = '正在打包 ZIP…'
+      exportProgress.value = isEn.value ? 'Packing ZIP…' : '正在打包 ZIP…'
       exportProgressPercent.value = 100
       await nextTick()
       await nextPaint()
       saveBlob(await zip.generateAsync({ type: 'blob' }), `${safeFilename}_拆分_${domain}_${timestamp}.zip`)
-      ElMessage.success(`已打包 ${fileGroups.length} 个 PDF 文件为 ZIP`)
+      ElMessage.success(isEn.value ? `Packed ${fileGroups.length} PDF files into ZIP` : `已打包 ${fileGroups.length} 个 PDF 文件为 ZIP`)
     } else if (fileGroups.length > 1) {
-      ElMessage.success(`已生成 ${fileGroups.length} 个 PDF 文件，如浏览器询问请允许下载多个文件`)
+      ElMessage.success(isEn.value ? `Generated ${fileGroups.length} PDF files. Allow multiple downloads if prompted.` : `已生成 ${fileGroups.length} 个 PDF 文件，如浏览器询问请允许下载多个文件`)
     } else {
-      ElMessage.success(`PDF 已生成，共 ${fileGroups[0].length} 页`)
+      ElMessage.success(isEn.value ? `PDF generated (${fileGroups[0].length} pages)` : `PDF 已生成，共 ${fileGroups[0].length} 页`)
     }
   } catch (error) {
     console.error('文本转 PDF 失败:', error)
     if (error instanceof PageRangeError) {
       ElMessage.warning(error.message)
     } else {
-      ElMessage.error('PDF 生成失败，请稍后重试')
+      ElMessage.error(isEn.value ? 'Failed to generate PDF, please try again' : 'PDF 生成失败，请稍后重试')
     }
   } finally {
     const remainingFeedbackTime = Math.max(0, 450 - (performance.now() - exportStartedAt))
@@ -354,14 +364,14 @@ const exportPdf = async () => {
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">文本转 PDF</h1>
-        <p class="mt-1 text-body-sm text-slate-500">将文本排版为 A4 PDF，支持中文、自动换行和长文分页。内容仅在浏览器本地处理。</p>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'Text to PDF' : '文本转 PDF' }}</h1>
+        <p class="mt-1 text-body-sm text-slate-500">{{ isEn ? 'Format plain text into A4 PDF with CJK support, auto word wrap, and pagination. Processed locally in your browser.' : '将文本排版为 A4 PDF，支持中文、自动换行和长文分页。内容仅在浏览器本地处理。' }}</p>
       </header>
 
       <div class="text-pdf-layout">
         <section class="text-pdf-editor">
           <div class="text-pdf-field-head">
-            <label for="text-pdf-input">文本内容</label>
+            <label for="text-pdf-input">{{ isEn ? 'Text Content' : '文本内容' }}</label>
           </div>
           <el-input
             id="text-pdf-input"
@@ -371,16 +381,16 @@ const exportPdf = async () => {
             :rows="18"
             maxlength="100000"
             show-word-limit
-            placeholder="在此粘贴或输入文本内容，保留换行格式..."
+            :placeholder="isEn ? 'Paste or enter text here, line breaks are preserved...' : '在此粘贴或输入文本内容，保留换行格式...'"
           />
         </section>
 
-        <aside class="text-pdf-preview" aria-label="PDF 实时预览">
+        <aside class="text-pdf-preview" :aria-label="isEn ? 'Live PDF Preview' : 'PDF 实时预览'">
           <div class="text-pdf-field-head">
-            <h2>PDF 预览</h2>
-            <span v-if="previewPageCount <= 1">{{ previewPageCount ? '共 1 页' : '' }}</span>
+            <h2>{{ isEn ? 'PDF Preview' : 'PDF 预览' }}</h2>
+            <span v-if="previewPageCount <= 1">{{ previewPageCount ? (isEn ? '1 page' : '共 1 页') : '' }}</span>
             <div v-else class="text-pdf-preview-nav">
-              <el-button size="small" text bg :disabled="previewPageIndex <= 1" @click="gotoPreviewPage(previewPageIndex - 1)">上一页</el-button>
+              <el-button size="small" text bg :disabled="previewPageIndex <= 1" @click="gotoPreviewPage(previewPageIndex - 1)">{{ isEn ? 'Prev' : '上一页' }}</el-button>
               <el-input-number
                 v-model="previewPageIndex"
                 class="text-pdf-preview-page-input"
@@ -389,73 +399,73 @@ const exportPdf = async () => {
                 :max="previewPageCount"
                 :step="1"
                 :controls="false"
-                aria-label="预览页码"
+                :aria-label="isEn ? 'Preview page' : '预览页码'"
                 @change="gotoPreviewPage(previewPageIndex)"
               />
-              <span>/ {{ previewPageCount }} 页</span>
-              <el-button size="small" text bg :disabled="previewPageIndex >= previewPageCount" @click="gotoPreviewPage(previewPageIndex + 1)">下一页</el-button>
+              <span>{{ isEn ? `/ ${previewPageCount}` : `/ ${previewPageCount} 页` }}</span>
+              <el-button size="small" text bg :disabled="previewPageIndex >= previewPageCount" @click="gotoPreviewPage(previewPageIndex + 1)">{{ isEn ? 'Next' : '下一页' }}</el-button>
             </div>
           </div>
           <div class="text-pdf-preview-stage">
             <img
               v-if="previewImage"
               :src="previewImage"
-              alt="PDF 页面预览"
+              :alt="isEn ? 'PDF page preview' : 'PDF 页面预览'"
               class="text-pdf-preview-page"
             />
             <div v-else class="text-pdf-preview-empty">
-              输入文本后显示 A4 页面预览
+              {{ isEn ? 'Enter text to preview A4 pages' : '输入文本后显示 A4 页面预览' }}
             </div>
           </div>
         </aside>
 
         <div class="text-pdf-settings">
           <div class="text-pdf-setting text-pdf-setting-filename">
-            <label for="text-pdf-filename">PDF 文件名</label>
-            <el-input id="text-pdf-filename" v-model="filename" maxlength="80" placeholder="文本" />
+            <label for="text-pdf-filename">{{ isEn ? 'PDF Filename' : 'PDF 文件名' }}</label>
+            <el-input id="text-pdf-filename" v-model="filename" maxlength="80" :placeholder="isEn ? 'document' : '文本'" />
           </div>
           <div class="text-pdf-setting">
-            <label for="text-pdf-font-size">字号（pt）</label>
+            <label for="text-pdf-font-size">{{ isEn ? 'Font Size (pt)' : '字号（pt）' }}</label>
             <el-input-number id="text-pdf-font-size" v-model="fontSize" :min="8" :max="24" :step="1" />
           </div>
           <div class="text-pdf-setting">
-            <label for="text-pdf-margin">页边距（mm）</label>
+            <label for="text-pdf-margin">{{ isEn ? 'Margin (mm)' : '页边距（mm）' }}</label>
             <el-input-number id="text-pdf-margin" v-model="margin" :min="8" :max="40" :step="1" />
           </div>
         </div>
 
         <div class="text-pdf-download">
           <div class="text-pdf-setting text-pdf-download-mode">
-            <label>下载范围</label>
+            <label>{{ isEn ? 'Download Scope' : '下载范围' }}</label>
             <el-radio-group v-model="downloadMode">
-              <el-radio-button value="all">全部页面</el-radio-button>
-              <el-radio-button value="range">指定页码</el-radio-button>
-              <el-radio-button value="split">按页拆分</el-radio-button>
+              <el-radio-button value="all">{{ isEn ? 'All Pages' : '全部页面' }}</el-radio-button>
+              <el-radio-button value="range">{{ isEn ? 'Page Range' : '指定页码' }}</el-radio-button>
+              <el-radio-button value="split">{{ isEn ? 'Split by Pages' : '按页拆分' }}</el-radio-button>
             </el-radio-group>
           </div>
 
           <div v-if="downloadMode === 'range'" class="text-pdf-setting text-pdf-download-range">
-            <label for="text-pdf-page-range">页码范围</label>
+            <label for="text-pdf-page-range">{{ isEn ? 'Page Range' : '页码范围' }}</label>
             <el-input
               id="text-pdf-page-range"
               v-model="pageRangeText"
               maxlength="120"
               clearable
-              placeholder="如 1-4, 7, 9-12；填 5- 表示第 5 页到末页"
+              :placeholder="isEn ? 'e.g. 1-4, 7, 9-12; 5- means page 5 to end' : '如 1-4, 7, 9-12；填 5- 表示第 5 页到末页'"
             />
-            <span v-if="previewPageCount" class="text-pdf-download-hint">全文共 {{ previewPageCount }} 页，仅导出所选页</span>
+            <span v-if="previewPageCount" class="text-pdf-download-hint">{{ isEn ? `${previewPageCount} pages total, only selected pages will be exported` : `全文共 ${previewPageCount} 页，仅导出所选页` }}</span>
           </div>
 
           <template v-if="downloadMode === 'split'">
             <div class="text-pdf-setting text-pdf-download-split">
-              <label for="text-pdf-split-size">每份最多页数</label>
+              <label for="text-pdf-split-size">{{ isEn ? 'Max Pages per File' : '每份最多页数' }}</label>
               <el-input-number id="text-pdf-split-size" v-model="splitSize" :min="1" :max="200" :step="1" />
-              <span v-if="previewPageCount" class="text-pdf-download-hint">共 {{ previewPageCount }} 页 → 拆分为 {{ splitFileCount }} 个文件</span>
+              <span v-if="previewPageCount" class="text-pdf-download-hint">{{ isEn ? `${previewPageCount} pages → split into ${splitFileCount} files` : `共 ${previewPageCount} 页 → 拆分为 ${splitFileCount} 个文件` }}</span>
             </div>
             <div class="text-pdf-setting text-pdf-download-pack">
-              <label>打包方式</label>
-              <el-checkbox v-model="splitAsZip">打包成 1 个 ZIP</el-checkbox>
-              <span class="text-pdf-download-hint">{{ splitAsZip ? '所有 PDF 压缩为一个 ZIP 文件下载' : '逐个下载 PDF，浏览器可能提示允许下载多个文件' }}</span>
+              <label>{{ isEn ? 'Packaging' : '打包方式' }}</label>
+              <el-checkbox v-model="splitAsZip">{{ isEn ? 'Pack into 1 ZIP' : '打包成 1 个 ZIP' }}</el-checkbox>
+              <span class="text-pdf-download-hint">{{ splitAsZip ? (isEn ? 'Compress all PDFs into a single ZIP file' : '所有 PDF 压缩为一个 ZIP 文件下载') : (isEn ? 'Download PDFs one by one (browser may ask to allow multiple downloads)' : '逐个下载 PDF，浏览器可能提示允许下载多个文件') }}</span>
             </div>
           </template>
         </div>
@@ -463,9 +473,9 @@ const exportPdf = async () => {
         <div class="text-pdf-actions">
           <div class="text-pdf-action-row">
             <el-button type="primary" :loading="isExporting" :disabled="isExporting" @click="exportPdf">
-              {{ isExporting ? '正在生成 PDF' : exportButtonLabel }}
+              {{ isExporting ? (isEn ? 'Generating PDF' : '正在生成 PDF') : exportButtonLabel }}
             </el-button>
-            <span class="text-body-sm text-slate-500">{{ characterCount.toLocaleString() }} 个字符</span>
+            <span class="text-body-sm text-slate-500">{{ isEn ? `${characterCount.toLocaleString()} chars` : `${characterCount.toLocaleString()} 个字符` }}</span>
             <span v-if="exportProgress" class="text-body-sm text-slate-500" aria-live="polite">{{ exportProgress }}</span>
           </div>
           <el-progress
@@ -479,9 +489,9 @@ const exportPdf = async () => {
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        输入或粘贴文本，按需设置 PDF 文件名、字号和页边距。右侧实时预览 A4 排版效果，可翻页查看任意页；长文自动换行分页。下载范围支持三种方式：全部页面（默认，生成 1 个 PDF）、指定页码（如 1-4, 7, 9-12，仅导出所选页，填 5- 表示第 5 页到末页）、按页拆分（每份最多 N 页生成多个 PDF，可逐个下载或打包成 ZIP）。下载文件名会包含当前域名和生成时间。导出的 PDF 采用页面图像以保证中文显示，但不能在 PDF 阅读器中搜索或复制文字。
+        {{ isEn ? 'Enter or paste text, customize the PDF filename, font size, and margins, and preview the A4 layout in real time. Supports exporting all pages, a specific page range (e.g. 1-4, 7, 9-12 or 5-), or splitting into multiple PDFs (individually or as a ZIP). Pages are rendered as images to guarantee CJK font fidelity.' : '输入或粘贴文本，按需设置 PDF 文件名、字号和页边距。右侧实时预览 A4 排版效果，可翻页查看任意页；长文自动换行分页。下载范围支持三种方式：全部页面（默认，生成 1 个 PDF）、指定页码（如 1-4, 7, 9-12，仅导出所选页，填 5- 表示第 5 页到末页）、按页拆分（每份最多 N 页生成多个 PDF，可逐个下载或打包成 ZIP）。下载文件名会包含当前域名和生成时间。导出的 PDF 采用页面图像以保证中文显示，但不能在 PDF 阅读器中搜索或复制文字。' }}
       </el-text>
     </ToolDetail>
   </div>

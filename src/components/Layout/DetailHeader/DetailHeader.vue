@@ -15,10 +15,17 @@ import {
   addFavoriteTool,
   removeFavoriteTool,
 } from '@/api/favorite-tools'
+import { useI18n } from 'vue-i18n'
+import { useLocale } from '@/i18n'
+import { localizeToolTitle } from '@/i18n/tools'
+
+const { t } = useI18n()
+const { isEn } = useLocale()
 const props = defineProps({
   title: String,
   id: Number
 })
+const displayTitle = computed(() => localizeToolTitle(route.path, props.title || ''))
 const route = useRoute()
 const router = useRouter()
 //store
@@ -193,12 +200,12 @@ watch(() => route.path, () => {
       <el-icon :size="20">
         <ArrowLeft />
       </el-icon>
-      <span class="text-body-sm font-medium">返回</span>
+      <span class="text-body-sm font-medium">{{ t('common.back') }}</span>
     </button>
 
     <!-- 标题 -->
     <h1 class="text-h3 font-semibold text-ink-900 flex-1 min-w-0 truncate">
-      {{ props.title }}
+      {{ displayTitle }}
     </h1>
 
     <div class="flex flex-wrap gap-2 justify-start items-center w-full sm:w-auto">
@@ -220,12 +227,12 @@ watch(() => route.path, () => {
       >
         <IconStarFilled v-if="favorited" class="w-[18px] h-[18px]" />
         <IconStar v-else class="w-[18px] h-[18px]" />
-        <span class="text-body-sm font-medium">{{ favorited ? '已收藏' : '收藏' }}</span>
+        <span class="text-body-sm font-medium">{{ favorited ? t('toolDetail.favorited') : t('toolDetail.favorite') }}</span>
       </button>
 
       <!-- 专注模式开关 -->
       <div class="flex items-center gap-2 px-3 py-2">
-        <span class="text-body-sm font-medium text-ink-700">专注模式</span>
+        <span class="text-body-sm font-medium text-ink-700">{{ isEn ? 'Focus' : '专注模式' }}</span>
         <el-switch
           v-model="componentStore.hideAllUI"
           @change="toggleSidebar"
@@ -237,7 +244,7 @@ watch(() => route.path, () => {
       <button
         @click="toggleQrcode"
         class="flex items-center gap-1 text-ink-700 hover:text-accent-600 transition-colors duration-200 px-3 py-2 rounded-lg hover:bg-accent-50"
-        title="扫码访问/分享当前工具"
+        :title="isEn ? 'Scan QR / Share' : '扫码访问/分享当前工具'"
       >
         <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="3" y="3" width="6" height="6" rx="1" />
@@ -246,7 +253,7 @@ watch(() => route.path, () => {
           <path d="M15 15h2v2h-2z" />
           <path d="M19 19h2v2h-2z" />
         </svg>
-        <span class="text-body-sm font-medium">扫码访问/分享</span>
+        <span class="text-body-sm font-medium">{{ isEn ? 'Share / QR' : '扫码访问/分享' }}</span>
       </button>
     </div>
   </div>
@@ -255,21 +262,21 @@ watch(() => route.path, () => {
     <div class="bg-white dark:bg-surface-0 rounded-2xl p-5 max-w-sm w-full mx-4" @click.stop>
       <div class="flex justify-between items-center mb-4">
         <div>
-          <div class="text-body-lg font-semibold">扫码访问</div>
-          <div class="text-body-sm text-ink-500">当前工具链接</div>
+          <div class="text-body-lg font-semibold">{{ isEn ? 'Scan to Open' : '扫码访问' }}</div>
+          <div class="text-body-sm text-ink-500">{{ isEn ? 'Current tool link' : '当前工具链接' }}</div>
         </div>
-        <el-button text size="small" @click="toggleQrcode">关闭</el-button>
+        <el-button text size="small" @click="toggleQrcode">{{ t('common.close') }}</el-button>
       </div>
       <div class="flex flex-col items-center gap-4">
         <div class="bg-white dark:bg-surface-0 p-4 rounded-2xl border border-border-default">
           <QrcodeVue3 :value="toolLink" :size="200" :margin="2" :level="'M'" />
         </div>
         <div class="w-full bg-surface-1 rounded-2xl border border-border-default p-4 text-body-sm text-ink-700 break-words whitespace-pre-wrap">
-          推荐一个好用的工具：{{ props.title }}，快来试试吧！
+          {{ isEn ? `Check out this useful tool: ${displayTitle}` : `推荐一个好用的工具：${displayTitle}，快来试试吧！` }}
           <br />
           {{ toolLink }}
         </div>
-        <el-button type="primary" size="small" @click="copyShareText">复制分享文本</el-button>
+        <el-button type="primary" size="small" @click="copyShareText">{{ isEn ? 'Copy Share Text' : '复制分享文本' }}</el-button>
       </div>
     </div>
   </div>

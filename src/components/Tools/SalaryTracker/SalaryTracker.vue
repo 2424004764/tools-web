@@ -11,6 +11,9 @@ import type { SalaryRecord, SalaryMember, SalaryStatistics, ChartDataPoint, Achi
 import { SALARY_MILESTONES, REASON_TAGS, MEMBER_COLORS, MEMBER_EMOJIS } from './types'
 import { useUserStore } from '@/store/modules/user'
 import { useTheme } from '@/composables/useTheme'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 // 图表轴/网格颜色跟随主题（ECharts 默认配色为白底设计）
 const { isDark } = useTheme()
@@ -128,27 +131,27 @@ const currentChange = computed(() => {
 const tenureText = computed(() => {
   const months = statistics.value.currentTenureMonths
   if (statistics.value.totalRecords === 0) return ''
-  if (months < 1) return '不到 1 个月'
+  if (months < 1) return isEn.value ? 'Less than 1 month' : '不到 1 个月'
   const years = Math.floor(months / 12)
   const remMonths = months % 12
-  if (years === 0) return `${months} 个月`
-  if (remMonths === 0) return `${years} 年`
-  return `${years} 年 ${remMonths} 月`
+  if (years === 0) return isEn.value ? `${months} mo` : `${months} 个月`
+  if (remMonths === 0) return isEn.value ? `${years} yr` : `${years} 年`
+  return isEn.value ? `${years}y ${remMonths}m` : `${years} 年 ${remMonths} 月`
 })
 
 // 涨幅评价（基于 changePercent）
 const changeRating = computed(() => {
   const pct = statistics.value.changePercent
-  if (pct === 0 || Math.abs(pct) < 0.5) return { text: '基本持平', color: '#909399' }
+  if (pct === 0 || Math.abs(pct) < 0.5) return { text: isEn.value ? 'Flat' : '基本持平', color: '#909399' }
   if (pct > 0) {
-    if (pct >= 30) return { text: '大幅涨薪', color: '#67C23A' }
-    if (pct >= 15) return { text: '明显涨薪', color: '#67C23A' }
-    if (pct >= 5) return { text: '正常涨薪', color: '#67C23A' }
-    return { text: '小幅涨薪', color: '#E6A23C' }
+    if (pct >= 30) return { text: isEn.value ? 'Major Raise' : '大幅涨薪', color: '#67C23A' }
+    if (pct >= 15) return { text: isEn.value ? 'Strong Raise' : '明显涨薪', color: '#67C23A' }
+    if (pct >= 5) return { text: isEn.value ? 'Normal Raise' : '正常涨薪', color: '#67C23A' }
+    return { text: isEn.value ? 'Slight Raise' : '小幅涨薪', color: '#E6A23C' }
   }
-  if (pct <= -30) return { text: '大幅降薪', color: '#F56C6C' }
-  if (pct <= -15) return { text: '明显降薪', color: '#F56C6C' }
-  return { text: '小幅降薪', color: '#E6A23C' }
+  if (pct <= -30) return { text: isEn.value ? 'Major Cut' : '大幅降薪', color: '#F56C6C' }
+  if (pct <= -15) return { text: isEn.value ? 'Notable Cut' : '明显降薪', color: '#F56C6C' }
+  return { text: isEn.value ? 'Slight Cut' : '小幅降薪', color: '#E6A23C' }
 })
 
 // 历史记录（带与上次变化的差额）
@@ -177,12 +180,12 @@ const achievements = computed((): Achievement[] => {
   const list: Achievement[] = []
 
   // 首次记录
-  if (stats.totalRecords >= 1) list.push({ id: 'first', title: '初次记录', description: '完成第一次工资记录', icon: '🎉', unlocked: true })
+  if (stats.totalRecords >= 1) list.push({ id: 'first', title: isEn.value ? 'First Record' : '初次记录', description: isEn.value ? 'Logged your first salary record' : '完成第一次工资记录', icon: '🎉', unlocked: true })
 
   // 涨薪里程碑
-  if (stats.totalRaises >= 1) list.push({ id: 'raise-1', title: '首次涨薪', description: '记录了第一次涨薪', icon: '📈', unlocked: true })
-  if (stats.totalRaises >= 3) list.push({ id: 'raise-3', title: '稳步上升', description: '累计涨薪3次', icon: '🚀', unlocked: true })
-  if (stats.totalRaises >= 5) list.push({ id: 'raise-5', title: '晋升达人', description: '累计涨薪5次', icon: '🏆', unlocked: true })
+  if (stats.totalRaises >= 1) list.push({ id: 'raise-1', title: isEn.value ? 'First Raise' : '首次涨薪', description: isEn.value ? 'Recorded your first raise' : '记录了第一次涨薪', icon: '📈', unlocked: true })
+  if (stats.totalRaises >= 3) list.push({ id: 'raise-3', title: isEn.value ? 'Steady Climb' : '稳步上升', description: isEn.value ? '3 raises recorded' : '累计涨薪3次', icon: '🚀', unlocked: true })
+  if (stats.totalRaises >= 5) list.push({ id: 'raise-5', title: isEn.value ? 'Promotion Pro' : '晋升达人', description: isEn.value ? '5 raises recorded' : '累计涨薪5次', icon: '🏆', unlocked: true })
 
   // 薪资里程碑
   SALARY_MILESTONES.forEach(m => {
@@ -192,13 +195,13 @@ const achievements = computed((): Achievement[] => {
   })
 
   // 工龄
-  if (stats.currentTenureMonths >= 12) list.push({ id: 'tenure-1y', title: '坚守一年', description: '当前薪资已持续1年', icon: '🌳', unlocked: true })
-  if (stats.currentTenureMonths >= 36) list.push({ id: 'tenure-3y', title: '坚守三年', description: '当前薪资已持续3年', icon: '🌲', unlocked: true })
-  if (stats.currentTenureMonths >= 60) list.push({ id: 'tenure-5y', title: '五年陈酿', description: '当前薪资已持续5年', icon: '🏔️', unlocked: true })
+  if (stats.currentTenureMonths >= 12) list.push({ id: 'tenure-1y', title: isEn.value ? '1 Year Strong' : '坚守一年', description: isEn.value ? 'Current salary held for 1 year' : '当前薪资已持续1年', icon: '🌳', unlocked: true })
+  if (stats.currentTenureMonths >= 36) list.push({ id: 'tenure-3y', title: isEn.value ? '3 Years Strong' : '坚守三年', description: isEn.value ? 'Current salary held for 3 years' : '当前薪资已持续3年', icon: '🌲', unlocked: true })
+  if (stats.currentTenureMonths >= 60) list.push({ id: 'tenure-5y', title: isEn.value ? '5-Year Veteran' : '五年陈酿', description: isEn.value ? 'Current salary held for 5 years' : '当前薪资已持续5年', icon: '🏔️', unlocked: true })
 
   // 年化增长率
-  if (stats.annualizedGrowth >= 10) list.push({ id: 'growth-10', title: '年化≥10%', description: '薪资年化增长率达到10%', icon: '💎', unlocked: true })
-  if (stats.annualizedGrowth >= 20) list.push({ id: 'growth-20', title: '年化≥20%', description: '薪资年化增长率达到20%', icon: '🌟', unlocked: true })
+  if (stats.annualizedGrowth >= 10) list.push({ id: 'growth-10', title: isEn.value ? 'CAGR ≥ 10%' : '年化≥10%', description: isEn.value ? 'Annualized growth reached 10%' : '薪资年化增长率达到10%', icon: '💎', unlocked: true })
+  if (stats.annualizedGrowth >= 20) list.push({ id: 'growth-20', title: isEn.value ? 'CAGR ≥ 20%' : '年化≥20%', description: isEn.value ? 'Annualized growth reached 20%' : '薪资年化增长率达到20%', icon: '🌟', unlocked: true })
 
   return list
 })
@@ -236,7 +239,7 @@ const fetchRecords = async () => {
     // 首次进入判定：没有成员才算"真正的首次"；有成员但无记录进入空状态
     isFirstTime.value = members.value.length === 0
   } catch {
-    ElMessage.error('获取记录列表失败')
+    ElMessage.error(isEn.value ? 'Failed to load records' : '获取记录列表失败')
     records.value = []
   } finally {
     loading.value = false
@@ -271,7 +274,7 @@ const currentMember = computed(() => members.value.find(m => m.id === currentMem
 // ===== 操作方法 =====
 const openRecordDialog = () => {
   if (members.value.length === 0) {
-    ElMessage.warning('请先添加成员')
+    ElMessage.warning(isEn.value ? 'Please add a member first' : '请先添加成员')
     showMemberDialog.value = true
     return
   }
@@ -291,7 +294,7 @@ const handleShare = async () => {
   try {
     const chartEl = document.querySelector('.chart-export-container')
     if (!chartEl) {
-      ElMessage.warning('请先生成图表')
+      ElMessage.warning(isEn.value ? 'Please generate a chart first' : '请先生成图表')
       return
     }
     const canvas = await html2canvas(chartEl as HTMLElement)
@@ -300,14 +303,14 @@ const handleShare = async () => {
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
-        a.download = `工资变化_${currentMember.value?.name || '我'}_${new Date().toISOString().split('T')[0]}.png`
+        a.download = `${isEn.value ? 'salary-history' : '工资变化'}_${currentMember.value?.name || (isEn.value ? 'me' : '我')}_${new Date().toISOString().split('T')[0]}.png`
         a.click()
         URL.revokeObjectURL(url)
-        ElMessage.success('图片已保存')
+        ElMessage.success(isEn.value ? 'Image saved' : '图片已保存')
       }
     })
   } catch {
-    ElMessage.error('分享失败')
+    ElMessage.error(isEn.value ? 'Failed to share' : '分享失败')
   } finally {
     shareLoading.value = false
   }
@@ -315,12 +318,12 @@ const handleShare = async () => {
 
 const handleAddRecord = async () => {
   if (!recordForm.value.monthlyIncome) {
-    ElMessage.warning('请输入月收入')
+    ElMessage.warning(isEn.value ? 'Please enter monthly income' : '请输入月收入')
     return
   }
   const income = parseIncome(recordForm.value.monthlyIncome)
   if (isNaN(income) || income <= 0 || income > 10000000) {
-    ElMessage.warning('请输入有效的月收入（0-10000000 元）')
+    ElMessage.warning(isEn.value ? 'Please enter a valid monthly income (0 - 10,000,000)' : '请输入有效的月收入（0-10000000 元）')
     return
   }
   recordLoading.value = true
@@ -337,12 +340,12 @@ const handleAddRecord = async () => {
       source: recordForm.value.source || null,
       note: fullNote
     })
-    ElMessage.success('记录成功')
+    ElMessage.success(isEn.value ? 'Recorded successfully' : '记录成功')
     showRecordDialog.value = false
     await nextTick()
     await refreshData()
   } catch {
-    ElMessage.error('记录失败')
+    ElMessage.error(isEn.value ? 'Failed to record' : '记录失败')
   } finally {
     recordLoading.value = false
   }
@@ -350,21 +353,25 @@ const handleAddRecord = async () => {
 
 const handleDeleteRecord = async (record: SalaryRecord) => {
   try {
-    await ElMessageBox.confirm('确定要删除这条工资记录吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? 'Are you sure you want to delete this salary record?' : '确定要删除这条工资记录吗？',
+      isEn.value ? 'Notice' : '提示',
+      {
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning'
+      }
+    )
   } catch {
     return
   }
   deleteRecordLoading.value = true
   try {
     await salaryApi.deleteRecord(record.id)
-    ElMessage.success('删除成功')
+    ElMessage.success(isEn.value ? 'Deleted successfully' : '删除成功')
     await refreshData()
   } catch {
-    ElMessage.error('删除失败')
+    ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
   } finally {
     deleteRecordLoading.value = false
   }
@@ -385,11 +392,11 @@ const handleUpdateRecord = async () => {
       source: editingRecord.value.source,
       note: editingRecord.value.note
     })
-    ElMessage.success('更新成功')
+    ElMessage.success(isEn.value ? 'Updated successfully' : '更新成功')
     showEditDialog.value = false
     await refreshData()
   } catch {
-    ElMessage.error('更新失败')
+    ElMessage.error(isEn.value ? 'Failed to update' : '更新失败')
   } finally {
     editRecordLoading.value = false
   }
@@ -398,7 +405,7 @@ const handleUpdateRecord = async () => {
 // ===== 成员管理 =====
 const handleAddMember = async () => {
   if (!memberForm.value.name || !memberForm.value.name.trim()) {
-    ElMessage.warning('请输入成员名称')
+    ElMessage.warning(isEn.value ? 'Please enter member name' : '请输入成员名称')
     return
   }
   memberLoading.value = true
@@ -409,7 +416,11 @@ const handleAddMember = async () => {
       avatarEmoji: memberForm.value.avatarEmoji || undefined,
       isDefault: members.value.length === 0 ? true : false
     })
-    ElMessage.success(result.updated ? '成员已存在，信息已更新' : '添加成功')
+    ElMessage.success(
+      result.updated
+        ? (isEn.value ? 'Member already exists, info updated' : '成员已存在，信息已更新')
+        : (isEn.value ? 'Added successfully' : '添加成功')
+    )
     showMemberDialog.value = false
     memberForm.value = { name: '', avatarColor: '#409EFF', avatarEmoji: '👤' }
     await fetchMembers()
@@ -418,7 +429,7 @@ const handleAddMember = async () => {
     isFirstTime.value = false
     await refreshData()
   } catch {
-    ElMessage.error('操作失败')
+    ElMessage.error(isEn.value ? 'Operation failed' : '操作失败')
   } finally {
     memberLoading.value = false
   }
@@ -427,9 +438,11 @@ const handleAddMember = async () => {
 const handleDeleteMember = async (member: SalaryMember) => {
   try {
     await ElMessageBox.confirm(
-      `确定要删除成员"${member.name}"吗？这将同时删除该成员的所有工资记录。`,
-      '警告',
-      { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+      isEn.value
+        ? `Are you sure you want to delete member "${member.name}"? All salary records for this member will also be deleted.`
+        : `确定要删除成员"${member.name}"吗？这将同时删除该成员的所有工资记录。`,
+      isEn.value ? 'Warning' : '警告',
+      { confirmButtonText: isEn.value ? 'Confirm' : '确定', cancelButtonText: isEn.value ? 'Cancel' : '取消', type: 'warning' }
     )
   } catch {
     return
@@ -437,7 +450,7 @@ const handleDeleteMember = async (member: SalaryMember) => {
   deleteMemberLoading.value = true
   try {
     await salaryApi.deleteMember(member.id)
-    ElMessage.success('删除成功')
+    ElMessage.success(isEn.value ? 'Deleted successfully' : '删除成功')
     if (currentMemberId.value === member.id) {
       const next = members.value.find(m => m.id !== member.id)
       currentMemberId.value = next?.id || ''
@@ -446,7 +459,7 @@ const handleDeleteMember = async (member: SalaryMember) => {
     await fetchMembers()
     await refreshData()
   } catch {
-    ElMessage.error('删除失败')
+    ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
   } finally {
     deleteMemberLoading.value = false
   }
@@ -465,7 +478,7 @@ const handleEditMember = (member: SalaryMember) => {
 const handleUpdateMember = async () => {
   if (!editingMember.value) return
   if (!memberForm.value.name || !memberForm.value.name.trim()) {
-    ElMessage.warning('请输入成员名称')
+    ElMessage.warning(isEn.value ? 'Please enter member name' : '请输入成员名称')
     return
   }
   editMemberLoading.value = true
@@ -475,12 +488,12 @@ const handleUpdateMember = async () => {
       avatarColor: memberForm.value.avatarColor,
       avatarEmoji: memberForm.value.avatarEmoji || null
     })
-    ElMessage.success('更新成功')
+    ElMessage.success(isEn.value ? 'Updated successfully' : '更新成功')
     showEditMemberDialog.value = false
     editingMember.value = null
     await fetchMembers()
   } catch {
-    ElMessage.error('更新失败')
+    ElMessage.error(isEn.value ? 'Failed to update' : '更新失败')
   } finally {
     editMemberLoading.value = false
   }
@@ -508,7 +521,7 @@ const renderChart = () => {
     const diff = sortedAsc[i].income - sortedAsc[i - 1].income
     if (Math.abs(diff) > 0.01) {
       markPoints.push({
-        name: diff > 0 ? '涨薪' : '降薪',
+        name: diff > 0 ? (isEn.value ? 'Raise' : '涨薪') : (isEn.value ? 'Cut' : '降薪'),
         coord: [sortedAsc[i].date, sortedAsc[i].income],
         value: diff > 0 ? `+${formatMoney(diff)}` : formatMoney(diff),
         itemStyle: { color: diff > 0 ? '#67C23A' : '#F56C6C' }
@@ -526,7 +539,7 @@ const renderChart = () => {
       trigger: 'axis',
       formatter: (params: any) => {
         const p = params[0]
-        return `${p.axisValue}<br/>${p.marker} 月薪: ¥${formatMoney(p.value[1])}`
+        return `${p.axisValue}<br/>${p.marker} ${isEn.value ? 'Monthly Salary' : '月薪'}: ¥${formatMoney(p.value[1])}`
       }
     },
     grid: { left: '3%', right: '4%', bottom: '10%', top: '15%', containLabel: true },
@@ -539,17 +552,17 @@ const renderChart = () => {
     },
     yAxis: {
       type: 'value',
-      name: '月薪（元）',
+      name: isEn.value ? 'Monthly Salary' : '月薪（元）',
       scale: true,
       nameTextStyle: { color: axisLabelColor },
       axisLabel: {
         color: axisLabelColor,
-        formatter: (v: number) => v >= 10000 ? `${(v / 10000).toFixed(1)}万` : v
+        formatter: (v: number) => v >= 10000 ? (isEn.value ? `${(v / 1000).toFixed(0)}k` : `${(v / 10000).toFixed(1)}万`) : v
       },
       splitLine: { lineStyle: { color: splitLineColor } }
     },
     series: [{
-      name: '月薪',
+      name: isEn.value ? 'Monthly Salary' : '月薪',
       type: 'line',
       smooth: true,
       step: 'end',
@@ -604,8 +617,8 @@ watch(currentMemberId, async (newId) => {
 
 watch(dateFilter, async () => { await fetchRecords() })
 
-// 主题切换后重绘图表，让轴/网格颜色跟随
-watch(isDark, () => { renderChart() })
+// 主题/语言切换后重绘图表
+watch([isDark, isEn], () => { renderChart() })
 
 // ===== 生命周期 =====
 onMounted(async () => {
@@ -631,25 +644,25 @@ onUnmounted(() => {
 
 <template>
   <div class="flex flex-col mt-3 min-h-screen bg-gradient-to-br from-slate-50 via-amber-50 to-orange-50">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'Salary Tracker' : info.title" />
 
     <!-- 未登录 -->
     <div v-if="notLoggedIn" class="mx-3 sm:mx-0 p-8 rounded-3xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 mb-6 text-center shadow-xl">
       <div class="text-6xl mb-4">🔒</div>
-      <h3 class="text-h3 font-bold text-white mb-3">请先登录</h3>
-      <p class="text-white/90 mb-6 max-w-md mx-auto">工资记录需要登录后使用，数据将加密保存到您的账户</p>
+      <h3 class="text-h3 font-bold text-white mb-3">{{ isEn ? 'Please Sign In' : '请先登录' }}</h3>
+      <p class="text-white/90 mb-6 max-w-md mx-auto">{{ isEn ? 'Sign in to track your salary history. Data is saved securely to your account.' : '工资记录需要登录后使用，数据将加密保存到您的账户' }}</p>
       <el-button size="large" class="!bg-white !text-amber-600 !border-none hover:!bg-gray-100" @click="goToLogin">
-        <el-icon class="mr-1"><Promotion /></el-icon> 前往登录
+        <el-icon class="mr-1"><Promotion /></el-icon> {{ isEn ? 'Sign In' : '前往登录' }}
       </el-button>
     </div>
 
     <!-- 首次使用 -->
     <div v-else-if="isFirstTime" class="mx-3 sm:mx-0 p-8 rounded-3xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 mb-6 text-center shadow-xl">
       <div class="text-6xl mb-4 animate-bounce">💰</div>
-      <h3 class="text-h3 font-bold text-white mb-3">欢迎使用工资变化记录</h3>
-      <p class="text-white/90 mb-6 max-w-md mx-auto">添加您的第一个成员，开启薪资追踪之旅</p>
+      <h3 class="text-h3 font-bold text-white mb-3">{{ isEn ? 'Welcome to Salary Tracker' : '欢迎使用工资变化记录' }}</h3>
+      <p class="text-white/90 mb-6 max-w-md mx-auto">{{ isEn ? 'Add your first member to start tracking salary growth.' : '添加您的第一个成员，开启薪资追踪之旅' }}</p>
       <el-button size="large" class="!bg-white !text-amber-600 !border-none hover:!bg-gray-100" @click="showMemberDialog = true">
-        <el-icon class="mr-1"><Plus /></el-icon> 添加成员
+        <el-icon class="mr-1"><Plus /></el-icon> {{ isEn ? 'Add Member' : '添加成员' }}
       </el-button>
     </div>
 
@@ -659,8 +672,8 @@ onUnmounted(() => {
         <!-- 成员选择栏 -->
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-gray-100">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-body-sm font-medium text-gray-500">成员</span>
-            <el-select v-model="currentMemberId" placeholder="选择成员" class="!w-32" :loading="memberSwitcherLoading">
+            <span class="text-body-sm font-medium text-gray-500">{{ isEn ? 'Member' : '成员' }}</span>
+            <el-select v-model="currentMemberId" :placeholder="isEn ? 'Select member' : '选择成员'" class="!w-32" :loading="memberSwitcherLoading">
               <el-option v-for="member in members" :key="member.id" :label="member.name" :value="member.id" />
             </el-select>
             <div v-if="currentMember" class="avatar-circle flex items-center justify-center w-9 h-9 rounded-full text-body-lg" :style="{ backgroundColor: currentMember.avatarColor || '#909399' }">
@@ -676,11 +689,11 @@ onUnmounted(() => {
             </template>
             <el-divider direction="vertical" class="!mx-1" />
             <el-button type="primary" @click="showMemberDialog = true">
-              <el-icon><Plus /></el-icon> 添加成员
+              <el-icon><Plus /></el-icon> {{ isEn ? 'Add Member' : '添加成员' }}
             </el-button>
           </div>
           <el-button link @click="showReportDialog = true" class="!text-amber-600 !font-medium">
-            <el-icon class="mr-1"><DataAnalysis /></el-icon> 数据报告
+            <el-icon class="mr-1"><DataAnalysis /></el-icon> {{ isEn ? 'Report' : '数据报告' }}
           </el-button>
         </div>
 
@@ -690,15 +703,15 @@ onUnmounted(() => {
           <div class="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2"></div>
           <div class="relative">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-white/80 text-body-sm">当前月薪</span>
+              <span class="text-white/80 text-body-sm">{{ isEn ? 'Current Monthly Salary' : '当前月薪' }}</span>
               <span class="tag-capsule bg-white/20 text-white">
-                {{ currentMember?.name || '我' }}
+                {{ currentMember?.name || (isEn ? 'Me' : '我') }}
               </span>
             </div>
             <div class="flex items-end gap-2 mb-3">
               <span class="text-body-sm text-white/80 pb-3">¥</span>
               <span class="text-5xl font-bold">{{ formatMoney(statistics.currentSalary) }}</span>
-              <span class="text-h3 text-white/80 pb-2">/ 月</span>
+              <span class="text-h3 text-white/80 pb-2">{{ isEn ? '/ mo' : '/ 月' }}</span>
             </div>
             <div v-if="currentChange" class="flex items-center gap-4 text-body-sm">
               <span class="flex items-center gap-1">
@@ -706,15 +719,15 @@ onUnmounted(() => {
                 <el-icon v-else-if="currentChange.type === 'down'"><CaretBottom /></el-icon>
                 <el-icon v-else><Minus /></el-icon>
                 <span :class="currentChange.type === 'up' ? 'text-emerald-200' : currentChange.type === 'down' ? 'text-rose-200' : 'text-white'">
-                  {{ currentChange.type === 'flat' ? '持平' : (currentChange.amount > 0 ? '+' : '') + formatMoney(currentChange.amount) + ' (' + (currentChange.percent > 0 ? '+' : '') + currentChange.percent.toFixed(2) + '%)' }}
+                  {{ currentChange.type === 'flat' ? (isEn ? 'Flat' : '持平') : (currentChange.amount > 0 ? '+' : '') + formatMoney(currentChange.amount) + ' (' + (currentChange.percent > 0 ? '+' : '') + currentChange.percent.toFixed(2) + '%)' }}
                 </span>
               </span>
               <span v-if="tenureText" class="flex items-center gap-1">
-                <el-icon><Calendar /></el-icon> 已持续 {{ tenureText }}
+                <el-icon><Calendar /></el-icon> {{ isEn ? 'Held for ' : '已持续 ' }}{{ tenureText }}
               </span>
             </div>
             <div v-else-if="tenureText" class="text-body-sm flex items-center gap-1">
-              <el-icon><Calendar /></el-icon> 已持续 {{ tenureText }}
+              <el-icon><Calendar /></el-icon> {{ isEn ? 'Held for ' : '已持续 ' }}{{ tenureText }}
             </div>
           </div>
         </div>
@@ -727,10 +740,10 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-emerald-100 flex items-center justify-center">
                 <span class="text-emerald-600">📈</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">涨薪次数</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Raises' : '涨薪次数' }}</span>
             </div>
             <div class="text-h3 font-bold text-emerald-600">{{ statistics.totalRaises }}</div>
-            <div class="text-caption text-gray-400 mt-1">次</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'times' : '次' }}</div>
           </div>
 
           <!-- 降薪次数 -->
@@ -739,10 +752,10 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-rose-100 flex items-center justify-center">
                 <span class="text-rose-600">📉</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">降薪次数</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Cuts' : '降薪次数' }}</span>
             </div>
             <div class="text-h3 font-bold text-rose-600">{{ statistics.totalCuts }}</div>
-            <div class="text-caption text-gray-400 mt-1">次</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'times' : '次' }}</div>
           </div>
 
           <!-- 年化增长率 -->
@@ -751,12 +764,12 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-violet-100 flex items-center justify-center">
                 <span class="text-violet-600">⚡</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">年化增长</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Annualized' : '年化增长' }}</span>
             </div>
             <div class="text-h3 font-bold" :class="statistics.annualizedGrowth >= 0 ? 'text-emerald-500' : 'text-rose-500'">
               {{ statistics.annualizedGrowth >= 0 ? '+' : '' }}{{ statistics.annualizedGrowth.toFixed(2) }}%
             </div>
-            <div class="text-caption text-gray-400 mt-1">/ 年</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? '/ yr' : '/ 年' }}</div>
           </div>
 
           <!-- 平均月薪 -->
@@ -765,10 +778,10 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-amber-100 flex items-center justify-center">
                 <span class="text-amber-600">📊</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">平均月薪</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Average' : '平均月薪' }}</span>
             </div>
             <div class="text-body font-bold text-amber-600">¥{{ formatMoney(statistics.avgSalary) }}</div>
-            <div class="text-caption text-gray-400 mt-1">{{ statistics.totalRecords }} 条均</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? `Avg of ${statistics.totalRecords}` : `${statistics.totalRecords} 条均` }}</div>
           </div>
 
           <!-- 历史最高 -->
@@ -777,10 +790,10 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-cyan-100 flex items-center justify-center">
                 <span class="text-cyan-600">🔝</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">历史最高</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Highest' : '历史最高' }}</span>
             </div>
             <div class="text-body font-bold text-cyan-600">¥{{ formatMoney(statistics.maxSalary) }}</div>
-            <div class="text-caption text-gray-400 mt-1">峰值</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'Peak' : '峰值' }}</div>
           </div>
 
           <!-- 历史最低 -->
@@ -789,10 +802,10 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-indigo-100 flex items-center justify-center">
                 <span class="text-indigo-600">📌</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">历史最低</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Lowest' : '历史最低' }}</span>
             </div>
             <div class="text-body font-bold text-indigo-600">¥{{ formatMoney(statistics.minSalary) }}</div>
-            <div class="text-caption text-gray-400 mt-1">起点</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'Start' : '起点' }}</div>
           </div>
 
           <!-- 记录时长 -->
@@ -801,10 +814,10 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-fuchsia-100 flex items-center justify-center">
                 <span class="text-fuchsia-600">⏳</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">记录时长</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Duration' : '记录时长' }}</span>
             </div>
-            <div class="text-body-lg font-bold text-fuchsia-600">{{ statistics.yearsCovered }} 年</div>
-            <div class="text-caption text-gray-400 mt-1">跨度</div>
+            <div class="text-body-lg font-bold text-fuchsia-600">{{ statistics.yearsCovered }} {{ isEn ? 'yrs' : '年' }}</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'Span' : '跨度' }}</div>
           </div>
 
           <!-- 涨幅评价 -->
@@ -813,12 +826,12 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-yellow-200 flex items-center justify-center">
                 <span class="text-yellow-600">🎯</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">最新评价</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Latest Rating' : '最新评价' }}</span>
             </div>
             <div class="text-body-lg font-bold" :style="{ color: changeRating.color }">
               {{ changeRating.text }}
             </div>
-            <div class="text-caption text-gray-400 mt-1">综合判定</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'Summary' : '综合判定' }}</div>
           </div>
 
           <!-- 成就入口 -->
@@ -827,12 +840,12 @@ onUnmounted(() => {
               <div class="w-8 h-8 rounded-xl bg-yellow-200 flex items-center justify-center">
                 <span class="text-yellow-600">🏆</span>
               </div>
-              <span class="text-caption text-gray-500 font-medium">我的成就</span>
+              <span class="text-caption text-gray-500 font-medium">{{ isEn ? 'Achievements' : '我的成就' }}</span>
             </div>
             <div class="text-body-lg font-bold text-yellow-600">
               {{ achievements.length }}
             </div>
-            <div class="text-caption text-gray-400 mt-1">已解锁</div>
+            <div class="text-caption text-gray-400 mt-1">{{ isEn ? 'Unlocked' : '已解锁' }}</div>
           </div>
         </div>
 
@@ -840,7 +853,7 @@ onUnmounted(() => {
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <button class="main-record-btn text-white px-6 py-3 rounded-xl font-medium flex items-center justify-center gap-2" @click="openRecordDialog">
             <el-icon><Plus /></el-icon>
-            <span>记录工资变化</span>
+            <span>{{ isEn ? 'Log Salary Change' : '记录工资变化' }}</span>
           </button>
         </div>
       </div>
@@ -850,17 +863,17 @@ onUnmounted(() => {
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
           <div class="flex items-center gap-2">
             <span class="text-h3">📈</span>
-            <span class="font-semibold text-gray-700">薪资成长曲线</span>
+            <span class="font-semibold text-gray-700">{{ isEn ? 'Salary Growth Curve' : '薪资成长曲线' }}</span>
           </div>
           <el-button link class="!text-amber-600 !font-medium" :loading="shareLoading" @click="handleShare">
-            <el-icon><Share /></el-icon> 分享
+            <el-icon><Share /></el-icon> {{ isEn ? 'Share' : '分享' }}
           </el-button>
         </div>
         <div ref="chartRef" class="chart-export-container w-full h-64 sm:h-80 rounded-2xl"></div>
         <div v-if="chartData.length >= 2" class="mt-3 flex items-center gap-4 text-caption text-gray-500">
-          <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full bg-emerald-500"></span> 涨薪点</span>
-          <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full bg-rose-500"></span> 降薪点</span>
-          <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full bg-amber-500"></span> 薪资曲线</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full bg-emerald-500"></span> {{ isEn ? 'Raise' : '涨薪点' }}</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full bg-rose-500"></span> {{ isEn ? 'Cut' : '降薪点' }}</span>
+          <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full bg-amber-500"></span> {{ isEn ? 'Salary Curve' : '薪资曲线' }}</span>
         </div>
       </div>
 
@@ -869,15 +882,15 @@ onUnmounted(() => {
         <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
           <div class="flex items-center gap-2">
             <span class="text-h3">📋</span>
-            <span class="font-semibold text-gray-700">历史记录</span>
-            <span class="text-caption text-gray-400">共 {{ formattedRecords.length }} 条</span>
+            <span class="font-semibold text-gray-700">{{ isEn ? 'History' : '历史记录' }}</span>
+            <span class="text-caption text-gray-400">{{ isEn ? `${formattedRecords.length} records` : `共 ${formattedRecords.length} 条` }}</span>
           </div>
           <el-date-picker
             v-model="dateFilter"
             type="daterange"
-            range-separator="至"
-            start-placeholder="开始"
-            end-placeholder="结束"
+            :range-separator="isEn ? 'to' : '至'"
+            :start-placeholder="isEn ? 'Start' : '开始'"
+            :end-placeholder="isEn ? 'End' : '结束'"
             value-format="YYYY-MM-DD"
             size="small"
             class="!w-auto"
@@ -886,11 +899,11 @@ onUnmounted(() => {
         </div>
         <div v-if="loading" class="text-center py-12">
           <el-icon class="is-loading text-4xl text-amber-500"><Loading /></el-icon>
-          <p class="text-gray-400 text-body-sm mt-2">加载中...</p>
+          <p class="text-gray-400 text-body-sm mt-2">{{ isEn ? 'Loading...' : '加载中...' }}</p>
         </div>
         <div v-else-if="formattedRecords.length === 0" class="text-center py-12">
           <div class="text-6xl mb-4">📝</div>
-          <p class="text-gray-400">暂无记录，点击"记录工资变化"开始记录吧~</p>
+          <p class="text-gray-400">{{ isEn ? 'No records yet. Click “Log Salary Change” to get started.' : '暂无记录，点击"记录工资变化"开始记录吧~' }}</p>
         </div>
         <div v-else class="space-y-2 max-h-[28rem] overflow-y-auto pr-1">
           <div
@@ -934,110 +947,110 @@ onUnmounted(() => {
     </div>
 
     <!-- 记录对话框 -->
-    <el-dialog v-model="showRecordDialog" title="记录工资变化" width="90%" :style="{ maxWidth: '480px' }" :close-on-click-modal="false">
-      <el-form label-width="90px">
-        <el-form-item label="月收入">
-          <el-input v-model="recordForm.monthlyIncome" type="number" placeholder="请输入月收入" clearable :disabled="recordLoading">
+    <el-dialog v-model="showRecordDialog" :title="isEn ? 'Log Salary Change' : '记录工资变化'" width="90%" :style="{ maxWidth: '480px' }" :close-on-click-modal="false">
+      <el-form label-width="110px">
+        <el-form-item :label="isEn ? 'Monthly Income' : '月收入'">
+          <el-input v-model="recordForm.monthlyIncome" type="number" :placeholder="isEn ? 'Enter monthly income' : '请输入月收入'" clearable :disabled="recordLoading">
             <template #prepend>¥</template>
           </el-input>
         </el-form-item>
-        <el-form-item label="生效日期">
-          <el-date-picker v-model="recordForm.effectiveDate" type="date" placeholder="从这天起生效" value-format="YYYY-MM-DD" style="width: 100%" :disabled="recordLoading" />
+        <el-form-item :label="isEn ? 'Effective Date' : '生效日期'">
+          <el-date-picker v-model="recordForm.effectiveDate" type="date" :placeholder="isEn ? 'Effective from this date' : '从这天起生效'" value-format="YYYY-MM-DD" style="width: 100%" :disabled="recordLoading" />
         </el-form-item>
-        <el-form-item label="来源/公司">
-          <el-input v-model="recordForm.source" placeholder="如：ABC 公司 / 研发部" clearable :disabled="recordLoading" />
+        <el-form-item :label="isEn ? 'Source / Company' : '来源/公司'">
+          <el-input v-model="recordForm.source" :placeholder="isEn ? 'e.g. ABC Corp / Engineering' : '如：ABC 公司 / 研发部'" clearable :disabled="recordLoading" />
         </el-form-item>
-        <el-form-item label="类型标签">
-          <el-select v-model="recordForm.reasonTag" placeholder="调薪原因（可选）" style="width: 100%" clearable :disabled="recordLoading">
+        <el-form-item :label="isEn ? 'Reason Tag' : '类型标签'">
+          <el-select v-model="recordForm.reasonTag" :placeholder="isEn ? 'Reason (optional)' : '调薪原因（可选）'" style="width: 100%" clearable :disabled="recordLoading">
             <el-option v-for="tag in REASON_TAGS" :key="tag.value" :label="tag.label" :value="tag.value">
               <span :style="{ color: tag.color }">{{ tag.label }}</span>
             </el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="recordForm.note" type="textarea" :rows="3" placeholder="可选：调薪背景、新岗位职责等" :disabled="recordLoading" />
+        <el-form-item :label="isEn ? 'Note' : '备注'">
+          <el-input v-model="recordForm.note" type="textarea" :rows="3" :placeholder="isEn ? 'Optional: context, new role, etc.' : '可选：调薪背景、新岗位职责等'" :disabled="recordLoading" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showRecordDialog = false" :disabled="recordLoading">取消</el-button>
-        <el-button type="primary" :loading="recordLoading" @click="handleAddRecord">记录</el-button>
+        <el-button @click="showRecordDialog = false" :disabled="recordLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="recordLoading" @click="handleAddRecord">{{ isEn ? 'Save' : '记录' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 编辑对话框 -->
-    <el-dialog v-model="showEditDialog" title="编辑工资记录" width="90%" :style="{ maxWidth: '480px' }" :close-on-click-modal="false">
-      <el-form v-if="editingRecord" label-width="90px">
-        <el-form-item label="月收入">
+    <el-dialog v-model="showEditDialog" :title="isEn ? 'Edit Salary Record' : '编辑工资记录'" width="90%" :style="{ maxWidth: '480px' }" :close-on-click-modal="false">
+      <el-form v-if="editingRecord" label-width="110px">
+        <el-form-item :label="isEn ? 'Monthly Income' : '月收入'">
           <el-input v-model.number="editingRecord.monthlyIncome" type="number" :disabled="editRecordLoading">
             <template #prepend>¥</template>
           </el-input>
         </el-form-item>
-        <el-form-item label="生效日期">
+        <el-form-item :label="isEn ? 'Effective Date' : '生效日期'">
           <el-date-picker v-model="editingRecord.effectiveDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" :disabled="editRecordLoading" />
         </el-form-item>
-        <el-form-item label="来源/公司">
+        <el-form-item :label="isEn ? 'Source / Company' : '来源/公司'">
           <el-input v-model="editingRecord.source" clearable :disabled="editRecordLoading" />
         </el-form-item>
-        <el-form-item label="备注">
+        <el-form-item :label="isEn ? 'Note' : '备注'">
           <el-input v-model="editingRecord.note" type="textarea" :rows="3" :disabled="editRecordLoading" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showEditDialog = false" :disabled="editRecordLoading">取消</el-button>
-        <el-button type="primary" :loading="editRecordLoading" @click="handleUpdateRecord">保存</el-button>
+        <el-button @click="showEditDialog = false" :disabled="editRecordLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="editRecordLoading" @click="handleUpdateRecord">{{ isEn ? 'Save' : '保存' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 年度报告 -->
-    <el-dialog v-model="showReportDialog" title="年度报告" width="90%" :style="{ maxWidth: '520px' }">
+    <el-dialog v-model="showReportDialog" :title="isEn ? 'Yearly Report' : '年度报告'" width="90%" :style="{ maxWidth: '520px' }">
       <div v-if="statistics && statistics.yearlyReport" class="space-y-4">
         <div class="p-4 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl border border-amber-100">
           <div class="flex items-center gap-2 mb-3">
             <span class="text-h2">📊</span>
-            <h4 class="font-semibold text-amber-700">{{ statistics.yearlyReport.year }} 年薪资变化</h4>
+            <h4 class="font-semibold text-amber-700">{{ isEn ? `${statistics.yearlyReport.year} Salary Summary` : `${statistics.yearlyReport.year} 年薪资变化` }}</h4>
           </div>
           <div class="grid grid-cols-2 gap-3 text-body-sm">
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">年初月薪</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Start of Year' : '年初月薪' }}</div>
               <div class="font-bold text-gray-700">¥{{ formatMoney(statistics.yearlyReport.startIncome) }}</div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">当前月薪</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Current' : '当前月薪' }}</div>
               <div class="font-bold text-gray-700">¥{{ formatMoney(statistics.yearlyReport.endIncome) }}</div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">年度涨薪</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Yearly Change' : '年度涨薪' }}</div>
               <div class="font-bold" :class="statistics.yearlyReport.changeAmount >= 0 ? 'text-emerald-500' : 'text-rose-500'">
                 {{ statistics.yearlyReport.changeAmount >= 0 ? '+' : '' }}¥{{ formatMoney(statistics.yearlyReport.changeAmount) }}
               </div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">涨薪幅度</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Change %' : '涨薪幅度' }}</div>
               <div class="font-bold" :class="statistics.yearlyReport.changePercent >= 0 ? 'text-emerald-500' : 'text-rose-500'">
                 {{ statistics.yearlyReport.changePercent >= 0 ? '+' : '' }}{{ statistics.yearlyReport.changePercent.toFixed(2) }}%
               </div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">年内变动</div>
-              <div class="font-bold text-gray-700">{{ statistics.yearlyReport.recordCount }} 次</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'Changes This Year' : '年内变动' }}</div>
+              <div class="font-bold text-gray-700">{{ statistics.yearlyReport.recordCount }} {{ isEn ? 'times' : '次' }}</div>
             </div>
             <div class="bg-white/50 rounded-xl p-2">
-              <div class="text-gray-500 text-caption">首次/末次变动</div>
+              <div class="text-gray-500 text-caption">{{ isEn ? 'First / Last Change' : '首次/末次变动' }}</div>
               <div class="font-bold text-gray-700 text-xs">{{ statistics.yearlyReport.firstChangeDate }} → {{ statistics.yearlyReport.lastChangeDate }}</div>
             </div>
           </div>
         </div>
       </div>
       <div v-else class="text-center py-8 text-gray-400">
-        暂无本年度记录
+        {{ isEn ? 'No records for this year yet' : '暂无本年度记录' }}
       </div>
       <template #footer>
-        <el-button type="primary" @click="showReportDialog = false">关闭</el-button>
+        <el-button type="primary" @click="showReportDialog = false">{{ isEn ? 'Close' : '关闭' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 成就对话框 -->
-    <el-dialog v-model="showAchievementDialog" title="我的成就" width="90%" :style="{ maxWidth: '440px' }">
+    <el-dialog v-model="showAchievementDialog" :title="isEn ? 'My Achievements' : '我的成就'" width="90%" :style="{ maxWidth: '440px' }">
       <div v-if="achievements.length > 0" class="grid grid-cols-3 gap-3">
         <div
           v-for="achievement in achievements"
@@ -1051,23 +1064,23 @@ onUnmounted(() => {
       </div>
       <div v-else class="text-center py-8">
         <div class="text-5xl mb-3">🏆</div>
-        <p class="text-gray-400">暂无成就，开始记录吧！</p>
+        <p class="text-gray-400">{{ isEn ? 'No achievements yet. Start logging!' : '暂无成就，开始记录吧！' }}</p>
       </div>
       <template #footer>
-        <el-button type="primary" @click="showAchievementDialog = false">关闭</el-button>
+        <el-button type="primary" @click="showAchievementDialog = false">{{ isEn ? 'Close' : '关闭' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 添加成员对话框 -->
-    <el-dialog v-model="showMemberDialog" title="添加成员" width="90%" :style="{ maxWidth: '460px' }" :close-on-click-modal="false">
-      <el-form label-width="80px">
-        <el-form-item label="成员名称">
-          <el-input v-model="memberForm.name" placeholder="如：我、老婆、老爸" clearable maxlength="50" show-word-limit :disabled="memberLoading" />
+    <el-dialog v-model="showMemberDialog" :title="isEn ? 'Add Member' : '添加成员'" width="90%" :style="{ maxWidth: '460px' }" :close-on-click-modal="false">
+      <el-form label-width="100px">
+        <el-form-item :label="isEn ? 'Name' : '成员名称'">
+          <el-input v-model="memberForm.name" :placeholder="isEn ? 'e.g. Me, Spouse, Dad' : '如：我、老婆、老爸'" clearable maxlength="50" show-word-limit :disabled="memberLoading" />
         </el-form-item>
-        <el-form-item label="头像样式">
+        <el-form-item :label="isEn ? 'Avatar' : '头像样式'">
           <div class="flex items-center gap-4">
             <el-color-picker v-model="memberForm.avatarColor" :disabled="memberLoading" />
-            <el-select v-model="memberForm.avatarEmoji" placeholder="选 Emoji" style="width: 140px" clearable filterable :disabled="memberLoading">
+            <el-select v-model="memberForm.avatarEmoji" :placeholder="isEn ? 'Pick Emoji' : '选 Emoji'" style="width: 140px" clearable filterable :disabled="memberLoading">
               <el-option v-for="emoji in MEMBER_EMOJIS" :key="emoji" :label="emoji" :value="emoji" />
             </el-select>
             <div v-if="memberForm.avatarEmoji" class="avatar-circle flex items-center justify-center w-10 h-10 rounded-full text-h2" :style="{ backgroundColor: memberForm.avatarColor }">
@@ -1077,21 +1090,21 @@ onUnmounted(() => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showMemberDialog = false" :disabled="memberLoading">取消</el-button>
-        <el-button type="primary" :loading="memberLoading" @click="handleAddMember">确定</el-button>
+        <el-button @click="showMemberDialog = false" :disabled="memberLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="memberLoading" @click="handleAddMember">{{ isEn ? 'Confirm' : '确定' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 编辑成员对话框 -->
-    <el-dialog v-model="showEditMemberDialog" title="编辑成员" width="90%" :style="{ maxWidth: '460px' }" :close-on-click-modal="false">
-      <el-form label-width="80px">
-        <el-form-item label="成员名称">
-          <el-input v-model="memberForm.name" placeholder="如：我、老婆、老爸" clearable maxlength="50" show-word-limit :disabled="editMemberLoading" />
+    <el-dialog v-model="showEditMemberDialog" :title="isEn ? 'Edit Member' : '编辑成员'" width="90%" :style="{ maxWidth: '460px' }" :close-on-click-modal="false">
+      <el-form label-width="100px">
+        <el-form-item :label="isEn ? 'Name' : '成员名称'">
+          <el-input v-model="memberForm.name" :placeholder="isEn ? 'e.g. Me, Spouse, Dad' : '如：我、老婆、老爸'" clearable maxlength="50" show-word-limit :disabled="editMemberLoading" />
         </el-form-item>
-        <el-form-item label="头像样式">
+        <el-form-item :label="isEn ? 'Avatar' : '头像样式'">
           <div class="flex items-center gap-4">
             <el-color-picker v-model="memberForm.avatarColor" :disabled="editMemberLoading" />
-            <el-select v-model="memberForm.avatarEmoji" placeholder="选 Emoji" style="width: 140px" clearable filterable :disabled="editMemberLoading">
+            <el-select v-model="memberForm.avatarEmoji" :placeholder="isEn ? 'Pick Emoji' : '选 Emoji'" style="width: 140px" clearable filterable :disabled="editMemberLoading">
               <el-option v-for="emoji in MEMBER_EMOJIS" :key="emoji" :label="emoji" :value="emoji" />
             </el-select>
             <div v-if="memberForm.avatarEmoji" class="avatar-circle flex items-center justify-center w-10 h-10 rounded-full text-h2" :style="{ backgroundColor: memberForm.avatarColor }">
@@ -1101,14 +1114,14 @@ onUnmounted(() => {
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="showEditMemberDialog = false" :disabled="editMemberLoading">取消</el-button>
-        <el-button type="primary" :loading="editMemberLoading" @click="handleUpdateMember">保存</el-button>
+        <el-button @click="showEditMemberDialog = false" :disabled="editMemberLoading">{{ isEn ? 'Cancel' : '取消' }}</el-button>
+        <el-button type="primary" :loading="editMemberLoading" @click="handleUpdateMember">{{ isEn ? 'Save' : '保存' }}</el-button>
       </template>
     </el-dialog>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
-      <div class="space-y-4 text-gray-600">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
+      <div v-if="!isEn" class="space-y-4 text-gray-600">
         <p class="text-gray-700">工资变化记录是一款轻量实用的薪资追踪工具，帮助你记录每一次薪资变动，绘制你的薪资成长曲线，量化职业发展进度。</p>
 
         <div>
@@ -1163,6 +1176,63 @@ onUnmounted(() => {
             <span class="text-body-lg">🔒</span> 隐私保护
           </h4>
           <p class="text-body-sm">工资属于敏感个人数据，本工具数据存储在你的登录账户下，请妥善保管登录凭证。如需彻底删除，可在「我的成就/记录」逐条删除，或联系管理员清除账号数据。</p>
+        </div>
+      </div>
+      <div v-else class="space-y-4 text-gray-600">
+        <p class="text-gray-700">Salary Tracker is a lightweight tool to log every salary adjustment, visualize your salary growth curve, and track career progression.</p>
+
+        <div>
+          <h4 class="font-semibold text-gray-800 mb-2 flex items-center gap-2">
+            <span class="text-body-lg">✨</span> Key Features
+          </h4>
+          <div class="grid sm:grid-cols-2 gap-2 ml-6">
+            <div class="flex items-start gap-2">
+              <span class="text-amber-500">•</span>
+              <span><strong>Effective Date Logging</strong>: Record the exact date each new salary takes effect</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-amber-500">•</span>
+              <span><strong>Source / Company</strong>: Track multiple roles and job hops clearly</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-amber-500">•</span>
+              <span><strong>Growth Analysis</strong>: Automatically calculates change amount, percentage, and annualized growth</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-amber-500">•</span>
+              <span><strong>Growth Curve</strong>: Step-line chart highlighting every raise and adjustment</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-amber-500">•</span>
+              <span><strong>Yearly Report</strong>: Summary of raises, count, and growth rate for the current year</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-amber-500">•</span>
+              <span><strong>Milestones</strong>: Unlock badges as you hit salary and tenure milestones</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-amber-500">•</span>
+              <span><strong>Reason Tags</strong>: Categorize changes by annual review, promotion, job switch, or performance</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-amber-500">•</span>
+              <span><strong>Share</strong>: Export your salary growth chart as an image</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-amber-50 rounded-xl">
+          <h4 class="font-semibold text-gray-800 mb-1 flex items-center gap-2">
+            <span class="text-body-lg">💡</span> Tips
+          </h4>
+          <p class="text-body-sm">Add a new record whenever your salary changes, using the effective date of the new pay rate. Include the company or department when switching jobs to analyze your career trajectory.</p>
+        </div>
+
+        <div class="p-3 bg-rose-50 rounded-xl">
+          <h4 class="font-semibold text-gray-800 mb-1 flex items-center gap-2">
+            <span class="text-body-lg">🔒</span> Privacy
+          </h4>
+          <p class="text-body-sm">Salary data is sensitive and stored under your signed-in account. Keep your credentials safe, and delete individual records anytime if needed.</p>
         </div>
       </div>
     </ToolDetail>

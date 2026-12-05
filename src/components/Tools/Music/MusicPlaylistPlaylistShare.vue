@@ -11,7 +11,9 @@ import { fetchSharedPlaylist, postSharedSongPlay } from '@/api/music-playlist'
 import { downloadAudio } from '@/utils/downloadAudio'
 import { formatDuration, extOfMime } from './constants'
 import type { PublicPlaylist, PublicPlaylistSong } from './types'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const route = useRoute()
 const router = useRouter()
 const playlist = ref<PublicPlaylist | null>(null)
@@ -31,7 +33,7 @@ const currentSong = computed<PublicPlaylistSong | null>(() => {
 const load = async () => {
   const slug = route.params.slug as string
   if (!slug) {
-    errorMsg.value = '无效的分享链接'
+    errorMsg.value = isEn.value ? 'Invalid share link' : '无效的分享链接'
     loading.value = false
     return
   }
@@ -81,17 +83,17 @@ const onJumpToSong = (song: PublicPlaylistSong) => {
 const downloadingId = ref<string | null>(null)
 const onDownloadSong = async (song: PublicPlaylistSong) => {
   downloadingId.value = song.id
-  const loading = ElMessage({ message: '准备下载…', type: 'info', duration: 0 })
+  const loading = ElMessage({ message: isEn.value ? 'Preparing download...' : '准备下载…', type: 'info', duration: 0 })
   try {
     // 走 Function 代理而非 R2 直链，避开 R2 域 CORS 缺失问题
     const proxyUrl = `/api/music-playlist/song/${song.slug}/download`
     const filename = `${song.title}.${extOfMime(song.mimeType)}`
     await downloadAudio(proxyUrl, { filename })
     loading.close()
-    ElMessage.success('已开始下载')
+    ElMessage.success(isEn.value ? 'Download started' : '已开始下载')
   } catch (e: any) {
     loading.close()
-    ElMessage.error(e?.message || '下载失败')
+    ElMessage.error(e?.message || (isEn.value ? 'Download failed' : '下载失败'))
   } finally {
     downloadingId.value = null
   }
@@ -99,8 +101,8 @@ const onDownloadSong = async (song: PublicPlaylistSong) => {
 
 const onCopyLink = () => {
   navigator.clipboard.writeText(window.location.href).then(
-    () => ElMessage.success('已复制分享链接'),
-    () => ElMessage.error('复制失败，请手动选择地址栏')
+    () => ElMessage.success(isEn.value ? 'Share link copied' : '已复制分享链接'),
+    () => ElMessage.error(isEn.value ? 'Copy failed, please copy from address bar' : '复制失败，请手动选择地址栏')
   )
 }
 
@@ -111,15 +113,15 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="flex flex-col mt-3">
-    <DetailHeader title="歌单分享" />
+    <DetailHeader :title="isEn ? 'Playlist Share' : '歌单分享'" />
 
     <div v-if="loading" class="status-card">
-      <div class="status-text">正在加载…</div>
+      <div class="status-text">{{ isEn ? 'Loading...' : '正在加载…' }}</div>
     </div>
 
     <div v-else-if="errorMsg || !playlist" class="status-card error">
       <el-icon :size="32"><Headset /></el-icon>
-      <div class="status-text">{{ errorMsg || '歌单不存在' }}</div>
+      <div class="status-text">{{ errorMsg || (isEn ? 'Playlist not found' : '歌单不存在') }}</div>
     </div>
 
     <div v-else class="share-container">
@@ -132,9 +134,9 @@ onBeforeUnmount(() => {
           <h1 class="title">{{ playlist.title }}</h1>
           <div v-if="playlist.description" class="desc">{{ playlist.description }}</div>
           <div class="stats">
-            <el-tag size="small" effect="plain">{{ playlist.songCount }} 首</el-tag>
-            <el-tag size="small" effect="plain" type="info">浏览 {{ playlist.viewCount }}</el-tag>
-            <span class="author">分享者：{{ playlist.author.name || '匿名用户' }}</span>
+            <el-tag size="small" effect="plain">{{ isEn ? `${playlist.songCount} songs` : `${playlist.songCount} 首` }}</el-tag>
+            <el-tag size="small" effect="plain" type="info">{{ isEn ? `Views ${playlist.viewCount}` : `浏览 ${playlist.viewCount}` }}</el-tag>
+            <span class="author">{{ isEn ? 'Shared by: ' : '分享者：' }}{{ playlist.author.name || (isEn ? 'Anonymous' : '匿名用户') }}</span>
           </div>
         </div>
       </div>
@@ -142,7 +144,7 @@ onBeforeUnmount(() => {
       <!-- 播放器 -->
       <div v-if="currentSong" class="player">
         <div class="now-playing">
-          <span class="np-label">正在播放</span>
+          <span class="np-label">{{ isEn ? 'Now Playing' : '正在播放' }}</span>
           <span class="np-title">{{ currentSong.title }}</span>
           <span v-if="currentSong.artist" class="np-artist">— {{ currentSong.artist }}</span>
         </div>
@@ -159,9 +161,9 @@ onBeforeUnmount(() => {
 
       <!-- 歌曲列表 -->
       <div class="section">
-        <div class="section-title">歌曲列表</div>
+        <div class="section-title">{{ isEn ? 'Tracklist' : '歌曲列表' }}</div>
         <div v-if="playlist.songs.length === 0" class="empty">
-          歌单里还没有可公开播放的歌曲
+          {{ isEn ? 'No public playable songs in this playlist yet' : '歌单里还没有可公开播放的歌曲' }}
         </div>
         <div v-for="(s, idx) in playlist.songs" :key="s.id" class="song-row" :class="{ active: idx === currentIndex }">
           <div class="song-index">
@@ -171,18 +173,18 @@ onBeforeUnmount(() => {
           <div class="song-info" @click="onJumpToSong(s)">
             <div class="song-title">{{ s.title }}</div>
             <div class="song-sub">
-              <span>{{ s.artist || '未知艺人' }}</span>
+              <span>{{ s.artist || (isEn ? 'Unknown Artist' : '未知艺人') }}</span>
               <span v-if="s.album">· {{ s.album }}</span>
               <span>· {{ formatDuration(s.durationSec) }}</span>
             </div>
           </div>
-          <el-button :icon="Download" size="small" plain :loading="downloadingId === s.id" @click="onDownloadSong(s)">下载</el-button>
-          <el-button size="small" plain @click="playSongAt(idx)">播放</el-button>
+          <el-button :icon="Download" size="small" plain :loading="downloadingId === s.id" @click="onDownloadSong(s)">{{ isEn ? 'Download' : '下载' }}</el-button>
+          <el-button size="small" plain @click="playSongAt(idx)">{{ isEn ? 'Play' : '播放' }}</el-button>
         </div>
       </div>
 
       <div class="actions">
-        <el-button :icon="DocumentCopy" type="primary" plain @click="onCopyLink">复制链接</el-button>
+        <el-button :icon="DocumentCopy" type="primary" plain @click="onCopyLink">{{ isEn ? 'Copy Link' : '复制链接' }}</el-button>
       </div>
     </div>
   </div>

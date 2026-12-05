@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
+const title = computed(() => (isEn.value ? 'Online Word Count' : '在线字数统计'))
+
 const info = reactive({
-  title: "在线字数统计",
-  content: '统计这句话中的中文、字母、数字与标 点。有1个数字，还有字母abc，半角标点符号,',
+  content: isEn.value
+    ? 'Count Chinese characters, letters, numbers, and punctuation. There is 1 number, letters abc, and half-width punctuation,'
+    : '统计这句话中的中文、字母、数字与标 点。有1个数字，还有字母abc，半角标点符号,',
   tranRes: '',
   chinaCharNum: 0,
   letterNum: 0,
@@ -40,31 +46,31 @@ changeContent()
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="title"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white">
       <div>
         <el-input type="textarea" :rows="16" v-model="info.content" @input="changeContent"></el-input>
       </div>
-      <div class="mt-3 min-h-md bg-gray-100 p-3 mb-3 flex">
-        <div><el-text>总字数：{{ info.sum }}</el-text></div>
-        <div class="ml-3"><el-text>汉字：{{ info.chinaCharNum }}</el-text></div>
-        <div class="ml-3"><el-text>字母：{{ info.letterNum }}</el-text></div>
-        <div class="ml-3"><el-text>数字：{{ info.numberNum }}</el-text></div>
-        <div class="ml-3"><el-text>标点符号半角：{{ info.punctuationHalfNum }}</el-text></div>
-        <div class="ml-3"><el-text>标点符号全角：{{ info.punctuationFullNum }}</el-text></div>
-        <div class="ml-3"><el-text>空白字符：{{ info.emptyNum }}</el-text></div>
-        <div class="ml-3"><el-text>行数：{{ info.lineNum }}</el-text></div>
+      <div class="mt-3 min-h-md bg-gray-100 p-3 mb-3 flex flex-wrap gap-y-1">
+        <div><el-text>{{ isEn ? 'Total: ' : '总字数：' }}{{ info.sum }}</el-text></div>
+        <div class="ml-3"><el-text>{{ isEn ? 'Chinese: ' : '汉字：' }}{{ info.chinaCharNum }}</el-text></div>
+        <div class="ml-3"><el-text>{{ isEn ? 'Letters: ' : '字母：' }}{{ info.letterNum }}</el-text></div>
+        <div class="ml-3"><el-text>{{ isEn ? 'Numbers: ' : '数字：' }}{{ info.numberNum }}</el-text></div>
+        <div class="ml-3"><el-text>{{ isEn ? 'Half-width Punct: ' : '标点符号半角：' }}{{ info.punctuationHalfNum }}</el-text></div>
+        <div class="ml-3"><el-text>{{ isEn ? 'Full-width Punct: ' : '标点符号全角：' }}{{ info.punctuationFullNum }}</el-text></div>
+        <div class="ml-3"><el-text>{{ isEn ? 'Whitespace: ' : '空白字符：' }}{{ info.emptyNum }}</el-text></div>
+        <div class="ml-3"><el-text>{{ isEn ? 'Lines: ' : '行数：' }}{{ info.lineNum }}</el-text></div>
       </div>
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <div class="leading-6">
-        <div>在线统计字数、汉字、标点、数字、字母、字符。</div>
-        <div>标点说明：</div>
-        <div>· 半角标点（英文/ASCII）：! " # $ % & ' ( ) * + , - . / : ; &lt; = &gt; ? @ [ \ ] ^ _ ` { | } ~</div>
-        <div>· 全角标点（中文）：。？！，、；： “ ” ‘ ’ （） 《》 〈〉 【】 『』 「」 〔〕 …… — ～ ￥ 等</div>
+        <div>{{ isEn ? 'Online counter for total characters, Chinese characters, punctuation, numbers, letters, and whitespace.' : '在线统计字数、汉字、标点、数字、字母、字符。' }}</div>
+        <div>{{ isEn ? 'Punctuation notes:' : '标点说明：' }}</div>
+        <div>{{ isEn ? '· Half-width (ASCII): ' : '· 半角标点（英文/ASCII）：' }}! " # $ % & ' ( ) * + , - . / : ; &lt; = &gt; ? @ [ \ ] ^ _ ` { | } ~</div>
+        <div>{{ isEn ? '· Full-width (CJK): 。？！，、；： “ ” ‘ ’ （） 《》 〈〉 【】 『』 「」 〔〕 …… — ～ ￥ etc.' : '· 全角标点（中文）：。？！，、；： “ ” ‘ ’ （） 《》 〈〉 【】 『』 「」 〔〕 …… — ～ ￥ 等' }}</div>
       </div>
     </ToolDetail>
 

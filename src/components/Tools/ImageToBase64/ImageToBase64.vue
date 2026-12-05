@@ -4,6 +4,9 @@ import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "图片、Base64互转",
@@ -37,7 +40,7 @@ const formatBytes = (n: number) => {
 // 处理文件上传
 const handleFileUpload = (file: File) => {
   if (!file.type.startsWith('image/')) {
-    ElMessage.error('请选择图片文件')
+    ElMessage.error(isEn.value ? 'Please select an image file' : '请选择图片文件')
     return
   }
 
@@ -50,12 +53,12 @@ const handleFileUpload = (file: File) => {
     fileName.value = file.name
     fileSize.value = formatFileSize(file.size)
     isLoading.value = false
-    ElMessage.success('图片转换完成')
+    ElMessage.success(isEn.value ? 'Image converted' : '图片转换完成')
   }
   
   reader.onerror = () => {
     isLoading.value = false
-    ElMessage.error('图片转换失败，请重试')
+    ElMessage.error(isEn.value ? 'Image conversion failed, please try again' : '图片转换失败，请重试')
   }
   
   reader.readAsDataURL(file)
@@ -104,7 +107,7 @@ const handleFileSelect = (e: Event) => {
 const copyBase64 = async () => {
   if (base64Result.value) {
     await copy(base64Result.value)
-    ElMessage.success('Base64编码已复制到剪贴板')
+    ElMessage.success(isEn.value ? 'Base64 copied to clipboard' : 'Base64编码已复制到剪贴板')
   }
 }
 
@@ -132,7 +135,9 @@ const convertBase64ToImage = () => {
     imagePreview.value = ''
     isImageValid.value = false
     ElMessage.warning(
-      `Base64 字符串长度 ${formatBytes(base64Str.length)} 超过 ${formatBytes(MAX_BASE64_INPUT)} 上限，请压缩图片或降低尺寸后重试`,
+      isEn.value
+        ? `Base64 string length ${formatBytes(base64Str.length)} exceeds the ${formatBytes(MAX_BASE64_INPUT)} limit. Please compress or resize the image.`
+        : `Base64 字符串长度 ${formatBytes(base64Str.length)} 超过 ${formatBytes(MAX_BASE64_INPUT)} 上限，请压缩图片或降低尺寸后重试`,
     )
     return
   }
@@ -203,7 +208,7 @@ const downloadImage = () => {
   link.href = imagePreview.value
   link.download = `image.${ext}`
   link.click()
-  ElMessage.success('图片下载成功')
+  ElMessage.success(isEn.value ? 'Image downloaded' : '图片下载成功')
 }
 
 // 从剪贴板粘贴 Base64
@@ -213,10 +218,10 @@ const pasteFromClipboard = async () => {
     base64Input.value = text
     convertBase64ToImage()
     if (isImageValid.value) {
-      ElMessage.success('Base64已粘贴并转换为图片')
+      ElMessage.success(isEn.value ? 'Base64 pasted and converted to image' : 'Base64已粘贴并转换为图片')
     }
   } catch (err) {
-    ElMessage.error('无法读取剪贴板，请手动粘贴')
+    ElMessage.error(isEn.value ? 'Unable to read clipboard, please paste manually' : '无法读取剪贴板，请手动粘贴')
   }
 }
 
@@ -231,7 +236,7 @@ const clearBase64ToImage = () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Image / Base64 Converter' : info.title"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white">
       <!-- 上传区域 -->
@@ -247,7 +252,7 @@ const clearBase64ToImage = () => {
           <div v-if="isLoading" class="absolute inset-0 bg-white bg-opacity-80 flex items-center justify-center z-10 rounded-lg">
             <div class="text-center">
               <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"></div>
-              <p class="text-gray-600">正在处理图片...</p>
+              <p class="text-gray-600">{{ isEn ? 'Processing image...' : '正在处理图片...' }}</p>
             </div>
           </div>
           
@@ -258,12 +263,12 @@ const clearBase64ToImage = () => {
               </svg>
             </div>
             <div>
-              <p class="text-body-lg font-medium text-gray-900">拖拽图片到此处或点击上传</p>
-              <p class="text-body-sm text-gray-500">支持 JPG、PNG、GIF、WebP 等格式</p>
+              <p class="text-body-lg font-medium text-gray-900">{{ isEn ? 'Drag an image here or click to upload' : '拖拽图片到此处或点击上传' }}</p>
+              <p class="text-body-sm text-gray-500">{{ isEn ? 'Supports JPG, PNG, GIF, WebP and more' : '支持 JPG、PNG、GIF、WebP 等格式' }}</p>
             </div>
             <div>
               <label class="cursor-pointer bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" :class="{ 'opacity-50 cursor-not-allowed': isLoading }">
-                选择图片
+                {{ isEn ? 'Select Image' : '选择图片' }}
                 <input type="file" accept="image/*" class="hidden" @change="handleFileSelect" :disabled="isLoading" />
               </label>
             </div>
@@ -276,14 +281,14 @@ const clearBase64ToImage = () => {
         <div class="flex items-center justify-between">
           <div>
             <p class="font-medium text-gray-900">{{ fileName }}</p>
-            <p class="text-body-sm text-gray-500">文件大小: {{ fileSize }}</p>
+            <p class="text-body-sm text-gray-500">{{ isEn ? 'File size: ' : '文件大小: ' }}{{ fileSize }}</p>
           </div>
           <button
             @click="clearResult"
             class="text-red-600 hover:text-red-800 text-body-sm"
             :disabled="isLoading"
           >
-            清空
+            {{ isEn ? 'Clear' : '清空' }}
           </button>
         </div>
       </div>
@@ -291,13 +296,13 @@ const clearBase64ToImage = () => {
       <!-- Base64结果 -->
       <div v-if="base64Result" class="space-y-4">
         <div class="flex items-center justify-between">
-          <h3 class="text-body-lg font-medium text-gray-900">Base64编码结果</h3>
+          <h3 class="text-body-lg font-medium text-gray-900">{{ isEn ? 'Base64 Output' : 'Base64编码结果' }}</h3>
           <button
             @click="copyBase64"
             class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors"
             :disabled="isLoading"
           >
-            复制Base64
+            {{ isEn ? 'Copy Base64' : '复制Base64' }}
           </button>
         </div>
 
@@ -306,15 +311,15 @@ const clearBase64ToImage = () => {
             :value="base64Result"
             readonly
             class="w-full h-32 p-3 border border-gray-300 rounded-md bg-white resize-none"
-            placeholder="Base64编码将显示在这里..."
+            :placeholder="isEn ? 'Base64 output will appear here...' : 'Base64编码将显示在这里...'"
           ></textarea>
         </div>
 
         <!-- 预览 -->
         <div class="mt-4">
-          <h4 class="text-md font-medium text-gray-900 mb-2">图片预览</h4>
+          <h4 class="text-md font-medium text-gray-900 mb-2">{{ isEn ? 'Image Preview' : '图片预览' }}</h4>
           <div class="border border-gray-300 rounded-lg p-4 bg-white">
-            <img :src="base64Result" alt="预览图片" class="max-w-full max-h-64 mx-auto" />
+            <img :src="base64Result" :alt="isEn ? 'Preview image' : '预览图片'" class="max-w-full max-h-64 mx-auto" />
           </div>
         </div>
       </div>
@@ -324,26 +329,26 @@ const clearBase64ToImage = () => {
 
       <!-- Base64 转 图片 -->
       <div class="space-y-4">
-        <h3 class="text-h3 font-semibold text-gray-900">Base64 转 图片</h3>
-        <p class="text-body-sm text-gray-600">将 Base64 字符串转换为图片，支持自动识别图片格式</p>
+        <h3 class="text-h3 font-semibold text-gray-900">{{ isEn ? 'Base64 to Image' : 'Base64 转 图片' }}</h3>
+        <p class="text-body-sm text-gray-600">{{ isEn ? 'Convert a Base64 string back to an image with automatic format detection' : '将 Base64 字符串转换为图片，支持自动识别图片格式' }}</p>
 
         <!-- 输入区域 -->
         <div class="bg-gray-50 rounded-lg p-4">
           <div class="mb-2 flex items-center justify-between">
-            <label class="text-body-sm font-medium text-gray-700">输入 Base64 字符串</label>
+            <label class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Base64 String' : '输入 Base64 字符串' }}</label>
             <div class="flex gap-2">
               <button
                 @click="pasteFromClipboard"
                 class="text-body-sm bg-blue-600 text-white px-3 py-1.5 rounded-md hover:bg-blue-700 transition-colors"
               >
-                从剪贴板粘贴
+                {{ isEn ? 'Paste from Clipboard' : '从剪贴板粘贴' }}
               </button>
               <button
                 v-if="base64Input"
                 @click="clearBase64ToImage"
                 class="text-body-sm bg-red-600 text-white px-3 py-1.5 rounded-md hover:bg-red-700 transition-colors"
               >
-                清空
+                {{ isEn ? 'Clear' : '清空' }}
               </button>
             </div>
           </div>
@@ -352,14 +357,14 @@ const clearBase64ToImage = () => {
             :maxlength="MAX_BASE64_INPUT"
             @input="convertBase64ToImage"
             class="w-full h-32 p-3 border border-gray-300 rounded-md bg-white resize-none"
-            placeholder="在此粘贴 Base64 字符串，例如：iVBORw0KGgoAAAANS... 或 data:image/png;base64,iVBORw0KG..."
+            :placeholder="isEn ? 'Paste a Base64 string here, e.g. iVBORw0KGgoAAAANS... or data:image/png;base64,iVBORw0KG...' : '在此粘贴 Base64 字符串，例如：iVBORw0KGgoAAAANS... 或 data:image/png;base64,iVBORw0KG...'"
           ></textarea>
           <!-- 输入长度提示：超过 70% 提醒，超过 100% 阻断（maxlength 已硬限制）。 -->
           <p v-if="base64Input.length" class="text-caption text-gray-400 mt-1 tabular-nums">
-            当前 {{ formatBytes(base64Input.length) }} /
+            {{ isEn ? 'Current ' : '当前 ' }}{{ formatBytes(base64Input.length) }} /
             {{ formatBytes(MAX_BASE64_INPUT) }}
             <span v-if="base64Input.length > MAX_BASE64_INPUT * 0.7" class="text-amber-600 ml-1">
-              （接近上限，大图可能无法解码）
+              {{ isEn ? '(Near limit, large images may fail to decode)' : '（接近上限，大图可能无法解码）' }}
             </span>
           </p>
         </div>
@@ -371,14 +376,14 @@ const clearBase64ToImage = () => {
             class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors"
             :disabled="!base64Input"
           >
-            转换为图片
+            {{ isEn ? 'Convert to Image' : '转换为图片' }}
           </button>
           <button
             v-if="imagePreview && isImageValid"
             @click="downloadImage"
             class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors"
           >
-            下载图片
+            {{ isEn ? 'Download Image' : '下载图片' }}
           </button>
         </div>
 
@@ -386,11 +391,11 @@ const clearBase64ToImage = () => {
         <div v-if="base64Input">
           <div v-if="imagePreview && isImageValid" class="border border-gray-300 rounded-lg p-4 bg-white">
             <div class="mb-2 flex items-center justify-between">
-              <h4 class="text-md font-medium text-gray-900">图片预览 (格式: {{ imageFormat.toUpperCase() }})</h4>
+              <h4 class="text-md font-medium text-gray-900">{{ isEn ? `Image Preview (Format: ${imageFormat.toUpperCase()})` : `图片预览 (格式: ${imageFormat.toUpperCase()})` }}</h4>
             </div>
             <img
               :src="imagePreview"
-              alt="转换后的图片"
+              :alt="isEn ? 'Converted image' : '转换后的图片'"
               class="max-w-full max-h-96 mx-auto rounded shadow-sm"
             />
           </div>
@@ -402,7 +407,7 @@ const clearBase64ToImage = () => {
                 <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
               </svg>
               <div class="text-body-sm text-yellow-700">
-                无法生成图片预览，请检查 Base64 字符串是否正确。支持的格式：PNG、JPG、GIF、WebP、SVG
+                {{ isEn ? 'Unable to preview image. Please check the Base64 string. Supported formats: PNG, JPG, GIF, WebP, SVG.' : '无法生成图片预览，请检查 Base64 字符串是否正确。支持的格式：PNG、JPG、GIF、WebP、SVG' }}
               </div>
             </div>
           </div>
@@ -411,28 +416,43 @@ const clearBase64ToImage = () => {
     </div>
 
     <!-- desc -->
-    <ToolDetail title="工具说明">
+    <ToolDetail :title="isEn ? 'About This Tool' : '工具说明'">
       <div class="space-y-3">
         <el-text>
-          <strong>图片转 Base64：</strong>将图片文件转换为 Base64 编码格式。Base64 编码后的图片可以直接嵌入到 HTML、CSS 或 JavaScript 代码中使用，无需额外的文件请求。支持拖拽上传和点击上传，支持 JPG、PNG、GIF、WebP 等常见图片格式。
+          <template v-if="isEn">
+            <strong>Image to Base64:</strong> Convert image files into Base64-encoded strings that can be embedded directly in HTML, CSS, or JavaScript without extra HTTP requests. Supports drag-and-drop and click upload for JPG, PNG, GIF, WebP, and more.
+          </template>
+          <template v-else>
+            <strong>图片转 Base64：</strong>将图片文件转换为 Base64 编码格式。Base64 编码后的图片可以直接嵌入到 HTML、CSS 或 JavaScript 代码中使用，无需额外的文件请求。支持拖拽上传和点击上传，支持 JPG、PNG、GIF、WebP 等常见图片格式。
+          </template>
         </el-text>
         <el-divider />
         <el-text>
-          <strong>Base64 转 图片：</strong>将 Base64 字符串还原为图片文件，支持自动识别图片格式（PNG、JPG、GIF、WebP、SVG），可以直接预览和下载。
+          <template v-if="isEn">
+            <strong>Base64 to Image:</strong> Restore a Base64 string back into an image file with automatic format detection (PNG, JPG, GIF, WebP, SVG), instant preview, and download.
+          </template>
+          <template v-else>
+            <strong>Base64 转 图片：</strong>将 Base64 字符串还原为图片文件，支持自动识别图片格式（PNG、JPG、GIF、WebP、SVG），可以直接预览和下载。
+          </template>
         </el-text>
         <el-divider />
         <el-text>
-          <strong>双向转换：</strong>本工具支持图片与 Base64 编码的双向互转，既可以将图片转为 Base64 用于网页开发，也可以将 Base64 字符串还原为图片文件。
+          <template v-if="isEn">
+            <strong>Two-Way Conversion:</strong> Convert freely between images and Base64 strings for web development, debugging, and backup.
+          </template>
+          <template v-else>
+            <strong>双向转换：</strong>本工具支持图片与 Base64 编码的双向互转，既可以将图片转为 Base64 用于网页开发，也可以将 Base64 字符串还原为图片文件。
+          </template>
         </el-text>
         <el-divider />
         <el-text>
-          <strong>常见用途：</strong>
+          <strong>{{ isEn ? 'Common Uses:' : '常见用途：' }}</strong>
           <ul class="list-disc list-inside mt-2 ml-4">
-            <li>HTML/CSS 中内嵌小图片</li>
-            <li>邮件附件图片编码</li>
-            <li>图片数据验证与调试</li>
-            <li>移动端应用图标内嵌</li>
-            <li>图片格式转换与备份</li>
+            <li>{{ isEn ? 'Embedding small images in HTML/CSS' : 'HTML/CSS 中内嵌小图片' }}</li>
+            <li>{{ isEn ? 'Encoding inline email images' : '邮件附件图片编码' }}</li>
+            <li>{{ isEn ? 'Validating and debugging image data' : '图片数据验证与调试' }}</li>
+            <li>{{ isEn ? 'Embedding mobile app icons' : '移动端应用图标内嵌' }}</li>
+            <li>{{ isEn ? 'Image format conversion and backup' : '图片格式转换与备份' }}</li>
           </ul>
         </el-text>
       </div>

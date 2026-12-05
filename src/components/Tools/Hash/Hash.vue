@@ -4,10 +4,9 @@ import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
 import { ElMessage } from 'element-plus'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: '哈希校验/HMAC',
-})
+const { isEn } = useLocale()
 
 type Algo = 'SHA-1' | 'SHA-256' | 'SHA-512' | 'HMAC-SHA256'
 
@@ -32,7 +31,7 @@ const toHex = (buf: ArrayBuffer) => {
 
 const ensureCrypto = () => {
   if (!window.crypto || !window.crypto.subtle) {
-    ElMessage.error('当前环境不支持 Web Crypto')
+    ElMessage.error(isEn.value ? 'Web Crypto is not supported in this environment' : '当前环境不支持 Web Crypto')
     throw new Error('WebCrypto not available')
   }
 }
@@ -149,11 +148,11 @@ watch(
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="isEn ? 'Hash / HMAC' : '哈希校验/HMAC'" />
     <div class="p-4 rounded-2xl bg-white">
       <div class="flex flex-wrap gap-3 items-center">
         <div>
-          <el-select v-model="state.algo" placeholder="选择算法" style="width: 180px;">
+          <el-select v-model="state.algo" :placeholder="isEn ? 'Select Algorithm' : '选择算法'" style="width: 180px;">
             <el-option label="SHA-1" value="SHA-1" />
             <el-option label="SHA-256" value="SHA-256" />
             <el-option label="SHA-512" value="SHA-512" />
@@ -161,54 +160,54 @@ watch(
           </el-select>
         </div>
         <div v-if="state.algo === 'HMAC-SHA256'" class="flex-1 min-w-[240px]">
-          <el-input v-model="state.hmacKey" placeholder="HMAC 密钥（文本）" />
+          <el-input v-model="state.hmacKey" :placeholder="isEn ? 'HMAC Secret Key (text)' : 'HMAC 密钥（文本）'" />
         </div>
       </div>
 
       <!-- 文本摘要/HMAC -->
       <div class="mt-4">
         <div class="mb-2 text-body-sm text-gray-600">
-          文本摘要/HMAC
-          <el-link class="ml-2" type="primary" @click="fillExample">填充示例</el-link>
+          {{ isEn ? 'Text Digest / HMAC' : '文本摘要/HMAC' }}
+          <el-link class="ml-2" type="primary" @click="fillExample">{{ isEn ? 'Fill Example' : '填充示例' }}</el-link>
         </div>
         <el-input
           v-model="state.text"
           type="textarea"
           :rows="6"
-          placeholder="在此输入文本"
+          :placeholder="isEn ? 'Enter text here' : '在此输入文本'"
         />
         <div class="mt-2 flex flex-wrap gap-2 button-container">
-          <el-button @click="copyTextRes">复制结果</el-button>
-          <el-button type="danger" @click="clearText">清空</el-button>
+          <el-button @click="copyTextRes">{{ isEn ? 'Copy Result' : '复制结果' }}</el-button>
+          <el-button type="danger" @click="clearText">{{ isEn ? 'Clear' : '清空' }}</el-button>
         </div>
         <div class="mt-3">
-          <div class="text-body-sm text-gray-600 mb-1">结果：</div>
+          <div class="text-body-sm text-gray-600 mb-1">{{ isEn ? 'Result:' : '结果：' }}</div>
           <el-input v-model="state.textResult" readonly />
         </div>
       </div>
 
       <!-- 文件摘要/HMAC -->
       <div class="mt-6">
-        <div class="mb-2 text-body-sm text-gray-600">文件摘要/HMAC</div>
+        <div class="mb-2 text-body-sm text-gray-600">{{ isEn ? 'File Digest / HMAC' : '文件摘要/HMAC' }}</div>
         <input ref="fileInputRef" type="file" @change="onFileChange" />
         <div v-if="state.fileName" class="mt-2 text-caption text-gray-500">
-          文件：{{ state.fileName }}（{{ state.fileSize }} 字节 ≈ {{ (state.fileSize/1024).toFixed(2) }} KB / {{ (state.fileSize/1024/1024).toFixed(2) }} MB / {{ (state.fileSize/1024/1024/1024).toFixed(2) }} GB）
+          {{ isEn ? `File: ${state.fileName} (${state.fileSize} bytes ≈ ${(state.fileSize/1024).toFixed(2)} KB / ${(state.fileSize/1024/1024).toFixed(2)} MB / ${(state.fileSize/1024/1024/1024).toFixed(2)} GB)` : `文件：${state.fileName}（${state.fileSize} 字节 ≈ ${(state.fileSize/1024).toFixed(2)} KB / ${(state.fileSize/1024/1024).toFixed(2)} MB / ${(state.fileSize/1024/1024/1024).toFixed(2)} GB）` }}
         </div>
         <div class="mt-2 flex flex-wrap gap-2 button-container">
-          <el-button @click="copyFileRes">复制结果</el-button>
-          <el-button type="danger" @click="clearFile">清空</el-button>
-          <el-button v-if="state.loadingFile" :loading="true" disabled>计算中</el-button>
+          <el-button @click="copyFileRes">{{ isEn ? 'Copy Result' : '复制结果' }}</el-button>
+          <el-button type="danger" @click="clearFile">{{ isEn ? 'Clear' : '清空' }}</el-button>
+          <el-button v-if="state.loadingFile" :loading="true" disabled>{{ isEn ? 'Calculating' : '计算中' }}</el-button>
         </div>
         <div class="mt-3">
-          <div class="text-body-sm text-gray-600 mb-1">结果：</div>
+          <div class="text-body-sm text-gray-600 mb-1">{{ isEn ? 'Result:' : '结果：' }}</div>
           <el-input v-model="state.fileResult" readonly />
         </div>
       </div>
     </div>
 
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        支持 SHA-1、SHA-256、SHA-512 与 HMAC-SHA256；文本/文件摘要；结果十六进制显示，可复制。
+        {{ isEn ? 'Supports SHA-1, SHA-256, SHA-512, and HMAC-SHA256 for both text and files. Results are displayed in hexadecimal and can be copied.' : '支持 SHA-1、SHA-256、SHA-512 与 HMAC-SHA256；文本/文件摘要；结果十六进制显示，可复制。' }}
       </el-text>
     </ToolDetail>
   </div>

@@ -3,7 +3,9 @@ import { ref, reactive, computed } from "vue";
 import DetailHeader from "@/components/Layout/DetailHeader/DetailHeader.vue";
 import ToolDetail from "@/components/Layout/ToolDetail/ToolDetail.vue";
 import { chat } from "@/components/Tools/AiTextToVideo/api";
+import { useLocale } from "@/i18n";
 
+const { isEn } = useLocale();
 const info = reactive({
   title: "AI小学作文",
   desc: "按年级/题材/关键词生成贴合小学生水平的作文，支持字数、风格与结构控制。",
@@ -68,7 +70,7 @@ const generate = async () => {
     ]);
   } catch (e) {
     console.error(e);
-    alert("生成失败，请稍后重试");
+    alert(isEn.value ? "Generation failed, please try again later" : "生成失败，请稍后重试");
   } finally {
     loading.value = false;
   }
@@ -82,9 +84,9 @@ const actualWordCount = computed(() =>
 const copyText = async (text: string) => {
   try {
     await navigator.clipboard.writeText(text);
-    alert("已复制");
+    alert(isEn.value ? "Copied" : "已复制");
   } catch {
-    alert("复制失败，请手动复制");
+    alert(isEn.value ? "Copy failed, please copy manually" : "复制失败，请手动复制");
   }
 };
 
@@ -115,75 +117,75 @@ const resetForm = () => {
         <div class="space-y-3">
           <input
             v-model="title"
-            placeholder="题目（可留空，自动生成）"
+            :placeholder="isEn ? 'Title (optional, auto-generated if empty)' : '题目（可留空，自动生成）'"
             class="w-full p-2 border rounded"
           />
           <div class="grid grid-cols-2 gap-2">
             <select v-model="grade" class="w-full p-2 border rounded">
-              <option>一年级</option>
-              <option>二年级</option>
-              <option>三年级</option>
-              <option>四年级</option>
-              <option>五年级</option>
-              <option>六年级</option>
+              <option value="一年级">{{ isEn ? 'Grade 1' : '一年级' }}</option>
+              <option value="二年级">{{ isEn ? 'Grade 2' : '二年级' }}</option>
+              <option value="三年级">{{ isEn ? 'Grade 3' : '三年级' }}</option>
+              <option value="四年级">{{ isEn ? 'Grade 4' : '四年级' }}</option>
+              <option value="五年级">{{ isEn ? 'Grade 5' : '五年级' }}</option>
+              <option value="六年级">{{ isEn ? 'Grade 6' : '六年级' }}</option>
             </select>
             <select v-model="genre" class="w-full p-2 border rounded">
-              <option>写人</option>
-              <option>叙事</option>
-              <option>写景</option>
-              <option>状物</option>
-              <option>应用文</option>
+              <option value="写人">{{ isEn ? 'People' : '写人' }}</option>
+              <option value="叙事">{{ isEn ? 'Narrative' : '叙事' }}</option>
+              <option value="写景">{{ isEn ? 'Scenery' : '写景' }}</option>
+              <option value="状物">{{ isEn ? 'Objects' : '状物' }}</option>
+              <option value="应用文">{{ isEn ? 'Practical Writing' : '应用文' }}</option>
             </select>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <select v-model="tone" class="w-full p-2 border rounded">
-              <option>童趣活泼</option>
-              <option>真诚朴实</option>
-              <option>优美细腻</option>
-              <option>幽默轻松</option>
+              <option value="童趣活泼">{{ isEn ? 'Playful & Lively' : '童趣活泼' }}</option>
+              <option value="真诚朴实">{{ isEn ? 'Sincere & Simple' : '真诚朴实' }}</option>
+              <option value="优美细腻">{{ isEn ? 'Graceful & Detailed' : '优美细腻' }}</option>
+              <option value="幽默轻松">{{ isEn ? 'Humorous & Light' : '幽默轻松' }}</option>
             </select>
             <select v-model="words" class="w-full p-2 border rounded">
-              <option :value="200">约200字</option>
-              <option :value="300">约300字</option>
-              <option :value="400">约400字</option>
-              <option :value="500">约500字</option>
+              <option :value="200">{{ isEn ? '~200 chars' : '约200字' }}</option>
+              <option :value="300">{{ isEn ? '~300 chars' : '约300字' }}</option>
+              <option :value="400">{{ isEn ? '~400 chars' : '约400字' }}</option>
+              <option :value="500">{{ isEn ? '~500 chars' : '约500字' }}</option>
             </select>
           </div>
           <textarea
             v-model="keywords"
-            placeholder="关键词（用逗号/空格分隔，可留空）"
+            :placeholder="isEn ? 'Keywords (comma or space separated, optional)' : '关键词（用逗号/空格分隔，可留空）'"
             class="w-full p-2 border rounded min-h-[80px]"
           ></textarea>
           <textarea
             v-model="customReq"
-            placeholder="自定义要求（可留空），如：避免复杂成语，加入一处对话"
+            :placeholder="isEn ? 'Custom requirements (optional), e.g. avoid complex idioms, include a dialogue' : '自定义要求（可留空），如：避免复杂成语，加入一处对话'"
             class="w-full p-2 border rounded min-h-[60px]"
           ></textarea>
 
           <div class="grid grid-cols-2 gap-2">
             <label class="flex items-center gap-2"
-              ><input type="checkbox" v-model="threePart" />三段式结构</label
+              ><input type="checkbox" v-model="threePart" />{{ isEn ? '3-Part Structure' : '三段式结构' }}</label
             >
             <label class="flex items-center gap-2"
               ><input
                 type="checkbox"
                 v-model="echoBeginningEnd"
-              />首尾呼应</label
+              />{{ isEn ? 'Echo Beginning & End' : '首尾呼应' }}</label
             >
             <label class="flex items-center gap-2"
-              ><input type="checkbox" v-model="useDialogue" />包含对话</label
+              ><input type="checkbox" v-model="useDialogue" />{{ isEn ? 'Include Dialogue' : '包含对话' }}</label
             >
             <label class="flex items-center gap-2"
-              ><input type="checkbox" v-model="useMetaphor" />比喻</label
+              ><input type="checkbox" v-model="useMetaphor" />{{ isEn ? 'Metaphor' : '比喻' }}</label
             >
             <label class="flex items-center gap-2"
-              ><input type="checkbox" v-model="usePersonification" />拟人</label
+              ><input type="checkbox" v-model="usePersonification" />{{ isEn ? 'Personification' : '拟人' }}</label
             >
             <label class="flex items-center gap-2"
-              ><input type="checkbox" v-model="useParallel" />排比</label
+              ><input type="checkbox" v-model="useParallel" />{{ isEn ? 'Parallelism' : '排比' }}</label
             >
             <label class="flex items-center gap-2"
-              ><input type="checkbox" v-model="simpleWords" />用词浅显</label
+              ><input type="checkbox" v-model="simpleWords" />{{ isEn ? 'Simple Vocabulary' : '用词浅显' }}</label
             >
           </div>
 
@@ -194,19 +196,19 @@ const resetForm = () => {
               class="px-4 py-2 rounded text-white"
               :class="loading ? 'bg-gray-400' : 'bg-blue-600 hover:bg-blue-700'"
             >
-              {{ loading ? "生成中..." : "生成作文" }}
+              {{ loading ? (isEn ? "Generating..." : "生成中...") : (isEn ? "Generate Essay" : "生成作文") }}
             </button>
             <button
               @click="resetForm"
               class="px-4 py-2 rounded border hover:bg-gray-50"
             >
-              重置
+              {{ isEn ? 'Reset' : '重置' }}
             </button>
             <button
               @click="copyText(result)"
               class="px-4 py-2 rounded border hover:bg-gray-50"
             >
-              复制结果
+              {{ isEn ? 'Copy Result' : '复制结果' }}
             </button>
           </div>
         </div>
@@ -216,17 +218,17 @@ const resetForm = () => {
             v-model="result"
             readonly
             class="w-full p-3 border rounded min-h-[320px] bg-gray-50"
-            placeholder="生成的作文将显示在这里"
+            :placeholder="isEn ? 'Generated essay will appear here' : '生成的作文将显示在这里'"
           ></textarea>
           <div v-if="result" class="text-sm text-gray-500 text-right">
-            实际字数：{{ actualWordCount }} 字
+            {{ isEn ? `Actual length: ${actualWordCount} chars` : `实际字数：${actualWordCount} 字` }}
           </div>
         </div>
       </div>
     </div>
 
-    <ToolDetail title="描述">
-      <el-text>{{ info.desc }}</el-text>
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
+      <el-text>{{ isEn ? 'Generate elementary-school-level essays by grade, genre, and keywords with customizable length, tone, and structure.' : info.desc }}</el-text>
     </ToolDetail>
   </div>
 </template>

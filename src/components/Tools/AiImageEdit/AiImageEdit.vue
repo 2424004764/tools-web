@@ -19,7 +19,9 @@ import { useUpload, MAX_IMAGES } from './composables/useUpload'
 import { useSaveToCreations } from './composables/useSaveToCreations'
 import { useGenerate } from './composables/useGenerate'
 import { usePromptVars } from './composables/usePromptVars'
+import { useLocale } from '@/i18n'
 
+const { isEn } = useLocale()
 const info = reactive({
   title: 'AI图片编辑',
   desc: 'AI智能图片编辑，支持图片生成（文生图）、图片编辑（图生图）。上传图片+输入文字描述，AI帮你一键生成新图片。',
@@ -51,11 +53,11 @@ const totalCost = computed(() => currentModelCost.value * selectedConcurrency.va
 
 // 尺寸选项（按宽高比显示；value 保留像素值发给上游 bafang.me）
 const sizeOptions = [
-  { value: 'auto', label: '自动（推荐）' },
-  { value: '1024x1024', label: '1:1 正方形' },
-  { value: '1024x1792', label: '9:16 竖版' },
-  { value: '1792x1024', label: '16:9 横版' },
-  { value: '2048x1024', label: '2:1 宽屏' },
+  { value: 'auto', label: '自动（推荐）', labelEn: 'Auto (Recommended)' },
+  { value: '1024x1024', label: '1:1 正方形', labelEn: '1:1 Square' },
+  { value: '1024x1792', label: '9:16 竖版', labelEn: '9:16 Portrait' },
+  { value: '1792x1024', label: '16:9 横版', labelEn: '16:9 Landscape' },
+  { value: '2048x1024', label: '2:1 宽屏', labelEn: '2:1 Widescreen' },
 ]
 
 // 并发数：1-5，默认 1。N 个变体并发请求，每张独立结果/扣费/失败重试
@@ -109,7 +111,9 @@ const selectedPromptId = ref<string | null>(null)
 const onPromptSelect = (payload: { id: string; title: string; content: string }) => {
   prompt.value = payload.content
   selectedPromptId.value = payload.id
-  ElMessage.success(payload.title ? `已填入「${payload.title}」` : '已填入提示词')
+  ElMessage.success(payload.title
+    ? (isEn.value ? `Filled "${payload.title}"` : `已填入「${payload.title}」`)
+    : (isEn.value ? 'Prompt filled' : '已填入提示词'))
 }
 
 // 清空提示词 + 移除 localStorage 缓存
@@ -240,14 +244,14 @@ const handlePickCreationImage = async (imgs: AiCreationImage[]) => {
     }
     const failed = imgs.length - files.length
     if (failed > 0) {
-      ElMessage.warning(`有 ${failed} 张图读取失败，已跳过`)
+      ElMessage.warning(isEn.value ? `Failed to load ${failed} image(s), skipped` : `有 ${failed} 张图读取失败，已跳过`)
     }
     // 处理完毕：通知弹窗关闭（弹窗保持在打开 + loading 状态直到这一行执行）
     creationPickerRef.value?.close()
   } catch (err) {
     // 出错时让弹窗恢复可交互，让用户能调整选择重试
     creationPickerRef.value?.cancelSubmitting()
-    ElMessage.error('读取创作素材失败：' + (err as Error)?.message)
+    ElMessage.error((isEn.value ? 'Failed to load creation assets: ' : '读取创作素材失败：') + (err as Error)?.message)
   } finally {
     isRefillingImage.value = false
   }
@@ -404,11 +408,11 @@ const sendResultToUpload = async (slot: ResultSlot) => {
   if (!slot.url) return
   // 上传中 / 上传区满：避免静默失败，给用户明确反馈
   if (isBatchLoading.value) {
-    ElMessage.warning('生成中，暂不能发送')
+    ElMessage.warning(isEn.value ? 'Generating, cannot send right now' : '生成中，暂不能发送')
     return
   }
   if (!canAddMore.value) {
-    ElMessage.warning(`已达上限 ${MAX_IMAGES} 张，请先移除部分图片`)
+    ElMessage.warning(isEn.value ? `Reached limit of ${MAX_IMAGES} images. Please remove some first.` : `已达上限 ${MAX_IMAGES} 张，请先移除部分图片`)
     return
   }
   isRefillingImage.value = true
@@ -439,7 +443,7 @@ const sendResultToUpload = async (slot: ResultSlot) => {
       block: 'start',
     })
   } catch (err) {
-    ElMessage.error('读取生成结果失败：' + (err as Error)?.message)
+    ElMessage.error((isEn.value ? 'Failed to load generated result: ' : '读取生成结果失败：') + (err as Error)?.message)
   } finally {
     isRefillingImage.value = false
   }
@@ -515,8 +519,10 @@ const notifyBatchDone = () => {
   const okCount = results.filter((r) => r.status === 'success').length
   const failCount = results.filter((r) => r.status === 'failed').length
   try {
-    const n = new Notification('AI 图片生成完成', {
-      body: failCount > 0 ? `成功 ${okCount} 张，失败 ${failCount} 张` : `成功 ${okCount} 张`,
+    const n = new Notification(isEn.value ? 'AI Image Generation Complete' : 'AI 图片生成完成', {
+      body: failCount > 0
+        ? (isEn.value ? `${okCount} succeeded, ${failCount} failed` : `成功 ${okCount} 张，失败 ${failCount} 张`)
+        : (isEn.value ? `${okCount} succeeded` : `成功 ${okCount} 张`),
       tag: 'ai-image-edit-batch', // 同 tag 合并，避免并发多次通知堆叠
     })
     n.onclick = () => {
@@ -549,7 +555,9 @@ const handleGenerateTrigger = () => {
   if (unfilledPromptVars.value.length > 0) {
     promptTouched.value = true
     ElMessage.warning(
-      `请先填写提示词模板变量：${unfilledPromptVars.value.map((v) => v.label).join('、')}`,
+      isEn.value
+        ? `Please fill in prompt variables first: ${unfilledPromptVars.value.map((v) => v.label).join(', ')}`
+        : `请先填写提示词模板变量：${unfilledPromptVars.value.map((v) => v.label).join('、')}`,
     )
     void nextTick(() => {
       document
@@ -571,10 +579,10 @@ const sizeSuggestion = computed(() => {
   const m = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(first)
   if (!m) return null
   const ratio = Number(m[1]) / Number(m[2])
-  if (ratio >= 1.85) return { value: '2048x1024', label: '2:1 宽屏' }
-  if (ratio >= 1.35) return { value: '1792x1024', label: '16:9 横版' }
-  if (ratio <= 0.55) return { value: '1024x1792', label: '9:16 竖版' }
-  if (ratio >= 0.8 && ratio <= 1.25) return { value: '1024x1024', label: '1:1 正方形' }
+  if (ratio >= 1.85) return { value: '2048x1024', label: isEn.value ? '2:1 Widescreen' : '2:1 宽屏' }
+  if (ratio >= 1.35) return { value: '1792x1024', label: isEn.value ? '16:9 Landscape' : '16:9 横版' }
+  if (ratio <= 0.55) return { value: '1024x1792', label: isEn.value ? '9:16 Portrait' : '9:16 竖版' }
+  if (ratio >= 0.8 && ratio <= 1.25) return { value: '1024x1024', label: isEn.value ? '1:1 Square' : '1:1 正方形' }
   return null
 })
 
@@ -625,7 +633,7 @@ onUnmounted(() => {
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            我的历史
+            {{ isEn ? 'My History' : '我的历史' }}
           </button>
         </template>
       </DetailHeader>
@@ -638,16 +646,16 @@ onUnmounted(() => {
           <div>
             <label class="block text-body-sm font-medium text-gray-700 mb-2 flex items-center justify-between">
               <span class="flex items-center gap-2">
-                上传图片（可选）
+                {{ isEn ? 'Upload Images (Optional)' : '上传图片（可选）' }}
                 <button
                   type="button"
                   @click="creationPickerRef?.open()"
                   class="text-xs font-normal px-2 py-0.5 rounded-full border border-accent-300 text-accent-700 hover:bg-accent-50 transition-colors"
-                  title="从「我的 AI 创作」里选择已有的生成图作为参考图"
-                >从创作结果选择素材</button>
+                  :title="isEn ? 'Pick existing generated images from My AI Creations as reference' : '从「我的 AI 创作」里选择已有的生成图作为参考图'"
+                >{{ isEn ? 'Pick from Creations' : '从创作结果选择素材' }}</button>
               </span>
               <span v-if="imageFiles.length > 0" class="text-caption text-gray-500 tabular-nums">
-                已选 {{ imageFiles.length }} / {{ MAX_IMAGES }}
+                {{ isEn ? `Selected ${imageFiles.length} / ${MAX_IMAGES}` : `已选 ${imageFiles.length} / ${MAX_IMAGES}` }}
               </span>
             </label>
             <div
@@ -691,9 +699,9 @@ onUnmounted(() => {
                   <svg class="w-8 h-8 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
-                  <span class="text-body-sm text-gray-500">拖拽图片、点击上传 或 Ctrl+V 粘贴</span>
-                  <span class="text-caption text-gray-400 mt-0.5">支持 PNG / JPEG / WebP / GIF · 最多 {{ MAX_IMAGES }} 张</span>
-                  <span v-if="isDragOver" class="text-caption text-blue-500 mt-1">松手即可添加</span>
+                  <span class="text-body-sm text-gray-500">{{ isEn ? 'Drag images here, click to upload, or paste with Ctrl+V' : '拖拽图片、点击上传 或 Ctrl+V 粘贴' }}</span>
+                  <span class="text-caption text-gray-400 mt-0.5">{{ isEn ? `Supports PNG / JPEG / WebP / GIF · Up to ${MAX_IMAGES} images` : `支持 PNG / JPEG / WebP / GIF · 最多 ${MAX_IMAGES} 张` }}</span>
+                  <span v-if="isDragOver" class="text-caption text-blue-500 mt-1">{{ isEn ? 'Drop to add' : '松手即可添加' }}</span>
                 </div>
                 <!-- 有图状态：缩略图网格 + 末尾「继续添加」位 -->
                 <div v-else class="upload-grid-wrapper">
@@ -719,15 +727,15 @@ onUnmounted(() => {
                         :src="preview"
                         fit="cover"
                         class="upload-thumb-img"
-                        alt="上传预览"
+                        :alt="isEn ? 'Upload preview' : '上传预览'"
                         @click="openPreview(preview, imagePreviews, idx)"
                       />
                       <button
                         type="button"
                         @click.stop="removeImage(idx)"
                         class="upload-thumb-remove"
-                        :title="`移除 ${uploadedFileNames[idx] || ''}`"
-                        aria-label="移除图片"
+                        :title="`${isEn ? 'Remove' : '移除'} ${uploadedFileNames[idx] || ''}`"
+                        :aria-label="isEn ? 'Remove image' : '移除图片'"
                       >
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -736,7 +744,7 @@ onUnmounted(() => {
                       <span class="upload-thumb-name">{{ uploadedFileNames[idx] }}</span>
                     </div>
                     <!-- 末尾「继续添加」占位（生成中也可继续添加图片） -->
-                    <div v-if="canAddMore" class="upload-add-tile relative" :title="`还可添加 ${remainingSlots} 张`">
+                    <div v-if="canAddMore" class="upload-add-tile relative" :title="isEn ? `${remainingSlots} more allowed` : `还可添加 ${remainingSlots} 张`">
                       <input
                         type="file"
                         class="native-file-input"
@@ -748,11 +756,11 @@ onUnmounted(() => {
                       <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v16m8-8H4" />
                       </svg>
-                      <span class="text-caption text-gray-400 mt-0.5">还可添加 {{ remainingSlots }} 张</span>
+                      <span class="text-caption text-gray-400 mt-0.5">{{ isEn ? `+${remainingSlots} left` : `还可添加 ${remainingSlots} 张` }}</span>
                     </div>
                   </div>
                   <p class="text-caption text-gray-400 mt-2 text-center">
-                    点击缩略图放大 · 点击 ✕ 移除单张 · 拖拽缩略图调整顺序 · 拖拽新图 或 Ctrl+V 粘贴继续添加
+                    {{ isEn ? 'Click to zoom · Click ✕ to remove · Drag to reorder · Drop or Ctrl+V to add more' : '点击缩略图放大 · 点击 ✕ 移除单张 · 拖拽缩略图调整顺序 · 拖拽新图 或 Ctrl+V 粘贴继续添加' }}
                   </p>
                 </div>
               </el-upload>
@@ -760,7 +768,7 @@ onUnmounted(() => {
               <!-- 回填中 loading：JS rAF 驱动的自转 spinner，不依赖任何 CSS 动画规则 -->
               <div v-if="isRefillingImage" class="refill-overlay" role="status" aria-live="polite">
                 <div ref="spinnerRef" class="refill-spinner" aria-hidden="true"></div>
-                <span class="refill-text">正在读取生成结果…</span>
+                <span class="refill-text">{{ isEn ? 'Loading generated image…' : '正在读取生成结果…' }}</span>
               </div>
             </div>
             <button
@@ -771,25 +779,25 @@ onUnmounted(() => {
               <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
                 <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
               </svg>
-              清空全部图片
+              {{ isEn ? 'Clear All Images' : '清空全部图片' }}
             </button>
           </div>
 
           <!-- 提示词 -->
           <div>
             <label class="block text-body-sm font-medium text-gray-700 mb-2">
-              提示词<span class="text-red-500">*</span>
-              <span class="text-caption text-gray-400 ml-1">（必填）</span>
+              {{ isEn ? 'Prompt' : '提示词' }}<span class="text-red-500">*</span>
+              <span class="text-caption text-gray-400 ml-1">{{ isEn ? '(Required)' : '（必填）' }}</span>
               <button
                 type="button"
                 @click="promptLibraryRef?.open()"
-                title="从提示词库选择（需要登录）"
+                :title="isEn ? 'Choose from Prompt Library (login required)' : '从提示词库选择（需要登录）'"
                 class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-caption font-medium border border-blue-300 text-blue-700 hover:bg-blue-50 active:bg-blue-100 transition-colors"
               >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h10M4 18h10" />
                 </svg>
-                从提示词库选择
+                {{ isEn ? 'Prompt Library' : '从提示词库选择' }}
               </button>
             </label>
             <div class="relative">
@@ -807,7 +815,7 @@ onUnmounted(() => {
               <textarea
                 ref="promptTextareaRef"
                 v-model="prompt"
-                placeholder="描述你想要的图片效果，例如：把图片中的天空变成日落、让人物戴上墨镜、生成一只坐在沙发上的猫..."
+                :placeholder="isEn ? 'Describe the image you want, e.g. turn the sky into a sunset, add sunglasses to the person, or generate a cat sitting on a sofa...' : '描述你想要的图片效果，例如：把图片中的天空变成日落、让人物戴上墨镜、生成一只坐在沙发上的猫...'"
                 maxlength="5000"
                 class="w-full p-4 pr-10 pb-7 border rounded-lg focus:ring-2 focus:ring-blue-500 min-h-[120px] resize-y"
                 :class="{
@@ -823,7 +831,7 @@ onUnmounted(() => {
                 v-if="prompt"
                 type="button"
                 @click="clearPrompt"
-                title="清空提示词（会同时清空本地缓存）"
+                :title="isEn ? 'Clear prompt (also clears local cache)' : '清空提示词（会同时清空本地缓存）'"
                 class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-full text-gray-400 hover:text-white hover:bg-red-500 transition-colors"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -837,13 +845,15 @@ onUnmounted(() => {
               >{{ prompt.length }} / 5000</span>
             </div>
             <span v-if="promptTouched && !prompt.trim()" class="text-caption text-red-500 mt-1 block">
-              请输入提示词
+              {{ isEn ? 'Please enter a prompt' : '请输入提示词' }}
             </span>
             <span v-else class="text-caption text-gray-400 mt-1 block">
-              {{ imageFiles.length > 0 ? `已上传 ${imageFiles.length} 张参考图 + 描述修改效果 = 图生图；仅描述不传图 = 文生图` : '输入文字描述，AI为你生成图片' }}
+              {{ imageFiles.length > 0
+                ? (isEn ? `${imageFiles.length} reference image(s) uploaded + prompt = Image-to-Image; prompt only = Text-to-Image` : `已上传 ${imageFiles.length} 张参考图 + 描述修改效果 = 图生图；仅描述不传图 = 文生图`)
+                : (isEn ? 'Enter a text description to generate images with AI' : '输入文字描述，AI为你生成图片') }}
               <span class="ml-1 text-gray-300">|</span>
               <kbd class="inline-block px-1 rounded border border-gray-300 text-gray-400">Ctrl</kbd>+<kbd class="inline-block px-1 rounded border border-gray-300 text-gray-400">Enter</kbd>
-              快速生成
+              {{ isEn ? 'to generate' : '快速生成' }}
             </span>
             <!-- 提示词模板变量：识别 {{xxx}} 占位符，逐个填写后再生成 -->
             <div
@@ -851,7 +861,7 @@ onUnmounted(() => {
               class="prompt-vars-box mt-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3 space-y-3"
             >
               <p class="text-caption text-blue-700 font-medium">
-                以下为该提示词模板中的变量，请填写后再制作。
+                {{ isEn ? 'Please fill in the template variables below before generating.' : '以下为该提示词模板中的变量，请填写后再制作。' }}
               </p>
               <div v-for="v in promptVars" :key="v.name">
                 <label class="block text-body-sm font-medium text-gray-700 mb-1.5">
@@ -864,7 +874,7 @@ onUnmounted(() => {
                 <input
                   v-model="promptVarValues[v.name]"
                   type="text"
-                  :placeholder="`请填写${v.label}`"
+                  :placeholder="isEn ? `Enter ${v.label}` : `请填写${v.label}`"
                   maxlength="500"
                   class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white"
                   :class="{ 'border-red-400': promptTouched && !(promptVarValues[v.name] || '').trim() }"
@@ -876,51 +886,51 @@ onUnmounted(() => {
           <!-- 模型独占一行；输出尺寸 + 并发数 并排一行 -->
           <div class="grid grid-cols-1 gap-4">
             <div>
-              <label class="block text-body-sm font-medium text-gray-700 mb-2">模型</label>
+              <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Model' : '模型' }}</label>
               <select
                 v-model="selectedModel"
                 class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500"
               >
                 <option v-for="m in modelList" :key="m.id" :value="String(m.id)">
-                  {{ m.model_label }}{{ m.credit_cost > 0 ? `（${m.credit_cost} 积分）` : '' }}
+                  {{ m.model_label }}{{ m.credit_cost > 0 ? (isEn ? ` (${m.credit_cost} credits)` : `（${m.credit_cost} 积分）`) : '' }}
                 </option>
               </select>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-body-sm font-medium text-gray-700 mb-2">输出尺寸</label>
+                <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Output Size' : '输出尺寸' }}</label>
 <select
                 v-model="selectedSize"
                 class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500"
               >
-                <option v-for="s in sizeOptions" :key="s.value" :value="s.value">{{ s.label }}</option>
+                <option v-for="s in sizeOptions" :key="s.value" :value="s.value">{{ isEn ? s.labelEn : s.label }}</option>
               </select>
                 <!-- 尺寸联动推荐：按第一张参考图的宽高比推荐，点「采用」一键切换（不自动覆盖用户偏好） -->
                 <span
                   v-if="sizeSuggestion && selectedSize !== sizeSuggestion.value"
                   class="text-caption mt-1 flex items-center gap-1 text-amber-600"
                 >
-                  参考图比例接近 {{ sizeSuggestion.label }}
+                  {{ isEn ? `Reference aspect ratio is close to ${sizeSuggestion.label}` : `参考图比例接近 ${sizeSuggestion.label}` }}
                   <button
                     type="button"
                     class="px-1.5 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors"
                     @click="applySizeSuggestion"
-                  >采用</button>
+                  >{{ isEn ? 'Apply' : '采用' }}</button>
                 </span>
               </div>
               <div>
-                <label class="block text-body-sm font-medium text-gray-700 mb-2">并发数</label>
+                <label class="block text-body-sm font-medium text-gray-700 mb-2">{{ isEn ? 'Concurrency' : '并发数' }}</label>
 <select
                 v-model.number="selectedConcurrency"
                 class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500"
               >
-                <option v-for="n in concurrencyOptions" :key="n" :value="n">{{ n }} 张</option>
+                <option v-for="n in concurrencyOptions" :key="n" :value="n">{{ isEn ? `${n} image${n > 1 ? 's' : ''}` : `${n} 张` }}</option>
               </select>
                 <span
                   class="text-caption mt-1 block"
                   :class="concurrencyHint.state === 'insufficient' ? 'text-red-500' : 'text-gray-400'"
                 >
-                  {{ concurrencyHint.text || `同时生成 ${selectedConcurrency} 个变体，可挑最满意的一张` }}
+                  {{ concurrencyHint.text || (isEn ? `Generate ${selectedConcurrency} variant(s) in parallel` : `同时生成 ${selectedConcurrency} 个变体，可挑最满意的一张`) }}
                 </span>
               </div>
             </div>
@@ -931,13 +941,13 @@ onUnmounted(() => {
             v-if="!userStore.getLoginStatus"
             class="rounded-lg border border-accent-300 bg-accent-50 px-3 py-2 flex items-center gap-2 text-sm text-accent-800"
           >
-            <span class="flex-1">登录后才能使用 AI 图片编辑</span>
+            <span class="flex-1">{{ isEn ? 'Please sign in to use AI Image Edit' : '登录后才能使用 AI 图片编辑' }}</span>
             <button
               type="button"
               class="text-xs px-2.5 py-1 rounded-md bg-accent-500 text-white hover:bg-accent-600 active:scale-95 transition-all"
               @click="router.push('/login?redirect=' + encodeURIComponent(router.currentRoute.value.fullPath))"
             >
-              去登录
+              {{ isEn ? 'Sign In' : '去登录' }}
             </button>
           </div>
 
@@ -962,7 +972,7 @@ onUnmounted(() => {
                   : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white'"
               >
                 <span class="inline-block animate-pulse">{{ imageFiles.length > 0 ? '🖼️' : '✨' }}</span>
-                <span>{{ imageFiles.length > 0 ? 'AI 图片编辑' : '文生图' }}</span>
+                <span>{{ imageFiles.length > 0 ? (isEn ? 'Image Edit' : 'AI 图片编辑') : (isEn ? 'Text to Image' : '文生图') }}</span>
               </div>
             </div>
 
@@ -970,7 +980,7 @@ onUnmounted(() => {
               ref="btnRef"
               @click="handleGenerateTrigger"
               :disabled="!canGenerate"
-              :title="isAnyLoading ? '已有请求或重试在进行中，请等待完成' : (!canGenerate ? '请先填写提示词并确保有可用模型' : (unfilledPromptVars.length > 0 ? '请先填写上方提示词模板变量' : '开始生成'))"
+              :title="isAnyLoading ? (isEn ? 'A request or retry is in progress, please wait' : '已有请求或重试在进行中，请等待完成') : (!canGenerate ? (isEn ? 'Please enter a prompt and ensure a model is available' : '请先填写提示词并确保有可用模型') : (unfilledPromptVars.length > 0 ? (isEn ? 'Please fill in the template variables above' : '请先填写上方提示词模板变量') : (isEn ? 'Start Generating' : '开始生成')))"
               class="relative w-full py-4 rounded-xl font-semibold text-white flex items-center justify-center gap-2 overflow-hidden shadow-lg transition-all duration-300 ease-out group"
               :class="canGenerate && !isBatchLoading
                 ? 'bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 hover:-translate-y-0.5 hover:shadow-2xl hover:brightness-110 hover:saturate-150 active:translate-y-0 active:scale-[0.99]'
@@ -992,7 +1002,7 @@ onUnmounted(() => {
                     <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse" style="animation-delay: 0.3s;" />
                   </span>
                   <span class="text-body-lg tracking-wider">
-                    AI 生成中 <span v-if="results.length > 1" class="text-white/80">（{{ results.length }} 张并发）</span>
+                    {{ isEn ? 'Generating' : 'AI 生成中' }} <span v-if="results.length > 1" class="text-white/80">{{ isEn ? `(${results.length} parallel)` : `（${results.length} 张并发）` }}</span>
                   </span>
                 </span>
               </template>
@@ -1000,19 +1010,15 @@ onUnmounted(() => {
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
-                <!-- 按钮上的积分文字：直接显示完整表达式（单价 × 并发 = 总计）。
-                     并发=1 时「× 1」是冗余信息，只显示「开始生成 · N 积分」；
-                     并发>1 时显示完整「N × Y = Z 积分」，让用户能核对单价 × 数量 = 总计。
-                     免费模型则不显示数字。 -->
                 <span v-if="totalCost > 0" class="tabular-nums">
-                  开始生成<span class="mx-1">·</span>{{ currentModelCost }} 积分
+                  {{ isEn ? 'Generate' : '开始生成' }}<span class="mx-1">·</span>{{ currentModelCost }} {{ isEn ? 'credits' : '积分' }}
                   <template v-if="selectedConcurrency > 1">
                     <span class="mx-1">×</span>{{ selectedConcurrency }}
                     <span class="mx-1">=</span>
-                    <span class="font-bold">{{ totalCost }} 积分</span>
+                    <span class="font-bold">{{ totalCost }} {{ isEn ? 'credits' : '积分' }}</span>
                   </template>
                 </span>
-                <span v-else>开始生成</span>
+                <span v-else>{{ isEn ? 'Generate' : '开始生成' }}</span>
               </template>
             </button>
           </div>
@@ -1026,8 +1032,8 @@ onUnmounted(() => {
               <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
             </svg>
             <span>
-              <strong>请勿关闭浏览器或刷新页面</strong>，否则请求将提前终止，已扣积分不会返还
-              <span v-if="currentModelCost === 0" class="text-amber-700">（当前为免费）</span>
+              <strong>{{ isEn ? 'Do not close or refresh this page' : '请勿关闭浏览器或刷新页面' }}</strong>{{ isEn ? ', otherwise requests will be aborted and credits will not be refunded' : '，否则请求将提前终止，已扣积分不会返还' }}
+              <span v-if="currentModelCost === 0" class="text-amber-700">{{ isEn ? ' (Currently Free)' : '（当前为免费）' }}</span>
             </span>
           </div>
         </div>
@@ -1036,9 +1042,9 @@ onUnmounted(() => {
         <div class="space-y-4">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <label class="block text-body-sm font-medium text-gray-700">
-              生成结果
+              {{ isEn ? 'Results' : '生成结果' }}
               <span v-if="results.length > 1" class="text-caption text-gray-400 ml-1">
-                （{{ results.length }} 张并发）
+                {{ isEn ? `(${results.length} parallel)` : `（${results.length} 张并发）` }}
               </span>
             </label>
 
@@ -1053,7 +1059,7 @@ onUnmounted(() => {
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
-              一键重试全部
+              {{ isEn ? 'Retry All' : '一键重试全部' }}
             </button>
             <!-- 自动保存到我的创作（无需手动、无开关）：生成完一张自动存一张 -->
             <div class="flex items-center gap-2">
@@ -1061,16 +1067,16 @@ onUnmounted(() => {
                 v-if="successfulResults.length > 0 && savedGroupIds"
                 class="text-caption text-green-600 font-medium"
               >
-                ✓ 已保存 {{ savedImageCount }} 张到我的作品
+                {{ isEn ? `✓ Saved ${savedImageCount} to My Creations` : `✓ 已保存 ${savedImageCount} 张到我的作品` }}
               </span>
               <!-- 跳转到「我的 AI 创作」：放在标题栏右侧常驻，无论有没有生成都能去管理历史作品 -->
               <button
                 type="button"
                 class="text-caption text-accent-700 hover:text-accent-800 font-medium inline-flex items-center gap-0.5"
-                title="在新标签页打开「我的 AI 创作」查看所有已保存的作品"
+                :title="isEn ? 'Open My AI Creations in a new tab' : '在新标签页打开「我的 AI 创作」查看所有已保存的作品'"
                 @click="openMyCreationsInNewTab"
               >
-                查看我的作品
+                {{ isEn ? 'My Creations' : '查看我的作品' }}
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                 </svg>
@@ -1086,7 +1092,7 @@ onUnmounted(() => {
               <svg class="w-16 h-16 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
-              <span class="text-body-sm">点击「开始生成」查看结果</span>
+              <span class="text-body-sm">{{ isEn ? 'Click "Generate" to see results' : '点击「开始生成」查看结果' }}</span>
             </div>
           </div>
 
@@ -1116,7 +1122,7 @@ onUnmounted(() => {
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
                     </svg>
                   </div>
-                  <span class="slot-pending-title">AI 正在创作</span>
+                  <span class="slot-pending-title">{{ isEn ? 'AI is creating' : 'AI 正在创作' }}</span>
                   <span class="slot-pending-time">
                     {{ formatElapsed(slot.elapsedSeconds) }} · {{ phaseText(slot.elapsedSeconds) }}
                   </span>
@@ -1162,7 +1168,7 @@ onUnmounted(() => {
                             stroke-linecap="round"
                           />
                         </svg>
-                        <span class="image-placeholder-text">加载中…</span>
+                        <span class="image-placeholder-text">{{ isEn ? 'Loading…' : '加载中…' }}</span>
                       </div>
                     </template>
                     <!-- 加载失败占位 -->
@@ -1171,25 +1177,25 @@ onUnmounted(() => {
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4a2 2 0 00-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
                         </svg>
-                        <span class="image-placeholder-text">图片加载失败</span>
+                        <span class="image-placeholder-text">{{ isEn ? 'Failed to load image' : '图片加载失败' }}</span>
                       </div>
                     </template>
                   </el-image>
                 </div>
                 <!-- 自动保存状态：保存中 / 已保存 / 失败可重试（无需手动也无需勾选，生成完自动全部保存） -->
                 <div class="flex items-center gap-2 px-1 mt-1.5 text-caption">
-                  <span class="text-gray-500 tabular-nums">耗时 {{ formatElapsed(slot.elapsedSeconds) }}</span>
+                  <span class="text-gray-500 tabular-nums">{{ isEn ? 'Elapsed' : '耗时' }} {{ formatElapsed(slot.elapsedSeconds) }}</span>
                   <span v-if="slot.saveStatus === 'saving'" class="flex items-center gap-1 text-blue-500 font-medium">
                     <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
                       <circle class="opacity-25" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
                       <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                     </svg>
-                    保存中…
+                    {{ isEn ? 'Saving…' : '保存中…' }}
                   </span>
-                  <span v-else-if="slot.saveStatus === 'saved'" class="text-green-600 font-medium">✓ 已保存</span>
+                  <span v-else-if="slot.saveStatus === 'saved'" class="text-green-600 font-medium">{{ isEn ? '✓ Saved' : '✓ 已保存' }}</span>
                   <template v-else-if="slot.saveStatus === 'failed'">
-                    <span class="text-red-500">保存失败</span>
-                    <button type="button" @click="autoSaveSlot(slot)" class="text-accent-600 hover:underline">重试保存</button>
+                    <span class="text-red-500">{{ isEn ? 'Save failed' : '保存失败' }}</span>
+                    <button type="button" @click="autoSaveSlot(slot)" class="text-accent-600 hover:underline">{{ isEn ? 'Retry Save' : '重试保存' }}</button>
                   </template>
                 </div>
                 <div class="grid grid-cols-2 gap-2 mt-2">
@@ -1200,27 +1206,27 @@ onUnmounted(() => {
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                       <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
                     </svg>
-                    下载
+                    {{ isEn ? 'Download' : '下载' }}
                   </button>
                   <button
                     @click="sendResultToUpload(slot)"
                     :disabled="isBatchLoading || !canAddMore || isRefillingImage"
                     class="py-2 rounded-lg border border-accent-300 bg-accent-50 text-accent-700 text-body-sm font-medium hover:bg-accent-100 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent-50"
-                    title="把当前生成结果作为新参考图发送到上传区（手机端专用入口）"
-                    aria-label="发送至上传区"
+                    :title="isEn ? 'Send this result to the upload area as a new reference image' : '把当前生成结果作为新参考图发送到上传区（手机端专用入口）'"
+                    :aria-label="isEn ? 'Send to Upload' : '发送至上传区'"
                   >
                     <template v-if="isRefillingImage">
                       <svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" aria-hidden="true">
                         <circle cx="12" cy="12" r="9" stroke-opacity=".25" />
                         <path stroke-linecap="round" d="M21 12a9 9 0 0 0-9-9" />
                       </svg>
-                      正在发送…
+                      {{ isEn ? 'Sending…' : '正在发送…' }}
                     </template>
                     <template v-else>
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6" />
                       </svg>
-                      发送至上传区
+                      {{ isEn ? 'Use as Reference' : '发送至上传区' }}
                     </template>
                   </button>
                   <button
@@ -1230,18 +1236,18 @@ onUnmounted(() => {
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
-                    新标签页
+                    {{ isEn ? 'New Tab' : '新标签页' }}
                   </button>
                   <!-- 跳转到「图片切割」工具：把当前生成图作为源图带上（带 recordId 走后端代理绕开第三方图床 CORS） -->
                   <button
                     @click="openInImgCut(slot)"
                     class="py-2 rounded-lg bg-gradient-to-r from-purple-500 to-indigo-500 text-white text-body-sm font-medium hover:from-purple-600 hover:to-indigo-600 transition-colors flex items-center justify-center gap-1.5"
-                    title="打开「图片切割」并把这张图作为源图加载"
+                    :title="isEn ? 'Open Image Splitter with this image as source' : '打开「图片切割」并把这张图作为源图加载'"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121M12 12l2.879-2.879M12 12L9.121 14.879M21 3v6h-6M3 21v-6h6" />
                     </svg>
-                    开始分割
+                    {{ isEn ? 'Split Image' : '开始分割' }}
                   </button>
                 </div>
               </div>
@@ -1253,8 +1259,8 @@ onUnmounted(() => {
                     <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
                   </svg>
                 </div>
-                <p class="slot-failed-title">生成失败</p>
-                <p class="text-caption text-gray-500 tabular-nums">耗时 {{ formatElapsed(slot.elapsedSeconds) }}</p>
+                <p class="slot-failed-title">{{ isEn ? 'Generation Failed' : '生成失败' }}</p>
+                <p class="text-caption text-gray-500 tabular-nums">{{ isEn ? 'Elapsed' : '耗时' }} {{ formatElapsed(slot.elapsedSeconds) }}</p>
                 <p class="slot-failed-msg">{{ slot.errorMsg }}</p>
                 <button
                   @click="retrySlot(slot)"
@@ -1263,7 +1269,7 @@ onUnmounted(() => {
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                   </svg>
-                  重试
+                  {{ isEn ? 'Retry' : '重试' }}
                 </button>
               </div>
             </div>
@@ -1272,8 +1278,24 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <ToolDetail title="功能说明">
-      <div class="space-y-3 text-body-sm text-ink-800">
+    <ToolDetail :title="isEn ? 'Features' : '功能说明'">
+      <div v-if="isEn" class="space-y-3 text-body-sm text-ink-800">
+        <p><strong>Two Modes:</strong></p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li><strong>Text-to-Image:</strong> Enter a text prompt to generate images from scratch.</li>
+          <li><strong>Image-to-Image (Edit):</strong> Upload reference images + enter editing instructions to transform them.</li>
+        </ul>
+        <p><strong>Concurrency (1-5):</strong> Generate up to 5 variants in parallel. Each slot tracks progress independently and supports individual retry on failure.</p>
+        <p><strong>Models:</strong></p>
+        <ul class="list-disc pl-5 space-y-2">
+          <li v-for="m in modelList" :key="m.id">
+            <strong>{{ m.model_label }}</strong>
+            <span class="text-ink-500"> ({{ m.credit_cost > 0 ? `${m.credit_cost} credits/image` : 'Free' }})</span><span v-if="m.description">: {{ m.description }}</span>
+          </li>
+        </ul>
+        <p class="text-ink-500">Tip: Detailed prompts generally produce better results.</p>
+      </div>
+      <div v-else class="space-y-3 text-body-sm text-ink-800">
         <p><strong>两种使用模式：</strong></p>
         <ul class="list-disc pl-5 space-y-2">
           <li><strong>文生图：</strong>仅输入文字描述，AI根据描述生成图片。</li>

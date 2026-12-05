@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, ref } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const info = reactive({
-  title: '像素画编辑器（Pixel Art）',
-})
+const { isEn } = useLocale()
+
+const title = computed(() => (isEn.value ? 'Pixel Art Editor' : '像素画编辑器（Pixel Art）'))
 
 const PALETTE = [
   '#111827', '#ffffff', '#ef4444', '#f97316', '#f59e0b', '#eab308',
@@ -91,16 +92,16 @@ window.addEventListener('pointerup', () => (isDrawing = false))
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="title" />
 
     <div class="p-4 rounded-2xl bg-white space-y-4">
       <!-- 工具栏 -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
           <el-radio-group v-model="tool" size="small">
-            <el-radio-button label="pen">✏️ 画笔</el-radio-button>
-            <el-radio-button label="fill">🪣 油漆桶</el-radio-button>
-            <el-radio-button label="eraser">🧹 橡皮擦</el-radio-button>
+            <el-radio-button label="pen">{{ isEn ? '✏️ Pen' : '✏️ 画笔' }}</el-radio-button>
+            <el-radio-button label="fill">{{ isEn ? '🪣 Fill' : '🪣 油漆桶' }}</el-radio-button>
+            <el-radio-button label="eraser">{{ isEn ? '🧹 Eraser' : '🧹 橡皮擦' }}</el-radio-button>
           </el-radio-group>
 
           <el-radio-group :model-value="gridSize" size="small" @change="(v) => changeSize(Number(v))">
@@ -109,13 +110,13 @@ window.addEventListener('pointerup', () => (isDrawing = false))
             <el-radio-button :label="32">32×32</el-radio-button>
           </el-radio-group>
 
-          <el-checkbox v-model="mirrorX">左右镜像</el-checkbox>
-          <el-checkbox v-model="showGrid">显示网格</el-checkbox>
+          <el-checkbox v-model="mirrorX">{{ isEn ? 'Mirror X' : '左右镜像' }}</el-checkbox>
+          <el-checkbox v-model="showGrid">{{ isEn ? 'Show Grid' : '显示网格' }}</el-checkbox>
         </div>
 
         <div class="flex items-center gap-2">
-          <el-button size="small" type="danger" plain @click="clearAll">清空</el-button>
-          <el-button size="small" type="primary" @click="exportPng">导出高清 PNG</el-button>
+          <el-button size="small" type="danger" plain @click="clearAll">{{ isEn ? 'Clear' : '清空' }}</el-button>
+          <el-button size="small" type="primary" @click="exportPng">{{ isEn ? 'Export HD PNG' : '导出高清 PNG' }}</el-button>
         </div>
       </div>
 
@@ -152,9 +153,11 @@ window.addEventListener('pointerup', () => (isDrawing = false))
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Usage' : '使用说明'">
       <el-text>
-        复古像素画编辑器，支持 16×16 / 24×24 / 32×32 画布、画笔、油漆桶填充、左右镜像对称绘制（画头像/小怪物超方便）以及透明背景高清 PNG 导出。
+        {{ isEn
+          ? 'Retro pixel art editor supporting 16×16 / 24×24 / 32×32 canvases, pen, bucket fill, horizontal mirror symmetry (great for avatars and sprites), and transparent HD PNG export.'
+          : '复古像素画编辑器，支持 16×16 / 24×24 / 32×32 画布、画笔、油漆桶填充、左右镜像对称绘制（画头像/小怪物超方便）以及透明背景高清 PNG 导出。' }}
       </el-text>
     </ToolDetail>
   </div>

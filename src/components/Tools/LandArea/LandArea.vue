@@ -2,6 +2,9 @@
 import { reactive, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: "土地亩数计算器",
@@ -67,7 +70,7 @@ const reset = () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title"></DetailHeader>
+    <DetailHeader :title="isEn ? 'Land Area (Mu) Calculator' : info.title"></DetailHeader>
 
     <div class="p-4 rounded-2xl bg-white">
       <!-- 单位选择 -->
@@ -76,7 +79,7 @@ const reset = () => {
           <svg class="w-4 h-4 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path>
           </svg>
-          <h3 class="text-body-sm font-bold text-gray-800">测量单位</h3>
+          <h3 class="text-body-sm font-bold text-gray-800">{{ isEn ? 'Unit' : '测量单位' }}</h3>
         </div>
         <div class="flex gap-2">
           <button
@@ -91,7 +94,7 @@ const reset = () => {
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
             </svg>
-            米 (m)
+            {{ isEn ? 'Meter (m)' : '米 (m)' }}
           </button>
           <button
             @click="info.unit = 'km'"
@@ -105,7 +108,7 @@ const reset = () => {
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
             </svg>
-            千米 (km)
+            {{ isEn ? 'Kilometer (km)' : '千米 (km)' }}
           </button>
         </div>
       </div>
@@ -120,8 +123,8 @@ const reset = () => {
               </svg>
             </div>
             <div>
-              <label class="block text-body-sm font-medium text-gray-700 mb-0.5">土地长度</label>
-              <div class="text-caption text-gray-500">请输入土地长度</div>
+              <label class="block text-body-sm font-medium text-gray-700 mb-0.5">{{ isEn ? 'Length' : '土地长度' }}</label>
+              <div class="text-caption text-gray-500">{{ isEn ? 'Enter land length' : '请输入土地长度' }}</div>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -131,9 +134,9 @@ const reset = () => {
               :precision="2"
               :step="info.unit === 'm' ? 1 : 0.01"
               class="flex-1"
-              placeholder="请输入长度"
+              :placeholder="isEn ? 'Enter length' : '请输入长度'"
             />
-            <div class="text-caption text-gray-500 font-medium min-w-[40px] text-right">{{ info.unit === 'm' ? '米' : '千米' }}</div>
+            <div class="text-caption text-gray-500 font-medium min-w-[40px] text-right">{{ info.unit === 'm' ? (isEn ? 'm' : '米') : (isEn ? 'km' : '千米') }}</div>
           </div>
         </div>
 
@@ -145,8 +148,8 @@ const reset = () => {
               </svg>
             </div>
             <div>
-              <label class="block text-body-sm font-medium text-gray-700 mb-0.5">土地宽度</label>
-              <div class="text-caption text-gray-500">请输入土地宽度</div>
+              <label class="block text-body-sm font-medium text-gray-700 mb-0.5">{{ isEn ? 'Width' : '土地宽度' }}</label>
+              <div class="text-caption text-gray-500">{{ isEn ? 'Enter land width' : '请输入土地宽度' }}</div>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -156,9 +159,9 @@ const reset = () => {
               :precision="2"
               :step="info.unit === 'm' ? 1 : 0.01"
               class="flex-1"
-              placeholder="请输入宽度"
+              :placeholder="isEn ? 'Enter width' : '请输入宽度'"
             />
-            <div class="text-caption text-gray-500 font-medium min-w-[40px] text-right">{{ info.unit === 'm' ? '米' : '千米' }}</div>
+            <div class="text-caption text-gray-500 font-medium min-w-[40px] text-right">{{ info.unit === 'm' ? (isEn ? 'm' : '米') : (isEn ? 'km' : '千米') }}</div>
           </div>
         </div>
       </div>
@@ -169,7 +172,7 @@ const reset = () => {
           <svg class="w-6 h-6 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
           </svg>
-          <h3 class="text-h3 font-bold text-gray-800">计算结果</h3>
+          <h3 class="text-h3 font-bold text-gray-800">{{ isEn ? 'Results' : '计算结果' }}</h3>
         </div>
 
         <!-- 主要结果 - 亩数 -->
@@ -181,10 +184,10 @@ const reset = () => {
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path>
                 </svg>
               </div>
-              <div class="text-body-sm text-gray-500">土地面积（亩数）</div>
+              <div class="text-body-sm text-gray-500">{{ isEn ? 'Land Area (Mu)' : '土地面积（亩数）' }}</div>
             </div>
             <div class="text-4xl font-black bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent text-right flex-1">{{ formatNumber(mu, 2) }}</div>
-            <div class="text-h3 font-bold text-gray-600">亩</div>
+            <div class="text-h3 font-bold text-gray-600">{{ isEn ? 'mu' : '亩' }}</div>
           </div>
         </div>
 
@@ -198,7 +201,7 @@ const reset = () => {
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
                   </svg>
                 </div>
-                <div class="text-caption text-gray-500">平方米</div>
+                <div class="text-caption text-gray-500">{{ isEn ? 'Sq. Meters' : '平方米' }}</div>
               </div>
               <div class="text-body-lg font-bold text-green-600 text-right flex-1">{{ formatNumber(squareMeters) }}</div>
               <div class="text-caption text-gray-500">㎡</div>
@@ -213,7 +216,7 @@ const reset = () => {
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
                   </svg>
                 </div>
-                <div class="text-caption text-gray-500">公顷</div>
+                <div class="text-caption text-gray-500">{{ isEn ? 'Hectares' : '公顷' }}</div>
               </div>
               <div class="text-body-lg font-bold text-purple-600 text-right flex-1">{{ formatNumber(hectares) }}</div>
               <div class="text-caption text-gray-500">ha</div>
@@ -228,7 +231,7 @@ const reset = () => {
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
                   </svg>
                 </div>
-                <div class="text-caption text-gray-500">平方千米</div>
+                <div class="text-caption text-gray-500">{{ isEn ? 'Sq. Kilometers' : '平方千米' }}</div>
               </div>
               <div class="text-body-lg font-bold text-orange-600 text-right flex-1">{{ formatNumber(squareKilometers, 4) }}</div>
               <div class="text-caption text-gray-500">km²</div>
@@ -240,14 +243,25 @@ const reset = () => {
       <!-- 操作按钮 -->
       <div class="flex gap-3">
         <el-button type="primary" size="large" class="flex-1" @click="reset">
-          重置
+          {{ isEn ? 'Reset' : '重置' }}
         </el-button>
       </div>
     </div>
 
     <!-- 使用说明 -->
-    <ToolDetail title="使用说明">
-      <div class="space-y-4">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
+      <div v-if="isEn" class="space-y-4 text-body-sm text-gray-600">
+        <div>
+          <h4 class="font-bold text-gray-800 mb-2">Unit Conversions</h4>
+          <div class="bg-gray-50 rounded-lg p-3 space-y-1">
+            <div>• 1 mu ≈ 666.67 m²</div>
+            <div>• 1 mu ≈ 0.0667 ha</div>
+            <div>• 1 hectare = 15 mu = 10,000 m²</div>
+            <div>• 1 km² = 1,500 mu = 100 ha</div>
+          </div>
+        </div>
+      </div>
+      <div v-else class="space-y-4">
         <div>
           <h4 class="font-bold text-gray-800 mb-2">基本操作</h4>
           <ul class="space-y-1 text-body-sm text-gray-600">

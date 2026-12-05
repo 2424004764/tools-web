@@ -4,6 +4,9 @@ import { useRouter } from 'vue-router'
 import CreditTransactionsView from './CreditTransactionsView.vue'
 import StorageQuotaCard from './StorageQuotaCard.vue'
 import TopRight from '~icons/ep/topRight'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 /**
  * 公共：用户积分流水弹窗（薄壳包装）
@@ -28,11 +31,13 @@ const props = withDefaults(
     pageSize?: number
   }>(),
   {
-    title: '积分与存储空间',
+    title: '',
     toolUrl: '',
     pageSize: 15,
   },
 )
+
+const displayTitle = computed(() => props.title || (isEn.value ? 'Credits & Storage' : '积分与存储空间'))
 
 const emit = defineEmits<{
   'update:modelValue': [v: boolean]
@@ -76,16 +81,16 @@ onUnmounted(() => {
   >
     <template #header>
       <div class="flex items-center gap-3 pr-6 min-w-0">
-        <span class="text-[18px] font-semibold text-ink-900 leading-6">{{ title }}</span>
+        <span class="text-[18px] font-semibold text-ink-900 leading-6">{{ displayTitle }}</span>
         <button
           v-if="!toolUrl"
           type="button"
           class="inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-border-subtle text-caption text-ink-500 hover:text-accent-600 hover:border-accent-400 hover:bg-accent-50 transition-colors shrink-0"
-          title="在独立页面打开（可收藏/分享链接）"
+          :title="isEn ? 'Open in standalone page' : '在独立页面打开（可收藏/分享链接）'"
           @click="goStandalonePage"
         >
           <el-icon :size="13"><TopRight /></el-icon>
-          独立页面
+          {{ isEn ? 'Full Page' : '独立页面' }}
         </button>
       </div>
     </template>

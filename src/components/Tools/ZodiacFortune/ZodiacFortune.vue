@@ -2,6 +2,9 @@
 import { ref, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 type FortunePeriod = 'today' | 'week' | 'month'
 
@@ -13,7 +16,7 @@ type FortuneDetail = {
   health: string
 }
 
-const title = '星座运势查询'
+const title = computed(() => isEn.value ? 'Zodiac Horoscope' : '星座运势查询')
 const birthDate = ref('')
 const fortuneType = ref<FortunePeriod>('today')
 const errorMessage = ref('')
@@ -98,16 +101,36 @@ const fortuneMap: Record<string, Record<FortunePeriod, FortuneDetail>> = {
   },
 }
 
-const periodLabel = {
-  today: '今日运势',
-  week: '本周运势',
-  month: '本月运势'
+const periodLabel = computed(() => ({
+  today: isEn.value ? 'Today' : '今日运势',
+  week: isEn.value ? 'This Week' : '本周运势',
+  month: isEn.value ? 'This Month' : '本月运势',
+}))
+
+const signNameEnMap: Record<string, string> = {
+  '白羊座': 'Aries',
+  '金牛座': 'Taurus',
+  '双子座': 'Gemini',
+  '巨蟹座': 'Cancer',
+  '狮子座': 'Leo',
+  '处女座': 'Virgo',
+  '天秤座': 'Libra',
+  '天蝎座': 'Scorpio',
+  '射手座': 'Sagittarius',
+  '摩羯座': 'Capricorn',
+  '水瓶座': 'Aquarius',
+  '双鱼座': 'Pisces',
 }
+
+const displayZodiacSign = computed(() => {
+  if (!zodiacSign.value) return ''
+  return isEn.value ? (signNameEnMap[zodiacSign.value] || zodiacSign.value) : zodiacSign.value
+})
 
 const signRangeLabel = (sign: string) => {
   const zodiac = zodiacList.find(item => item.name === sign)
   if (!zodiac) return ''
-  const format = (month: number, day: number) => `${month}月${day}日`
+  const format = (month: number, day: number) => isEn.value ? `${month}/${day}` : `${month}月${day}日`
   return `${format(zodiac.start[0], zodiac.start[1])} - ${format(zodiac.end[0], zodiac.end[1])}`
 }
 
@@ -153,7 +176,7 @@ const getSign = (dateString: string) => {
 
 const queryFortune = () => {
   if (!birthDate.value) {
-    errorMessage.value = '请先选择出生日期。'
+    errorMessage.value = isEn.value ? 'Please select your birth date first.' : '请先选择出生日期。'
     fortuneResult.value = null
     zodiacSign.value = ''
     return
@@ -161,7 +184,7 @@ const queryFortune = () => {
 
   const sign = getSign(birthDate.value)
   if (!sign) {
-    errorMessage.value = '无法识别星座，请检查出生日期。'
+    errorMessage.value = isEn.value ? 'Unable to identify zodiac sign. Please check the birth date.' : '无法识别星座，请检查出生日期。'
     fortuneResult.value = null
     zodiacSign.value = ''
     return
@@ -181,31 +204,31 @@ const hasResult = computed(() => fortuneResult.value !== null)
 
     <div class="p-4 rounded-2xl bg-white shadow-sm border border-slate-200">
       <div class="mb-4">
-        <div class="text-h2 font-semibold">星座运势查询</div>
-        <div class="mt-1 text-body-sm text-slate-500">选择出生日期，查看今日、本周或本月的星座运势与恋爱、事业、财富、健康建议。</div>
+        <div class="text-h2 font-semibold">{{ isEn ? 'Zodiac Horoscope' : '星座运势查询' }}</div>
+        <div class="mt-1 text-body-sm text-slate-500">{{ isEn ? 'Select your birth date to view daily, weekly, or monthly horoscope insights for love, career, wealth, and health.' : '选择出生日期，查看今日、本周或本月的星座运势与恋爱、事业、财富、健康建议。' }}</div>
       </div>
 
       <div class="space-y-4">
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12">
-            <el-form-item label="出生日期">
-              <el-date-picker v-model="birthDate" type="date" placeholder="请选择出生日期" value-format="YYYY-MM-DD" class="w-full" />
+            <el-form-item :label="isEn ? 'Birth Date' : '出生日期'">
+              <el-date-picker v-model="birthDate" type="date" :placeholder="isEn ? 'Select birth date' : '请选择出生日期'" value-format="YYYY-MM-DD" class="w-full" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="运势周期">
+            <el-form-item :label="isEn ? 'Period' : '运势周期'">
               <el-select v-model="fortuneType" class="w-full">
-                <el-option label="今日运势" value="today" />
-                <el-option label="本周运势" value="week" />
-                <el-option label="本月运势" value="month" />
+                <el-option :label="isEn ? 'Today' : '今日运势'" value="today" />
+                <el-option :label="isEn ? 'This Week' : '本周运势'" value="week" />
+                <el-option :label="isEn ? 'This Month' : '本月运势'" value="month" />
               </el-select>
             </el-form-item>
           </el-col>
         </el-row>
 
         <div class="flex flex-wrap gap-3 items-center">
-          <el-button type="primary" @click="queryFortune">查询运势</el-button>
-          <span class="text-body-sm text-slate-500">根据出生日期自动判断星座，并显示对应运势内容。</span>
+          <el-button type="primary" @click="queryFortune">{{ isEn ? 'Check Horoscope' : '查询运势' }}</el-button>
+          <span class="text-body-sm text-slate-500">{{ isEn ? 'Automatically detects your zodiac sign from your birth date.' : '根据出生日期自动判断星座，并显示对应运势内容。' }}</span>
         </div>
 
         <el-alert v-if="errorMessage" :title="errorMessage" type="warning" show-icon />
@@ -214,15 +237,15 @@ const hasResult = computed(() => fortuneResult.value !== null)
           <el-card class="border border-slate-200">
             <div class="flex flex-wrap justify-between gap-3">
               <div>
-                <div class="text-body-sm text-slate-500">星座</div>
-                <div class="text-h3 font-semibold">{{ zodiacSign }}</div>
+                <div class="text-body-sm text-slate-500">{{ isEn ? 'Zodiac Sign' : '星座' }}</div>
+                <div class="text-h3 font-semibold">{{ displayZodiacSign }}</div>
               </div>
               <div>
-                <div class="text-body-sm text-slate-500">运势周期</div>
+                <div class="text-body-sm text-slate-500">{{ isEn ? 'Period' : '运势周期' }}</div>
                 <div class="text-h3 font-semibold">{{ periodLabel[fortuneType] }}</div>
               </div>
               <div>
-                <div class="text-body-sm text-slate-500">星座日期</div>
+                <div class="text-body-sm text-slate-500">{{ isEn ? 'Date Range' : '星座日期' }}</div>
                 <div class="text-h3 font-semibold">{{ signRangeLabel(zodiacSign) }}</div>
               </div>
             </div>
@@ -230,23 +253,23 @@ const hasResult = computed(() => fortuneResult.value !== null)
 
           <div v-if="fortuneResult" class="grid gap-4 sm:grid-cols-2">
             <el-card class="border border-slate-200">
-              <div class="text-body-sm text-slate-500">运势概述</div>
+              <div class="text-body-sm text-slate-500">{{ isEn ? 'Overview' : '运势概述' }}</div>
               <div class="mt-2 text-body text-slate-700">{{ fortuneResult.summary }}</div>
             </el-card>
             <el-card class="border border-slate-200">
-              <div class="text-body-sm text-slate-500">爱情运</div>
+              <div class="text-body-sm text-slate-500">{{ isEn ? 'Love' : '爱情运' }}</div>
               <div class="mt-2 text-body text-slate-700">{{ fortuneResult.love }}</div>
             </el-card>
             <el-card class="border border-slate-200">
-              <div class="text-body-sm text-slate-500">事业运</div>
+              <div class="text-body-sm text-slate-500">{{ isEn ? 'Career' : '事业运' }}</div>
               <div class="mt-2 text-body text-slate-700">{{ fortuneResult.career }}</div>
             </el-card>
             <el-card class="border border-slate-200">
-              <div class="text-body-sm text-slate-500">财富运</div>
+              <div class="text-body-sm text-slate-500">{{ isEn ? 'Wealth' : '财富运' }}</div>
               <div class="mt-2 text-body text-slate-700">{{ fortuneResult.wealth }}</div>
             </el-card>
             <el-card class="border border-slate-200 sm:col-span-2">
-              <div class="text-body-sm text-slate-500">健康运</div>
+              <div class="text-body-sm text-slate-500">{{ isEn ? 'Health' : '健康运' }}</div>
               <div class="mt-2 text-body text-slate-700">{{ fortuneResult.health }}</div>
             </el-card>
           </div>
@@ -254,9 +277,9 @@ const hasResult = computed(() => fortuneResult.value !== null)
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        星座运势查询工具会根据出生日期自动判断星座，并输出今日/本周/本月的综合运势。你可以查看爱情、事业、财富和健康四大方向的建议，帮助你更好地规划日常节奏。
+        {{ isEn ? 'This tool automatically identifies your zodiac sign from your birth date and provides daily, weekly, or monthly horoscope readings covering love, career, wealth, and health.' : '星座运势查询工具会根据出生日期自动判断星座，并输出今日/本周/本月的综合运势。你可以查看爱情、事业、财富和健康四大方向的建议，帮助你更好地规划日常节奏。' }}
       </el-text>
     </ToolDetail>
   </div>

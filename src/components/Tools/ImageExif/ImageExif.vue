@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const title = '图片 EXIF 查看/清除'
+const { isEn } = useLocale()
+
+const title = computed(() => (isEn.value ? 'Image EXIF Viewer / Remover' : '图片 EXIF 查看/清除'))
 
 interface ExifRow {
   key: string
@@ -19,7 +22,7 @@ const hasGps = ref(false)
 const isCleanProcessing = ref(false)
 const cleanQuality = ref(92)
 
-const LABELS: Record<string, string> = {
+const LABELS_ZH: Record<string, string> = {
   Make: '相机制造商',
   Model: '相机型号',
   LensModel: '镜头型号',
@@ -45,6 +48,34 @@ const LABELS: Record<string, string> = {
   longitude: 'GPS 经度',
 }
 
+const LABELS_EN: Record<string, string> = {
+  Make: 'Camera Make',
+  Model: 'Camera Model',
+  LensModel: 'Lens Model',
+  DateTimeOriginal: 'Date Taken',
+  CreateDate: 'Create Date',
+  ModifyDate: 'Modify Date',
+  ExposureTime: 'Exposure Time',
+  FNumber: 'Aperture',
+  ISO: 'ISO',
+  FocalLength: 'Focal Length',
+  ExposureCompensation: 'Exposure Comp.',
+  MeteringMode: 'Metering Mode',
+  Flash: 'Flash',
+  WhiteBalance: 'White Balance',
+  Orientation: 'Orientation',
+  ColorSpace: 'Color Space',
+  Software: 'Software',
+  Artist: 'Artist',
+  Copyright: 'Copyright',
+  ImageWidth: 'Image Width',
+  ImageHeight: 'Image Height',
+  latitude: 'GPS Latitude',
+  longitude: 'GPS Longitude',
+}
+
+const getLabel = (key: string) => (isEn.value ? LABELS_EN[key] : LABELS_ZH[key]) || key
+
 const fileInput = ref<HTMLInputElement>()
 
 const pickFile = () => fileInput.value?.click()
@@ -58,7 +89,7 @@ const onFileChange = (e: Event) => {
 
 const loadFile = async (file: File) => {
   if (!file.type.startsWith('image/')) {
-    ElMessage.warning('请选择图片文件')
+    ElMessage.warning(isEn.value ? 'Please select an image file' : '请选择图片文件')
     return
   }
   if (imageUrl.value) {
@@ -89,7 +120,7 @@ const loadFile = async (file: File) => {
         (typeof v === 'string' || typeof v === 'number'),
     )
     if (!entries.length) {
-      ElMessage.info('该图片未包含 EXIF 信息')
+      ElMessage.info(isEn.value ? 'No EXIF metadata found in this image' : '该图片未包含 EXIF 信息')
       return
     }
     // 常用字段排前，其余按原顺序
@@ -105,11 +136,11 @@ const loadFile = async (file: File) => {
       if (key === 'ExposureTime' && typeof value === 'number' && value < 1) v = `1/${Math.round(1 / value)}s`
       if (key === 'FNumber' && typeof value === 'number') v = `f/${value}`
       if (key === 'FocalLength' && typeof value === 'number') v = `${value}mm`
-      return { key, label: LABELS[key] || key, value: v }
+      return { key, label: key, value: v }
     })
   } catch (e) {
     console.error('EXIF 解析失败:', e)
-    ElMessage.error('EXIF 解析失败')
+    ElMessage.error(isEn.value ? 'Failed to parse EXIF metadata' : 'EXIF 解析失败')
   }
 }
 
@@ -131,13 +162,13 @@ const cleanAndDownload = () => {
     canvas.toBlob(
       (blob) => {
         isCleanProcessing.value = false
-        if (!blob) return ElMessage.error('处理失败，请重试')
+        if (!blob) return ElMessage.error(isEn.value ? 'Processing failed, please retry' : '处理失败，请重试')
         const a = document.createElement('a')
         a.href = URL.createObjectURL(blob)
         a.download = `${imageName.value.replace(/\.[^.]+$/, '')}_clean.jpg`
         a.click()
         URL.revokeObjectURL(a.href)
-        ElMessage.success('已生成不含 EXIF 的图片')
+        ElMessage.success(isEn.value ? 'Generated image without EXIF metadata' : '已生成不含 EXIF 的图片')
       },
       'image/jpeg',
       cleanQuality.value / 100,
@@ -145,7 +176,7 @@ const cleanAndDownload = () => {
   }
   img.onerror = () => {
     isCleanProcessing.value = false
-    ElMessage.error('图片加载失败')
+    ElMessage.error(isEn.value ? 'Failed to load image' : '图片加载失败')
   }
   img.src = imageUrl.value
 }
@@ -163,9 +194,9 @@ onUnmounted(() => {
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">图片 EXIF 查看/清除</h1>
+        <h1 class="text-h2 font-semibold">{{ title }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          查看照片的拍摄参数与 GPS 位置信息，一键剥离全部 EXIF 元数据后下载，防止隐私泄露。
+          {{ isEn ? 'Inspect photo camera settings and GPS location, and strip all EXIF metadata with one click before sharing.' : '查看照片的拍摄参数与 GPS 位置信息，一键剥离全部 EXIF 元数据后下载，防止隐私泄露。' }}
         </p>
       </header>
 
@@ -177,13 +208,13 @@ onUnmounted(() => {
             @click="pickFile"
             @dragover.prevent
           >
-            <p class="exif-dropzone-title">点击选择照片</p>
-            <p class="text-body-sm text-slate-500">支持 JPG / PNG / WebP / HEIC 等格式</p>
+            <p class="exif-dropzone-title">{{ isEn ? 'Click to select a photo' : '点击选择照片' }}</p>
+            <p class="text-body-sm text-slate-500">{{ isEn ? 'Supports JPG / PNG / WebP / HEIC and more' : '支持 JPG / PNG / WebP / HEIC 等格式' }}</p>
           </div>
           <div v-else class="exif-preview">
-            <img :src="imageUrl" alt="图片预览" />
+            <img :src="imageUrl" :alt="isEn ? 'Image preview' : '图片预览'" />
             <div class="exif-preview-actions">
-              <el-button size="small" @click="pickFile">换一张</el-button>
+              <el-button size="small" @click="pickFile">{{ isEn ? 'Choose Another' : '换一张' }}</el-button>
             </div>
           </div>
           <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileChange" />
@@ -194,46 +225,51 @@ onUnmounted(() => {
               type="warning"
               :closable="false"
               show-icon
-              title="此照片包含 GPS 位置信息，分享前建议清除"
+              :title="isEn ? 'This photo contains GPS location data; consider removing it before sharing' : '此照片包含 GPS 位置信息，分享前建议清除'"
               class="mb-3"
             />
             <div class="exif-quality">
-              <span class="text-body-sm text-slate-500">输出质量 {{ cleanQuality }}%</span>
+              <span class="text-body-sm text-slate-500">{{ isEn ? 'Output Quality' : '输出质量' }} {{ cleanQuality }}%</span>
               <el-slider v-model="cleanQuality" :min="40" :max="100" :step="1" />
             </div>
             <el-button type="primary" class="w-full" :loading="isCleanProcessing" @click="cleanAndDownload">
-              去除 EXIF 并下载（JPG）
+              {{ isEn ? 'Strip EXIF & Download (JPG)' : '去除 EXIF 并下载（JPG）' }}
             </el-button>
             <p class="text-body-sm text-slate-500 mt-2">
-              通过 Canvas 重新编码剥离全部元数据，画质几乎无损
+              {{ isEn ? 'Re-encodes via Canvas to strip all metadata with minimal quality loss' : '通过 Canvas 重新编码剥离全部元数据，画质几乎无损' }}
             </p>
           </div>
         </div>
 
         <div class="exif-right">
           <el-table v-if="rows.length" :data="rows" size="small" max-height="560">
-            <el-table-column label="项目" width="150">
+            <el-table-column :label="isEn ? 'Field' : '项目'" width="150">
               <template #default="{ row }">
-                {{ row.label }}
+                {{ getLabel(row.key) }}
                 <el-tag v-if="row.key === 'latitude' || row.key === 'longitude'" size="small" type="warning" class="ml-1">GPS</el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="值">
+            <el-table-column :label="isEn ? 'Value' : '值'">
               <template #default="{ row }">
                 <span class="exif-value">{{ row.value }}</span>
               </template>
             </el-table-column>
           </el-table>
           <div v-else class="exif-empty">
-            <p>上传照片后在此显示 EXIF 拍摄参数</p>
+            <p>{{ isEn ? 'Upload a photo to view EXIF metadata here' : '上传照片后在此显示 EXIF 拍摄参数' }}</p>
           </div>
         </div>
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        左侧上传照片后，右侧会列出相机型号、拍摄时间、光圈快门感光度等 EXIF 参数；若照片带 GPS 定位会醒目提示。点击「去除 EXIF 并下载」会用 Canvas 重新编码生成一张全新的 JPG——元数据全部清除、画面不变，适合发朋友圈或公开分享前处理。解析与处理均在浏览器本地完成，照片不会上传。
+        <template v-if="isEn">
+          Upload a photo on the left to inspect camera model, capture time, aperture, shutter speed, ISO, and other EXIF fields. GPS location data is highlighted if present. Click “Strip EXIF &amp; Download” to re-encode a clean JPG via Canvas with all metadata removed. All processing runs locally in your browser; photos are never uploaded.
+        </template>
+        <template v-else>
+          左侧上传照片后，右侧会列出相机型号、拍摄时间、光圈快门感光度等 EXIF 参数；若照片带 GPS 定位会醒目提示。点击「去除 EXIF 并下载」会用 Canvas 重新编码生成一张全新的 JPG——元数据全部清除、画面不变，适合发朋友圈或公开分享前处理。解析与处理均在浏览器本地完成，照片不会上传。
+        </template>
       </el-text>
     </ToolDetail>
   </div>

@@ -4,13 +4,16 @@ import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const input = ref('2026')
 const fromBase = ref(10)
 const customBase = ref(36)
 const fractionDigits = 32
 
-const baseOptions = [2, 8, 10, 16].map(base => ({ base, label: `${base} 进制` }))
+const baseOptions = computed(() => [2, 8, 10, 16].map(base => ({ base, label: isEn.value ? `Base ${base}` : `${base} 进制` })))
 const commonBases = [2, 8, 10, 16]
 
 const digitChars = '0123456789abcdefghijklmnopqrstuvwxyz'
@@ -27,12 +30,12 @@ const parseInBase = (raw: string, base: number) => {
   const body = negative ? text.slice(1) : text
   const parts = body.split('.')
   if (parts.length > 2) {
-    throw new Error(`输入包含不是 ${base} 进制的字符`)
+    throw new Error(isEn.value ? `Input contains characters not valid in base ${base}` : `输入包含不是 ${base} 进制的字符`)
   }
   const [intPart, fracPart] = parts
   const valid = new RegExp(`^[${digitChars.slice(0, base)}]*$`)
   if (!intPart || !valid.test(intPart) || (fracPart !== undefined && !valid.test(fracPart))) {
-    throw new Error(`输入包含不是 ${base} 进制的字符`)
+    throw new Error(isEn.value ? `Input contains characters not valid in base ${base}` : `输入包含不是 ${base} 进制的字符`)
   }
   let int_value = BigInt(0)
   const bigBase = BigInt(base)
@@ -73,19 +76,19 @@ const results = computed(() => {
       .filter(base => base !== fromBase.value)
       .map(base => ({
         base,
-        label: `${base} 进制`,
+        label: isEn.value ? `Base ${base}` : `${base} 进制`,
         value: formatInBase(signed(parsed.numerator), parsed.denominator, base),
       }))
     if (!commonBases.includes(customBase.value)) {
       list.push({
         base: customBase.value,
-        label: `${customBase.value} 进制`,
+        label: isEn.value ? `Base ${customBase.value}` : `${customBase.value} 进制`,
         value: formatInBase(signed(parsed.numerator), parsed.denominator, customBase.value),
       })
     }
     return list
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : '转换失败'
+    error.value = cause instanceof Error ? cause.message : (isEn.value ? 'Conversion failed' : '转换失败')
     return []
   }
 })
@@ -102,7 +105,7 @@ watch([input, fromBase, customBase], () => {
 
 const copyResult = async (value: string, label: string) => {
   await copy(value)
-  ElMessage.success(`${label}结果已复制`)
+  ElMessage.success(isEn.value ? `${label} result copied` : `${label}结果已复制`)
 }
 
 const fillExample = () => {
@@ -113,38 +116,38 @@ const fillExample = () => {
 
 <template>
   <div class="radix-page flex flex-col mt-3 flex-1">
-    <DetailHeader title="数字进制转换" />
+    <DetailHeader :title="isEn ? 'Radix Converter' : '数字进制转换'" />
 
     <section class="radix-workspace">
       <div class="workspace-toolbar">
         <label class="control-field">
-          <span>输入进制</span>
+          <span>{{ isEn ? 'Input Base' : '输入进制' }}</span>
           <el-select v-model="fromBase" class="base-select">
             <el-option v-for="item in baseOptions" :key="item.base" :label="item.label" :value="item.base" />
           </el-select>
         </label>
         <label class="control-field">
-          <span>自定义输出进制（2-36）</span>
+          <span>{{ isEn ? 'Custom Output Base (2-36)' : '自定义输出进制（2-36）' }}</span>
           <el-select v-model="customBase" filterable allow-create class="base-select">
-            <el-option v-for="base in Array.from({ length: 35 }, (_, i) => i + 2)" :key="base" :label="`${base} 进制`" :value="base" />
+            <el-option v-for="base in Array.from({ length: 35 }, (_, i) => i + 2)" :key="base" :label="isEn ? `Base ${base}` : `${base} 进制`" :value="base" />
           </el-select>
         </label>
         <div class="action-group">
-          <el-button text type="primary" @click="fillExample">填充示例</el-button>
+          <el-button text type="primary" @click="fillExample">{{ isEn ? 'Fill Example' : '填充示例' }}</el-button>
         </div>
       </div>
 
       <p v-if="error" class="radix-error" role="alert">{{ error }}</p>
 
       <div class="editor-heading">
-        <label for="radix-input">输入数值</label>
-        <span class="hint">支持小数与负数，可含空格或下划线分隔</span>
+        <label for="radix-input">{{ isEn ? 'Input Number' : '输入数值' }}</label>
+        <span class="hint">{{ isEn ? 'Supports decimals and negative numbers; spaces or underscores allowed' : '支持小数与负数，可含空格或下划线分隔' }}</span>
       </div>
       <el-input
         id="radix-input"
         v-model="input"
         size="large"
-        placeholder="输入数值后自动转换为其他进制"
+        :placeholder="isEn ? 'Enter a number to convert to other bases' : '输入数值后自动转换为其他进制'"
       />
 
       <div class="result-list">
@@ -152,17 +155,22 @@ const fillExample = () => {
           <span class="result-label">{{ item.label }}</span>
           <span class="result-value">{{ item.value }}</span>
           <el-button text type="primary" size="small" @click="copyResult(item.value, item.label)">
-            复制
+            {{ isEn ? 'Copy' : '复制' }}
           </el-button>
         </div>
       </div>
     </section>
 
-    <ToolDetail title="说明">
-      <div class="radix-description">
+    <ToolDetail :title="isEn ? 'Description' : '说明'">
+      <div v-if="!isEn" class="radix-description">
         <p>输入一个数并选择其进制，实时得到 2/8/10/16 进制及任意 2-36 进制的结果。超过 10 的数码用小写字母表示（<code>a=10</code>、<code>b=11</code>…<code>z=35</code>）。</p>
         <p class="mt-2">支持小数与负数；整数部分使用 BigInt 精确计算，无位数限制，小数部分最多保留 32 位（有限小数自动截去多余的 0）。</p>
         <p class="mt-2">常见场景：<code>0xFF</code> 这类十六进制字面量可直接输入 <code>FF</code> 并选择 16 进制；二进制与十进制互转、IP 子网掩码换算等。</p>
+      </div>
+      <div v-else class="radix-description">
+        <p>Enter a number and select its base to convert in real time to base 2/8/10/16 and any base from 2 to 36. Digits above 9 use lowercase letters (<code>a=10</code>, <code>b=11</code>…<code>z=35</code>).</p>
+        <p class="mt-2">Supports decimals and negative numbers; the integer part uses BigInt for arbitrary precision, and the fractional part keeps up to 32 digits (trailing zeros trimmed).</p>
+        <p class="mt-2">Common uses: enter <code>FF</code> with Base 16 for hex literals like <code>0xFF</code>; binary/decimal conversion, IP subnet mask calculations, etc.</p>
       </div>
     </ToolDetail>
   </div>

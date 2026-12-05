@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import JSZip from 'jszip'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const title = '九宫格切图'
+const { isEn } = useLocale()
+
+const title = computed(() => (isEn.value ? 'Grid Image Splitter' : '九宫格切图'))
 
 const imageUrl = ref('')
 const imageName = ref('')
@@ -32,7 +35,7 @@ const revokePieces = () => {
 
 const loadImage = (file: File) => {
   if (!file.type.startsWith('image/')) {
-    ElMessage.warning('请选择图片文件')
+    ElMessage.warning(isEn.value ? 'Please select an image file' : '请选择图片文件')
     return
   }
   const reader = new FileReader()
@@ -47,7 +50,7 @@ const loadImage = (file: File) => {
 
 const doCut = async () => {
   if (!imageUrl.value) {
-    ElMessage.warning('请先上传图片')
+    ElMessage.warning(isEn.value ? 'Please upload an image first' : '请先上传图片')
     return
   }
   isCutting.value = true
@@ -55,7 +58,7 @@ const doCut = async () => {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const i = new Image()
       i.onload = () => resolve(i)
-      i.onerror = () => reject(new Error('图片加载失败'))
+      i.onerror = () => reject(new Error(isEn.value ? 'Failed to load image' : '图片加载失败'))
       i.src = imageUrl.value
     })
 
@@ -102,10 +105,10 @@ const doCut = async () => {
     }
     pieces.value.forEach((p) => URL.revokeObjectURL(p.url))
     pieces.value = out
-    ElMessage.success(`已切出 ${out.length} 块`)
+    ElMessage.success(isEn.value ? `Split into ${out.length} pieces` : `已切出 ${out.length} 块`)
   } catch (e) {
     console.error('九宫格切图失败:', e)
-    ElMessage.error('切图失败，请重试')
+    ElMessage.error(isEn.value ? 'Failed to split image, please try again' : '切图失败，请重试')
   } finally {
     isCutting.value = false
   }
@@ -128,10 +131,10 @@ const downloadAll = async () => {
   const blob = await zip.generateAsync({ type: 'blob' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `${imageName.value || 'grid'}_九宫格.zip`
+  a.download = `${imageName.value || 'grid'}_${isEn.value ? 'grid' : '九宫格'}.zip`
   a.click()
   URL.revokeObjectURL(a.href)
-  ElMessage.success('打包完成')
+  ElMessage.success(isEn.value ? 'ZIP archive ready' : '打包完成')
 }
 
 const pieceStyle = (piece: { url: string }) => ({
@@ -150,40 +153,42 @@ onUnmounted(() => {
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">九宫格切图</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'Grid Image Splitter' : '九宫格切图' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          把一张图切成 3×3 或 4×4 九宫格，支持正方形裁剪预览，逐块或打包下载，适合朋友圈配图。
+          {{ isEn
+            ? 'Split an image into a 3×3 or 4×4 grid with square crop preview and individual or ZIP download, ideal for social media posts.'
+            : '把一张图切成 3×3 或 4×4 九宫格，支持正方形裁剪预览，逐块或打包下载，适合朋友圈配图。' }}
         </p>
       </header>
 
       <div class="grid-layout">
         <div class="grid-left">
           <div v-if="!imageUrl" class="grid-dropzone" @click="pickFile" @dragover.prevent>
-            <p class="grid-dropzone-title">点击选择图片</p>
-            <p class="text-body-sm text-slate-500">正方形图片效果最佳</p>
+            <p class="grid-dropzone-title">{{ isEn ? 'Click to select image' : '点击选择图片' }}</p>
+            <p class="text-body-sm text-slate-500">{{ isEn ? 'Square images work best' : '正方形图片效果最佳' }}</p>
           </div>
           <div v-else class="grid-source">
-            <img :src="imageUrl" alt="原图" />
-            <el-button size="small" class="mt-3" @click="pickFile">换一张</el-button>
+            <img :src="imageUrl" :alt="isEn ? 'Original image' : '原图'" />
+            <el-button size="small" class="mt-3" @click="pickFile">{{ isEn ? 'Change Image' : '换一张' }}</el-button>
           </div>
           <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileChange" />
 
           <div class="grid-options">
             <div class="grid-option">
-              <span class="text-body-sm text-slate-500">切分</span>
+              <span class="text-body-sm text-slate-500">{{ isEn ? 'Grid' : '切分' }}</span>
               <el-radio-group v-model="gridCount">
                 <el-radio-button :value="3">3 × 3</el-radio-button>
                 <el-radio-button :value="4">4 × 4</el-radio-button>
               </el-radio-group>
             </div>
             <div class="grid-option">
-              <span class="text-body-sm text-slate-500">裁剪</span>
+              <span class="text-body-sm text-slate-500">{{ isEn ? 'Crop' : '裁剪' }}</span>
               <el-radio-group v-model="cutMode">
-                <el-radio-button value="square">居中正方形</el-radio-button>
-                <el-radio-button value="origin">保持原比例</el-radio-button>
+                <el-radio-button value="square">{{ isEn ? 'Center Square' : '居中正方形' }}</el-radio-button>
+                <el-radio-button value="origin">{{ isEn ? 'Keep Aspect Ratio' : '保持原比例' }}</el-radio-button>
               </el-radio-group>
             </div>
-            <el-button type="primary" :loading="isCutting" :disabled="!imageUrl" @click="doCut">开始切图</el-button>
+            <el-button type="primary" :loading="isCutting" :disabled="!imageUrl" @click="doCut">{{ isEn ? 'Split Image' : '开始切图' }}</el-button>
           </div>
         </div>
 
@@ -202,30 +207,32 @@ onUnmounted(() => {
 
             <div class="grid-actions">
               <div class="flex items-center gap-2">
-                <span class="text-body-sm text-slate-500">预览间距 {{ gap }}px</span>
+                <span class="text-body-sm text-slate-500">{{ isEn ? `Preview gap ${gap}px` : `预览间距 ${gap}px` }}</span>
                 <el-slider v-model="gap" :min="0" :max="24" :step="1" class="w-40" />
               </div>
-              <el-button type="primary" @click="downloadAll">打包下载全部（ZIP）</el-button>
+              <el-button type="primary" @click="downloadAll">{{ isEn ? 'Download All (ZIP)' : '打包下载全部（ZIP）' }}</el-button>
             </div>
 
             <div class="grid-pieces">
               <div v-for="p in pieces" :key="`dl-${p.row}-${p.col}`" class="grid-piece-card">
-                <img :src="p.url" :alt="`第${p.row + 1}行第${p.col + 1}列`" />
+                <img :src="p.url" :alt="isEn ? `Row ${p.row + 1} Col ${p.col + 1}` : `第${p.row + 1}行第${p.col + 1}列`" />
                 <span class="text-body-sm text-slate-500">{{ p.row + 1 }}-{{ p.col + 1 }}</span>
-                <el-button size="small" text type="primary" @click="downloadOne(p)">下载</el-button>
+                <el-button size="small" text type="primary" @click="downloadOne(p)">{{ isEn ? 'Download' : '下载' }}</el-button>
               </div>
             </div>
           </template>
           <div v-else class="grid-empty">
-            <p>上传图片并点击「开始切图」后，在此预览拼接效果</p>
+            <p>{{ isEn ? 'Upload an image and click “Split Image” to preview the grid here' : '上传图片并点击「开始切图」后，在此预览拼接效果' }}</p>
           </div>
         </div>
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        上传图片后选择 3×3 或 4×4 切分：「居中正方形」会先按短边裁出正方形（朋友圈九宫格推荐），「保持原比例」则直接均分原图。切图后上方按行序号显示拼接预览（可调间距模拟朋友圈效果），每块均可单独下载或一键打包 ZIP。全部处理通过 Canvas 在浏览器本地完成。
+        {{ isEn
+          ? 'Upload an image and choose a 3×3 or 4×4 grid: “Center Square” crops a centered square along the shorter edge (recommended for social feeds), while “Keep Aspect Ratio” divides the original image directly. Adjust the preview gap, then download individual tiles or all tiles as a ZIP archive. All processing runs locally in your browser via Canvas.'
+          : '上传图片后选择 3×3 或 4×4 切分：「居中正方形」会先按短边裁出正方形（朋友圈九宫格推荐），「保持原比例」则直接均分原图。切图后上方按行序号显示拼接预览（可调间距模拟朋友圈效果），每块均可单独下载或一键打包 ZIP。全部处理通过 Canvas 在浏览器本地完成。' }}
       </el-text>
     </ToolDetail>
   </div>

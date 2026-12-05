@@ -3,6 +3,9 @@ import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { Loading } from '@element-plus/icons-vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const info = reactive({
   title: '图片转线稿图',
@@ -147,7 +150,7 @@ const loadFile = (file: File) => {
   img.onload = () => {
     const item: LineArtItem = {
       id: genId(),
-      name: file.name || `粘贴图片_${genId()}.png`,
+      name: file.name || `${isEn.value ? 'pasted_image' : '粘贴图片'}_${genId()}.png`,
       originalUrl: url,
       resultUrl: '',
       width: img.naturalWidth,
@@ -264,8 +267,8 @@ onUnmounted(() => {
         ]"
       >
         <div class="text-4xl mb-3">🖼️</div>
-        <p class="text-body-lg font-medium text-gray-700 mb-1">拖拽图片到此处 / 点击选择 / Ctrl+V 粘贴</p>
-        <p class="text-body-sm text-gray-500 mb-4">支持批量上传，JPG、PNG、WebP、GIF 等格式，纯本地处理不上传服务器</p>
+        <p class="text-body-lg font-medium text-gray-700 mb-1">{{ isEn ? 'Drop images here / Click to select / Ctrl+V to paste' : '拖拽图片到此处 / 点击选择 / Ctrl+V 粘贴' }}</p>
+        <p class="text-body-sm text-gray-500 mb-4">{{ isEn ? 'Supports batch upload (JPG, PNG, WebP, GIF, etc.). Processed locally in your browser.' : '支持批量上传，JPG、PNG、WebP、GIF 等格式，纯本地处理不上传服务器' }}</p>
         <input
           type="file"
           multiple
@@ -278,7 +281,7 @@ onUnmounted(() => {
           for="lineArtFileInput"
           class="inline-block px-6 py-2.5 bg-blue-500 text-white rounded-lg hover:bg-blue-600 cursor-pointer transition-colors"
         >
-          选择图片
+          {{ isEn ? 'Select Images' : '选择图片' }}
         </label>
       </div>
 
@@ -286,7 +289,7 @@ onUnmounted(() => {
       <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>
           <label class="block text-body-sm font-medium text-gray-700 mb-2">
-            线条强度：{{ config.strength.toFixed(1) }}
+            {{ isEn ? 'Line Strength: ' : '线条强度：' }}{{ config.strength.toFixed(1) }}
           </label>
           <input
             v-model.number="config.strength"
@@ -297,11 +300,11 @@ onUnmounted(() => {
             class="w-full"
             @change="reprocessAll"
           />
-          <p class="text-caption text-gray-500 mt-1">值越大线条越深</p>
+          <p class="text-caption text-gray-500 mt-1">{{ isEn ? 'Higher value produces darker lines' : '值越大线条越深' }}</p>
         </div>
         <div>
           <label class="block text-body-sm font-medium text-gray-700 mb-2">
-            线条粗细：{{ config.radius }}
+            {{ isEn ? 'Line Thickness: ' : '线条粗细：' }}{{ config.radius }}
           </label>
           <input
             v-model.number="config.radius"
@@ -312,7 +315,7 @@ onUnmounted(() => {
             class="w-full"
             @change="reprocessAll"
           />
-          <p class="text-caption text-gray-500 mt-1">值越大线条越柔和、细节越少</p>
+          <p class="text-caption text-gray-500 mt-1">{{ isEn ? 'Higher value produces softer lines with fewer details' : '值越大线条越柔和、细节越少' }}</p>
         </div>
         <div class="flex items-center">
           <input
@@ -322,26 +325,26 @@ onUnmounted(() => {
             class="mr-2"
             @change="reprocessAll"
           />
-          <label for="lineArtInvert" class="text-body-sm font-medium text-gray-700">反色（黑底白线）</label>
+          <label for="lineArtInvert" class="text-body-sm font-medium text-gray-700">{{ isEn ? 'Invert (White lines on black)' : '反色（黑底白线）' }}</label>
         </div>
       </div>
 
       <!-- 结果区域 -->
       <div v-if="items.length > 0" class="mt-6">
         <div class="flex justify-between items-center mb-4">
-          <h3 class="text-body-lg font-semibold">线稿结果（{{ items.length }}）</h3>
+          <h3 class="text-body-lg font-semibold">{{ isEn ? `Line Art Results (${items.length})` : `线稿结果（${items.length}）` }}</h3>
           <div class="flex gap-3">
             <button
               @click="downloadAll"
               class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
             >
-              批量下载
+              {{ isEn ? 'Download All' : '批量下载' }}
             </button>
             <button
               @click="clearAll"
               class="px-4 py-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
             >
-              清空
+              {{ isEn ? 'Clear' : '清空' }}
             </button>
           </div>
         </div>
@@ -356,7 +359,7 @@ onUnmounted(() => {
             </button>
             <div class="grid grid-cols-2 gap-2 mb-2">
               <div>
-                <p class="text-caption text-gray-400 mb-1 text-center">原图</p>
+                <p class="text-caption text-gray-400 mb-1 text-center">{{ isEn ? 'Original' : '原图' }}</p>
                 <el-image
                   :src="item.originalUrl"
                   :preview-src-list="[item.originalUrl]"
@@ -367,10 +370,10 @@ onUnmounted(() => {
                 />
               </div>
               <div>
-                <p class="text-caption text-gray-400 mb-1 text-center">线稿</p>
+                <p class="text-caption text-gray-400 mb-1 text-center">{{ isEn ? 'Line Art' : '线稿' }}</p>
                 <div class="w-full h-32 rounded bg-gray-50 border flex items-center justify-center overflow-hidden">
                   <div v-if="item.processing" class="flex items-center text-gray-500 text-body-sm">
-                    <el-icon class="is-loading mr-1"><Loading /></el-icon>处理中
+                    <el-icon class="is-loading mr-1"><Loading /></el-icon>{{ isEn ? 'Processing' : '处理中' }}
                   </div>
                   <el-image
                     v-else
@@ -392,7 +395,7 @@ onUnmounted(() => {
               :disabled="item.processing"
               class="w-full px-4 py-1.5 bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50 transition-colors"
             >
-              下载
+              {{ isEn ? 'Download' : '下载' }}
             </button>
           </div>
         </div>
@@ -400,31 +403,30 @@ onUnmounted(() => {
     </div>
 
     <!-- 描述 -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        图片转线稿图工具采用铅笔素描算法（灰度反相 + 高斯模糊 + 颜色减淡混合），
-        可将照片、插画一键转换为干净的黑白线稿。支持批量上传、拖拽以及 Ctrl+V 剪贴板粘贴，
-        全部在浏览器本地处理，图片不会上传到服务器，保护隐私。可调节线条强度与粗细，
-        并支持反色输出黑底白线效果。
+        {{ isEn
+          ? 'The Image to Line Art tool uses a pencil sketch algorithm (grayscale invert + Gaussian blur + color dodge blend) to convert photos and illustrations into clean black-and-white line art. Supports batch upload, drag-and-drop, and Ctrl+V paste. Everything is processed locally in your browser without uploading to any server. Adjust line strength, thickness, and invert mode freely.'
+          : '图片转线稿图工具采用铅笔素描算法（灰度反相 + 高斯模糊 + 颜色减淡混合），可将照片、插画一键转换为干净的黑白线稿。支持批量上传、拖拽以及 Ctrl+V 剪贴板粘贴，全部在浏览器本地处理，图片不会上传到服务器，保护隐私。可调节线条强度与粗细，并支持反色输出黑底白线效果。' }}
       </el-text>
     </ToolDetail>
 
-    <ToolDetail title="功能特点">
+    <ToolDetail :title="isEn ? 'Features' : '功能特点'">
       <ul class="list-disc list-inside space-y-2 text-gray-700">
-        <li>批量上传：一次选择或拖入多张图片同时转换</li>
-        <li>多种输入方式：点击选择、拖拽、Ctrl+V 粘贴剪贴板图片</li>
-        <li>参数可调：线条强度、线条粗细、反色（黑底白线）实时预览</li>
-        <li>纯本地处理：基于 Canvas 前端运算，图片不上传服务器</li>
-        <li>一键下载：单张下载或批量下载所有线稿</li>
+        <li>{{ isEn ? 'Batch upload: select or drop multiple images at once' : '批量上传：一次选择或拖入多张图片同时转换' }}</li>
+        <li>{{ isEn ? 'Multiple inputs: click to select, drag-and-drop, or Ctrl+V paste' : '多种输入方式：点击选择、拖拽、Ctrl+V 粘贴剪贴板图片' }}</li>
+        <li>{{ isEn ? 'Adjustable parameters: real-time preview for strength, thickness, and invert' : '参数可调：线条强度、线条粗细、反色（黑底白线）实时预览' }}</li>
+        <li>{{ isEn ? '100% local: Canvas-based processing, no server upload' : '纯本地处理：基于 Canvas 前端运算，图片不上传服务器' }}</li>
+        <li>{{ isEn ? 'One-click download: download individually or all at once' : '一键下载：单张下载或批量下载所有线稿' }}</li>
       </ul>
     </ToolDetail>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'How to Use' : '使用说明'">
       <ol class="list-decimal list-inside space-y-2 text-gray-700">
-        <li>通过点击选择、拖拽或 Ctrl+V 粘贴添加一张或多张图片</li>
-        <li>调整「线条强度」和「线条粗细」，结果会自动重新生成</li>
-        <li>如需黑底白线效果，勾选「反色」</li>
-        <li>点击单张「下载」或「批量下载」保存线稿图</li>
+        <li>{{ isEn ? 'Add one or more images via click, drag-and-drop, or Ctrl+V paste' : '通过点击选择、拖拽或 Ctrl+V 粘贴添加一张或多张图片' }}</li>
+        <li>{{ isEn ? 'Adjust Line Strength and Line Thickness to regenerate automatically' : '调整「线条强度」和「线条粗细」，结果会自动重新生成' }}</li>
+        <li>{{ isEn ? 'Check Invert for white lines on a black background' : '如需黑底白线效果，勾选「反色」' }}</li>
+        <li>{{ isEn ? 'Click Download or Download All to save your line art' : '点击单张「下载」或「批量下载」保存线稿图' }}</li>
       </ol>
     </ToolDetail>
   </div>

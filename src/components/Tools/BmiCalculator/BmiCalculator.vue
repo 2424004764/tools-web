@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useLocale } from '@/i18n'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
 
+const { isEn } = useLocale()
 const title = 'BMI 计算器'
 
 const height = ref(170)
@@ -18,10 +20,40 @@ const level = computed(() => {
   const v = bmi.value
   if (v === null) return null
   // 中国成人 BMI 标准（WS/T 428-2013）
-  if (v < 18.5) return { label: '偏瘦', color: '#409EFF', advice: '体重偏低，建议适当增加营养摄入并进行力量训练。' }
-  if (v < 24) return { label: '正常', color: '#67C23A', advice: '体重正常，继续保持均衡饮食和规律运动。' }
-  if (v < 28) return { label: '偏胖', color: '#E6A23C', advice: '超重，建议控制饮食热量并增加有氧运动。' }
-  return { label: '肥胖', color: '#F56C6C', advice: '肥胖，建议咨询医生或营养师制定减重计划。' }
+  if (v < 18.5) {
+    return {
+      label: isEn.value ? 'Underweight' : '偏瘦',
+      color: '#409EFF',
+      advice: isEn.value
+        ? 'Your weight is on the low side. Consider increasing nutritional intake and doing strength training.'
+        : '体重偏低，建议适当增加营养摄入并进行力量训练。',
+    }
+  }
+  if (v < 24) {
+    return {
+      label: isEn.value ? 'Normal' : '正常',
+      color: '#67C23A',
+      advice: isEn.value
+        ? 'Your weight is in the healthy range. Keep up a balanced diet and regular exercise.'
+        : '体重正常，继续保持均衡饮食和规律运动。',
+    }
+  }
+  if (v < 28) {
+    return {
+      label: isEn.value ? 'Overweight' : '偏胖',
+      color: '#E6A23C',
+      advice: isEn.value
+        ? 'Overweight. Consider moderating calorie intake and adding regular aerobic exercise.'
+        : '超重，建议控制饮食热量并增加有氧运动。',
+    }
+  }
+  return {
+    label: isEn.value ? 'Obese' : '肥胖',
+    color: '#F56C6C',
+    advice: isEn.value
+      ? 'Obese. Consider consulting a doctor or dietitian for a weight management plan.'
+      : '肥胖，建议咨询医生或营养师制定减重计划。',
+  }
 })
 
 const healthyWeightRange = computed(() => {
@@ -46,9 +78,9 @@ const fmt = (n: number) => n.toFixed(1)
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">BMI 计算器</h1>
+        <h1 class="text-h2 font-semibold">{{ isEn ? 'BMI Calculator' : 'BMI 计算器' }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          身体质量指数（BMI）计算，按中国成人标准评估体重健康状况。
+          {{ isEn ? 'Calculate Body Mass Index (BMI) and assess weight status using the Chinese adult standard.' : '身体质量指数（BMI）计算，按中国成人标准评估体重健康状况。' }}
         </p>
       </header>
 
@@ -56,14 +88,14 @@ const fmt = (n: number) => n.toFixed(1)
         <div class="bmi-form">
           <div class="bmi-field">
             <div class="bmi-field-head">
-              <label>身高</label>
+              <label>{{ isEn ? 'Height' : '身高' }}</label>
               <span>{{ height }} cm</span>
             </div>
             <el-slider v-model="height" :min="80" :max="230" :step="1" show-input :show-input-controls="false" />
           </div>
           <div class="bmi-field">
             <div class="bmi-field-head">
-              <label>体重</label>
+              <label>{{ isEn ? 'Weight' : '体重' }}</label>
               <span>{{ weight }} kg</span>
             </div>
             <el-slider v-model="weight" :min="20" :max="200" :step="0.5" show-input :show-input-controls="false" />
@@ -96,15 +128,17 @@ const fmt = (n: number) => n.toFixed(1)
           <p class="bmi-advice">{{ level.advice }}</p>
 
           <div v-if="healthyWeightRange" class="bmi-healthy">
-            你的健康体重范围：<strong>{{ fmt(healthyWeightRange.min) }} ~ {{ fmt(healthyWeightRange.max) }}</strong> kg
+            {{ isEn ? 'Your healthy weight range: ' : '你的健康体重范围：' }}<strong>{{ fmt(healthyWeightRange.min) }} ~ {{ fmt(healthyWeightRange.max) }}</strong> kg
           </div>
         </div>
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        BMI = 体重(kg) ÷ 身高²(m²)。本工具采用中国成人标准：18.5 以下偏瘦、18.5~24 正常、24~28 偏胖、28 及以上肥胖。拖动滑块即可实时计算，并给出对应的健康体重范围。BMI 未区分肌肉与脂肪比例，运动员等肌肉量大人群可能被高估，孕妇、儿童和老年人请参考专业医学评估。
+        {{ isEn
+          ? 'BMI = weight (kg) ÷ height² (m²). This tool uses the Chinese adult standard: < 18.5 Underweight, 18.5–24 Normal, 24–28 Overweight, ≥ 28 Obese. Drag the sliders to calculate in real time and view your healthy weight range. BMI does not distinguish between muscle and fat mass; athletes, pregnant women, children, and seniors should consult a medical professional.'
+          : 'BMI = 体重(kg) ÷ 身高²(m²)。本工具采用中国成人标准：18.5 以下偏瘦、18.5~24 正常、24~28 偏胖、28 及以上肥胖。拖动滑块即可实时计算，并给出对应的健康体重范围。BMI 未区分肌肉与脂肪比例，运动员等肌肉量大人群可能被高估，孕妇、儿童和老年人请参考专业医学评估。' }}
       </el-text>
     </ToolDetail>
   </div>

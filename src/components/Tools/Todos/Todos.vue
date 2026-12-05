@@ -12,6 +12,9 @@ import Delete from '~icons/ep/delete'
 import Clock from '~icons/ep/clock'
 import CopyDocument from '~icons/ep/copy-document'
 import { copy } from '@/utils/string'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface Todo {
   id: string
@@ -35,14 +38,14 @@ interface Pagination {
 }
 
 // 状态三态：0=已创建，2=进行中，1=已完成（复用 completed 字段，保持历史数据兼容）
-const statusOptions = [
-  { label: '已创建', value: 0 },
-  { label: '进行中', value: 2 },
-  { label: '已完成', value: 1 }
-]
+const statusOptions = computed(() => [
+  { label: isEn.value ? 'Created' : '已创建', value: 0 },
+  { label: isEn.value ? 'In Progress' : '进行中', value: 2 },
+  { label: isEn.value ? 'Completed' : '已完成', value: 1 }
+])
 
 const getStatusText = (status: number) =>
-  statusOptions.find(option => option.value === status)?.label ?? '已创建'
+  statusOptions.value.find(option => option.value === status)?.label ?? (isEn.value ? 'Created' : '已创建')
 
 const info = reactive({
   title: "待办事项",
@@ -136,10 +139,10 @@ const reorderGroup = async (category: string, oldIndex: number, newIndex: number
       items: group.todos.map((todo, index) => ({ id: todo.id, sortOrder: index }))
     })
     if (response.status !== 200) throw new Error('排序保存失败')
-    ElMessage.success('排序已保存')
+    ElMessage.success(isEn.value ? 'Order saved' : '排序已保存')
   } catch (error) {
     console.error('保存待办排序失败:', error)
-    ElMessage.error('排序保存失败')
+    ElMessage.error(isEn.value ? 'Failed to save order' : '排序保存失败')
     await fetchTodos(pagination.value.page, pagination.value.pageSize)
   }
 }
@@ -211,7 +214,7 @@ const fetchTodos = async (page = 1, pageSize = 10) => {
     }
   } catch (error) {
     console.error('获取待办事项失败:', error)
-    ElMessage.error('获取待办事项失败')
+    ElMessage.error(isEn.value ? 'Failed to load todos' : '获取待办事项失败')
   } finally {
     loading.value = false
   }
@@ -242,12 +245,12 @@ const createTodo = async () => {
   if (batchMode.value) {
     const lines = formData.title.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
     if (!lines.length) {
-      ElMessage.warning('请至少输入一条待办')
+      ElMessage.warning(isEn.value ? 'Please enter at least one todo' : '请至少输入一条待办')
       return
     }
     const tooLong = lines.findIndex(line => line.length > 200)
     if (tooLong !== -1) {
-      ElMessage.warning(`第 ${tooLong + 1} 行超过 200 字，请缩短后再创建`)
+      ElMessage.warning(isEn.value ? `Line ${tooLong + 1} exceeds 200 characters` : `第 ${tooLong + 1} 行超过 200 字，请缩短后再创建`)
       return
     }
 
@@ -273,7 +276,7 @@ const createTodo = async () => {
         }
       }
       if (!success) {
-        ElMessage.error('创建失败')
+        ElMessage.error(isEn.value ? 'Failed to create' : '创建失败')
         return
       }
       const failed = lines.slice(success)
@@ -281,17 +284,19 @@ const createTodo = async () => {
       await fetchTodos(1, pagination.value.pageSize)
       if (failed.length) {
         // 部分失败：对话框保持打开，未创建的行留在输入框里可直接重试
-        ElMessage.warning(`成功创建 ${success} 条，${failed.length} 条失败：${failed[0]}${failed.length > 1 ? ' 等' : ''}`)
+        ElMessage.warning(isEn.value
+          ? `Created ${success}, ${failed.length} failed: ${failed[0]}${failed.length > 1 ? ' etc.' : ''}`
+          : `成功创建 ${success} 条，${failed.length} 条失败：${failed[0]}${failed.length > 1 ? ' 等' : ''}`)
         formData.title = failed.join('\n')
         return
       }
-      ElMessage.success(`成功创建 ${success} 条待办`)
+      ElMessage.success(isEn.value ? `Created ${success} todos` : `成功创建 ${success} 条待办`)
       showForm.value = false
       resetForm()
       return
     } catch (error) {
       console.error('批量创建待办失败:', error)
-      ElMessage.error('创建失败')
+      ElMessage.error(isEn.value ? 'Failed to create' : '创建失败')
       return
     } finally {
       operationLoading.value = false
@@ -299,7 +304,7 @@ const createTodo = async () => {
   }
 
   if (!formData.title.trim()) {
-    ElMessage.warning('标题不能为空')
+    ElMessage.warning(isEn.value ? 'Title cannot be empty' : '标题不能为空')
     return
   }
 
@@ -311,7 +316,7 @@ const createTodo = async () => {
     })
 
     if (response.status === 201) {
-      ElMessage.success('创建成功')
+      ElMessage.success(isEn.value ? 'Created successfully' : '创建成功')
       showForm.value = false
       resetForm()
       // 新待办排在其分类第 1 页最前，回到第 1 页让用户能看到刚创建的条目
@@ -319,7 +324,7 @@ const createTodo = async () => {
     }
   } catch (error) {
     console.error('创建待办事项失败:', error)
-    ElMessage.error('创建失败')
+    ElMessage.error(isEn.value ? 'Failed to create' : '创建失败')
   } finally {
     operationLoading.value = false
   }
@@ -327,7 +332,7 @@ const createTodo = async () => {
 
 const updateTodo = async () => {
   if (!editingTodoId.value || !formData.title.trim()) {
-    ElMessage.warning('标题不能为空')
+    ElMessage.warning(isEn.value ? 'Title cannot be empty' : '标题不能为空')
     return
   }
 
@@ -341,7 +346,7 @@ const updateTodo = async () => {
     })
 
     if (response.status === 200) {
-      ElMessage.success('更新成功')
+      ElMessage.success(isEn.value ? 'Updated successfully' : '更新成功')
       showForm.value = false
       isEditing.value = false
       editingTodoId.value = null
@@ -350,7 +355,7 @@ const updateTodo = async () => {
     }
   } catch (error) {
     console.error('更新待办事项失败:', error)
-    ElMessage.error('更新失败')
+    ElMessage.error(isEn.value ? 'Failed to update' : '更新失败')
   } finally {
     operationLoading.value = false
   }
@@ -367,21 +372,25 @@ const changeStatus = async (todo: Todo, status: number) => {
       // 只本地更新状态，让该条保留在原位置（已完成会有删除线），列表不重新拉取，
       // 避免默认筛选下刚完成的待办立刻消失、看不出是哪一条；用户点刷新或改筛选时才重新加载
       todo.completed = status
-      ElMessage.success(`状态已更新为「${getStatusText(status)}」`)
+      ElMessage.success(isEn.value ? `Status updated to "${getStatusText(status)}"` : `状态已更新为「${getStatusText(status)}」`)
     }
   } catch (error) {
     console.error('更新状态失败:', error)
-    ElMessage.error('更新状态失败')
+    ElMessage.error(isEn.value ? 'Failed to update status' : '更新状态失败')
   }
 }
 
 const deleteTodo = async (id: string) => {
   try {
-    await ElMessageBox.confirm('确定要删除这个待办事项吗？', '删除确认', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? 'Are you sure you want to delete this todo?' : '确定要删除这个待办事项吗？',
+      isEn.value ? 'Confirm Delete' : '删除确认',
+      {
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning',
+      }
+    )
   } catch {
     return
   }
@@ -390,14 +399,14 @@ const deleteTodo = async (id: string) => {
     const response = await functionsRequest.delete(`/api/todos/${id}`)
 
     if (response.status === 200) {
-      ElMessage.success('删除成功')
+      ElMessage.success(isEn.value ? 'Deleted successfully' : '删除成功')
       await fetchTodos(pagination.value.page, pagination.value.pageSize)
     } else {
-      ElMessage.error('删除失败')
+      ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
     }
   } catch (error: any) {
     console.error('删除待办事项失败:', error)
-    ElMessage.error('删除失败')
+    ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
   } finally {
     operationLoading.value = false
   }
@@ -449,11 +458,9 @@ const PRIORITY_PILL: Record<string, string> = {
 const CATEGORY_PILL = 'border-violet-300 bg-violet-50/80 text-violet-700 dark:border-violet-500/40 dark:bg-violet-500/10 dark:text-violet-300'
 
 const getPriorityText = (priority: string) => {
-  const texts: Record<string, string> = {
-    low: '低',
-    medium: '中',
-    high: '高'
-  }
+  const texts: Record<string, string> = isEn.value
+    ? { low: 'Low', medium: 'Medium', high: 'High' }
+    : { low: '低', medium: '中', high: '高' }
   return texts[priority] || priority
 }
 
@@ -480,44 +487,44 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <DetailHeader :title="info.title" />
+  <DetailHeader :title="isEn ? 'Todo List' : '待办事项'" />
   <div class="flex flex-col flex-1 bg-white rounded-md p-4 c-sm:p-6 mt-3">
     <!-- 筛选栏 -->
     <div class="mb-4 p-3 border border-gray-200 rounded-lg bg-gray-50">
       <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
         <div class="w-full sm:flex-1">
-          <label class="block text-body-sm font-medium text-gray-700 mb-1">标题搜索</label>
-          <el-input v-model="filterData.title" placeholder="输入标题关键词" clearable />
+          <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Search Title' : '标题搜索' }}</label>
+          <el-input v-model="filterData.title" :placeholder="isEn ? 'Enter title keyword' : '输入标题关键词'" clearable />
         </div>
         <div class="w-full sm:w-32">
-          <label class="block text-body-sm font-medium text-gray-700 mb-1">优先级</label>
-          <el-select v-model="filterData.priority" placeholder="全部" clearable class="w-full">
-            <el-option label="低" value="low" />
-            <el-option label="中" value="medium" />
-            <el-option label="高" value="high" />
+          <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Priority' : '优先级' }}</label>
+          <el-select v-model="filterData.priority" :placeholder="isEn ? 'All' : '全部'" clearable class="w-full">
+            <el-option :label="isEn ? 'Low' : '低'" value="low" />
+            <el-option :label="isEn ? 'Medium' : '中'" value="medium" />
+            <el-option :label="isEn ? 'High' : '高'" value="high" />
           </el-select>
         </div>
         <div class="w-full sm:w-32">
-          <label class="block text-body-sm font-medium text-gray-700 mb-1">分类</label>
-          <el-select v-model="filterData.category" placeholder="全部" clearable class="w-full">
-            <el-option label="默认" value="默认" />
+          <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Category' : '分类' }}</label>
+          <el-select v-model="filterData.category" :placeholder="isEn ? 'All' : '全部'" clearable class="w-full">
+            <el-option :label="isEn ? 'Default' : '默认'" value="默认" />
             <el-option v-for="cat in userCategories.filter(c => c !== '默认')" :key="cat" :label="cat" :value="cat" />
           </el-select>
         </div>
         <div class="w-full sm:w-36">
-          <label class="block text-body-sm font-medium text-gray-700 mb-1">状态</label>
+          <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Status' : '状态' }}</label>
           <el-select
             v-model="filterData.status"
-            placeholder="全部"
+            :placeholder="isEn ? 'All' : '全部'"
             clearable
             multiple
             collapse-tags
             collapse-tags-tooltip
             class="w-full"
           >
-            <el-option label="已创建" :value="0" />
-            <el-option label="进行中" :value="2" />
-            <el-option label="已完成" :value="1" />
+            <el-option :label="isEn ? 'Created' : '已创建'" :value="0" />
+            <el-option :label="isEn ? 'In Progress' : '进行中'" :value="2" />
+            <el-option :label="isEn ? 'Completed' : '已完成'" :value="1" />
           </el-select>
         </div>
       </div>
@@ -525,72 +532,72 @@ onBeforeUnmount(() => {
 
     <!-- 操作栏 -->
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
-      <h2 class="text-h3 font-semibold text-gray-800">我的待办</h2>
+      <h2 class="text-h3 font-semibold text-gray-800">{{ isEn ? 'My Todos' : '我的待办' }}</h2>
       <div class="flex gap-2 w-full sm:w-auto">
         <el-button :icon="Refresh" @click="fetchTodos(pagination.page, pagination.pageSize)" :loading="loading">
-          刷新
+          {{ isEn ? 'Refresh' : '刷新' }}
         </el-button>
         <el-button type="primary" :icon="Plus" @click="showCreateForm" class="flex-1 sm:flex-none">
-          新建待办
+          {{ isEn ? 'New Todo' : '新建待办' }}
         </el-button>
       </div>
     </div>
 
     <!-- 表单弹窗 -->
-    <el-dialog v-model="showForm" :title="isEditing ? '编辑待办' : '新建待办'" width="500px">
+    <el-dialog v-model="showForm" :title="isEditing ? (isEn ? 'Edit Todo' : '编辑待办') : (isEn ? 'New Todo' : '新建待办')" width="500px">
       <div class="space-y-4">
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="block text-body-sm font-medium text-gray-700">标题</label>
+            <label class="block text-body-sm font-medium text-gray-700">{{ isEn ? 'Title' : '标题' }}</label>
             <el-checkbox
               v-if="!isEditing"
               v-model="batchMode"
               size="small"
-            >换行批量创建</el-checkbox>
+            >{{ isEn ? 'Batch create by line' : '换行批量创建' }}</el-checkbox>
           </div>
           <el-input
             v-if="batchMode && !isEditing"
             v-model="formData.title"
             type="textarea"
             :rows="6"
-            placeholder="一行一个待办，换行分隔，每 50 条自动分批提交"
+            :placeholder="isEn ? 'One todo per line, auto-batched every 50 items' : '一行一个待办，换行分隔，每 50 条自动分批提交'"
           />
           <el-input
             v-else
             v-model="formData.title"
-            placeholder="请输入待办事项标题"
+            :placeholder="isEn ? 'Enter todo title' : '请输入待办事项标题'"
             maxlength="200"
             show-word-limit
           />
           <p v-if="batchMode && !isEditing" class="mt-1 text-caption text-gray-500">
-            将创建 {{ batchCount }} 条待办（每 {{ MAX_BATCH }} 条自动分一次请求），共用下方优先级、分类与截止时间
+            {{ isEn ? `Will create ${batchCount} todos (batched by ${MAX_BATCH}), sharing the priority, category, and due date below` : `将创建 ${batchCount} 条待办（每 ${MAX_BATCH} 条自动分一次请求），共用下方优先级、分类与截止时间` }}
           </p>
         </div>
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-body-sm font-medium text-gray-700 mb-1">优先级</label>
+            <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Priority' : '优先级' }}</label>
             <el-select v-model="formData.priority" class="w-full">
-              <el-option label="低" value="low" />
-              <el-option label="中" value="medium" />
-              <el-option label="高" value="high" />
+              <el-option :label="isEn ? 'Low' : '低'" value="low" />
+              <el-option :label="isEn ? 'Medium' : '中'" value="medium" />
+              <el-option :label="isEn ? 'High' : '高'" value="high" />
             </el-select>
           </div>
           <div>
-            <label class="block text-body-sm font-medium text-gray-700 mb-1">分类</label>
+            <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Category' : '分类' }}</label>
             <el-autocomplete
               v-model="formData.category"
               :fetch-suggestions="(queryString, cb) => cb(handleCategorySearch(queryString).map(s => ({ value: s })))"
-              placeholder="输入或选择分类"
+              :placeholder="isEn ? 'Enter or select category' : '输入或选择分类'"
               class="w-full"
             />
           </div>
         </div>
         <div>
-          <label class="block text-body-sm font-medium text-gray-700 mb-1">截止时间</label>
+          <label class="block text-body-sm font-medium text-gray-700 mb-1">{{ isEn ? 'Due Date' : '截止时间' }}</label>
           <el-date-picker
             v-model="formData.dueDate"
             type="datetime"
-            placeholder="选择日期时间"
+            :placeholder="isEn ? 'Select date & time' : '选择日期时间'"
             format="YYYY-MM-DD HH:mm:ss"
             value-format="YYYY-MM-DDTHH:mm:ss"
             class="w-full"
@@ -598,9 +605,9 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <template #footer>
-        <el-button @click="cancelForm">取消</el-button>
+        <el-button @click="cancelForm">{{ isEn ? 'Cancel' : '取消' }}</el-button>
         <el-button type="primary" @click="isEditing ? updateTodo() : createTodo()" :loading="operationLoading">
-          {{ isEditing ? '更新' : '创建' }}
+          {{ isEditing ? (isEn ? 'Update' : '更新') : (isEn ? 'Create' : '创建') }}
         </el-button>
       </template>
     </el-dialog>
@@ -620,30 +627,30 @@ onBeforeUnmount(() => {
     <!-- 待办列表 -->
     <div v-loading="loading" class="flex-1">
       <div v-if="todos.length === 0" class="text-center py-12 text-gray-500">
-        暂无待办事项
+        {{ isEn ? 'No todos yet' : '暂无待办事项' }}
       </div>
       <div v-else class="space-y-4">
         <section v-for="group in groupedTodos" :key="group.category" :data-todo-group="group.category" class="todo-group">
           <button type="button" class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-md bg-gray-50 hover:bg-gray-100 text-left" @click="toggleCategory(group.category)">
             <span class="flex items-center gap-2 font-semibold text-gray-800">
               <span class="text-xs text-gray-500">{{ isCategoryCollapsed(group.category) ? '▶' : '▼' }}</span>
-              <span>{{ group.category }}</span>
+              <span>{{ group.category === '默认' && isEn ? 'Default' : group.category }}</span>
               <span class="text-caption font-normal text-gray-500">{{ categoryCounts[group.category] ?? group.todos.length }}</span>
             </span>
-            <span class="text-caption text-gray-500">拖动调整组内顺序</span>
+            <span class="text-caption text-gray-500">{{ isEn ? 'Drag to reorder' : '拖动调整组内顺序' }}</span>
           </button>
           <div v-show="!isCategoryCollapsed(group.category)" class="todo-sortable space-y-2 mt-2">
             <div v-for="todo in group.todos" :key="todo.id"
               class="flex items-center gap-3 p-3 border border-gray-200 rounded-lg hover:shadow-md transition-shadow"
               :class="{ 'bg-gray-50': todo.completed === 1, 'bg-blue-50': todo.completed === 2 }">
-              <span class="todo-drag-handle cursor-grab text-gray-400 select-none" title="拖动排序" aria-label="拖动排序">⋮⋮</span>
+              <span class="todo-drag-handle cursor-grab text-gray-400 select-none" :title="isEn ? 'Drag to reorder' : '拖动排序'" :aria-label="isEn ? 'Drag to reorder' : '拖动排序'">⋮⋮</span>
               <!-- 状态胶囊：点击弹出菜单切换 -->
               <el-dropdown trigger="click" class="shrink-0" @command="(value: number) => changeStatus(todo, value)">
                 <button
                   type="button"
                   class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-caption leading-5 transition-colors hover:opacity-80"
                   :class="STATUS_PILL[todo.completed] ?? STATUS_PILL[0]"
-                  :title="'点击修改状态'"
+                  :title="isEn ? 'Click to change status' : '点击修改状态'"
                 >
                   {{ getStatusText(todo.completed) }}
                   <svg class="w-2.5 h-2.5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
@@ -669,8 +676,8 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     class="shrink-0 inline-flex items-center text-gray-400 hover:text-blue-500 transition-colors cursor-pointer"
-                    title="复制标题"
-                    aria-label="复制标题"
+                    :title="isEn ? 'Copy title' : '复制标题'"
+                    :aria-label="isEn ? 'Copy title' : '复制标题'"
                     @click="copy(todo.title)"
                   >
                     <el-icon :size="14"><CopyDocument /></el-icon>
@@ -694,7 +701,7 @@ onBeforeUnmount(() => {
                     <el-icon><Clock /></el-icon>
                     {{ todo.dueDate }}
                   </span>
-                  <span>创建于 {{ new Date(todo.createTime).toLocaleString('zh-CN') }}</span>
+                  <span>{{ isEn ? `Created ${new Date(todo.createTime).toLocaleString('en-US')}` : `创建于 ${new Date(todo.createTime).toLocaleString('zh-CN')}` }}</span>
                 </div>
               </div>
               <div class="flex gap-1">
@@ -720,9 +727,9 @@ onBeforeUnmount(() => {
       />
     </div>
   </div>
-  <ToolDetail title="描述">
+  <ToolDetail :title="isEn ? 'Description' : '描述'">
     <div class="text-gray-700 leading-relaxed">
-      <p>{{ info.desc }}</p>
+      <p>{{ isEn ? 'Online todo manager to organize daily tasks with priorities (Low/Medium/High), due dates, custom categories, and three states (Created, In Progress, Completed). Data is synced to the cloud when signed in.' : info.desc }}</p>
     </div>
   </ToolDetail>
 </template>

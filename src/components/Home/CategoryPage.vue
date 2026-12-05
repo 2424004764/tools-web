@@ -20,6 +20,10 @@ import {
   normalizeToolUrl,
 } from '@/api/favorite-tools'
 import { ElMessage } from 'element-plus'
+import { useLocale } from '@/i18n'
+import { localizeCategoryName, localizeToolTitle, localizeToolDesc } from '@/i18n/tools'
+
+const { isEn } = useLocale()
 
 const route = useRoute()
 const router = useRouter()
@@ -35,8 +39,10 @@ const cate = computed(() => {
   return toolsStore.cates.find((c) => c.id === id) || null
 })
 
-const cateTitle = computed(() => cate.value?.title || '分类')
-const CateIcon = computed(() => getCateIcon(cateTitle.value))
+const cateTitle = computed(() =>
+  localizeCategoryName(cate.value?.id, cate.value?.title || (isEn.value ? 'Category' : '分类')),
+)
+const CateIcon = computed(() => getCateIcon(cate.value?.title || '分类'))
 
 // 先按当前排序方式（默认 / 热度）取出基础列表，再做关键词过滤
 const sortedList = computed(() => applyHotSort(cate.value?.id ?? 0, cate.value?.list || []))
@@ -44,11 +50,16 @@ const sortedList = computed(() => applyHotSort(cate.value?.id ?? 0, cate.value?.
 const filteredList = computed(() => {
   const k = keyword.value.trim().toLowerCase()
   if (!k) return sortedList.value
-  return sortedList.value.filter(
-    (t) =>
+  return sortedList.value.filter((t) => {
+    const title = localizeToolTitle(t.url, t.title || '').toLowerCase()
+    const desc = localizeToolDesc(t.url, t.desc || '').toLowerCase()
+    return (
+      title.includes(k) ||
+      desc.includes(k) ||
       (t.title || '').toLowerCase().includes(k) ||
-      (t.desc || '').toLowerCase().includes(k),
-  )
+      (t.desc || '').toLowerCase().includes(k)
+    )
+  })
 })
 
 // ===== 收藏（与 Home.vue 同源逻辑） =====
@@ -71,7 +82,7 @@ const ensureFavoritesLoaded = async () => {
 
 const toggleFavorite = async (rawUrl: string) => {
   if (!userStore.getLoginStatus) {
-    ElMessage.warning('登录后即可收藏工具')
+    ElMessage.warning(isEn.value ? 'Sign in to favorite tools' : '登录后即可收藏工具')
     return
   }
   const toolUrl = normalizeToolUrl(rawUrl)
@@ -81,10 +92,10 @@ const toggleFavorite = async (rawUrl: string) => {
   try {
     if (favorited) {
       await removeFavoriteTool(toolUrl)
-      ElMessage.success('已取消收藏')
+      ElMessage.success(isEn.value ? 'Removed from favorites' : '已取消收藏')
     } else {
       await addFavoriteTool(toolUrl)
-      ElMessage.success('已收藏')
+      ElMessage.success(isEn.value ? 'Added to favorites' : '已收藏')
     }
   } catch {
     if (favorited) favoriteUrls.value.add(toolUrl)
@@ -101,7 +112,7 @@ onMounted(async () => {
       // store 内部已有本地兜底
     }
   }
-  if (cate.value) document.title = `${cate.value.title}-${import.meta.env.VITE_APP_TITLE || '一方工具箱'}`
+  if (cate.value) document.title = `${cateTitle.value}-${import.meta.env.VITE_APP_TITLE || '一方工具箱'}`
   ensureFavoritesLoaded()
 })
 
@@ -128,13 +139,21 @@ const goHome = () => router.push('/')
             : 'text-ink-500 border-border-default hover:text-accent-600 hover:border-accent-300'
         "
         :disabled="hotLoading && !isHot(cate?.id ?? 0)"
-        :title="isHot(cate?.id ?? 0) ? '已按使用次数从多到少排序，点击恢复默认排序' : '按使用次数从多到少排序'"
+        :title="
+          isHot(cate?.id ?? 0)
+            ? isEn
+              ? 'Sorted by usage count (high to low). Click to restore default order'
+              : '已按使用次数从多到少排序，点击恢复默认排序'
+            : isEn
+              ? 'Sort by usage count (high to low)'
+              : '按使用次数从多到少排序'
+        "
         :aria-pressed="isHot(cate?.id ?? 0)"
         @click="toggleHot(cate?.id ?? 0)"
       >
         <IconLoading v-if="hotLoading && !isHot(cate?.id ?? 0)" class="w-3.5 h-3.5 animate-spin" />
         <IconRank v-else class="w-3.5 h-3.5" aria-hidden="true" />
-        {{ isHot(cate?.id ?? 0) ? '默认排序' : '按使用热度排序' }}
+        {{ isHot(cate?.id ?? 0) ? (isEn ? 'Default Sort' : '默认排序') : (isEn ? 'Sort by Popularity' : '按使用热度排序') }}
       </button>
 
       <div class="ml-auto relative w-full sm:w-64">
@@ -145,8 +164,8 @@ const goHome = () => router.push('/')
         <input
           v-model="keyword"
           type="search"
-          placeholder="搜索工具..."
-          aria-label="在当前分类中搜索工具"
+          :placeholder="isEn ? 'Search tools...' : '搜索工具...'"
+          :aria-label="isEn ? 'Search tools in this category' : '在当前分类中搜索工具'"
           class="w-full h-11 pl-10 pr-4 rounded-full bg-white dark:bg-surface-0 border border-border-default text-sm text-ink-900 placeholder:text-ink-400 outline-none transition-shadow focus:ring-2 focus:ring-accent-500/40"
         />
       </div>
@@ -162,7 +181,7 @@ const goHome = () => router.push('/')
         :key="item.id"
         :to="item.url"
         class="group block"
-        :aria-label="item.title"
+        :aria-label="localizeToolTitle(item.url, item.title)"
       >
         <!-- 悬浮效果挂在固定不动的内层卡片上：外层链接是静止热区，
              避免卡片上移后鼠标滑出热区造成悬浮/失焦循环抖动 -->
@@ -188,16 +207,16 @@ const goHome = () => router.push('/')
           :title="
             userStore.getLoginStatus
               ? isFavorited(item.url)
-                ? '取消收藏'
-                : '收藏工具'
-              : '登录后可用'
+                ? isEn ? 'Remove favorite' : '取消收藏'
+                : isEn ? 'Favorite tool' : '收藏工具'
+              : isEn ? 'Sign in to favorite' : '登录后可用'
           "
           :aria-label="
             userStore.getLoginStatus
               ? isFavorited(item.url)
-                ? `取消收藏 ${item.title}`
-                : `收藏 ${item.title}`
-              : `登录后可收藏 ${item.title}`
+                ? isEn ? `Remove ${localizeToolTitle(item.url, item.title)} from favorites` : `取消收藏 ${item.title}`
+                : isEn ? `Favorite ${localizeToolTitle(item.url, item.title)}` : `收藏 ${item.title}`
+              : isEn ? `Sign in to favorite ${localizeToolTitle(item.url, item.title)}` : `登录后可收藏 ${item.title}`
           "
           @click.stop.prevent="toggleFavorite(item.url)"
         >
@@ -211,31 +230,31 @@ const goHome = () => router.push('/')
             class="w-11 h-11 min-h-[2.75rem] min-w-[2.75rem] rounded-xl bg-brand-gradient-soft flex items-center justify-center text-accent-600 text-lg font-semibold shrink-0"
             aria-hidden="true"
           >
-            {{ (item.title || '?').charAt(0) }}
+            {{ (localizeToolTitle(item.url, item.title) || '?').charAt(0) }}
           </div>
           <img
             v-else-if="!useSpriteLogo(item, 44).style"
             :src="item.logo"
             loading="lazy"
             class="w-11 h-11 min-h-[2.75rem] min-w-[2.75rem] object-contain rounded-xl"
-            :alt="item.title"
+            :alt="localizeToolTitle(item.url, item.title)"
           >
           <div
             v-else
             class="w-11 h-11 min-h-[2.75rem] min-w-[2.75rem] rounded-xl"
             :style="useSpriteLogo(item, 44).style"
             role="img"
-            :aria-label="item.title"
+            :aria-label="localizeToolTitle(item.url, item.title)"
           ></div>
           <div class="min-w-0 pr-8">
             <div class="font-semibold text-base text-ink-900 truncate">
-              {{ item.title }}
+              {{ localizeToolTitle(item.url, item.title) }}
             </div>
-            <div class="text-xs text-ink-400 mt-0.5">{{ item.cate }}</div>
+            <div class="text-xs text-ink-400 mt-0.5">{{ localizeCategoryName(item.cateId ?? item.cate, item.cate) }}</div>
           </div>
         </div>
         <p class="mt-3 mb-0 text-[13px] leading-relaxed text-ink-500 line-clamp-2 min-h-[2.6em]">
-          {{ item.desc }}
+          {{ localizeToolDesc(item.url, item.desc) }}
         </p>
         </div>
       </router-link>
@@ -244,14 +263,22 @@ const goHome = () => router.push('/')
     <!-- 空 / 未找到 -->
     <div v-else class="py-24 text-center">
       <p class="text-ink-500 mb-4">
-        {{ keyword ? `没有找到与「${keyword}」匹配的工具` : '该分类下暂无工具' }}
+        {{
+          keyword
+            ? isEn
+              ? `No tools matching "${keyword}"`
+              : `没有找到与「${keyword}」匹配的工具`
+            : isEn
+              ? 'No tools in this category yet'
+              : '该分类下暂无工具'
+        }}
       </p>
       <button
         type="button"
         class="px-6 h-10 rounded-full bg-brand-gradient text-white text-sm font-medium border-0 cursor-pointer"
         @click="keyword ? (keyword = '') : goHome()"
       >
-        {{ keyword ? '清除搜索' : '返回首页' }}
+        {{ keyword ? (isEn ? 'Clear search' : '清除搜索') : (isEn ? 'Back to Home' : '返回首页') }}
       </button>
     </div>
   </div>

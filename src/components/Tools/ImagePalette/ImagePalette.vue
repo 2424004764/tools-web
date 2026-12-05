@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
 
-const title = '图片取色板'
+const { isEn } = useLocale()
+
+const title = computed(() => (isEn.value ? 'Image Color Palette' : '图片取色板'))
 
 interface PaletteColor {
   hex: string
@@ -31,7 +34,7 @@ const onFileChange = (e: Event) => {
 
 const loadImage = (file: File) => {
   if (!file.type.startsWith('image/')) {
-    ElMessage.warning('请选择图片文件')
+    ElMessage.warning(isEn.value ? 'Please select an image file' : '请选择图片文件')
     return
   }
   const reader = new FileReader()
@@ -128,14 +131,14 @@ const extract = () => {
       palette.value = medianCut(pixels, colorCount.value)
     } catch (e) {
       console.error('取色失败:', e)
-      ElMessage.error('取色失败，请重试')
+      ElMessage.error(isEn.value ? 'Failed to extract colors, please retry' : '取色失败，请重试')
     } finally {
       isExtracting.value = false
     }
   }
   img.onerror = () => {
     isExtracting.value = false
-    ElMessage.error('图片加载失败')
+    ElMessage.error(isEn.value ? 'Failed to load image' : '图片加载失败')
   }
   img.src = imageUrl.value
 }
@@ -144,9 +147,9 @@ const copyColor = async (c: PaletteColor) => {
   try {
     await navigator.clipboard.writeText('#' + c.hex)
     copied.value = c.hex
-    ElMessage.success(`已复制 #${c.hex}`)
+    ElMessage.success(isEn.value ? `Copied #${c.hex}` : `已复制 #${c.hex}`)
   } catch {
-    ElMessage.error('复制失败')
+    ElMessage.error(isEn.value ? 'Copy failed' : '复制失败')
   }
 }
 </script>
@@ -157,26 +160,26 @@ const copyColor = async (c: PaletteColor) => {
 
     <section class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <header class="mb-4">
-        <h1 class="text-h2 font-semibold">图片取色板</h1>
+        <h1 class="text-h2 font-semibold">{{ title }}</h1>
         <p class="mt-1 text-body-sm text-slate-500">
-          上传图片自动提取主色调色板（中位切分算法），点击色块复制 HEX 值，做设计配色的好帮手。
+          {{ isEn ? 'Upload an image to extract its dominant color palette (Median Cut algorithm). Click any swatch to copy its HEX code.' : '上传图片自动提取主色调色板（中位切分算法），点击色块复制 HEX 值，做设计配色的好帮手。' }}
         </p>
       </header>
 
       <div class="palette-layout">
         <div class="palette-left">
           <div v-if="!imageUrl" class="palette-dropzone" @click="pickFile" @dragover.prevent>
-            <p class="palette-dropzone-title">点击选择图片</p>
-            <p class="text-body-sm text-slate-500">支持 PNG / JPG / WebP 等格式</p>
+            <p class="palette-dropzone-title">{{ isEn ? 'Click to select an image' : '点击选择图片' }}</p>
+            <p class="text-body-sm text-slate-500">{{ isEn ? 'Supports PNG / JPG / WebP and more' : '支持 PNG / JPG / WebP 等格式' }}</p>
           </div>
           <div v-else class="palette-preview">
-            <img :src="imageUrl" alt="图片预览" />
-            <el-button size="small" class="mt-3" @click="pickFile">换一张</el-button>
+            <img :src="imageUrl" :alt="isEn ? 'Image preview' : '图片预览'" />
+            <el-button size="small" class="mt-3" @click="pickFile">{{ isEn ? 'Choose Another' : '换一张' }}</el-button>
           </div>
           <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileChange" />
 
           <div class="palette-option">
-            <span class="text-body-sm text-slate-500">颜色数量</span>
+            <span class="text-body-sm text-slate-500">{{ isEn ? 'Colors' : '颜色数量' }}</span>
             <el-radio-group v-model="colorCount" @change="extract">
               <el-radio-button :value="4">4</el-radio-button>
               <el-radio-button :value="6">6</el-radio-button>
@@ -196,6 +199,7 @@ const copyColor = async (c: PaletteColor) => {
                 type="button"
                 class="palette-swatch"
                 :class="{ 'palette-swatch-copied': copied === c.hex }"
+                :data-copied-label="isEn ? '✓ Copied' : '✓ 已复制'"
                 :style="{ background: '#' + c.hex }"
                 @click="copyColor(c)"
               >
@@ -207,19 +211,24 @@ const copyColor = async (c: PaletteColor) => {
             </div>
             <div class="palette-strip" :style="{ background: `linear-gradient(to right, ${palette.map((c) => '#' + c.hex).join(', ')})` }" />
             <p class="text-body-sm text-slate-500 mt-3">
-              共提取 {{ palette.length }} 种主色，点击色块复制 HEX；色带可用于快速预览整体配色。
+              {{ isEn ? `Extracted ${palette.length} dominant colors. Click any swatch to copy HEX; use the gradient bar to preview the overall scheme.` : `共提取 ${palette.length} 种主色，点击色块复制 HEX；色带可用于快速预览整体配色。` }}
             </p>
           </template>
           <div v-else class="palette-empty">
-            <p>{{ isExtracting ? '正在提取颜色…' : '上传图片后在此显示调色板' }}</p>
+            <p>{{ isExtracting ? (isEn ? 'Extracting colors...' : '正在提取颜色…') : (isEn ? 'Upload an image to see its color palette here' : '上传图片后在此显示调色板') }}</p>
           </div>
         </div>
       </div>
     </section>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        图片会先等比缩小采样，再用中位切分（Median Cut）算法把像素按色彩分布聚类，提取出占比最高的若干主色，附每色的面积占比。点击任意色块即可复制 HEX 值粘贴到设计工具；切换颜色数量会自动重新提取。全部计算在浏览器本地完成，图片不会上传。
+        <template v-if="isEn">
+          The image is downscaled for sampling and clustered using the Median Cut algorithm to extract the most dominant colors along with their area ratios. Click any swatch to copy its HEX code; changing the color count re-extracts automatically. All computation runs locally in your browser and images are never uploaded.
+        </template>
+        <template v-else>
+          图片会先等比缩小采样，再用中位切分（Median Cut）算法把像素按色彩分布聚类，提取出占比最高的若干主色，附每色的面积占比。点击任意色块即可复制 HEX 值粘贴到设计工具；切换颜色数量会自动重新提取。全部计算在浏览器本地完成，图片不会上传。
+        </template>
       </el-text>
     </ToolDetail>
   </div>
@@ -329,7 +338,7 @@ const copyColor = async (c: PaletteColor) => {
 }
 
 .palette-swatch-copied::after {
-  content: '✓ 已复制';
+  content: attr(data-copied-label);
   position: absolute;
   top: 6px;
   right: 8px;

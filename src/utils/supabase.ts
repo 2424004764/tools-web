@@ -235,6 +235,24 @@ export const chatDb = {
       .eq('id', roomId.toUpperCase());
     if (error) throw error;
   },
+
+  /**
+   * 销毁房间（删除该房间的所有聊天记录及房间配置）
+   */
+  async destroyRoom(roomId: string) {
+    const normalizedId = roomId.toUpperCase();
+    const { error: msgError } = await supabase
+      .from('chat_messages')
+      .delete()
+      .eq('room_id', normalizedId);
+    if (msgError) throw msgError;
+
+    const { error: roomError } = await supabase
+      .from('chat_rooms')
+      .delete()
+      .eq('id', normalizedId);
+    if (roomError) throw roomError;
+  },
 };
 
 export default supabase;

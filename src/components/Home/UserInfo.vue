@@ -4,7 +4,9 @@ import { useUserStore } from "@/store/modules/user";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
 import defaultAvatar from "@/assets/default_avatar.png";
+import { useLocale } from "@/i18n";
 
+const { isEn } = useLocale();
 const userStore = useUserStore();
 const router = useRouter();
 
@@ -29,16 +31,20 @@ const onAvatarError = (e: Event) => {
 
 // 退出登录
 const handleLogout = async () => {
-  await ElMessageBox.confirm("确定要退出登录吗？", "退出确认", {
-    confirmButtonText: "确定",
-    cancelButtonText: "取消",
-    type: "warning",
-  });
+  await ElMessageBox.confirm(
+    isEn.value ? "Are you sure you want to sign out?" : "确定要退出登录吗？",
+    isEn.value ? "Confirm Sign Out" : "退出确认",
+    {
+      confirmButtonText: isEn.value ? "Confirm" : "确定",
+      cancelButtonText: isEn.value ? "Cancel" : "取消",
+      type: "warning",
+    },
+  );
 
   // 用户确认后执行退出登录
   userStore.logout();
   router.push("/");
-  ElMessage.success("已退出登录");
+  ElMessage.success(isEn.value ? "Signed out" : "已退出登录");
 };
 
 // 复制用户ID到剪贴板
@@ -46,10 +52,10 @@ const copyUserId = async () => {
   try {
     if (userStore.getUserInfo?.uid) {
       await navigator.clipboard.writeText(userStore.getUserInfo.uid);
-      ElMessage.success("用户ID已复制到剪贴板");
+      ElMessage.success(isEn.value ? "User ID copied to clipboard" : "用户ID已复制到剪贴板");
     }
   } catch (err) {
-    ElMessage.error("复制失败");
+    ElMessage.error(isEn.value ? "Failed to copy" : "复制失败");
   }
 };
 
@@ -86,7 +92,7 @@ const goToTodos = () => {
     <div class="w-full max-w-md c-sm:max-w-lg c-md:max-w-xl">
       <div class="text-center mb-6 c-sm:mb-8">
         <h1 class="text-h2 c-sm:text-h1 font-bold text-ink-900 mb-2">
-          用户信息
+          {{ isEn ? 'Profile' : '用户信息' }}
         </h1>
       </div>
 
@@ -111,7 +117,7 @@ const goToTodos = () => {
               class="flex flex-col c-sm:flex-row c-sm:justify-between c-sm:items-center gap-2 c-sm:gap-0"
             >
               <span class="text-ink-700 font-medium text-body-sm c-sm:text-body"
-                >用户名:</span
+                >{{ isEn ? 'Username:' : '用户名:' }}</span
               >
               <span class="text-ink-600 text-body-sm c-sm:text-body break-all">{{
                 userStore.getUserInfo.username
@@ -125,7 +131,7 @@ const goToTodos = () => {
               class="flex flex-col c-sm:flex-row c-sm:justify-between c-sm:items-center gap-2 c-sm:gap-0"
             >
               <span class="text-ink-700 font-medium text-body-sm c-sm:text-body"
-                >邮箱:</span
+                >{{ isEn ? 'Email:' : '邮箱:' }}</span
               >
               <span class="text-ink-600 text-body-sm c-sm:text-body break-all">{{
                 userStore.getUserInfo.email
@@ -139,7 +145,7 @@ const goToTodos = () => {
               class="flex flex-col c-sm:flex-row c-sm:justify-between c-sm:items-start c-sm:items-center gap-2 c-sm:gap-0"
             >
               <span class="text-ink-700 font-medium text-body-sm c-sm:text-body"
-                >用户ID:</span
+                >{{ isEn ? 'User ID:' : '用户ID:' }}</span
               >
               <div
                 class="flex flex-col c-sm:flex-row c-sm:items-center gap-2 w-full c-sm:w-auto"
@@ -169,7 +175,7 @@ const goToTodos = () => {
         <div
           class="bg-gradient-to-r from-accent-50 to-accent-100 border border-accent-200 dark:from-accent-500/10 dark:to-violet-500/10 dark:border-accent-500/25 rounded-lg p-4"
         >
-          <h3 class="text-body-lg font-semibold text-ink-900 mb-3 text-center">个人功能</h3>
+          <h3 class="text-body-lg font-semibold text-ink-900 mb-3 text-center">{{ isEn ? 'Personal Tools' : '个人功能' }}</h3>
           <div class="grid grid-cols-1 gap-3">
             <!-- 笔记备忘录 -->
             <div 
@@ -180,16 +186,16 @@ const goToTodos = () => {
                 <div class="w-10 h-10 bg-accent-50 dark:bg-accent-500/15 rounded-lg flex items-center justify-center group-hover:bg-accent-100 dark:group-hover:bg-accent-500/25 transition-colors">
                   <img 
                     src="/images/logo/notes.png" 
-                    alt="笔记备忘录" 
+                    :alt="isEn ? 'Cloud Notes' : '笔记备忘录'" 
                     class="w-10 h-10 object-contain"
                   />
                 </div>
                 <div class="flex-1">
                   <h4 class="font-medium text-ink-900 text-body-sm c-sm:text-body group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">
-                    笔记备忘录
+                    {{ isEn ? 'Cloud Notes' : '笔记备忘录' }}
                   </h4>
                   <p class="text-ink-500 text-caption c-sm:text-body-sm">
-                    记录和管理您的个人笔记
+                    {{ isEn ? 'Write and manage your personal notes' : '记录和管理您的个人笔记' }}
                   </p>
                 </div>
                 <div class="text-ink-400 group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">
@@ -208,16 +214,16 @@ const goToTodos = () => {
                 <div class="w-10 h-10 bg-accent-50 dark:bg-accent-500/15 rounded-lg flex items-center justify-center group-hover:bg-accent-100 dark:group-hover:bg-accent-500/25 transition-colors">
                   <img 
                     src="/images/logo/resume.png" 
-                    alt="简历管理" 
+                    :alt="isEn ? 'Resume Builder' : '简历管理'" 
                     class="w-10 h-10 object-contain"
                   />
                 </div>
                 <div class="flex-1">
                   <h4 class="font-medium text-ink-900 text-body-sm c-sm:text-body group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">
-                    简历管理
+                    {{ isEn ? 'Resume Builder' : '简历管理' }}
                   </h4>
                   <p class="text-ink-500 text-caption c-sm:text-body-sm">
-                    制作和管理您的个人简历
+                    {{ isEn ? 'Create and manage your resumes' : '制作和管理您的个人简历' }}
                   </p>
                 </div>
                 <div class="text-ink-400 group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">
@@ -236,16 +242,16 @@ const goToTodos = () => {
                 <div class="w-10 h-10 bg-accent-50 dark:bg-accent-500/15 rounded-lg flex items-center justify-center group-hover:bg-accent-100 dark:group-hover:bg-accent-500/25 transition-colors">
                   <img 
                     src="/images/logo/company_compare.png" 
-                    alt="公司对比" 
+                    :alt="isEn ? 'Company Compare' : '公司对比'" 
                     class="w-10 h-10 object-contain"
                   />
                 </div>
                 <div class="flex-1">
                   <h4 class="font-medium text-ink-900 text-body-sm c-sm:text-body group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">
-                    公司对比
+                    {{ isEn ? 'Company Compare' : '公司对比' }}
                   </h4>
                   <p class="text-ink-500 text-caption c-sm:text-body-sm">
-                    对比不同公司的薪资福利待遇
+                    {{ isEn ? 'Compare salaries and benefits across companies' : '对比不同公司的薪资福利待遇' }}
                   </p>
                 </div>
                 <div class="text-ink-400 group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">
@@ -264,16 +270,16 @@ const goToTodos = () => {
                 <div class="w-10 h-10 bg-accent-50 dark:bg-accent-500/15 rounded-lg flex items-center justify-center group-hover:bg-accent-100 dark:group-hover:bg-accent-500/25 transition-colors">
                   <img
                     src="/images/logo/qa.png"
-                    alt="QA页面制作"
+                    :alt="isEn ? 'Q&A Page Builder' : 'QA页面制作'"
                     class="w-10 h-10 object-contain"
                   />
                 </div>
                 <div class="flex-1">
                   <h4 class="font-medium text-ink-900 text-body-sm c-sm:text-body group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">
-                    QA页面制作
+                    {{ isEn ? 'Q&A Page Builder' : 'QA页面制作' }}
                   </h4>
                   <p class="text-ink-500 text-caption c-sm:text-body-sm">
-                    创建个性化的问答页面
+                    {{ isEn ? 'Create custom Q&A pages' : '创建个性化的问答页面' }}
                   </p>
                 </div>
                 <div class="text-ink-400 group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">
@@ -292,16 +298,16 @@ const goToTodos = () => {
                 <div class="w-10 h-10 bg-accent-50 dark:bg-accent-500/15 rounded-lg flex items-center justify-center group-hover:bg-accent-100 dark:group-hover:bg-accent-500/25 transition-colors">
                   <img
                     src="/images/logo/todos.png"
-                    alt="待办事项"
+                    :alt="isEn ? 'Todo List' : '待办事项'"
                     class="w-10 h-10 object-contain"
                   />
                 </div>
                 <div class="flex-1">
                   <h4 class="font-medium text-ink-900 text-body-sm c-sm:text-body group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">
-                    待办事项
+                    {{ isEn ? 'Todo List' : '待办事项' }}
                   </h4>
                   <p class="text-ink-500 text-caption c-sm:text-body-sm">
-                    管理您的任务和待办清单
+                    {{ isEn ? 'Manage your tasks and to-do lists' : '管理您的任务和待办清单' }}
                   </p>
                 </div>
                 <div class="text-ink-400 group-hover:text-accent-600 dark:group-hover:text-accent-400 transition-colors">
@@ -322,7 +328,7 @@ const goToTodos = () => {
             @click="handleLogout"
             class="w-full c-sm:w-auto"
           >
-            退出登录
+            {{ isEn ? 'Sign Out' : '退出登录' }}
           </el-button>
         </div>
       </div>

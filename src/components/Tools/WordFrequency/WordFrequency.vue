@@ -2,6 +2,10 @@
 import { reactive, computed } from 'vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
+const title = computed(() => (isEn.value ? 'Word Frequency Analyzer' : '词频统计分析'))
 
 interface WordItem {
   word: string
@@ -10,7 +14,6 @@ interface WordItem {
 }
 
 const info = reactive({
-  title: '词频统计分析',
   inputText: '',
   minWordLength: 1,
   excludeCommonWords: true,
@@ -131,7 +134,7 @@ const downloadCSV = () => {
     return
   }
 
-  let csv = '\uFEFF词语,频次,百分比\n'
+  let csv = isEn.value ? '\uFEFFWord,Frequency,Percentage\n' : '\uFEFF词语,频次,百分比\n'
   wordFrequency.value.forEach(item => {
     csv += `${item.word},${item.count},${item.percentage}%\n`
   })
@@ -140,7 +143,7 @@ const downloadCSV = () => {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = '词频统计.csv'
+  link.download = isEn.value ? 'word-frequency.csv' : '词频统计.csv'
   link.click()
   URL.revokeObjectURL(url)
 }
@@ -148,21 +151,21 @@ const downloadCSV = () => {
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="title" />
 
     <div class="p-4 rounded-2xl bg-white shadow-sm border border-slate-200">
       <div class="mb-4">
-        <div class="text-h2 font-semibold">词频统计分析</div>
-        <div class="mt-1 text-body-sm text-slate-500">输入文本后自动分析词语出现频率，支持中英文混合。</div>
+        <div class="text-h2 font-semibold">{{ isEn ? 'Word Frequency Analyzer' : '词频统计分析' }}</div>
+        <div class="mt-1 text-body-sm text-slate-500">{{ isEn ? 'Automatically analyze word frequency in real time for mixed Chinese and English text.' : '输入文本后自动分析词语出现频率，支持中英文混合。' }}</div>
       </div>
 
       <div class="space-y-4">
         <!-- 文本输入 -->
-        <el-form-item label="输入文本">
+        <el-form-item :label="isEn ? 'Input Text' : '输入文本'">
           <el-input
             v-model="info.inputText"
             type="textarea"
-            placeholder="请输入要分析的文本..."
+            :placeholder="isEn ? 'Enter text to analyze...' : '请输入要分析的文本...'"
             :rows="8"
             show-word-limit
             maxlength="10000"
@@ -172,27 +175,27 @@ const downloadCSV = () => {
         <!-- 控制面板 -->
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :md="6">
-            <el-form-item label="最小词长">
+            <el-form-item :label="isEn ? 'Min Length' : '最小词长'">
               <el-input-number v-model="info.minWordLength" :min="1" :max="20" class="w-full" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="6">
-            <el-form-item label="显示数量">
+            <el-form-item :label="isEn ? 'Top N' : '显示数量'">
               <el-input-number v-model="info.topN" :min="5" :max="200" :step="5" class="w-full" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="6">
-            <el-form-item label="排序方式">
+            <el-form-item :label="isEn ? 'Sort By' : '排序方式'">
               <el-select v-model="info.sortBy" class="w-full">
-                <el-option label="按频次" value="count" />
-                <el-option label="按字母" value="alpha" />
-                <el-option label="按长度" value="length" />
+                <el-option :label="isEn ? 'Frequency' : '按频次'" value="count" />
+                <el-option :label="isEn ? 'Alphabetical' : '按字母'" value="alpha" />
+                <el-option :label="isEn ? 'Length' : '按长度'" value="length" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12" :md="6">
-            <el-form-item label="过滤选项">
-              <el-checkbox v-model="info.excludeCommonWords">排除常用词</el-checkbox>
+            <el-form-item :label="isEn ? 'Filter' : '过滤选项'">
+              <el-checkbox v-model="info.excludeCommonWords">{{ isEn ? 'Exclude Stopwords' : '排除常用词' }}</el-checkbox>
             </el-form-item>
           </el-col>
         </el-row>
@@ -200,15 +203,15 @@ const downloadCSV = () => {
         <!-- 统计信息 -->
         <div v-if="wordFrequency.length" class="grid gap-4 grid-cols-3 md:grid-cols-6">
           <div class="p-3 rounded-lg bg-blue-50 border border-blue-200">
-            <div class="text-caption text-slate-500">总词数</div>
+            <div class="text-caption text-slate-500">{{ isEn ? 'Total Words' : '总词数' }}</div>
             <div class="text-h3 font-semibold text-blue-600">{{ totalWords }}</div>
           </div>
           <div class="p-3 rounded-lg bg-green-50 border border-green-200">
-            <div class="text-caption text-slate-500">独特词数</div>
+            <div class="text-caption text-slate-500">{{ isEn ? 'Unique Words' : '独特词数' }}</div>
             <div class="text-h3 font-semibold text-green-600">{{ uniqueWords }}</div>
           </div>
           <div class="p-3 rounded-lg bg-purple-50 border border-purple-200">
-            <div class="text-caption text-slate-500">最高频次</div>
+            <div class="text-caption text-slate-500">{{ isEn ? 'Max Frequency' : '最高频次' }}</div>
             <div class="text-h3 font-semibold text-purple-600">{{ wordFrequency[0]?.count || 0 }}</div>
           </div>
         </div>
@@ -216,19 +219,19 @@ const downloadCSV = () => {
         <!-- 结果表格 -->
         <div v-if="wordFrequency.length" class="space-y-3">
           <div class="flex gap-2 items-center">
-            <span class="text-body-sm font-medium">词频统计结果</span>
-            <el-button size="small" type="primary" @click="downloadCSV">导出 CSV</el-button>
+            <span class="text-body-sm font-medium">{{ isEn ? 'Frequency Results' : '词频统计结果' }}</span>
+            <el-button size="small" type="primary" @click="downloadCSV">{{ isEn ? 'Export CSV' : '导出 CSV' }}</el-button>
           </div>
 
           <div class="overflow-x-auto">
             <table class="w-full text-body-sm border-collapse">
               <thead>
                 <tr class="bg-slate-100">
-                  <th class="border border-slate-200 px-3 py-2 text-left">排名</th>
-                  <th class="border border-slate-200 px-3 py-2 text-left">词语</th>
-                  <th class="border border-slate-200 px-3 py-2 text-center">频次</th>
-                  <th class="border border-slate-200 px-3 py-2 text-center">百分比</th>
-                  <th class="border border-slate-200 px-3 py-2 w-24">可视化</th>
+                  <th class="border border-slate-200 px-3 py-2 text-left">{{ isEn ? 'Rank' : '排名' }}</th>
+                  <th class="border border-slate-200 px-3 py-2 text-left">{{ isEn ? 'Word' : '词语' }}</th>
+                  <th class="border border-slate-200 px-3 py-2 text-center">{{ isEn ? 'Count' : '频次' }}</th>
+                  <th class="border border-slate-200 px-3 py-2 text-center">{{ isEn ? 'Share' : '百分比' }}</th>
+                  <th class="border border-slate-200 px-3 py-2 w-24">{{ isEn ? 'Chart' : '可视化' }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -253,9 +256,9 @@ const downloadCSV = () => {
       </div>
     </div>
 
-    <ToolDetail title="使用说明">
+    <ToolDetail :title="isEn ? 'Instructions' : '使用说明'">
       <el-text>
-        词频统计工具可以帮助你快速分析文本中出现最频繁的词语。支持中英文混合分词，可以设置最小词长来过滤短词，勾选"排除常用词"可以忽略英文常用词和中文虚词。结果支持按频次、字母或长度排序，最后可导出为CSV文件进行进一步分析。
+        {{ isEn ? 'Analyze the most frequent words in your text. Supports mixed Chinese and English tokenization, minimum word length filtering, and optional stopword exclusion. Sort results by frequency, alphabetically, or by length, and export to CSV.' : '词频统计工具可以帮助你快速分析文本中出现最频繁的词语。支持中英文混合分词，可以设置最小词长来过滤短词，勾选“排除常用词”可以忽略英文常用词和中文虚词。结果支持按频次、字母或长度排序，最后可导出为CSV文件进行进一步分析。' }}
       </el-text>
     </ToolDetail>
   </div>

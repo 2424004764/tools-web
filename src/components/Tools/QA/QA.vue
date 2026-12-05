@@ -15,6 +15,9 @@ import CopyDocument from '~icons/ep/copyDocument'
 import Minus from '~icons/ep/minus'
 import { useUserStore } from '@/store/modules/user'
 import { useRouter } from 'vue-router'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 interface QAItem {
   id: string
@@ -42,7 +45,7 @@ interface Pagination {
 }
 
 const info = reactive({
-  title: "QA问答页面制作",
+  title: computed(() => isEn.value ? 'Q&A Page Builder' : 'QA问答页面制作'),
 })
 
 const userStore = useUserStore()
@@ -82,7 +85,7 @@ const operationLoading = ref(false)
 // 检查登录状态
 onMounted(() => {
   if (!userStore.getLoginStatus) {
-    ElMessage.warning('请先登录')
+    ElMessage.warning(isEn.value ? 'Please log in first' : '请先登录')
     const currentPath = window.location.pathname
     router.push('/login?redirect=' + encodeURIComponent(currentPath))
   }
@@ -105,7 +108,7 @@ const fetchQAList = async (page = 1, pageSize = 12) => {
     }
   } catch (error) {
     console.error('获取QA列表失败:', error)
-    ElMessage.error('获取QA列表失败')
+    ElMessage.error(isEn.value ? 'Failed to load Q&A list' : '获取QA列表失败')
   } finally {
     loading.value = false
   }
@@ -132,14 +135,14 @@ const removeQAItem = (index: number) => {
   if (formData.qaItems.length > 1) {
     formData.qaItems.splice(index, 1)
   } else {
-    ElMessage.warning('至少需要保留一个问答对')
+    ElMessage.warning(isEn.value ? 'At least one Q&A pair is required' : '至少需要保留一个问答对')
   }
 }
 
 // 创建QA
 const createQA = async () => {
   if (!formData.title.trim() || formData.qaItems.length === 0) {
-    ElMessage.warning('标题和问答对不能为空')
+    ElMessage.warning(isEn.value ? 'Title and Q&A pairs cannot be empty' : '标题和问答对不能为空')
     return
   }
 
@@ -147,7 +150,7 @@ const createQA = async () => {
   for (let i = 0; i < formData.qaItems.length; i++) {
     const item = formData.qaItems[i]
     if (!item.question.trim() || !item.answer.trim()) {
-      ElMessage.warning(`第${i + 1}个问答对的问题和答案不能为空`)
+      ElMessage.warning(isEn.value ? `Question and answer for item #${i + 1} cannot be empty` : `第${i + 1}个问答对的问题和答案不能为空`)
       return
     }
   }
@@ -166,16 +169,16 @@ const createQA = async () => {
     })
 
     if (response.status === 201) {
-      ElMessage.success('创建成功')
+      ElMessage.success(isEn.value ? 'Created successfully' : '创建成功')
       showForm.value = false
       resetForm()
       await fetchQAList(pagination.value.page, pagination.value.pageSize)
     } else {
-      ElMessage.error('创建失败')
+      ElMessage.error(isEn.value ? 'Failed to create' : '创建失败')
     }
   } catch (error) {
     console.error('创建QA失败:', error)
-    ElMessage.error('创建失败')
+    ElMessage.error(isEn.value ? 'Failed to create' : '创建失败')
   } finally {
     operationLoading.value = false
   }
@@ -184,7 +187,7 @@ const createQA = async () => {
 // 更新QA
 const updateQA = async () => {
   if (!editingQAId.value || !formData.title.trim() || formData.qaItems.length === 0) {
-    ElMessage.warning('标题和问答对不能为空')
+    ElMessage.warning(isEn.value ? 'Title and Q&A pairs cannot be empty' : '标题和问答对不能为空')
     return
   }
 
@@ -192,7 +195,7 @@ const updateQA = async () => {
   for (let i = 0; i < formData.qaItems.length; i++) {
     const item = formData.qaItems[i]
     if (!item.question.trim() || !item.answer.trim()) {
-      ElMessage.warning(`第${i + 1}个问答对的问题和答案不能为空`)
+      ElMessage.warning(isEn.value ? `Question and answer for item #${i + 1} cannot be empty` : `第${i + 1}个问答对的问题和答案不能为空`)
       return
     }
   }
@@ -211,18 +214,18 @@ const updateQA = async () => {
     })
 
     if (response.status === 200) {
-      ElMessage.success('更新成功')
+      ElMessage.success(isEn.value ? 'Updated successfully' : '更新成功')
       showForm.value = false
       isEditing.value = false
       editingQAId.value = null
       resetForm()
       await fetchQAList(pagination.value.page, pagination.value.pageSize)
     } else {
-      ElMessage.error('更新失败')
+      ElMessage.error(isEn.value ? 'Failed to update' : '更新失败')
     }
   } catch (error) {
     console.error('更新QA失败:', error)
-    ElMessage.error('更新失败')
+    ElMessage.error(isEn.value ? 'Failed to update' : '更新失败')
   } finally {
     operationLoading.value = false
   }
@@ -231,11 +234,15 @@ const updateQA = async () => {
 // 删除QA
 const deleteQA = async (qa: QAItem) => {
   try {
-    await ElMessageBox.confirm('确定要删除这个QA吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    })
+    await ElMessageBox.confirm(
+      isEn.value ? 'Are you sure you want to delete this Q&A page?' : '确定要删除这个QA吗？',
+      isEn.value ? 'Confirm' : '提示',
+      {
+        confirmButtonText: isEn.value ? 'Confirm' : '确定',
+        cancelButtonText: isEn.value ? 'Cancel' : '取消',
+        type: 'warning',
+      }
+    )
   } catch {
     return
   }
@@ -245,7 +252,7 @@ const deleteQA = async (qa: QAItem) => {
     const response = await functionsRequest.delete(`/api/qa/${qa.id}`)
 
     if (response.status === 200) {
-      ElMessage.success('删除成功')
+      ElMessage.success(isEn.value ? 'Deleted successfully' : '删除成功')
       if (currentQA.value?.id === qa.id) {
         currentQA.value = null
       }
@@ -255,11 +262,11 @@ const deleteQA = async (qa: QAItem) => {
         await fetchQAList(pagination.value.page, pagination.value.pageSize)
       }
     } else {
-      ElMessage.error('删除失败')
+      ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
     }
   } catch (error) {
     console.error('删除QA失败:', error)
-    ElMessage.error('删除失败')
+    ElMessage.error(isEn.value ? 'Failed to delete' : '删除失败')
   } finally {
     operationLoading.value = false
   }
@@ -309,21 +316,21 @@ const resetForm = () => {
 
 // 格式化时间
 const formatTime = (timeStr: string) => {
-  return new Date(timeStr).toLocaleString('zh-CN')
+  return new Date(timeStr).toLocaleString(isEn.value ? 'en-US' : 'zh-CN')
 }
 
 // 复制QA链接
 const copyQALink = async (qa: QAItem) => {
   if (!qa.isPublic) {
-    ElMessage.warning('该QA页面尚未公开，复制链接后他人无法访问。请先点击编辑并勾选「设为公开页面」')
+    ElMessage.warning(isEn.value ? 'This Q&A page is private. Edit it and check “Make public” before sharing the link.' : '该QA页面尚未公开，复制链接后他人无法访问。请先点击编辑并勾选「设为公开页面」')
     return
   }
   try {
     const link = `${window.location.origin}/qa-view/${qa.id}`
     await navigator.clipboard.writeText(link)
-    ElMessage.success('链接已复制到剪贴板')
+    ElMessage.success(isEn.value ? 'Link copied to clipboard' : '链接已复制到剪贴板')
   } catch (err) {
-    ElMessage.error('复制失败')
+    ElMessage.error(isEn.value ? 'Failed to copy' : '复制失败')
   }
 }
 
@@ -354,8 +361,8 @@ const showQADetail = computed({
             <el-icon class="header-icon"><QuestionFilled /></el-icon>
           </div>
           <div>
-            <h3 class="header-title">我的QA页面</h3>
-            <p class="header-subtitle">共 {{ pagination.total }} 个QA页面</p>
+            <h3 class="header-title">{{ isEn ? 'My Q&A Pages' : '我的QA页面' }}</h3>
+            <p class="header-subtitle">{{ isEn ? `${pagination.total} Q&A pages` : `共 ${pagination.total} 个QA页面` }}</p>
           </div>
         </div>
         <div class="header-actions">
@@ -373,7 +380,7 @@ const showQADetail = computed({
             @click="newQA" 
             :icon="Plus"
           >
-            新建QA页面
+            {{ isEn ? 'New Q&A Page' : '新建QA页面' }}
           </el-button>
         </div>
       </div>
@@ -382,9 +389,9 @@ const showQADetail = computed({
       <div v-loading="loading" class="qa-grid">
         <div v-if="qaList.length === 0 && !loading" class="empty-state">
           <el-icon class="empty-icon"><QuestionFilled /></el-icon>
-          <h3 class="empty-title">暂无QA页面</h3>
-          <p class="empty-desc">开始创建你的第一个QA页面吧</p>
-          <el-button type="primary" @click="newQA" :icon="Plus">创建QA页面</el-button>
+          <h3 class="empty-title">{{ isEn ? 'No Q&A Pages Yet' : '暂无QA页面' }}</h3>
+          <p class="empty-desc">{{ isEn ? 'Start creating your first Q&A page' : '开始创建你的第一个QA页面吧' }}</p>
+          <el-button type="primary" @click="newQA" :icon="Plus">{{ isEn ? 'Create Q&A Page' : '创建QA页面' }}</el-button>
         </div>
         
         <div
@@ -456,26 +463,26 @@ const showQADetail = computed({
                 class="qa-item-preview"
               >
                 <div class="qa-question">
-                  <h5 class="question-label">问题{{ index + 1 }}：</h5>
+                  <h5 class="question-label">{{ isEn ? `Q${index + 1}:` : `问题${index + 1}：` }}</h5>
                   <p class="question-text">{{ item.question }}</p>
                 </div>
                 <div class="qa-answer">
-                  <h5 class="answer-label">答案{{ index + 1 }}：</h5>
+                  <h5 class="answer-label">{{ isEn ? `A${index + 1}:` : `答案${index + 1}：` }}</h5>
                   <p class="answer-text">{{ item.answer }}</p>
                 </div>
               </div>
               <div v-if="qa.qaItems.length > 2" class="more-items">
-                <span class="more-text">还有 {{ qa.qaItems.length - 2 }} 个问答对...</span>
+                <span class="more-text">{{ isEn ? `${qa.qaItems.length - 2} more Q&A pairs...` : `还有 ${qa.qaItems.length - 2} 个问答对...` }}</span>
               </div>
             </div>
             <div v-else class="qa-fallback">
               <div class="qa-question">
-                <h5 class="question-label">问题：</h5>
-                <p class="question-text">{{ qa.question || '暂无问题' }}</p>
+                <h5 class="question-label">{{ isEn ? 'Question:' : '问题：' }}</h5>
+                <p class="question-text">{{ qa.question || (isEn ? 'No question' : '暂无问题') }}</p>
               </div>
               <div class="qa-answer">
-                <h5 class="answer-label">答案：</h5>
-                <p class="answer-text">{{ qa.answer || '暂无答案' }}</p>
+                <h5 class="answer-label">{{ isEn ? 'Answer:' : '答案：' }}</h5>
+                <p class="answer-text">{{ qa.answer || (isEn ? 'No answer' : '暂无答案') }}</p>
               </div>
             </div>
           </div>
@@ -483,12 +490,12 @@ const showQADetail = computed({
           <div class="qa-footer">
             <div class="qa-meta">
               <div class="qa-time">
-                <span class="time-label">更新于</span>
+                <span class="time-label">{{ isEn ? 'Updated' : '更新于' }}</span>
                 <span class="time-value">{{ formatTime(qa.updateTime) }}</span>
               </div>
               <div class="qa-status">
                 <el-tag :type="qa.isPublic ? 'success' : 'warning'" size="small">
-                  {{ qa.isPublic ? '公开' : '私有' }}
+                  {{ qa.isPublic ? (isEn ? 'Public' : '公开') : (isEn ? 'Private' : '私有') }}
                 </el-tag>
               </div>
             </div>
@@ -514,7 +521,7 @@ const showQADetail = computed({
       <!-- QA表单 -->
       <el-dialog
         v-model="showForm"
-        :title="isEditing ? '编辑QA页面' : '新建QA页面'"
+        :title="isEditing ? (isEn ? 'Edit Q&A Page' : '编辑QA页面') : (isEn ? 'New Q&A Page' : '新建QA页面')"
         width="90%"
         max-width="900px"
         class="qa-dialog"
@@ -523,17 +530,17 @@ const showQADetail = computed({
       >
         <div class="form-container">
           <el-form :model="formData" label-position="top">
-            <el-form-item label="页面标题" required class="form-item">
+            <el-form-item :label="isEn ? 'Page Title' : '页面标题'" required class="form-item">
               <el-input 
                 v-model="formData.title" 
-                placeholder="请输入QA页面标题" 
+                :placeholder="isEn ? 'Enter Q&A page title' : '请输入QA页面标题'" 
                 size="large"
                 class="title-input"
               />
             </el-form-item>
             
             <!-- 问答对列表 -->
-            <el-form-item label="问答对" required class="form-item">
+            <el-form-item :label="isEn ? 'Q&A Pairs' : '问答对'" required class="form-item">
               <div class="qa-items-container">
                 <div 
                   v-for="(item, index) in formData.qaItems" 
@@ -541,7 +548,7 @@ const showQADetail = computed({
                   class="qa-item-form"
                 >
                   <div class="qa-item-header">
-                    <h4 class="qa-item-title">问答对 {{ index + 1 }}</h4>
+                    <h4 class="qa-item-title">{{ isEn ? `Q&A Pair ${index + 1}` : `问答对 ${index + 1}` }}</h4>
                     <el-button 
                       v-if="formData.qaItems.length > 1"
                       type="danger" 
@@ -553,23 +560,23 @@ const showQADetail = computed({
                   </div>
                   
                   <div class="qa-item-content">
-                    <el-form-item :label="`问题 ${index + 1}`" class="qa-form-item">
+                    <el-form-item :label="isEn ? `Question ${index + 1}` : `问题 ${index + 1}`" class="qa-form-item">
                       <el-input
                         v-model="item.question"
                         type="textarea"
                         :rows="3"
-                        placeholder="请输入问题内容..."
+                        :placeholder="isEn ? 'Enter question...' : '请输入问题内容...'"
                         class="question-textarea"
                         resize="vertical"
                       />
                     </el-form-item>
                     
-                    <el-form-item :label="`答案 ${index + 1}`" class="qa-form-item">
+                    <el-form-item :label="isEn ? `Answer ${index + 1}` : `答案 ${index + 1}`" class="qa-form-item">
                       <el-input
                         v-model="item.answer"
                         type="textarea"
                         :rows="4"
-                        placeholder="请输入答案内容..."
+                        :placeholder="isEn ? 'Enter answer...' : '请输入答案内容...'"
                         class="answer-textarea"
                         resize="vertical"
                       />
@@ -583,36 +590,36 @@ const showQADetail = computed({
                   @click="addQAItem"
                   class="add-qa-btn"
                 >
-                  添加问答对
+                  {{ isEn ? 'Add Q&A Pair' : '添加问答对' }}
                 </el-button>
               </div>
             </el-form-item>
             
-            <el-form-item label="页面头部内容（可选）" class="form-item">
+            <el-form-item :label="isEn ? 'Header Content (Optional)' : '页面头部内容（可选）'" class="form-item">
               <el-input
                 v-model="formData.headerContent"
                 type="textarea"
                 :rows="3"
-                placeholder="在QA问题上方显示的自定义内容（纯文本，不解析HTML）..."
+                :placeholder="isEn ? 'Custom content shown above questions (plain text, HTML not parsed)...' : '在QA问题上方显示的自定义内容（纯文本，不解析HTML）...'"
                 class="header-textarea"
                 resize="vertical"
               />
             </el-form-item>
             
-            <el-form-item label="页面尾部内容（可选）" class="form-item">
+            <el-form-item :label="isEn ? 'Footer Content (Optional)' : '页面尾部内容（可选）'" class="form-item">
               <el-input
                 v-model="formData.footerContent"
                 type="textarea"
                 :rows="3"
-                placeholder="在QA答案下方显示的自定义内容（纯文本，不解析HTML）..."
+                :placeholder="isEn ? 'Custom content shown below answers (plain text, HTML not parsed)...' : '在QA答案下方显示的自定义内容（纯文本，不解析HTML）...'"
                 class="footer-textarea"
                 resize="vertical"
               />
             </el-form-item>
             
-            <el-form-item label="页面设置" class="form-item">
+            <el-form-item :label="isEn ? 'Page Settings' : '页面设置'" class="form-item">
               <el-checkbox v-model="formData.isPublic">
-                设为公开页面（其他人可以访问）
+                {{ isEn ? 'Make public (accessible to others via link)' : '设为公开页面（其他人可以访问）' }}
               </el-checkbox>
             </el-form-item>
           </el-form>
@@ -624,7 +631,7 @@ const showQADetail = computed({
               :disabled="operationLoading" 
               @click="showForm = false; isEditing = false"
             >
-              取消
+              {{ isEn ? 'Cancel' : '取消' }}
             </el-button>
             <el-button 
               type="primary" 
@@ -633,7 +640,7 @@ const showQADetail = computed({
               :disabled="operationLoading"
               @click="isEditing ? updateQA() : createQA()"
             >
-              {{ isEditing ? '保存修改' : '创建QA页面' }}
+              {{ isEditing ? (isEn ? 'Save Changes' : '保存修改') : (isEn ? 'Create Q&A Page' : '创建QA页面') }}
             </el-button>
           </div>
         </template>
@@ -642,7 +649,7 @@ const showQADetail = computed({
       <!-- QA详情 -->
       <el-dialog
         v-model="showQADetail"
-        title="QA详情"
+        :title="isEn ? 'Q&A Details' : 'QA详情'"
         width="90%"
         max-width="800px"
         class="detail-dialog"
@@ -654,15 +661,15 @@ const showQADetail = computed({
             <div class="detail-meta">
               <span class="meta-item">
                 <el-icon><QuestionFilled /></el-icon>
-                创建于 {{ formatTime(currentQA.createTime) }}
+                {{ isEn ? 'Created' : '创建于' }} {{ formatTime(currentQA.createTime) }}
               </span>
               <span class="meta-item">
                 <el-icon><Edit /></el-icon>
-                更新于 {{ formatTime(currentQA.updateTime) }}
+                {{ isEn ? 'Updated' : '更新于' }} {{ formatTime(currentQA.updateTime) }}
               </span>
               <span class="meta-item">
                 <el-tag :type="currentQA.isPublic ? 'success' : 'warning'" size="small">
-                  {{ currentQA.isPublic ? '公开' : '私有' }}
+                  {{ currentQA.isPublic ? (isEn ? 'Public' : '公开') : (isEn ? 'Private' : '私有') }}
                 </el-tag>
               </span>
             </div>
@@ -677,23 +684,23 @@ const showQADetail = computed({
                   class="qa-detail-item"
                 >
                   <div class="qa-detail-question">
-                    <h3 class="detail-question-label">问题 {{ index + 1 }}：</h3>
+                    <h3 class="detail-question-label">{{ isEn ? `Question ${index + 1}:` : `问题 ${index + 1}：` }}</h3>
                     <p class="detail-question-text">{{ item.question }}</p>
                   </div>
                   <div class="qa-detail-answer">
-                    <h3 class="detail-answer-label">答案 {{ index + 1 }}：</h3>
+                    <h3 class="detail-answer-label">{{ isEn ? `Answer ${index + 1}:` : `答案 ${index + 1}：` }}</h3>
                     <p class="detail-answer-text">{{ item.answer }}</p>
                   </div>
                 </div>
               </div>
               <div v-else class="qa-detail-fallback">
                 <div class="qa-detail-question">
-                  <h3 class="detail-question-label">问题：</h3>
-                  <p class="detail-question-text">{{ currentQA.question || '暂无问题' }}</p>
+                  <h3 class="detail-question-label">{{ isEn ? 'Question:' : '问题：' }}</h3>
+                  <p class="detail-question-text">{{ currentQA.question || (isEn ? 'No question' : '暂无问题') }}</p>
                 </div>
                 <div class="qa-detail-answer">
-                  <h3 class="detail-answer-label">答案：</h3>
-                  <p class="detail-answer-text">{{ currentQA.answer || '暂无答案' }}</p>
+                  <h3 class="detail-answer-label">{{ isEn ? 'Answer:' : '答案：' }}</h3>
+                  <p class="detail-answer-text">{{ currentQA.answer || (isEn ? 'No answer' : '暂无答案') }}</p>
                 </div>
               </div>
             </div>
@@ -701,14 +708,14 @@ const showQADetail = computed({
         </div>
         <template #footer>
           <div class="dialog-footer">
-            <el-button size="large" @click="currentQA = null">关闭</el-button>
+            <el-button size="large" @click="currentQA = null">{{ isEn ? 'Close' : '关闭' }}</el-button>
             <el-button 
               type="success" 
               size="large"
               :icon="ChatDotRound"
               @click="currentQA && previewQA(currentQA)"
             >
-              预览页面
+              {{ isEn ? 'Preview' : '预览页面' }}
             </el-button>
             <el-button 
               type="primary" 
@@ -716,7 +723,7 @@ const showQADetail = computed({
               :icon="Edit"
               @click="currentQA && editQA(currentQA)"
             >
-              编辑QA
+              {{ isEn ? 'Edit Q&A' : '编辑QA' }}
             </el-button>
           </div>
         </template>
@@ -725,7 +732,7 @@ const showQADetail = computed({
       <!-- QA预览 -->
       <el-dialog
         v-model="showPreview"
-        title="QA页面预览"
+        :title="isEn ? 'Q&A Page Preview' : 'QA页面预览'"
         width="95%"
         max-width="1000px"
         class="preview-dialog"
@@ -741,7 +748,7 @@ const showQADetail = computed({
                 :icon="CopyDocument"
                 @click="copyQALink(currentQA)"
               >
-                复制链接
+                {{ isEn ? 'Copy Link' : '复制链接' }}
               </el-button>
             </div>
           </div>
@@ -761,14 +768,14 @@ const showQADetail = computed({
                   class="preview-qa-item"
                 >
                   <div class="preview-question-section">
-                    <h2 class="preview-question-title">问题 {{ index + 1 }}</h2>
+                    <h2 class="preview-question-title">{{ isEn ? `Question ${index + 1}` : `问题 ${index + 1}` }}</h2>
                     <div class="preview-question-content">
                       {{ item.question }}
                     </div>
                   </div>
                   
                   <div class="preview-answer-section">
-                    <h2 class="preview-answer-title">答案 {{ index + 1 }}</h2>
+                    <h2 class="preview-answer-title">{{ isEn ? `Answer ${index + 1}` : `答案 ${index + 1}` }}</h2>
                     <div class="preview-answer-content">
                       {{ item.answer }}
                     </div>
@@ -777,16 +784,16 @@ const showQADetail = computed({
               </div>
               <div v-else class="preview-qa-fallback">
                 <div class="preview-question-section">
-                  <h2 class="preview-question-title">问题</h2>
+                  <h2 class="preview-question-title">{{ isEn ? 'Question' : '问题' }}</h2>
                   <div class="preview-question-content">
-                    {{ currentQA.question || '暂无问题' }}
+                    {{ currentQA.question || (isEn ? 'No question' : '暂无问题') }}
                   </div>
                 </div>
                 
                 <div class="preview-answer-section">
-                  <h2 class="preview-answer-title">答案</h2>
+                  <h2 class="preview-answer-title">{{ isEn ? 'Answer' : '答案' }}</h2>
                   <div class="preview-answer-content">
-                    {{ currentQA.answer || '暂无答案' }}
+                    {{ currentQA.answer || (isEn ? 'No answer' : '暂无答案') }}
                   </div>
                 </div>
               </div>
@@ -800,14 +807,14 @@ const showQADetail = computed({
         </div>
         <template #footer>
           <div class="dialog-footer">
-            <el-button size="large" @click="showPreview = false">关闭</el-button>
+            <el-button size="large" @click="showPreview = false">{{ isEn ? 'Close' : '关闭' }}</el-button>
             <el-button 
               type="primary" 
               size="large"
               :icon="Edit"
               @click="currentQA && editQA(currentQA)"
             >
-              编辑QA
+              {{ isEn ? 'Edit Q&A' : '编辑QA' }}
             </el-button>
           </div>
         </template>
@@ -815,9 +822,9 @@ const showQADetail = computed({
     </div>
 
     <!-- desc -->
-    <ToolDetail title="描述">
+    <ToolDetail :title="isEn ? 'Description' : '描述'">
       <el-text>
-        QA问答页面制作工具，支持创建多个问答对的个性化页面。可以添加多个问题和答案，支持在页面头部和尾部添加自定义内容。创建后可以生成公开链接供他人访问。
+        {{ isEn ? 'Q&A Page Builder lets you create custom pages with multiple question-and-answer pairs, optional header and footer content, and shareable public links.' : 'QA问答页面制作工具，支持创建多个问答对的个性化页面。可以添加多个问题和答案，支持在页面头部和尾部添加自定义内容。创建后可以生成公开链接供他人访问。' }}
       </el-text> 
     </ToolDetail>
   </div>

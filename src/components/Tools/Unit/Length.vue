@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
+import { useLocale } from '@/i18n'
+
+const { isEn } = useLocale()
 
 const lengthInfo: {
   [key: string]: string|number
@@ -104,11 +107,11 @@ const onInput = (key: string) => {
 <template>
     <div>
       <div>
-        <el-divider content-position="left">国际长度单位(公制)</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Metric Length Units' : '国际长度单位(公制)' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">公里(km)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Kilometer (km)' : '公里(km)' }}</el-text>
             <el-input
               v-model="lengthInfo.km"
               placeholder=""
@@ -117,7 +120,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">米(m)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Meter (m)' : '米(m)' }}</el-text>
             <el-input
               v-model="lengthInfo.m"
               placeholder=""
@@ -129,7 +132,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">分米(dm)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Decimeter (dm)' : '分米(dm)' }}</el-text>
             <el-input
               v-model="lengthInfo.dm"
               placeholder=""
@@ -138,7 +141,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">厘米(cm)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Centimeter (cm)' : '厘米(cm)' }}</el-text>
             <el-input
               v-model="lengthInfo.cm"
               placeholder=""
@@ -150,7 +153,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">毫米(mm)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Millimeter (mm)' : '毫米(mm)' }}</el-text>
             <el-input
               v-model="lengthInfo.mm"
               placeholder=""
@@ -159,7 +162,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">丝(dmm)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Decimillimeter (dmm)' : '丝(dmm)' }}</el-text>
             <el-input
               v-model="lengthInfo.dmm"
               placeholder=""
@@ -171,7 +174,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">微米(um)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Micrometer (um)' : '微米(um)' }}</el-text>
             <el-input
               v-model="lengthInfo.um"
               placeholder=""
@@ -180,7 +183,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">纳米(nm)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Nanometer (nm)' : '纳米(nm)' }}</el-text>
             <el-input
               v-model="lengthInfo.nm"
               placeholder=""
@@ -189,11 +192,11 @@ const onInput = (key: string) => {
             />
           </div>
         </div>
-        <el-divider content-position="left">中国传统长度单位(市制)</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Traditional Chinese Length Units' : '中国传统长度单位(市制)' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">里</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Li' : '里' }}</el-text>
             <el-input
               v-model="lengthInfo.tradition_li"
               placeholder=""
@@ -202,7 +205,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">丈</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Zhang' : '丈' }}</el-text>
             <el-input
               v-model="lengthInfo.tradition_zhang"
               placeholder=""
@@ -214,7 +217,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">尺</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Chi' : '尺' }}</el-text>
             <el-input
               v-model="lengthInfo.tradition_chi"
               placeholder=""
@@ -223,7 +226,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">寸</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Cun' : '寸' }}</el-text>
             <el-input
               v-model="lengthInfo.tradition_cun"
               placeholder=""
@@ -235,7 +238,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">分</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Fen' : '分' }}</el-text>
             <el-input
               v-model="lengthInfo.tradition_fen"
               placeholder=""
@@ -244,7 +247,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">厘</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Li (mill)' : '厘' }}</el-text>
             <el-input
               v-model="lengthInfo.tradition_mill"
               placeholder=""
@@ -256,7 +259,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">毫</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Hao' : '毫' }}</el-text>
             <el-input
               v-model="lengthInfo.tradition_hao"
               placeholder=""
@@ -265,11 +268,11 @@ const onInput = (key: string) => {
             />
           </div>
         </div>
-        <el-divider content-position="left">英制长度单位</el-divider>
+        <el-divider content-position="left">{{ isEn ? 'Imperial Length Units' : '英制长度单位' }}</el-divider>
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">海里(nmi)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Nautical Mile (nmi)' : '海里(nmi)' }}</el-text>
             <el-input
               v-model="lengthInfo.eng_nmi"
               placeholder=""
@@ -278,7 +281,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">英寻(fm)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Fathom (fm)' : '英寻(fm)' }}</el-text>
             <el-input
               v-model="lengthInfo.eng_fm"
               placeholder=""
@@ -290,7 +293,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">英里(mi)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Mile (mi)' : '英里(mi)' }}</el-text>
             <el-input
               v-model="lengthInfo.eng_mi"
               placeholder=""
@@ -299,7 +302,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">弗隆(fur)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Furlong (fur)' : '弗隆(fur)' }}</el-text>
             <el-input
               v-model="lengthInfo.eng_fur"
               placeholder=""
@@ -311,7 +314,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">码(yd)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Yard (yd)' : '码(yd)' }}</el-text>
             <el-input
               v-model="lengthInfo.eng_yd"
               placeholder=""
@@ -320,7 +323,7 @@ const onInput = (key: string) => {
             />
           </div>
           <div class="custom-box-single">
-            <el-text class="custom-box-text">英尺(ft)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Foot (ft)' : '英尺(ft)' }}</el-text>
             <el-input
               v-model="lengthInfo.eng_ft"
               placeholder=""
@@ -332,7 +335,7 @@ const onInput = (key: string) => {
         <!-- group -->
         <div class="custom-box">
           <div class="custom-box-single">
-            <el-text class="custom-box-text">英寸(in)</el-text>
+            <el-text class="custom-box-text">{{ isEn ? 'Inch (in)' : '英寸(in)' }}</el-text>
             <el-input
               v-model="lengthInfo.eng_in"
               placeholder=""
@@ -344,7 +347,7 @@ const onInput = (key: string) => {
       </div>
 
       <div class="w-full text-center">
-        <el-button type="primary" @click="clear">清除全部</el-button>
+        <el-button type="primary" @click="clear">{{ isEn ? 'Clear All' : '清除全部' }}</el-button>
       </div>
     </div>
 </template>
