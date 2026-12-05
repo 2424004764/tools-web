@@ -1872,6 +1872,136 @@ export const constantRoute = [
     }
   },
   {
+    path: '/habit-tracker',
+    component: () => import('@/components/Tools/HabitTracker/HabitTracker.vue'),
+    name: 'habit-tracker',
+    meta: {
+      title: "习惯打卡",
+      keywords: '习惯打卡,每日打卡,习惯养成,打卡热力图,连续打卡,微习惯,Habit Tracker',
+      description: '在线习惯打卡与年度热力图工具，支持连续天数统计、历史补卡、多端云同步以及生成公开分享看板'
+    }
+  },
+  {
+    path: '/habit-tracker/share/:code',
+    component: () => import('@/components/Tools/HabitTracker/HabitShareView.vue'),
+    name: 'habit-tracker-share',
+    meta: {
+      title: "习惯打卡分享看板",
+      keywords: '习惯打卡分享,打卡热力图,习惯记录看板',
+      description: '公开分享的习惯打卡年度热力图与连续打卡统计看板'
+    }
+  },
+  {
+    path: '/wooden-fish',
+    component: () => import('@/components/Tools/WoodenFish/WoodenFish.vue'),
+    name: 'wooden-fish',
+    meta: {
+      title: "电子木鱼",
+      keywords: '电子木鱼,赛博木鱼,功德+1,敲木鱼,解压小工具,颂钵音效',
+      description: '在线电子木鱼解压工具，Web Audio 实时合成木鱼与颂钵音效，支持自定义飘字、空格敲击、暴击特效与自动挂机'
+    }
+  },
+  {
+    path: '/white-noise',
+    component: () => import('@/components/Tools/WhiteNoise/WhiteNoise.vue'),
+    name: 'white-noise',
+    meta: {
+      title: "专注白噪音混音台",
+      keywords: '白噪音,专注音效,雨声,海浪声,助眠白噪音,环境音混音',
+      description: '纯前端 Web Audio 实时合成白噪音混音台，支持雨声、海浪、微风、篝火、冥想等音轨自由混音与定时关闭'
+    }
+  },
+  {
+    path: '/falling-sand',
+    component: () => import('@/components/Tools/FallingSand/FallingSand.vue'),
+    name: 'falling-sand',
+    meta: {
+      title: "落沙物理沙盒",
+      keywords: '落沙游戏,物理沙盒,Falling Sand,元胞自动机,解压小游戏',
+      description: '在线 2D 落沙物理沙盒，支持沙子、水流、木头、火焰、酸液、岩石等元素自由绘制与实时物理化学交互'
+    }
+  },
+  {
+    path: '/reaction-test',
+    component: () => import('@/components/Tools/ReactionTest/ReactionTest.vue'),
+    name: 'reaction-test',
+    meta: {
+      title: "人类极限反应测试",
+      keywords: '反应速度测试,CPS手速测试,色觉测试,Human Benchmark,反应力挑战',
+      description: '集合视觉反应速度（ms）、5 秒手速 CPS 与色觉敏感度找不同三项经典挑战的在线反应测试工具'
+    }
+  },
+  {
+    path: '/fake-screen',
+    component: () => import('@/components/Tools/FakeScreen/FakeScreen.vue'),
+    name: 'fake-screen',
+    meta: {
+      title: "屏幕摸鱼伪装器",
+      keywords: '假装更新,Windows蓝屏模拟,macOS升级模拟,黑客终端,摸鱼神器',
+      description: '一键全屏模拟 Windows 11 系统更新、经典蓝屏、macOS 升级与黑客编译滚屏，按 ESC 或双击随时退出'
+    }
+  },
+  {
+    path: '/life-weeks',
+    component: () => import('@/components/Tools/LifeWeeks/LifeWeeks.vue'),
+    name: 'life-weeks',
+    meta: {
+      title: "人生格子",
+      keywords: '人生格子,Life in Weeks,人生进度条,时间可视化,生命周数',
+      description: '输入出生日期，将一生按每周一格可视化呈现，直观展示已度过与剩余周数及人生各阶段分布'
+    }
+  },
+  {
+    path: '/ascii-art',
+    component: () => import('@/components/Tools/AsciiArt/AsciiArt.vue'),
+    name: 'ascii-art',
+    meta: {
+      title: "图片转 ASCII 字符画",
+      keywords: 'ASCII字符画,图片转字符画,像素画生成,字符艺术,在线转换',
+      description: '纯前端将图片实时转换为彩色或黑白 ASCII 字符画与像素方块画，支持调节字符宽度、密度与一键复制'
+    }
+  },
+  {
+    path: '/bubble-wrap',
+    component: () => import('@/components/Tools/BubbleWrap/BubbleWrap.vue'),
+    name: 'bubble-wrap',
+    meta: {
+      title: "无限捏泡泡纸",
+      keywords: '捏泡泡纸,电子泡泡纸,Bubble Wrap,解压神器,气泡膜',
+      description: '无限解压电子泡泡纸，支持点击与滑动连捏，自带清脆爆破音效、触感震动与整张捏完自动换新膜'
+    }
+  },
+  {
+    path: '/fireworks-sim',
+    component: () => import('@/components/Tools/FireworksSim/FireworksSim.vue'),
+    name: 'fireworks-sim',
+    meta: {
+      title: "夜空烟花模拟器",
+      keywords: '放烟花,烟花模拟器,电子烟花,粒子烟花,Canvas烟花',
+      description: '在线夜空粒子烟花模拟器，点击任意位置发射菊花、心形、光环与双层爆裂烟花，支持自动烟花秀模式'
+    }
+  },
+  {
+    path: '/game-of-life',
+    component: () => import('@/components/Tools/GameOfLife/GameOfLife.vue'),
+    name: 'game-of-life',
+    meta: {
+      title: "康威生命游戏",
+      keywords: '康威生命游戏,Game of Life,元胞自动机,滑翔机枪,像素演化',
+      description: '在线康威生命游戏元胞自动机沙盒，支持手绘细胞、调节演化速度，内置高斯帕滑翔机枪与脉冲星经典图案'
+    }
+  },
+  {
+    path: '/pixel-art',
+    component: () => import('@/components/Tools/PixelArt/PixelArt.vue'),
+    name: 'pixel-art',
+    meta: {
+      title: "像素画编辑器",
+      keywords: '像素画编辑器,Pixel Art,像素画板,像素头像制作,在线画像素',
+      description: '复古像素画在线编辑器，支持 16×16/24×24/32×32 画布、油漆桶填充、左右镜像对称绘制与高清 PNG 导出'
+    }
+  },
+  {
     path: '/height-tracker',
     component: () => import('@/components/Tools/HeightTracker/HeightTracker.vue'),
     name: 'height-tracker',

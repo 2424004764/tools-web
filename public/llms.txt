@@ -143,6 +143,8 @@
 - [电子手写签名板](https://tool.fologde.com/signature-pad): 鼠标与触屏手写签名，自然笔锋，导出自动裁边的透明背景 PNG 或 SVG
 - [截图套壳美化](https://tool.fologde.com/screenshot-mockup): 为产品截图添加渐变背景、macOS 窗口栏、圆角与阴影，导出高清 PNG
 - [WCAG 颜色对比度](https://tool.fologde.com/color-contrast): 计算前景/背景色无障碍对比度比值，实时校验 AA/AAA 规范达标状态
+- [图片转 ASCII 字符画](https://tool.fologde.com/ascii-art): 图片实时转为彩色或黑白 ASCII 字符画与像素方块画，支持调节密度与一键复制
+- [像素画编辑器](https://tool.fologde.com/pixel-art): 复古像素画板，支持油漆桶填充、左右镜像对称绘制与高清 PNG 导出
 
 ## PDF 与视频
 
@@ -218,6 +220,15 @@
 - [四季景色](https://tool.fologde.com/season-scenery): 著名景点四季照片对比
 - [世界之最](https://tool.fologde.com/world-records): 自然、地理、动物、科技、文化等八大类世界纪录
 - [毛选名句卡片](https://tool.fologde.com/mao-quotes): 《毛泽东选集》经典名句卡片展示与分享
+- [电子木鱼](https://tool.fologde.com/wooden-fish): 赛博积功德解压工具，实时合成木鱼与颂钵音效，支持自定义飘字与自动挂机
+- [专注白噪音混音台](https://tool.fologde.com/white-noise): 纯前端多轨白噪音合成混音，支持雨声、海浪、微风、篝火等预设与定时关闭
+- [落沙物理沙盒](https://tool.fologde.com/falling-sand): 2D 像素级物理沙盒，自由绘制沙子、水流、木头、火焰、酸液与岩石交互模拟
+- [人类极限反应测试](https://tool.fologde.com/reaction-test): 集合视觉反应速度（ms）、5 秒手速 CPS 与色觉敏感度找不同三项挑战
+- [屏幕摸鱼伪装器](https://tool.fologde.com/fake-screen): 一键全屏模拟 Windows 11 更新、蓝屏、macOS 升级与终端编译滚屏
+- [人生格子](https://tool.fologde.com/life-weeks): 按每周一格可视化人生进度，直观展示已度过与剩余周数
+- [无限捏泡泡纸](https://tool.fologde.com/bubble-wrap): 无限解压电子泡泡纸，支持滑动连捏、清脆爆破音效与自动换新膜
+- [夜空烟花模拟器](https://tool.fologde.com/fireworks-sim): 点击夜空发射菊花、心形、光环与双层爆裂粒子烟花，支持自动烟花秀
+- [康威生命游戏](https://tool.fologde.com/game-of-life): 经典元胞自动机演化沙盒，支持手绘细胞与一键投放滑翔机枪、脉冲星
 
 ## 随机与决策
 
@@ -247,6 +258,7 @@
 - [阿里云 OSS 在线管理器](https://tool.fologde.com/oss-manager): STS 临时凭证、文件管理与多 Tab 在线编辑预览（需登录）
 - [临时聊天室](https://tool.fologde.com/temp-chat): 无需注册的 P2P 聊天室，不存数据关闭即消失
 - [人生轨迹](https://tool.fologde.com/life-trajectory): 一句话 + emoji 记录当下心情，仅自己可见（需登录）
+- [习惯打卡](https://tool.fologde.com/habit-tracker): 每日习惯打卡与年度热力图，支持连续天数统计、补卡与公开分享看板
 
 ## 生活健康与职场
 

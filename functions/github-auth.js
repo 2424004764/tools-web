@@ -320,6 +320,7 @@ async function fetchUserInfo(accessToken) {
 
             // 获取用户邮箱信息（需要user:email权限）
             let primaryEmail = userData.email;
+            let emailVerified = false;
 
             try {
                 const emailController = new AbortController();
@@ -342,6 +343,7 @@ async function fetchUserInfo(accessToken) {
                     const primary = emails.find(email => email.primary && email.verified);
                     if (primary) {
                         primaryEmail = primary.email;
+                        emailVerified = true;
                     }
                 } else {
                     console.warn('[github-auth] 获取邮箱列表失败:', emailResponse.status);
@@ -361,7 +363,7 @@ async function fetchUserInfo(accessToken) {
                     email: primaryEmail || `${userData.login}@github.user`,
                     // 仅当邮箱来自 /user/emails 的"primary + verified"结果时才标记可信，
                     // 公开资料里的 userData.email 未经 GitHub 验证，不可用于账号合并
-                    emailVerified: !!primary
+                    emailVerified
                 }
             };
 

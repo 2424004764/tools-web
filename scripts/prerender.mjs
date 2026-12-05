@@ -189,6 +189,13 @@ async function renderRoute(page, local, route) {
     console.warn(`[prerender] ${route}: 等待渲染超时，按当前 DOM 快照落盘`)
   }
   await sleep(SETTLE_MS)
+  await page.evaluate(() => {
+    // 清理挂载在 body 下的 Element Plus 瞬态浮层（如预渲染时接口被拦截触发的「网络连接失败」toast），
+    // 避免被静态固化进 HTML 导致用户首屏常驻且无法关闭
+    document
+      .querySelectorAll('.el-message, .el-notification, .el-overlay, [id^="el-popper-container-"]')
+      .forEach((el) => el.remove())
+  })
   let html = await page.content()
   // 把序列化时补全的本地 origin 去掉，资源路径恢复为根相对（/js/...）
   html = html.split(local).join('')

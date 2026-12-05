@@ -69,6 +69,14 @@ const pagination = ref<AdminPagination>({
 // 工具下拉（来自 /api/tools）
 const toolOptions = ref<{ label: string; value: string }[]>([])
 
+// 更多应用下拉（来自内置列表 + 站点配置；值为 /app-jump/:key/，与 tool_usage_records.tool_url 一致）
+const appJumpOptions = computed(() =>
+  Object.entries(appJumpNames.value).map(([key, name]) => ({
+    label: name,
+    value: `/app-jump/${key}/`,
+  })),
+)
+
 // 推广来源下拉（与 SOURCE_LABELS 一致；direct 放在最前表示无来源/直接访问）
 const sourceOptions = (() => {
   const entries = Object.entries(SOURCE_LABELS).map(([value, label]) => ({ value, label }))
@@ -80,6 +88,7 @@ const sourceOptions = (() => {
 const filter = reactive({
   uid: '',
   tool_url: '',
+  app_jump_url: '',
   url_kind: '' as '' | 'tool' | 'app_jump',
   source: '',
   range: 'today' as '' | 'today' | 'week' | 'month' | 'all',
@@ -332,7 +341,7 @@ const loadList = async () => {
       page: pagination.value.page,
       pageSize: pagination.value.pageSize,
       uid: filter.uid || undefined,
-      tool_url: filter.tool_url || undefined,
+      tool_url: filter.app_jump_url || filter.tool_url || undefined,
       url_kind: filter.url_kind || undefined,
       source: filter.source || undefined,
       startDate: dateRange.startDate,
@@ -368,9 +377,32 @@ const handleSearch = () => {
   loadList()
 }
 
+const handleUrlKindChange = (val: '' | 'tool' | 'app_jump') => {
+  if (val === 'tool') filter.app_jump_url = ''
+  else if (val === 'app_jump') filter.tool_url = ''
+  handleSearch()
+}
+
+const handleToolUrlChange = (val: string) => {
+  if (val) {
+    filter.app_jump_url = ''
+    if (filter.url_kind === 'app_jump') filter.url_kind = ''
+  }
+  handleSearch()
+}
+
+const handleAppJumpChange = (val: string) => {
+  if (val) {
+    filter.tool_url = ''
+    if (filter.url_kind === 'tool') filter.url_kind = ''
+  }
+  handleSearch()
+}
+
 const handleReset = () => {
   filter.uid = ''
   filter.tool_url = ''
+  filter.app_jump_url = ''
   filter.url_kind = ''
   filter.source = ''
   filter.range = 'today'
@@ -783,7 +815,7 @@ onMounted(() => {
           placeholder="记录类型（可空）"
           clearable
           class="!w-44"
-          @change="handleSearch"
+          @change="handleUrlKindChange"
         >
           <el-option label="仅站内工具" value="tool" />
           <el-option label="仅更多应用（产品跳转）" value="app_jump" />
@@ -795,10 +827,26 @@ onMounted(() => {
           clearable
           filterable
           class="!w-56"
-          @change="handleSearch"
+          @change="handleToolUrlChange"
         >
           <el-option
             v-for="opt in toolOptions"
+            :key="opt.value"
+            :label="opt.label"
+            :value="opt.value"
+          />
+        </el-select>
+
+        <el-select
+          v-model="filter.app_jump_url"
+          placeholder="选择更多应用（可空）"
+          clearable
+          filterable
+          class="!w-52"
+          @change="handleAppJumpChange"
+        >
+          <el-option
+            v-for="opt in appJumpOptions"
             :key="opt.value"
             :label="opt.label"
             :value="opt.value"

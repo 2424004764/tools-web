@@ -6,6 +6,7 @@ const gitUrl = ref(import.meta.env.VITE_GIT_URL || '')
 const rawGitUrl = ref(import.meta.env.VITE_RAW_GIT_URL || '')
 const appTitle = ref(import.meta.env.VITE_APP_TITLE || '')
 const siteAddr = ref(import.meta.env.VITE_MY_SITE_ADDR || '')
+const promoVideoUrl = 'https://tool-r2.fologde.com/video/%E4%B8%80%E6%96%B9%E5%B7%A5%E5%85%B7%E7%AE%B1_%E5%AE%A3%E4%BC%A0%E7%89%87_16x9.mp4'
 const toolsStore = useToolsStore()
 
 // 计算工具总数
@@ -148,6 +149,19 @@ async function fullReset() {
       <p class="mt-6">
         <el-text>本站是一个开源免费的工具站，基于（<el-link :href="gitUrl" target="_blank" type="primary">Tools-Web</el-link>）二次开发，部署在Cloudflare上。包含开发、文本、媒体、图表、生活、查询等 <span class="text-primary font-bold">{{ totalTools }}</span> 种实用工具，完全开源免费；如果对您有帮助，请将其分享给您的朋友，并且添加到收藏夹中！顺便再点个⭐️吧（<el-link :href="rawGitUrl" target="_blank" type="primary">Tools-Web源站</el-link>）！因为是纯前端，所以请求外部第三方接口用的Cloudflare 的functions实现。</el-text>
       </p>
+
+      <h2 class="text-h2 font-bold mt-6 mb-4">宣传视频</h2>
+      <div class="w-full aspect-video rounded-lg overflow-hidden bg-black shadow-sm border border-gray-200">
+        <video
+          :src="promoVideoUrl"
+          controls
+          preload="metadata"
+          playsinline
+          class="w-full h-full object-contain"
+        >
+          您的浏览器不支持视频播放，可<a :href="promoVideoUrl" target="_blank" rel="noopener noreferrer">点击这里下载观看</a>。
+        </video>
+      </div>
 
       <h2 class="text-h2 font-bold mt-6 mb-6">技术</h2>
       <p>
