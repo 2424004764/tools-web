@@ -34,12 +34,16 @@ export interface GatewayProvider {
   updated_at: string
 }
 
+export type GatewayBillingMode = 'free' | 'per_call' | 'per_token'
+
 export interface GatewayModel {
   id: number
   provider_id: number
   model_id: string
   name: string
   capabilities: string[]
+  billing_mode?: GatewayBillingMode
+  price_per_call?: number
   status: 0 | 1
   remark: string
   provider_slug: string

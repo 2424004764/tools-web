@@ -216,6 +216,8 @@ const modelDialog = reactive({
     model_id: '',
     name: '',
     capabilities: ['chat'] as string[],
+    billing_mode: 'free' as 'free' | 'per_call' | 'per_token',
+    price_per_call: 0,
     remark: '',
     status: 1 as 0 | 1,
   },
@@ -226,7 +228,7 @@ const openModelCreate = () => {
   modelDialog.editing = null
   modelDialog.form = {
     provider_id: providers.value[0]?.id ?? ('' as number | ''),
-    model_id: '', name: '', capabilities: ['chat'], remark: '', status: 1,
+    model_id: '', name: '', capabilities: ['chat'], billing_mode: 'free', price_per_call: 0, remark: '', status: 1,
   }
   modelDialog.visible = true
 }
@@ -238,6 +240,8 @@ const openModelEdit = (row: GatewayModel) => {
     model_id: row.model_id,
     name: row.name,
     capabilities: [...row.capabilities],
+    billing_mode: row.billing_mode || 'free',
+    price_per_call: Number(row.price_per_call || 0),
     remark: row.remark,
     status: row.status,
   }
@@ -252,17 +256,21 @@ const submitModel = async () => {
   }
   modelDialog.submitting = true
   try {
+    const payload = {
+      provider_id: Number(f.provider_id),
+      model_id: f.model_id,
+      name: f.name,
+      capabilities: f.capabilities,
+      billing_mode: f.billing_mode,
+      price_per_call: f.billing_mode === 'per_call' ? Number(f.price_per_call || 0) : 0,
+      remark: f.remark,
+      status: f.status,
+    } as any
     if (modelDialog.editing) {
-      await updateGatewayModel(modelDialog.editing.id, {
-        provider_id: Number(f.provider_id), model_id: f.model_id, name: f.name,
-        capabilities: f.capabilities, remark: f.remark, status: f.status,
-      })
+      await updateGatewayModel(modelDialog.editing.id, payload)
       ElMessage.success('已更新')
     } else {
-      await createGatewayModel({
-        provider_id: Number(f.provider_id), model_id: f.model_id, name: f.name,
-        capabilities: f.capabilities, remark: f.remark, status: f.status,
-      })
+      await createGatewayModel(payload)
       ElMessage.success('已新增')
     }
     modelDialog.visible = false
@@ -1145,6 +1153,15 @@ const formatDuration = (ms?: number | null): string => {
               <el-tag v-for="c in row.capabilities" :key="c" size="small" class="mr-1">{{ c }}</el-tag>
             </template>
           </el-table-column>
+          <el-table-column label="计费" width="120">
+            <template #default="{ row }">
+              <el-tag v-if="row.billing_mode === 'per_call'" size="small" type="warning">
+                {{ Number(row.price_per_call || 0) }} 积分/次
+              </el-tag>
+              <el-tag v-else-if="row.billing_mode === 'per_token'" size="small" type="primary">按 Token</el-tag>
+              <span v-else class="text-xs text-ink-400">免费</span>
+            </template>
+          </el-table-column>
           <el-table-column label="启用" width="70">
             <template #default="{ row }">
               <el-switch :model-value="row.status === 1" @change="(v: any) => toggleModel(row, v)" />
@@ -1471,6 +1488,16 @@ const formatDuration = (ms?: number | null): string => {
           <el-checkbox-group v-model="modelDialog.form.capabilities">
             <el-checkbox v-for="c in GATEWAY_CAPABILITY_OPTIONS" :key="c.value" :value="c.value">{{ c.label }}</el-checkbox>
           </el-checkbox-group>
+        </el-form-item>
+        <el-form-item label="计费方式">
+          <el-radio-group v-model="modelDialog.form.billing_mode">
+            <el-radio value="free">免费</el-radio>
+            <el-radio value="per_call">按次固定收费（图片等）</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="modelDialog.form.billing_mode === 'per_call'" label="单次价格">
+          <el-input-number v-model="modelDialog.form.price_per_call" :min="0" :max="1000000" :step="1" controls-position="right" class="!w-40" />
+          <span class="text-xs text-ink-400 ml-2">积分 / 次（支持小数）</span>
         </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="modelDialog.form.remark" />

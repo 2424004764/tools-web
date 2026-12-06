@@ -233,6 +233,16 @@ export async function onRequest(context) {
         }
         if (body.remark !== undefined) out.remark = String(body.remark || '').slice(0, 500)
         if (body.status !== undefined) out.status = body.status === 0 || body.status === false ? 0 : 1
+        if (body.billing_mode !== undefined) {
+          const bm = String(body.billing_mode || 'free').trim()
+          if (!['free', 'per_call', 'per_token'].includes(bm)) return { error: 'billing_mode 仅支持 free / per_call / per_token' }
+          out.billing_mode = bm
+        }
+        if (body.price_per_call !== undefined) {
+          const p = Number(body.price_per_call)
+          if (!Number.isFinite(p) || p < 0 || p > 1000000) return { error: 'price_per_call 需为 0~1000000 的非负数' }
+          out.price_per_call = Math.round(p * 10000) / 10000
+        }
         return { value: out }
       }
 
@@ -248,13 +258,15 @@ export async function onRequest(context) {
         const caps = v.value.capabilities
         const remark = v.value.remark || ''
         const status = v.value.status ?? 1
+        const billingMode = v.value.billing_mode || 'free'
+        const pricePerCall = billingMode === 'per_call' ? (v.value.price_per_call ?? 0) : 0
         try {
           const res = await db
             .prepare(
-              `INSERT INTO gateway_models (provider_id, model_id, name, capabilities, status, remark, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+              `INSERT INTO gateway_models (provider_id, model_id, name, capabilities, billing_mode, price_per_call, status, remark, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
-            .bind(provider_id, model_id, name, caps, status, remark, nowSql(), nowSql())
+            .bind(provider_id, model_id, name, caps, billingMode, pricePerCall, status, remark, nowSql(), nowSql())
             .run()
           return ok(await loadModel(db, res.meta?.last_row_id), 201)
         } catch (err) {
@@ -270,18 +282,24 @@ export async function onRequest(context) {
         const v = await validateModelBody(body)
         if (v.error) return fail(v.error)
 
+        const nextBillingMode = v.value.billing_mode ?? (cur.billing_mode || 'free')
         const merged = {
           provider_id: v.value.provider_id ?? cur.provider_id,
           model_id: v.value.model_id ?? cur.model_id,
           name: v.value.name !== undefined ? v.value.name : cur.name,
           capabilities: v.value.capabilities ?? cur.capabilities,
+          billing_mode: nextBillingMode,
+          price_per_call:
+            nextBillingMode === 'per_call'
+              ? (v.value.price_per_call !== undefined ? v.value.price_per_call : Number(cur.price_per_call || 0))
+              : 0,
           status: v.value.status ?? cur.status,
           remark: v.value.remark !== undefined ? v.value.remark : cur.remark,
         }
         try {
           await db
             .prepare(
-              `UPDATE gateway_models SET provider_id = ?, model_id = ?, name = ?, capabilities = ?, status = ?, remark = ?, updated_at = ?
+              `UPDATE gateway_models SET provider_id = ?, model_id = ?, name = ?, capabilities = ?, billing_mode = ?, price_per_call = ?, status = ?, remark = ?, updated_at = ?
                WHERE id = ?`,
             )
             .bind(
@@ -289,6 +307,8 @@ export async function onRequest(context) {
               merged.model_id,
               merged.name || merged.model_id,
               typeof merged.capabilities === 'string' ? merged.capabilities : JSON.stringify(parseJsonArray(merged.capabilities)),
+              merged.billing_mode,
+              merged.price_per_call,
               merged.status,
               merged.remark,
               nowSql(),
