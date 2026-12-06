@@ -378,8 +378,20 @@ const openGroupEdit = (row: GatewayGroup) => {
   groupDialog.visible = true
 }
 
+const selectedCandidateIds = computed(() => new Set(groupDialog.candidates.map((c) => c.model).filter((id) => id > 0)))
+
+const hasRemainingModels = computed(() =>
+  models.value.some((m) => !selectedCandidateIds.value.has(m.id)),
+)
+
 const addCandidate = () => {
-  groupDialog.candidates.push({ model: models.value[0]?.id ?? 0, priority: (groupDialog.candidates.length + 1) * 10 })
+  const next = models.value.find((m) => !selectedCandidateIds.value.has(m.id))
+  if (!next) {
+    ElMessage.info('所有可用模型均已添加到候选链')
+    return
+  }
+  const maxPriority = groupDialog.candidates.reduce((max, c) => Math.max(max, Number(c.priority) || 0), 0)
+  groupDialog.candidates.push({ model: next.id, priority: maxPriority + 10 })
 }
 
 const removeCandidate = (i: number) => groupDialog.candidates.splice(i, 1)
@@ -397,6 +409,17 @@ const modelOptions = computed(() =>
     label: `#${m.id} ${m.provider_slug || '?'}/${m.model_id}${m.capabilities.length ? ` (${m.capabilities.join(',')})` : ''}`,
   })),
 )
+
+// 每一行下拉仅展示「当前行已选模型 + 其余行未选模型」，防止重复选择同一候选
+const availableModelOptions = (rowIndex: number) => {
+  const currentId = groupDialog.candidates[rowIndex]?.model
+  const usedByOthers = new Set(
+    groupDialog.candidates
+      .filter((_, idx) => idx !== rowIndex)
+      .map((c) => c.model),
+  )
+  return modelOptions.value.filter((opt) => opt.value === currentId || !usedByOthers.has(opt.value))
+}
 
 const submitGroup = async () => {
   if (!groupDialog.group_key || !groupDialog.candidates.length) {
@@ -1522,14 +1545,16 @@ const onTabChange = (name: string | number) => {
             <div v-for="(c, i) in groupDialog.candidates" :key="i" class="flex items-center gap-2">
               <span class="text-xs text-ink-400 w-4">{{ i + 1 }}</span>
               <el-select v-model="c.model" filterable class="flex-1" placeholder="选择模型">
-                <el-option v-for="m in modelOptions" :key="m.value" :label="m.label" :value="m.value" />
+                <el-option v-for="m in availableModelOptions(i)" :key="m.value" :label="m.label" :value="m.value" />
               </el-select>
               <el-input-number v-model="c.priority" :min="1" :max="9999" controls-position="right" class="!w-28" />
               <el-button size="small" link :disabled="i === 0" @click="moveCandidate(i, -1)">↑</el-button>
               <el-button size="small" link :disabled="i === groupDialog.candidates.length - 1" @click="moveCandidate(i, 1)">↓</el-button>
               <el-button size="small" type="danger" link @click="removeCandidate(i)">删</el-button>
             </div>
-            <el-button size="small" @click="addCandidate">+ 添加候选</el-button>
+            <el-button size="small" :disabled="!hasRemainingModels" @click="addCandidate">
+              {{ hasRemainingModels ? '+ 添加候选' : '已添加全部可用模型' }}
+            </el-button>
             <div class="text-xs text-ink-400">priority 越小越先被调度；失败自动切换下一候选</div>
           </div>
         </el-form-item>
