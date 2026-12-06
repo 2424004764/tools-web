@@ -199,7 +199,7 @@ export async function onRequest(context) {
       if (request.method === 'GET' && !idSeg) {
         const res = await db
           .prepare(
-            `SELECT m.id, m.provider_id, m.model_id, m.name, m.capabilities, m.status, m.remark, m.created_at, m.updated_at,
+            `SELECT m.id, m.provider_id, m.model_id, m.name, m.capabilities, m.billing_mode, m.price_per_call, m.status, m.remark, m.created_at, m.updated_at,
                     p.slug AS provider_slug, p.name AS provider_name, p.protocol, p.status AS provider_status
              FROM gateway_models m LEFT JOIN gateway_providers p ON p.id = m.provider_id
              ORDER BY m.provider_id ASC, m.id ASC`,
