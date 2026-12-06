@@ -346,7 +346,6 @@ const groupDialog = reactive({
 })
 
 const syncGroupKeyFromAppScene = () => {
-  if (groupDialog.editing) return
   const ak = groupDialog.app_key.trim().toLowerCase()
   const sk = groupDialog.scene_key.trim().toLowerCase()
   if (ak && sk) {
@@ -1543,7 +1542,7 @@ const onTabChange = (name: string | number) => {
           <el-input v-model="groupDialog.scene_key" placeholder="选填，如 chat / translate / ocr" @input="syncGroupKeyFromAppScene" />
         </el-form-item>
         <el-form-item label="group_key" required>
-          <el-input v-model="groupDialog.group_key" placeholder="小写字母/数字/-/_/:，填应用+场景后自动生成 app:scene" :disabled="!!groupDialog.editing" />
+          <el-input v-model="groupDialog.group_key" placeholder="小写字母/数字/-/_/:，填应用+场景后自动生成 app:scene" />
         </el-form-item>
         <el-form-item label="名称">
           <el-input v-model="groupDialog.name" placeholder="如：默认文字生成" />
