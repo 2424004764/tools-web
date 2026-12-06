@@ -176,6 +176,7 @@ export async function onRequest(context) {
   try {
     const common = {
       db,
+      uid,
       groupKey: groupKey || undefined,
       modelId: modelId ?? undefined,
       payload: body.payload,

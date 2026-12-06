@@ -101,6 +101,7 @@ export async function onRequest(context) {
     response_format: body.response_format,
   }
   const outcome = await runGatewayChat(db, {
+    uid,
     groupKey,
     modelId,
     payload: canonicalPayload,
@@ -154,7 +155,12 @@ export async function onRequest(context) {
 
   if (!outcome.ok) {
     logFinal()
-    const type = outcome.reason === 'bad-request' ? 'invalid_request_error' : 'api_error'
+    const type =
+      outcome.reason === 'insufficient_credits'
+        ? 'insufficient_credits'
+        : outcome.reason === 'bad-request'
+          ? 'invalid_request_error'
+          : 'api_error'
     return openaiError(outcome.error || '网关调用失败', outcome.status || 502, type)
   }
 
