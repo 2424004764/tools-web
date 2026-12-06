@@ -38,6 +38,7 @@ const FINISH_MAP = {
   end_turn: 'stop',
   stop_sequence: 'stop',
   max_tokens: 'length',
+  tool_use: 'tool_calls',
   STOP: 'stop',
   MAX_TOKENS: 'length',
   SAFETY: 'content_filter',
@@ -108,6 +109,10 @@ const openaiAdapter = {
     if (canonical.temperature != null) body.temperature = canonical.temperature
     if (canonical.top_p != null) body.top_p = canonical.top_p
     if (canonical.stop) body.stop = canonical.stop
+    if (canonical.tools) body.tools = canonical.tools
+    if (canonical.tool_choice !== undefined) body.tool_choice = canonical.tool_choice
+    if (canonical.parallel_tool_calls !== undefined) body.parallel_tool_calls = canonical.parallel_tool_calls
+    if (canonical.response_format) body.response_format = canonical.response_format
     if (stream) body.stream = true
     return {
       url: `${entry.baseUrl}/v1/chat/completions`,
@@ -125,8 +130,12 @@ const openaiAdapter = {
     if (!choice) return null
     let content = choice.message?.content
     if (Array.isArray(content)) content = content.map((p) => p?.text || '').join('')
+    const toolCalls = Array.isArray(choice.message?.tool_calls) && choice.message.tool_calls.length
+      ? choice.message.tool_calls
+      : undefined
     return {
       content: typeof content === 'string' ? content : '',
+      ...(toolCalls ? { tool_calls: toolCalls } : {}),
       finish_reason: normalizeFinishReason(choice.finish_reason),
       usage: json.usage
         ? { input_tokens: json.usage.prompt_tokens, output_tokens: json.usage.completion_tokens }
@@ -142,6 +151,7 @@ const openaiAdapter = {
     if (typeof d.content === 'string' && d.content) ev.delta = d.content
     // DeepSeek 系兼容中转的思维链字段
     if (typeof d.reasoning_content === 'string' && d.reasoning_content) ev.reasoning = d.reasoning_content
+    if (Array.isArray(d.tool_calls) && d.tool_calls.length) ev.tool_calls = d.tool_calls
     if (choice.finish_reason) ev.finish = normalizeFinishReason(choice.finish_reason)
     if (json.usage) {
       ev.usage = { input_tokens: json.usage.prompt_tokens, output_tokens: json.usage.completion_tokens }
@@ -197,7 +207,22 @@ const anthropicAdapter = {
     const messages = []
     for (const m of canonical.messages) {
       if (m.role === 'system') continue
-      messages.push({ role: m.role, content: toAnthropicContent(m.content) })
+      if (m.role === 'tool') {
+        messages.push({
+          role: 'user',
+          content: [{ type: 'tool_result', tool_use_id: m.tool_call_id, content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? '') }],
+        })
+        continue
+      }
+      const blocks = m.content ? toAnthropicContent(m.content) : []
+      if (m.role === 'assistant' && Array.isArray(m.tool_calls)) {
+        for (const tc of m.tool_calls) {
+          let input = {}
+          try { input = typeof tc.function?.arguments === 'string' ? JSON.parse(tc.function.arguments) : (tc.function?.arguments || {}) } catch { /* ignore */ }
+          blocks.push({ type: 'tool_use', id: tc.id || `toolu_${Math.random().toString(36).slice(2, 10)}`, name: tc.function?.name || '', input })
+        }
+      }
+      messages.push({ role: m.role, content: blocks.length ? blocks : [{ type: 'text', text: '' }] })
     }
     const body = {
       model: entry.modelId,
@@ -209,6 +234,22 @@ const anthropicAdapter = {
     if (canonical.temperature != null) body.temperature = Math.min(1, Math.max(0, canonical.temperature))
     if (canonical.top_p != null) body.top_p = canonical.top_p
     if (canonical.stop) body.stop_sequences = canonical.stop
+    if (canonical.tools) {
+      body.tools = canonical.tools
+        .filter((t) => t?.type === 'function' && t.function?.name)
+        .map((t) => ({
+          name: t.function.name,
+          description: t.function.description || '',
+          input_schema: t.function.parameters || { type: 'object', properties: {} },
+        }))
+    }
+    if (canonical.tool_choice) {
+      if (canonical.tool_choice === 'auto') body.tool_choice = { type: 'auto' }
+      else if (canonical.tool_choice === 'required') body.tool_choice = { type: 'any' }
+      else if (typeof canonical.tool_choice === 'object' && canonical.tool_choice.function?.name) {
+        body.tool_choice = { type: 'tool', name: canonical.tool_choice.function.name }
+      }
+    }
     if (stream) body.stream = true
     return {
       url: `${entry.baseUrl}/v1/messages`,
@@ -228,8 +269,16 @@ const anthropicAdapter = {
       .filter((b) => b?.type === 'text')
       .map((b) => b.text || '')
       .join('')
+    const toolCalls = json.content
+      .filter((b) => b?.type === 'tool_use')
+      .map((b) => ({
+        id: b.id,
+        type: 'function',
+        function: { name: b.name || '', arguments: JSON.stringify(b.input ?? {}) },
+      }))
     return {
       content,
+      ...(toolCalls.length ? { tool_calls: toolCalls } : {}),
       finish_reason: normalizeFinishReason(json.stop_reason),
       usage: json.usage
         ? { input_tokens: json.usage.input_tokens, output_tokens: json.usage.output_tokens }
@@ -261,7 +310,9 @@ const anthropicAdapter = {
 
 /** canonical content → gemini parts（http 外链图不支持，仅 data URL） */
 function toGeminiParts(content) {
+  if (content == null) return []
   if (typeof content === 'string') return [{ text: content }]
+  if (!Array.isArray(content)) return [{ text: String(content) }]
   const parts = []
   for (const part of content) {
     if (part?.type === 'text' && typeof part.text === 'string') {
@@ -294,9 +345,31 @@ const geminiAdapter = {
     const contents = []
     for (const m of canonical.messages) {
       if (m.role === 'system') continue
+      if (m.role === 'tool') {
+        let respObj = { result: typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? '') }
+        try {
+          if (typeof m.content === 'string') {
+            const parsed = JSON.parse(m.content)
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) respObj = parsed
+          }
+        } catch { /* ignore */ }
+        contents.push({
+          role: 'user',
+          parts: [{ functionResponse: { name: m.name || m.tool_call_id || 'tool', response: respObj } }],
+        })
+        continue
+      }
+      const parts = toGeminiParts(m.content)
+      if (m.role === 'assistant' && Array.isArray(m.tool_calls)) {
+        for (const tc of m.tool_calls) {
+          let args = {}
+          try { args = typeof tc.function?.arguments === 'string' ? JSON.parse(tc.function.arguments) : (tc.function?.arguments || {}) } catch { /* ignore */ }
+          parts.push({ functionCall: { name: tc.function?.name || '', args } })
+        }
+      }
       contents.push({
         role: m.role === 'assistant' ? 'model' : 'user',
-        parts: toGeminiParts(m.content),
+        parts: parts.length ? parts : [{ text: '' }],
       })
     }
     const body = { contents }
@@ -306,7 +379,18 @@ const geminiAdapter = {
     if (canonical.temperature != null) gc.temperature = canonical.temperature
     if (canonical.top_p != null) gc.topP = canonical.top_p
     if (canonical.stop) gc.stopSequences = canonical.stop
+    if (canonical.response_format?.type === 'json_object') gc.responseMimeType = 'application/json'
     if (Object.keys(gc).length) body.generationConfig = gc
+    if (canonical.tools) {
+      const decls = canonical.tools
+        .filter((t) => t?.type === 'function' && t.function?.name)
+        .map((t) => ({
+          name: t.function.name,
+          description: t.function.description || '',
+          ...(t.function.parameters ? { parameters: t.function.parameters } : {}),
+        }))
+      if (decls.length) body.tools = [{ functionDeclarations: decls }]
+    }
     const method = stream ? 'streamGenerateContent?alt=sse' : 'generateContent'
     return {
       url: `${entry.baseUrl}/v1beta/models/${encodeURIComponent(entry.modelId)}:${method}`,
@@ -322,9 +406,18 @@ const geminiAdapter = {
     const cand = json?.candidates?.[0]
     if (!cand) return null
     const { text } = geminiExtractText(json)
+    const parts = Array.isArray(cand.content?.parts) ? cand.content.parts : []
+    const toolCalls = parts
+      .filter((p) => p?.functionCall?.name)
+      .map((p, idx) => ({
+        id: `call_gem_${idx}_${Date.now().toString(36)}`,
+        type: 'function',
+        function: { name: p.functionCall.name, arguments: JSON.stringify(p.functionCall.args ?? {}) },
+      }))
     return {
       content: text,
-      finish_reason: normalizeFinishReason(cand.finishReason),
+      ...(toolCalls.length ? { tool_calls: toolCalls } : {}),
+      finish_reason: toolCalls.length ? 'tool_calls' : normalizeFinishReason(cand.finishReason),
       usage: json.usageMetadata
         ? {
             input_tokens: json.usageMetadata.promptTokenCount,

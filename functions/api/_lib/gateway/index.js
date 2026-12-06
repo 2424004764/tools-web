@@ -16,9 +16,10 @@ import { lookupAccessToken, isTokenUsable, tokenHasScope } from '../../oauth/_li
 // 入口支持的 capability（注册表可存 image_edit/video，运行时随 adapter 扩充再放开）
 export const GATEWAY_CAPABILITIES = ['chat', 'chat_stream', 'image_gen']
 
-const ROLES = ['system', 'user', 'assistant']
+const ROLES = ['system', 'user', 'assistant', 'tool']
 const MAX_MESSAGES = 200
 const MAX_CONTENT_CHARS = 200000
+const MAX_TOOLS = 128
 
 // ============ 网关鉴权：站内登录 JWT 或 OAuth access_token 二选一 ============
 // OAuth（oat_ 前缀）走 RFC 6750 Bearer 校验（与 userinfo 等资源端点同一套表与语义，scope: ai）；
@@ -75,6 +76,13 @@ export function normalizeChatPayload(payload) {
   for (const m of messages) {
     if (!m || typeof m !== 'object') return { ok: false, error: 'messages 每项必须是对象' }
     if (!ROLES.includes(m.role)) return { ok: false, error: `role 只能是 ${ROLES.join(' / ')}` }
+    if (m.role === 'tool' && (typeof m.tool_call_id !== 'string' || !m.tool_call_id)) {
+      return { ok: false, error: 'tool 消息缺少 tool_call_id' }
+    }
+    // assistant 带 tool_calls 时 content 允许为 null/undefined
+    if ((m.content === null || m.content === undefined) && m.role === 'assistant' && Array.isArray(m.tool_calls)) {
+      continue
+    }
     if (typeof m.content === 'string') {
       totalChars += m.content.length
       continue
@@ -117,6 +125,20 @@ export function normalizeChatPayload(payload) {
     if (stop.some((s) => typeof s !== 'string' || !s)) return { ok: false, error: 'stop 必须是非空字符串数组' }
     if (stop.length > 4) return { ok: false, error: 'stop 最多 4 项' }
     value.stop = stop.slice(0, 4)
+  }
+  if (payload.tools !== undefined && payload.tools !== null) {
+    if (!Array.isArray(payload.tools)) return { ok: false, error: 'tools 必须是数组' }
+    if (payload.tools.length > MAX_TOOLS) return { ok: false, error: `tools 最多 ${MAX_TOOLS} 项` }
+    if (payload.tools.length > 0) value.tools = payload.tools
+  }
+  if (payload.tool_choice !== undefined && payload.tool_choice !== null) {
+    value.tool_choice = payload.tool_choice
+  }
+  if (typeof payload.parallel_tool_calls === 'boolean') {
+    value.parallel_tool_calls = payload.parallel_tool_calls
+  }
+  if (payload.response_format && typeof payload.response_format === 'object') {
+    value.response_format = payload.response_format
   }
   return { ok: true, value }
 }

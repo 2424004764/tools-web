@@ -69,6 +69,8 @@ export interface GatewayCandidateExpanded extends GatewayCandidate {
 export interface GatewayGroup {
   id: number
   group_key: string
+  app_key?: string
+  scene_key?: string
   name: string
   candidates: GatewayCandidate[]
   candidates_expanded?: GatewayCandidateExpanded[]

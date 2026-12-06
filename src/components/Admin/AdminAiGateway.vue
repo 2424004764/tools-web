@@ -318,9 +318,25 @@ const loadGroups = async () => {
   }
 }
 
+const filterAppKey = ref('')
+const appKeyOptions = computed(() => {
+  const set = new Set<string>()
+  for (const g of groups.value) {
+    if (g.app_key) set.add(g.app_key)
+  }
+  return Array.from(set).sort()
+})
+const filteredGroups = computed(() => {
+  if (!filterAppKey.value) return groups.value
+  if (filterAppKey.value === '__global__') return groups.value.filter((g) => !g.app_key)
+  return groups.value.filter((g) => g.app_key === filterAppKey.value)
+})
+
 const groupDialog = reactive({
   visible: false,
   editing: null as GatewayGroup | null,
+  app_key: '',
+  scene_key: '',
   group_key: '',
   name: '',
   remark: '',
@@ -329,8 +345,19 @@ const groupDialog = reactive({
   submitting: false,
 })
 
+const syncGroupKeyFromAppScene = () => {
+  if (groupDialog.editing) return
+  const ak = groupDialog.app_key.trim().toLowerCase()
+  const sk = groupDialog.scene_key.trim().toLowerCase()
+  if (ak && sk) {
+    groupDialog.group_key = `${ak}:${sk}`
+  }
+}
+
 const openGroupCreate = () => {
   groupDialog.editing = null
+  groupDialog.app_key = filterAppKey.value && filterAppKey.value !== '__global__' ? filterAppKey.value : ''
+  groupDialog.scene_key = ''
   groupDialog.group_key = ''
   groupDialog.name = ''
   groupDialog.remark = ''
@@ -341,6 +368,8 @@ const openGroupCreate = () => {
 
 const openGroupEdit = (row: GatewayGroup) => {
   groupDialog.editing = row
+  groupDialog.app_key = row.app_key || ''
+  groupDialog.scene_key = row.scene_key || ''
   groupDialog.group_key = row.group_key
   groupDialog.name = row.name
   groupDialog.remark = row.remark
@@ -378,15 +407,25 @@ const submitGroup = async () => {
   try {
     if (groupDialog.editing) {
       await updateGatewayGroup(groupDialog.editing.id, {
-        group_key: groupDialog.group_key, name: groupDialog.name, remark: groupDialog.remark,
-        status: groupDialog.status, candidates: groupDialog.candidates,
-      })
+        group_key: groupDialog.group_key,
+        app_key: groupDialog.app_key,
+        scene_key: groupDialog.scene_key,
+        name: groupDialog.name,
+        remark: groupDialog.remark,
+        status: groupDialog.status,
+        candidates: groupDialog.candidates,
+      } as any)
       ElMessage.success('已更新')
     } else {
       await createGatewayGroup({
-        group_key: groupDialog.group_key, name: groupDialog.name, remark: groupDialog.remark,
-        status: groupDialog.status, candidates: groupDialog.candidates,
-      })
+        group_key: groupDialog.group_key,
+        app_key: groupDialog.app_key,
+        scene_key: groupDialog.scene_key,
+        name: groupDialog.name,
+        remark: groupDialog.remark,
+        status: groupDialog.status,
+        candidates: groupDialog.candidates,
+      } as any)
       ElMessage.success('已新增')
     }
     groupDialog.visible = false
@@ -1085,12 +1124,25 @@ const onTabChange = (name: string | number) => {
 
       <!-- ============ 调度组 ============ -->
       <el-tab-pane label="调度组" name="groups">
-        <div class="flex items-center gap-2 mb-3">
-          <el-button type="primary" @click="openGroupCreate">新增调度组</el-button>
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <el-button type="primary" @click="openGroupCreate">新增应用/场景</el-button>
+          <el-select v-model="filterAppKey" placeholder="按应用筛选" clearable class="!w-44">
+            <el-option label="全局通用（未归属应用）" value="__global__" />
+            <el-option v-for="ak in appKeyOptions" :key="ak" :label="ak" :value="ak" />
+          </el-select>
           <el-button @click="loadGroups">刷新</el-button>
-          <span class="text-xs text-ink-400">调用方只认 group_key；候选按 priority 升序尝试，失败自动切下一家</span>
+          <span class="text-xs text-ink-400">按「应用 → 场景」管理，调用方 model 传 group_key（如 app:scene）自动按 priority 降级</span>
         </div>
-        <el-table v-loading="groupsLoading" :data="groups" size="small" border>
+        <el-table v-loading="groupsLoading" :data="filteredGroups" size="small" border>
+          <el-table-column label="应用 / 场景" min-width="150">
+            <template #default="{ row }">
+              <div class="flex items-center gap-1 flex-wrap">
+                <el-tag v-if="row.app_key" size="small" type="primary">{{ row.app_key }}</el-tag>
+                <el-tag v-else size="small" type="info">全局</el-tag>
+                <span v-if="row.scene_key" class="text-xs text-ink-600">{{ row.scene_key }}</span>
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column prop="group_key" label="group_key" min-width="140">
             <template #default="{ row }">
               <code class="text-xs">{{ row.group_key }}</code>
@@ -1453,8 +1505,14 @@ const onTabChange = (name: string | number) => {
     <!-- ============ 调度组编辑弹窗 ============ -->
     <el-dialog v-model="groupDialog.visible" :title="groupDialog.editing ? '编辑调度组' : '新增调度组'" width="640">
       <el-form label-width="90px">
+        <el-form-item label="所属应用">
+          <el-input v-model="groupDialog.app_key" placeholder="选填，如 tiji / tools-web（留空为全局通用）" @input="syncGroupKeyFromAppScene" />
+        </el-form-item>
+        <el-form-item label="场景标识">
+          <el-input v-model="groupDialog.scene_key" placeholder="选填，如 chat / translate / ocr" @input="syncGroupKeyFromAppScene" />
+        </el-form-item>
         <el-form-item label="group_key" required>
-          <el-input v-model="groupDialog.group_key" placeholder="小写字母/数字/-/_，如 text-default" :disabled="!!groupDialog.editing" />
+          <el-input v-model="groupDialog.group_key" placeholder="小写字母/数字/-/_/:，填应用+场景后自动生成 app:scene" :disabled="!!groupDialog.editing" />
         </el-form-item>
         <el-form-item label="名称">
           <el-input v-model="groupDialog.name" placeholder="如：默认文字生成" />

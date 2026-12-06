@@ -50,21 +50,34 @@ export async function onRequest(context) {
     return openaiError('无效的 JSON 请求体', 400)
   }
 
-  const modelField = typeof body.model === 'string' ? body.model.trim() : ''
-  if (!modelField) return openaiError('model 必填（调度组 group_key 或模型 ID）', 400)
+  const appHeader = (request.headers.get('X-Gateway-App') || body.app || '').toString().trim().toLowerCase()
+  const sceneHeader = (request.headers.get('X-Gateway-Scene') || body.scene || '').toString().trim().toLowerCase()
+  const modelField =
+    typeof body.model === 'string' && body.model.trim()
+      ? body.model.trim()
+      : appHeader && sceneHeader
+        ? `${appHeader}:${sceneHeader}`
+        : ''
+  if (!modelField) return openaiError('model 必填（调度组 group_key / app:scene，或传 X-Gateway-App + X-Gateway-Scene）', 400)
 
   const db = env.DB
 
-  // model 解析：先按调度组 key，再按 gateway_models.id（数字串）
+  // model 解析：优先按 group_key；其次按 app_key + scene_key；再按 gateway_models.id（数字串）
   let groupKey
   let modelId
   try {
     const group = await db
-      .prepare('SELECT id FROM gateway_groups WHERE group_key = ? AND status = 1')
+      .prepare('SELECT group_key FROM gateway_groups WHERE group_key = ? AND status = 1')
       .bind(modelField)
       .first()
     if (group) {
-      groupKey = modelField
+      groupKey = group.group_key
+    } else if (appHeader && sceneHeader) {
+      const byAppScene = await db
+        .prepare('SELECT group_key FROM gateway_groups WHERE app_key = ? AND scene_key = ? AND status = 1')
+        .bind(appHeader, sceneHeader)
+        .first()
+      if (byAppScene) groupKey = byAppScene.group_key
     } else if (/^\d+$/.test(modelField)) {
       modelId = Number(modelField)
     }
@@ -82,6 +95,10 @@ export async function onRequest(context) {
     temperature: body.temperature,
     top_p: body.top_p,
     stop: body.stop,
+    tools: body.tools,
+    tool_choice: body.tool_choice,
+    parallel_tool_calls: body.parallel_tool_calls,
+    response_format: body.response_format,
   }
   const outcome = await runGatewayChat(db, {
     groupKey,
@@ -160,8 +177,12 @@ export async function onRequest(context) {
       choices: [
         {
           index: 0,
-          message: { role: 'assistant', content: outcome.result.content },
-          finish_reason: outcome.result.finish_reason || 'stop',
+          message: {
+            role: 'assistant',
+            content: outcome.result.content || (outcome.result.tool_calls?.length ? null : ''),
+            ...(outcome.result.tool_calls?.length ? { tool_calls: outcome.result.tool_calls } : {}),
+          },
+          finish_reason: outcome.result.finish_reason || (outcome.result.tool_calls?.length ? 'tool_calls' : 'stop'),
         },
       ],
       ...(usage
@@ -227,6 +248,7 @@ export async function onRequest(context) {
           }
           if (ev.delta) controller.enqueue(encoder.encode(chunk({ content: ev.delta })))
           if (ev.reasoning) controller.enqueue(encoder.encode(chunk({ reasoning_content: ev.reasoning })))
+          if (ev.tool_calls) controller.enqueue(encoder.encode(chunk({ tool_calls: ev.tool_calls })))
           if (ev.usage) {
             controller.enqueue(
               encoder.encode(

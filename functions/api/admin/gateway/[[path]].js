@@ -44,7 +44,7 @@ function nowSql() {
 }
 
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/
-const GROUP_KEY_PATTERN = /^[a-z0-9][a-z0-9_-]{1,63}$/
+const GROUP_KEY_PATTERN = /^[a-z0-9][a-z0-9_:-]{1,63}$/
 const VENDOR_MODEL_ID_PATTERN = /^[\w.:\-\u4e00-\u9fa5/]{1,128}$/
 
 function maskKey(key) {
@@ -355,10 +355,23 @@ export async function onRequest(context) {
 
       const validateGroupBody = async (body) => {
         const out = {}
+        if (body.app_key !== undefined) {
+          const ak = String(body.app_key || '').trim().toLowerCase()
+          if (ak && !SLUG_PATTERN.test(ak)) return { error: 'app_key 需小写字母/数字/-/_（最多 64 位）' }
+          out.app_key = ak
+        }
+        if (body.scene_key !== undefined) {
+          const sk = String(body.scene_key || '').trim().toLowerCase()
+          if (sk && !SLUG_PATTERN.test(sk)) return { error: 'scene_key 需小写字母/数字/-/_（最多 64 位）' }
+          out.scene_key = sk
+        }
         if (body.group_key !== undefined) {
-          const key = String(body.group_key || '').trim().toLowerCase()
-          if (!GROUP_KEY_PATTERN.test(key)) return { error: 'group_key 需 2~64 位小写字母/数字/-/_' }
+          let key = String(body.group_key || '').trim().toLowerCase()
+          if (!key && out.app_key && out.scene_key) key = `${out.app_key}:${out.scene_key}`
+          if (!GROUP_KEY_PATTERN.test(key)) return { error: 'group_key 需 2~64 位小写字母/数字/-/_/:' }
           out.group_key = key
+        } else if (out.app_key && out.scene_key) {
+          out.group_key = `${out.app_key}:${out.scene_key}`
         }
         if (body.name !== undefined) out.name = String(body.name || '').trim().slice(0, 100)
         if (body.remark !== undefined) out.remark = String(body.remark || '').slice(0, 500)
@@ -395,17 +408,20 @@ export async function onRequest(context) {
 
       if (request.method === 'POST' && !idSeg) {
         const body = await request.json().catch(() => ({}))
-        if (body.group_key === undefined || body.candidates === undefined) return fail('group_key / candidates 必填')
+        const hasKey = body.group_key !== undefined || (body.app_key && body.scene_key)
+        if (!hasKey || body.candidates === undefined) return fail('group_key（或 app_key + scene_key）与 candidates 必填')
         const v = await validateGroupBody(body)
         if (v.error) return fail(v.error)
         try {
           const res = await db
             .prepare(
-              `INSERT INTO gateway_groups (group_key, name, candidates, status, remark, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?)`,
+              `INSERT INTO gateway_groups (group_key, app_key, scene_key, name, candidates, status, remark, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
             .bind(
               v.value.group_key,
+              v.value.app_key || '',
+              v.value.scene_key || '',
               v.value.name || v.value.group_key,
               v.value.candidates,
               v.value.status ?? 1,
@@ -429,6 +445,8 @@ export async function onRequest(context) {
         if (v.error) return fail(v.error)
         const merged = {
           group_key: v.value.group_key ?? cur.group_key,
+          app_key: v.value.app_key !== undefined ? v.value.app_key : (cur.app_key || ''),
+          scene_key: v.value.scene_key !== undefined ? v.value.scene_key : (cur.scene_key || ''),
           name: v.value.name !== undefined ? v.value.name : cur.name,
           candidates: v.value.candidates ?? cur.candidates,
           status: v.value.status ?? cur.status,
@@ -437,9 +455,9 @@ export async function onRequest(context) {
         try {
           await db
             .prepare(
-              `UPDATE gateway_groups SET group_key = ?, name = ?, candidates = ?, status = ?, remark = ?, updated_at = ? WHERE id = ?`,
+              `UPDATE gateway_groups SET group_key = ?, app_key = ?, scene_key = ?, name = ?, candidates = ?, status = ?, remark = ?, updated_at = ? WHERE id = ?`,
             )
-            .bind(merged.group_key, merged.name, merged.candidates, merged.status, merged.remark, nowSql(), id)
+            .bind(merged.group_key, merged.app_key, merged.scene_key, merged.name, merged.candidates, merged.status, merged.remark, nowSql(), id)
             .run()
         } catch (err) {
           if (/UNIQUE/i.test(String(err))) return fail(`group_key 已存在: ${merged.group_key}`, 409)
