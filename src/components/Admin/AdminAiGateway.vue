@@ -1257,6 +1257,12 @@ const formatDuration = (ms?: number | null): string => {
           <el-table-column label="耗时" width="88">
             <template #default="{ row }">{{ formatDuration(row.duration_ms) }}</template>
           </el-table-column>
+          <el-table-column label="消耗" width="95">
+            <template #default="{ row }">
+              <el-tag v-if="Number(row.cost || 0) > 0" size="small" type="warning">{{ Number(row.cost) }} 积分</el-tag>
+              <span v-else class="text-xs text-ink-400">免费</span>
+            </template>
+          </el-table-column>
           <el-table-column label="tokens(in/out)" width="120">
             <template #default="{ row }">
               <span v-if="row.input_tokens || row.output_tokens">{{ row.input_tokens }} / {{ row.output_tokens }}</span>
@@ -1526,6 +1532,7 @@ const formatDuration = (ms?: number | null): string => {
           </span>
           <span>首字：{{ formatDuration(logDetail.row.ttft_ms) }}</span>
           <span>总耗时：{{ formatDuration(logDetail.row.duration_ms) }}</span>
+          <span>消耗：{{ Number(logDetail.row.cost || 0) > 0 ? `${Number(logDetail.row.cost)} 积分` : '免费' }}</span>
           <span>tokens：{{ logDetail.row.input_tokens || 0 }} in / {{ logDetail.row.output_tokens || 0 }} out</span>
           <span v-if="logDetail.row.finish_reason">结束：{{ logDetail.row.finish_reason }}</span>
         </div>

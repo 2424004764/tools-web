@@ -166,6 +166,7 @@ export async function onRequest(context) {
         error: outcome.ok ? '' : outcome.error,
         requestBody: requestLogBody(),
         attemptsDetail: attemptsDetailOf(outcome),
+        cost: outcome.ok && outcome.used?.billingMode === 'per_call' ? Number(outcome.used.pricePerCall || 0) : 0,
         ...(outcome.ok ? { ttftMs: Date.now() - t0 } : {}), // 非流式首字=响应唯一一次到达
         ...extra,
       }),
@@ -235,6 +236,7 @@ export async function onRequest(context) {
             outputTokens: stats.usage?.output_tokens || 0,
             finishReason: stats.finishReason || (stats.streamError ? 'error' : 'stop'),
             attemptsDetail: attemptsDetailOf(outcome),
+            cost: !stats.streamError && outcome.used?.billingMode === 'per_call' ? Number(outcome.used.pricePerCall || 0) : 0,
           }),
         )
       })

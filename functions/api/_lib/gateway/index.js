@@ -557,8 +557,8 @@ export async function logGatewayCall(db, row) {
       .prepare(
         `INSERT INTO gateway_logs
          (uid, capability, group_key, provider_slug, model_id, ok, http_status, duration_ms, attempts, error,
-          request_body, response_body, ttft_ms, input_tokens, output_tokens, finish_reason, attempts_detail)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          request_body, response_body, ttft_ms, input_tokens, output_tokens, finish_reason, attempts_detail, cost)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         row.uid || '',
@@ -578,6 +578,7 @@ export async function logGatewayCall(db, row) {
         Math.max(0, Math.min(row.outputTokens || 0, 2147483647)),
         String(row.finishReason || '').slice(0, 32),
         String(row.attemptsDetail || '').slice(0, 16384),
+        Math.max(0, Number(row.cost || 0)),
       )
       .run()
   } catch (err) {

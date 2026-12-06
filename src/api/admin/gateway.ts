@@ -107,6 +107,8 @@ export interface GatewayLog {
   finish_reason: string
   /** 容灾尝试链明细 JSON：[{provider, model_id, status, durationMs, error?}] */
   attempts_detail: string
+  /** 本次调用消耗（按次固定收费模型成功时记入） */
+  cost?: number
   created_at: string
 }
 

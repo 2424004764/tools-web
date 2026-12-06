@@ -106,7 +106,7 @@ export async function resolveGatewayChain(db, { groupKey, modelId, capability })
   let modelRows = []
   try {
     const res = await db
-      .prepare(`SELECT id, provider_id, model_id, name, capabilities, status FROM gateway_models WHERE id IN (${mph})`)
+      .prepare(`SELECT id, provider_id, model_id, name, capabilities, billing_mode, price_per_call, status FROM gateway_models WHERE id IN (${mph})`)
       .bind(...wantIds)
       .all()
     modelRows = res.results || []
@@ -179,6 +179,8 @@ export async function resolveGatewayChain(db, { groupKey, modelId, capability })
       protocol: p.protocol,
       baseUrl: normalizeBaseUrl(p.base_url),
       apiKey: p.api_key.trim(),
+      billingMode: m.billing_mode || 'free',
+      pricePerCall: Number(m.price_per_call || 0),
     })
   }
 
