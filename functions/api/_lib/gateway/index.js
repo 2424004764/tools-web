@@ -341,6 +341,15 @@ function entryPerCallCost(entry) {
   return Number.isFinite(p) && p > 0 ? Math.round(p * 10000) / 10000 : 0
 }
 
+function buildGatewayBillingLabel(group, entry, fallbackLabel) {
+  const modelId = entry?.modelId || ''
+  if (group?.key) {
+    const groupPart = group.name && group.name !== group.key ? `${group.name} (${group.key})` : group.key
+    return modelId ? `${groupPart} · ${modelId}` : groupPart
+  }
+  return modelId || fallbackLabel
+}
+
 async function deductGatewayCredits(db, uid, amount, reason) {
   const now = nowSqlUtc()
   const res = await db
@@ -352,8 +361,9 @@ async function deductGatewayCredits(db, uid, amount, reason) {
     .bind(amount, amount, now, uid, amount)
     .run()
   if ((res?.meta?.changes ?? res?.changes ?? 0) === 0) {
-    return false
+    return null
   }
+  const txId = crypto.randomUUID()
   try {
     await db
       .prepare(
@@ -361,12 +371,12 @@ async function deductGatewayCredits(db, uid, amount, reason) {
            (id, uid, type, amount, balance_after, reason, operator_uid, source, created_at)
          VALUES (?, ?, 'deduct', ?, (SELECT balance FROM user_credits WHERE uid = ?), ?, 'SYSTEM', 'ai_gateway', ?)`,
       )
-      .bind(crypto.randomUUID(), uid, amount, uid, String(reason || 'AI网关调用').slice(0, 100), now)
+      .bind(txId, uid, amount, uid, String(reason || 'AI网关调用').slice(0, 100), now)
       .run()
   } catch (e) {
     console.error('[ai-gateway] write deduct tx failed:', e)
   }
-  return true
+  return txId
 }
 
 async function refundGatewayCredits(db, uid, amount, reason) {
@@ -394,11 +404,13 @@ async function refundGatewayCredits(db, uid, amount, reason) {
   }
 }
 
-async function runWithGatewayBilling(db, uid, label, chain, execFn) {
+async function runWithGatewayBilling(db, uid, group, fallbackLabel, chain, execFn) {
+  const preLabel = buildGatewayBillingLabel(group, chain[0], fallbackLabel)
   const preCost = uid ? entryPerCallCost(chain[0]) : 0
+  let deductTxId = null
   if (preCost > 0) {
-    const ok = await deductGatewayCredits(db, uid, preCost, `AI网关调用: ${label}`)
-    if (!ok) {
+    deductTxId = await deductGatewayCredits(db, uid, preCost, `AI网关调用: ${preLabel}`)
+    if (!deductTxId) {
       return {
         ok: false,
         reason: 'insufficient_credits',
@@ -415,9 +427,20 @@ async function runWithGatewayBilling(db, uid, label, chain, execFn) {
     outcome = await execFn()
   } catch (err) {
     if (preCost > 0) {
-      await refundGatewayCredits(db, uid, preCost, `AI网关调用异常退款: ${label}`)
+      await refundGatewayCredits(db, uid, preCost, `AI网关调用异常退款: ${preLabel}`)
     }
     throw err
+  }
+
+  const finalLabel = buildGatewayBillingLabel(group, outcome.used || chain[0], fallbackLabel)
+  // 若降级切换了实际命中的模型，同步刷新扣费流水的说明为最终命中模型
+  if (deductTxId && outcome.ok && outcome.used && outcome.used.modelId !== chain[0]?.modelId) {
+    try {
+      await db
+        .prepare(`UPDATE credit_transactions SET reason = ? WHERE id = ?`)
+        .bind(`AI网关调用: ${finalLabel}`.slice(0, 100), deductTxId)
+        .run()
+    } catch { /* ignore */ }
   }
 
   const actualCost = outcome.ok ? entryPerCallCost(outcome.used) : 0
@@ -427,10 +450,10 @@ async function runWithGatewayBilling(db, uid, label, chain, execFn) {
       db,
       uid,
       diff,
-      outcome.ok ? `AI网关降级差价退还: ${label}` : `AI网关调用失败退款: ${label}`,
+      outcome.ok ? `AI网关降级差价退还: ${finalLabel}` : `AI网关调用失败退款: ${preLabel}`,
     )
   } else if (uid && preCost === 0 && actualCost > 0) {
-    await deductGatewayCredits(db, uid, actualCost, `AI网关调用: ${label}`)
+    await deductGatewayCredits(db, uid, actualCost, `AI网关调用: ${finalLabel}`)
   }
 
   return outcome
@@ -465,8 +488,7 @@ export async function runGatewayChat(db, opts = {}) {
   }
 
   const attempt = stream ? makeChatStreamAttempt(norm.value, fetchImpl) : makeChatJsonAttempt(norm.value, fetchImpl)
-  const label = resolved.group?.key || resolved.chain[0]?.modelId || String(modelId || 'chat')
-  const outcome = await runWithGatewayBilling(db, uid, label, resolved.chain, () =>
+  const outcome = await runWithGatewayBilling(db, uid, resolved.group, String(modelId || 'chat'), resolved.chain, () =>
     runChainWithFailover(resolved.chain, {
       attempt,
       totalTimeoutMs,
@@ -503,8 +525,7 @@ export async function runGatewayImageGen(db, opts = {}) {
     return { ok: false, reason: 'no-upstream', status: 503, error: describeSkipped(resolved.skipped), attempts: [], ...resolved, totalDurationMs: 0 }
   }
 
-  const label = resolved.group?.key || resolved.chain[0]?.modelId || String(modelId || 'image_gen')
-  const outcome = await runWithGatewayBilling(db, uid, label, resolved.chain, () =>
+  const outcome = await runWithGatewayBilling(db, uid, resolved.group, String(modelId || 'image_gen'), resolved.chain, () =>
     runChainWithFailover(resolved.chain, {
       attempt: makeImageGenAttempt({ prompt, size }, fetchImpl),
       totalTimeoutMs,
