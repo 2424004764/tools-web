@@ -40,7 +40,7 @@ const typeLabel = (t: string) => {
 }
 
 // 流水来源。迁移前的老数据为 null → 展示"未知"
-const sourceLabel = (s: 'system' | 'admin' | 'tool' | 'recharge' | null | undefined) => {
+const sourceLabel = (s: string | null | undefined) => {
   switch (s) {
     case 'system':
       return '系统'
@@ -50,6 +50,10 @@ const sourceLabel = (s: 'system' | 'admin' | 'tool' | 'recharge' | null | undefi
       return '工具'
     case 'recharge':
       return '兑换码'
+    case 'oauth':
+      return '子站应用'
+    case 'ai_gateway':
+      return 'AI 网关'
     default:
       return '未知'
   }
