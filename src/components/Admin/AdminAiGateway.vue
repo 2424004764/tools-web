@@ -1061,11 +1061,19 @@ const onTabChange = (name: string | number) => {
 
 <template>
   <div>
-    <div class="flex flex-wrap items-end gap-3 mb-4">
+    <div class="flex flex-wrap items-center gap-3 mb-4">
       <h2 class="text-xl font-semibold text-ink-900 mr-auto">AI 网关</h2>
       <span class="text-xs text-ink-400">
         统一接入各厂商 AI（openai / anthropic / gemini 协议），调度组自动容灾切换；子站统一走 /api/ai-gateway
       </span>
+      <a
+        href="/oauth/docs"
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-accent-600 bg-accent-50 hover:bg-accent-100 border border-accent-200 transition-colors"
+      >
+        接入文档（Agent 可读） ↗
+      </a>
     </div>
 
     <el-tabs v-model="activeTab" @tab-change="onTabChange">

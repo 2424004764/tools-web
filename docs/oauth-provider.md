@@ -483,6 +483,47 @@ data: [DONE]
 
 OpenAI 兼容端点的错误为 OpenAI 格式 `{ "error": { "message", "type" } }`，状态码语义相同。
 
+### 应用 → 场景路由与 Function Calling（Agent 接入速查）
+
+如果将本页提供给 AI 编程 Agent（如 Cursor / Claude Code / Antigravity）阅读以自动完成子站 AI 接入，遵循以下约定即可：
+
+1. **统一端点（OpenAI 兼容，推荐）**：
+   - `POST https://tool.fologde.com/api/ai-gateway/v1/chat/completions`
+   - 若使用官方 `openai` SDK，设置 `baseURL: "https://tool.fologde.com/api/ai-gateway/v1"`。
+2. **认证方式（`Authorization: Bearer <token>`，二选一）**：
+   - 子站 OAuth 登录拿到的 `oat_xxx`（授权 `scope` 需包含 `ai`）；
+   - 或主站 7 天登录 JWT（过期后触发重新登录换新）。
+3. **按「应用 → 场景」选择模型与自动降级**：
+   - 在后台「AI 网关 → 调度组」为每个应用的每个场景创建一条配置（`app_key` + `scene_key` 自动生成 `group_key = "<app_key>:<scene_key>"`，候选链按 `priority` 升序自动容灾降级）。
+   - 调用方在请求体里直接传 `model: "<app_key>:<scene_key>"`（例如 `"weatherfit:suggestion"`）；也支持通过请求头 `X-Gateway-App` + `X-Gateway-Scene` 指定。
+   - **不要**在子站硬编码具体厂商或底层模型名，后续在后台随时调整主模型与降级顺序，子站零改代码。
+4. **支持参数**：
+   - 标准对话：`messages`（支持 `system` / `user` / `assistant` / `tool` 角色及多模态 `image_url`）、`stream`（`true` 返回标准 OpenAI SSE）、`temperature`、`top_p`、`max_tokens`、`stop`。
+   - **Function Calling（三协议统一转换）**：支持 `tools`、`tool_choice`、`parallel_tool_calls`，非流式与流式均按 OpenAI 格式返回 `tool_calls`；回传工具结果使用 `role: "tool"` + `tool_call_id`。
+   - **JSON 模式**：支持 `response_format: { "type": "json_object" }`。
+
+```ts
+// 子站最小调用模板（fetch，无需额外 SDK）
+const res = await fetch('https://tool.fologde.com/api/ai-gateway/v1/chat/completions', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`, // oat_xxx 或 7 天登录 JWT
+  },
+  body: JSON.stringify({
+    model: 'weatherfit:suggestion', // <app_key>:<scene_key>
+    messages: [{ role: 'user', content: '给一句中文穿搭建议' }],
+    stream: false,
+    // 可选：tools, tool_choice, response_format
+  }),
+})
+if (res.status === 401) {
+  // 凭证失效或 7 天 JWT 过期，引导用户重新登录
+}
+const data = await res.json()
+const content = data.choices?.[0]?.message?.content
+```
+
 ## 错误处理
 
 
