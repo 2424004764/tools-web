@@ -1056,6 +1056,13 @@ const onTabChange = (name: string | number) => {
   if (name === 'models') loadModels()
   if (name === 'groups') loadGroups()
 }
+
+// 耗时格式化：>= 1000ms 显示秒（保留 2 位小数），< 1000ms 显示毫秒
+const formatDuration = (ms?: number | null): string => {
+  if (ms == null || !Number.isFinite(ms) || ms <= 0) return '-'
+  if (ms < 1000) return `${Math.round(ms)}ms`
+  return `${(ms / 1000).toFixed(2)}s`
+}
 </script>
 
 <template>
@@ -1227,11 +1234,11 @@ const onTabChange = (name: string | number) => {
           <el-table-column label="状态码" width="72">
             <template #default="{ row }">{{ row.http_status || '-' }}</template>
           </el-table-column>
-          <el-table-column label="首字(ms)" width="85">
-            <template #default="{ row }">{{ row.ttft_ms ? row.ttft_ms : '-' }}</template>
+          <el-table-column label="首字" width="85">
+            <template #default="{ row }">{{ formatDuration(row.ttft_ms) }}</template>
           </el-table-column>
-          <el-table-column label="耗时(ms)" width="88">
-            <template #default="{ row }">{{ row.duration_ms }}</template>
+          <el-table-column label="耗时" width="88">
+            <template #default="{ row }">{{ formatDuration(row.duration_ms) }}</template>
           </el-table-column>
           <el-table-column label="tokens(in/out)" width="120">
             <template #default="{ row }">
@@ -1372,7 +1379,7 @@ const onTabChange = (name: string | number) => {
             <div v-if="pg.meta" class="mt-3 pt-3 border-t text-xs text-ink-400 space-y-1">
               <div>
                 命中：<el-tag size="small" type="success">{{ pg.meta.provider }}/{{ pg.meta.model }}</el-tag>
-                <span v-if="pg.meta.duration_ms" class="ml-2">{{ pg.meta.duration_ms }}ms</span>
+                <span v-if="pg.meta.duration_ms" class="ml-2">{{ formatDuration(pg.meta.duration_ms) }}</span>
               </div>
               <div v-if="renderAttempts(pg.meta)" class="break-all">尝试链：{{ renderAttempts(pg.meta) }}</div>
             </div>
@@ -1490,8 +1497,8 @@ const onTabChange = (name: string | number) => {
           <span :class="logDetail.row.ok ? 'text-green-600' : 'text-red-500'">
             {{ logDetail.row.ok ? '成功' : '失败' }}（HTTP {{ logDetail.row.http_status || '-' }}）
           </span>
-          <span>首字：{{ logDetail.row.ttft_ms ? logDetail.row.ttft_ms + 'ms' : '-' }}</span>
-          <span>总耗时：{{ logDetail.row.duration_ms }}ms</span>
+          <span>首字：{{ formatDuration(logDetail.row.ttft_ms) }}</span>
+          <span>总耗时：{{ formatDuration(logDetail.row.duration_ms) }}</span>
           <span>tokens：{{ logDetail.row.input_tokens || 0 }} in / {{ logDetail.row.output_tokens || 0 }} out</span>
           <span v-if="logDetail.row.finish_reason">结束：{{ logDetail.row.finish_reason }}</span>
         </div>
