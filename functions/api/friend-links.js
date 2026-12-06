@@ -9,6 +9,15 @@ const MAX_CONTACT = 80
 const MAX_URL = 500
 const SUBMIT_LIMIT_PER_IP_PER_DAY = 5
 
+const FRIEND_LINKS_TTL_MS = 300_000
+const FRIEND_LINKS_CACHE_HEADERS = { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' }
+let friendLinksCache = null // { at: number, items: Array }
+let friendLinksInflight = null
+
+export function invalidateFriendLinksCache() {
+  friendLinksCache = null
+}
+
 function getClientIp(request) {
   const cf = request.headers.get('CF-Connecting-IP')
   if (cf) return cf.trim()
@@ -89,16 +98,30 @@ export async function onRequest(context) {
 
   try {
     if (request.method === 'GET') {
-      const list = await db
-        .prepare(
-          `SELECT id, name, url, description
-           FROM friend_links
-           WHERE status = 'approved'
-           ORDER BY sort_order ASC, created_at DESC
-           LIMIT 100`,
-        )
-        .all()
-      return ApiResponse.success({ data: (list.results || []).map(publicItem) }, origin)
+      const now = Date.now()
+      if (friendLinksCache && now - friendLinksCache.at < FRIEND_LINKS_TTL_MS) {
+        return ApiResponse.success({ data: friendLinksCache.items }, origin, 200, FRIEND_LINKS_CACHE_HEADERS)
+      }
+      if (!friendLinksInflight) {
+        friendLinksInflight = (async () => {
+          const list = await db
+            .prepare(
+              `SELECT id, name, url, description
+               FROM friend_links
+               WHERE status = 'approved'
+               ORDER BY sort_order ASC, created_at DESC
+               LIMIT 100`,
+            )
+            .all()
+          const items = (list.results || []).map(publicItem)
+          friendLinksCache = { at: Date.now(), items }
+          return items
+        })().finally(() => {
+          friendLinksInflight = null
+        })
+      }
+      const items = await friendLinksInflight
+      return ApiResponse.success({ data: items }, origin, 200, FRIEND_LINKS_CACHE_HEADERS)
     }
 
     if (request.method === 'POST') {

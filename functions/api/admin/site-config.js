@@ -4,6 +4,9 @@
 // 备注属于代码维护的固定说明：每次写库都会刷新 remark 列，保证直接查表时各项含义可读。
 // 鉴权已在 _middleware.js 完成。
 
+import { invalidateSiteConfigCache } from '../site-config.js'
+import { invalidateBootstrapCache } from '../bootstrap.js'
+
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
@@ -257,6 +260,8 @@ export async function onRequest(context) {
           .run()
       }
 
+      invalidateSiteConfigCache()
+      invalidateBootstrapCache()
       return json(await loadConfig(db))
     }
 

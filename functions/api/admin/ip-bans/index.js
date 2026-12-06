@@ -6,7 +6,7 @@
 // 封禁键规则：IPv4 存完整地址；IPv6 统一按 /64 网段封禁（normalizeBanKey）。
 // 中间件侧有 ~15s 的 isolate 缓存，封禁/解封最迟 15 秒生效。
 
-import { normalizeBanKey } from '../../../utils/ip-ban.js'
+import { normalizeBanKey, invalidateBanCache } from '../../../utils/ip-ban.js'
 
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -89,6 +89,8 @@ export async function onRequest(context) {
         )
         .bind(crypto.randomUUID(), key, original, reason, adminUid, adminEmail)
         .run()
+
+      invalidateBanCache()
 
       // ON CONFLICT 命中时插入的 id 不生效，按封禁键回查真实行
       const rule = await db

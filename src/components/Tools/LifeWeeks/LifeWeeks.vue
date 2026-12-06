@@ -12,6 +12,8 @@ const info = reactive({
 
 const birthDate = ref('1998-06-15')
 const lifeYears = ref(80)
+// 预渲染（Puppeteer webdriver）跳过 4,160 个周格子的静态 HTML 展开，避免产物膨胀至 600KB+；真实浏览器立即渲染
+const showWeekMatrix = typeof navigator === 'undefined' ? false : !navigator.webdriver
 
 const stats = computed(() => {
   const birth = new Date(birthDate.value)
@@ -97,7 +99,7 @@ const getWeekColor = (weekIndex: number) => {
       </div>
 
       <!-- 人生周矩阵：每行 52 周 = 1 年 -->
-      <div class="overflow-x-auto pb-2">
+      <div v-if="showWeekMatrix" class="overflow-x-auto pb-2">
         <div class="min-w-[540px] space-y-1">
           <div v-for="year in lifeYears" :key="year" class="flex items-center gap-1">
             <span class="w-7 text-[10px] text-gray-400 text-right pr-1 tabular-nums">{{ year % 5 === 0 || year === 1 ? (isEn ? `${year}y` : `${year}岁`) : '' }}</span>

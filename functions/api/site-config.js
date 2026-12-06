@@ -14,6 +14,7 @@ const PUBLIC_KEYS = [
   'giscus_category',
   'giscus_category_id',
   'giscus_mapping',
+  'products_matrix',
   'recharge_mode',
   'recharge_contact_qq',
   'recharge_packages',
@@ -26,9 +27,19 @@ const DEFAULTS = {
   giscus_category: 'General',
   giscus_category_id: '',
   giscus_mapping: 'title',
+  products_matrix: '',
   recharge_mode: 'faka',
   recharge_contact_qq: '',
   recharge_packages: '',
+}
+
+const SITE_CONFIG_TTL_MS = 120_000
+const SITE_CONFIG_CACHE_HEADERS = { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=120' }
+let siteConfigCache = null // { at: number, map: object }
+let siteConfigInflight = null
+
+export function invalidateSiteConfigCache() {
+  siteConfigCache = null
 }
 
 // 归一化评论系统类型（白名单外一律视为默认 giscus）
@@ -50,14 +61,26 @@ function buildGiscusPayload(map, include) {
 }
 
 async function loadMap(db) {
-  const rows = await db.prepare(`SELECT key, value FROM site_config`).all()
-  const map = { ...DEFAULTS }
-  for (const row of rows.results || []) {
-    if (PUBLIC_KEYS.includes(row.key) && row.value != null && row.value !== '') {
-      map[row.key] = row.value
-    }
+  const now = Date.now()
+  if (siteConfigCache && now - siteConfigCache.at < SITE_CONFIG_TTL_MS) {
+    return siteConfigCache.map
   }
-  return map
+  if (!siteConfigInflight) {
+    siteConfigInflight = (async () => {
+      const rows = await db.prepare(`SELECT key, value FROM site_config`).all()
+      const map = { ...DEFAULTS }
+      for (const row of rows.results || []) {
+        if (PUBLIC_KEYS.includes(row.key) && row.value != null && row.value !== '') {
+          map[row.key] = row.value
+        }
+      }
+      siteConfigCache = { at: Date.now(), map }
+      return map
+    })().finally(() => {
+      siteConfigInflight = null
+    })
+  }
+  return siteConfigInflight
 }
 
 export async function onRequest(context) {
@@ -90,29 +113,28 @@ export async function onRequest(context) {
   }
 
   try {
+    const map = await loadMap(db)
+
     if (configKey === 'products') {
       // 「更多产品」：未配置（null）时前端回退内置默认列表；配置为空数组表示全部隐藏
-      const row = await db
-        .prepare(`SELECT value FROM site_config WHERE key = 'products_matrix'`)
-        .first()
-      return ApiResponse.success({ data: { products: parseEnabledProducts(row?.value) } }, origin)
+      return ApiResponse.success({ data: { products: parseEnabledProducts(map.products_matrix) } }, origin, 200, SITE_CONFIG_CACHE_HEADERS)
     }
 
     if (configKey === 'recharge') {
       // 充值页展示方式：mode = faka 展示套餐并跳发卡网，contact = 联系站长（仅此模式返回 QQ）
-      const map = await loadMap(db)
-      return ApiResponse.success({ data: buildRechargePayload(map) }, origin)
+      return ApiResponse.success({ data: buildRechargePayload(map) }, origin, 200, SITE_CONFIG_CACHE_HEADERS)
     }
 
-    const map = await loadMap(db)
     const effectiveSystem = normalizeSystem(map.comment_system)
 
     if (configKey === 'comment_system') {
-      return ApiResponse.success({ data: { comment_system: effectiveSystem } }, origin)
+      return ApiResponse.success({ data: { comment_system: effectiveSystem } }, origin, 200, SITE_CONFIG_CACHE_HEADERS)
     }
     return ApiResponse.success(
       { data: buildGiscusPayload(map, effectiveSystem === 'giscus') },
       origin,
+      200,
+      SITE_CONFIG_CACHE_HEADERS,
     )
   } catch (error) {
     console.error('site-config API error:', error)

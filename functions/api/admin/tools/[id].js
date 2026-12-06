@@ -4,6 +4,10 @@
 //
 // 鉴权已在 _middleware.js 完成。
 
+import { invalidateToolSwitchCache } from '../../../utils/tool-switch.js'
+import { invalidatePublicToolsCache } from '../../tools.js'
+import { invalidateHotToolsCache } from '../../tools/hot.js'
+
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'PUT, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
@@ -88,6 +92,10 @@ export async function onRequest(context) {
 
     const changes = result.meta?.changes ?? result.changes ?? 0
     if (changes === 0) return jsonError('工具不存在', 404)
+
+    invalidateToolSwitchCache()
+    invalidatePublicToolsCache()
+    invalidateHotToolsCache()
 
     // 返回最新行（分类名称以 tool_categories 表为准）
     const row = await db

@@ -10,9 +10,14 @@
 //
 // 容错：加载失败一律 fail-open（视为无封禁），绝不能因封禁系统故障拖垮整站。
 
-const BAN_CACHE_TTL_MS = 15_000
+const BAN_CACHE_TTL_MS = 120_000
 
 let banCache = { loadedAt: 0, keys: new Set() }
+let banInflight = null
+
+export function invalidateBanCache() {
+  banCache = { loadedAt: 0, keys: banCache.keys }
+}
 
 // ============ IP → 封禁键规范化 ============
 
@@ -70,18 +75,25 @@ export async function getActiveBanKeys(db) {
   if (now - banCache.loadedAt < BAN_CACHE_TTL_MS) return banCache.keys
   if (!db) return banCache.keys
 
-  try {
-    const rows = await db
-      .prepare(`SELECT ip FROM ip_bans WHERE expires_at IS NULL OR expires_at > datetime('now')`)
-      .all()
-    banCache = { loadedAt: now, keys: new Set((rows.results || []).map((r) => r.ip)) }
-  } catch (e) {
-    // 表未迁移 / D1 抖动：沿用旧缓存（从未加载过则视为无封禁），
-    // 并同样推迟 15s 再试，避免 D1 故障时每个请求都打库
-    console.error('[ip-ban] load ip_bans failed:', e?.message || e)
-    banCache = { loadedAt: now, keys: banCache.keys }
+  if (!banInflight) {
+    banInflight = (async () => {
+      try {
+        const rows = await db
+          .prepare(`SELECT ip FROM ip_bans WHERE expires_at IS NULL OR expires_at > datetime('now')`)
+          .all()
+        banCache = { loadedAt: Date.now(), keys: new Set((rows.results || []).map((r) => r.ip)) }
+      } catch (e) {
+        // 表未迁移 / D1 抖动：沿用旧缓存（从未加载过则视为无封禁），
+        // 并同样推迟窗口再试，避免 D1 故障时每个请求都打库
+        console.error('[ip-ban] load ip_bans failed:', e?.message || e)
+        banCache = { loadedAt: Date.now(), keys: banCache.keys }
+      } finally {
+        banInflight = null
+      }
+      return banCache.keys
+    })()
   }
-  return banCache.keys
+  return banInflight
 }
 
 export async function isIpBanned(db, ip) {

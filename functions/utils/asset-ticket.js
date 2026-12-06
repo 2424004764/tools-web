@@ -71,11 +71,11 @@ export async function verifyAssetTicket(ticket, secret) {
 }
 
 /**
- * 票据 Set-Cookie 值。Path 限定 /js：只有代码 chunk 请求会携带，
- * 不会随 /api/* 等业务请求外发。
+ * 票据 Set-Cookie 值。Path 限定 /admin-js：只有后台管理 chunk 请求会携带，
+ * 不会随公开 /js/* 或 /api/* 等请求外发。
  */
 export function assetTicketCookie(ticket) {
-  return `${ASSET_TICKET_COOKIE}=${ticket}; HttpOnly; Secure; SameSite=Lax; Path=/js; Max-Age=${ASSET_TICKET_TTL_SECONDS}`
+  return `${ASSET_TICKET_COOKIE}=${ticket}; HttpOnly; Secure; SameSite=Lax; Path=/admin-js; Max-Age=${ASSET_TICKET_TTL_SECONDS}`
 }
 
 /** 从 Cookie 请求头解析键值对 */

@@ -340,27 +340,12 @@ export async function getSlowQueries(db) {
     const weekStartDateStr = fmtDate(weekStart)
     const monthStartDateStr = `${utc8.getUTCFullYear()}-${String(utc8.getUTCMonth() + 1).padStart(2, '0')}-01`
 
-    slowQueryToday =
-      (
-        await db
-          .prepare(`SELECT COUNT(*) AS c FROM slow_query_logs WHERE date(created_at, '+8 hours') >= ?`)
-          .bind(todayDateStr)
-          .first()
-      )?.c || 0
-    slowQueryWeek =
-      (
-        await db
-          .prepare(`SELECT COUNT(*) AS c FROM slow_query_logs WHERE date(created_at, '+8 hours') >= ?`)
-          .bind(weekStartDateStr)
-          .first()
-      )?.c || 0
-    slowQueryMonth =
-      (
-        await db
-          .prepare(`SELECT COUNT(*) AS c FROM slow_query_logs WHERE date(created_at, '+8 hours') >= ?`)
-          .bind(monthStartDateStr)
-          .first()
-      )?.c || 0
+    // slow_query_logs.created_at 存储为 UTC 'YYYY-MM-DD HH:MM:SS'：
+    // 将 UTC+8 日期转换放到右侧常量参数，避免对列套 date(...) 导致 idx_slow_query_logs_created_at 失效全表扫描
+    const countSinceSql = `SELECT COUNT(*) AS c FROM slow_query_logs WHERE created_at >= datetime(? || ' 00:00:00', '-8 hours')`
+    slowQueryToday = (await db.prepare(countSinceSql).bind(todayDateStr).first())?.c || 0
+    slowQueryWeek = (await db.prepare(countSinceSql).bind(weekStartDateStr).first())?.c || 0
+    slowQueryMonth = (await db.prepare(countSinceSql).bind(monthStartDateStr).first())?.c || 0
   } catch (e) {
     console.warn('[admin/dashboard] slow_query 聚合失败（可能表未创建）:', e?.message || e)
   }

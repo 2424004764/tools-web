@@ -1,4 +1,5 @@
 import { functionsRequest } from '@/utils/functionsRequest'
+import { fetchSiteBootstrap, clearSiteBootstrapCache } from '@/api/bootstrap'
 import { DEFAULT_PRODUCTS, type ProductInfo } from '@/components/Layout/Header/products'
 
 export type CommentSystemType = 'giscus' | 'custom' | 'disabled'
@@ -72,12 +73,18 @@ export async function fetchCommentSystem(force = false): Promise<CommentSystemTy
   if (!force && cachedSystem) return cachedSystem
   if (!force && systemPromise) return systemPromise
 
-  systemPromise = functionsRequest
-    .get('/api/site-config?config_key=comment_system')
-    .then((res) => {
-      cachedSystem = res.data.data.comment_system as CommentSystemType
-      return cachedSystem
-    })
+  systemPromise = (async () => {
+    if (!force) {
+      const boot = await fetchSiteBootstrap()
+      if (boot?.comment_system) {
+        cachedSystem = boot.comment_system
+        return cachedSystem
+      }
+    }
+    const res = await functionsRequest.get('/api/site-config?config_key=comment_system')
+    cachedSystem = res.data.data.comment_system as CommentSystemType
+    return cachedSystem
+  })()
     .catch((err) => {
       console.warn('[site-config] 评论系统类型拉取失败，回退到 giscus', err)
       return 'giscus' as CommentSystemType
@@ -97,12 +104,18 @@ export async function fetchGiscusConfig(force = false): Promise<GiscusConfig> {
   if (!force && cachedGiscus) return cachedGiscus
   if (!force && giscusPromise) return giscusPromise
 
-  giscusPromise = functionsRequest
-    .get('/api/site-config?config_key=giscus')
-    .then((res) => {
-      cachedGiscus = res.data.data as GiscusConfig
-      return cachedGiscus
-    })
+  giscusPromise = (async () => {
+    if (!force) {
+      const boot = await fetchSiteBootstrap()
+      if (boot?.giscus) {
+        cachedGiscus = boot.giscus
+        return cachedGiscus
+      }
+    }
+    const res = await functionsRequest.get('/api/site-config?config_key=giscus')
+    cachedGiscus = res.data.data as GiscusConfig
+    return cachedGiscus
+  })()
     .catch((err) => {
       console.warn('[site-config] giscus 配置拉取失败，使用空配置', err)
       return EMPTY_GISCUS
@@ -123,13 +136,19 @@ export async function fetchProductsConfig(force = false): Promise<ProductInfo[]>
   if (!force && cachedProducts) return cachedProducts
   if (!force && productsPromise) return productsPromise
 
-  productsPromise = functionsRequest
-    .get('/api/site-config?config_key=products')
-    .then((res) => {
-      const list = res.data.data.products
-      cachedProducts = Array.isArray(list) ? normalizeProducts(list) : DEFAULT_PRODUCTS
-      return cachedProducts
-    })
+  productsPromise = (async () => {
+    if (!force) {
+      const boot = await fetchSiteBootstrap()
+      if (boot && 'products' in boot) {
+        cachedProducts = Array.isArray(boot.products) ? normalizeProducts(boot.products) : DEFAULT_PRODUCTS
+        return cachedProducts
+      }
+    }
+    const res = await functionsRequest.get('/api/site-config?config_key=products')
+    const list = res.data.data.products
+    cachedProducts = Array.isArray(list) ? normalizeProducts(list) : DEFAULT_PRODUCTS
+    return cachedProducts
+  })()
     .catch((err) => {
       console.warn('[site-config] 更多产品配置拉取失败，使用内置默认', err)
       return DEFAULT_PRODUCTS
@@ -214,6 +233,7 @@ function normalizeRechargePackages(list: unknown[]): RechargePackageInfo[] {
 
 /** 供设置保存成功后刷新缓存 */
 export function clearSiteConfigCache() {
+  clearSiteBootstrapCache()
   cachedSystem = null
   systemPromise = null
   cachedGiscus = null

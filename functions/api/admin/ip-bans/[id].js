@@ -2,6 +2,8 @@
 //   DELETE /api/admin/ip-bans/:id
 // 鉴权已在 _middleware.js 完成。
 
+import { invalidateBanCache } from '../../../utils/ip-ban.js'
+
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
@@ -37,6 +39,7 @@ export async function onRequest(context) {
     if (!existing) return jsonError('封禁规则不存在或已解除', 404)
 
     await db.prepare(`DELETE FROM ip_bans WHERE id = ?`).bind(id).run()
+    invalidateBanCache()
     return json({ id, deleted: true })
   } catch (err) {
     console.error('[admin/ip-bans] delete error:', err)

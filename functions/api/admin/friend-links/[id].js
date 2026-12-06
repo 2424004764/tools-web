@@ -3,6 +3,9 @@
 // DELETE /api/admin/friend-links/:id
 // 鉴权已在 _middleware.js 完成。
 
+import { invalidateFriendLinksCache } from '../../friend-links.js'
+import { invalidateBootstrapCache } from '../../bootstrap.js'
+
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'PUT, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
@@ -51,6 +54,8 @@ export async function onRequest(context) {
   try {
     if (request.method === 'DELETE') {
       await db.prepare(`DELETE FROM friend_links WHERE id = ?`).bind(id).run()
+      invalidateFriendLinksCache()
+    invalidateBootstrapCache()
       return json({ id, deleted: true })
     }
 
@@ -104,6 +109,8 @@ export async function onRequest(context) {
       .prepare(`UPDATE friend_links SET ${sets.join(', ')} WHERE id = ?`)
       .bind(...args)
       .run()
+    invalidateFriendLinksCache()
+    invalidateBootstrapCache()
 
     const row = await db
       .prepare(

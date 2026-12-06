@@ -27,12 +27,12 @@
 
 import { exec } from 'node:child_process'
 import os from 'node:os'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import puppeteer from 'puppeteer'
-// 与 functions/_middleware.js 同源的路由 meta 表（构建前由 generate-page-meta.mjs 生成）
-import pageMeta, { siteOrigin } from '../functions/_page-meta.js'
+// 构建前由 generate-page-meta.mjs 生成的路由 meta 表
+import pageMeta, { siteOrigin, appTitle } from '../functions/_page-meta.js'
 
 const root = process.cwd()
 const distDir = path.join(root, 'dist')
@@ -116,6 +116,38 @@ function injectPageMeta(html, route) {
   out = replaceMetaContent(out, 'og:url', meta.ogUrl)
   out = replaceMetaContent(out, 'twitter:title', meta.title)
   out = replaceMetaContent(out, 'twitter:description', meta.description)
+
+  // 工具页结构化数据（SoftwareApplication + BreadcrumbList）在构建期一并固化，
+  // 线上 _middleware.js 无需再读取几百 KB 的 HTML 做正则注入，可直接零拷贝流式透传。
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: meta.title,
+    description: meta.description,
+    url: meta.ogUrl,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Web',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
+  }
+  const graph = norm !== '/'
+    ? {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ld,
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: appTitle, item: `${siteOrigin}/` },
+              { '@type': 'ListItem', position: 2, name: meta.title, item: meta.ogUrl },
+            ],
+          },
+        ],
+      }
+    : ld
+  const ldJson = JSON.stringify(graph).replace(/</g, '\\u003c')
+  if (!out.includes('"@type":"SoftwareApplication"')) {
+    out = out.replace(/<\/head>/i, `  <script type="application/ld+json">${ldJson}</script>\n  </head>`)
+  }
   return out
 }
 
@@ -309,7 +341,19 @@ async function main() {
   console.log(`[prerender] 完成：${okRoutes.length}/${routes.length} 页，耗时 ${secs}s，并发 ${CONCURRENCY}`)
   console.log(`[prerender] 已拦截 ${blockedTracking} 条埋点请求（工具使用/PV 未污染线上统计）`)
   if (failedRoutes.length) {
-    console.error(`[prerender] ⚠️ ${failedRoutes.length} 页渲染失败（已退回 SPA 壳 + 中间件 meta 兜底）: ${failedRoutes.join(', ')}`)
+    // 单页 Puppeteer 超时时，仍以根壳 HTML 注入完整 SEO meta + JSON-LD 落盘，
+    // 保证线上 _middleware.js 对所有 SEO_PATHS 均可放心零拷贝透传
+    try {
+      const shellHtml = readFileSync(path.join(distDir, 'index.html'), 'utf-8')
+      for (const route of failedRoutes) {
+        const fallbackFile = path.join(distDir, route, 'index.html')
+        mkdirSync(path.dirname(fallbackFile), { recursive: true })
+        writeFileSync(fallbackFile, injectPageMeta(shellHtml, route))
+      }
+    } catch (e) {
+      console.warn('[prerender] 写入失败路由静态 meta 兜底异常:', e?.message || e)
+    }
+    console.error(`[prerender] ⚠️ ${failedRoutes.length} 页渲染失败（已写入静态 SEO 壳兜底）: ${failedRoutes.join(', ')}`)
   }
   // 全军覆没 = 预渲染完全失效，绝不能静默绿灯上线
   if (okRoutes.length === 0 && routes.length > 0) {

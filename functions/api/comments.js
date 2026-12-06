@@ -107,17 +107,21 @@ export async function onRequest(context) {
         .first()
       const total = totalRow?.c || 0
 
-      const list = await db
-        .prepare(
-          `SELECT id, nickname, avatar, content, created_at
-           FROM comments
-           WHERE page_path = ? AND status = 'approved' AND parent_id IS NULL
-           ORDER BY created_at DESC
-           LIMIT ? OFFSET ?`,
-        )
-        .bind(pagePath, pageSize, (page - 1) * pageSize)
-        .all()
-      const rows = list.results || []
+      // 绝大多数工具页评论数为 0：total=0 时直接跳过第二条明细 SQL，省掉一半无效查库
+      let rows = []
+      if (total > 0) {
+        const list = await db
+          .prepare(
+            `SELECT id, nickname, avatar, content, created_at
+             FROM comments
+             WHERE page_path = ? AND status = 'approved' AND parent_id IS NULL
+             ORDER BY created_at DESC
+             LIMIT ? OFFSET ?`,
+          )
+          .bind(pagePath, pageSize, (page - 1) * pageSize)
+          .all()
+        rows = list.results || []
+      }
 
       // 本页主评论的站长回复；父评论不在本页/非 approved 的回复自然不会挂载
       let repliesByParent = new Map()
@@ -158,6 +162,8 @@ export async function onRequest(context) {
           },
         },
         origin,
+        200,
+        { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=60' },
       )
     }
 

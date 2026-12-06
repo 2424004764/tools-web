@@ -1,4 +1,5 @@
 import { functionsRequest } from '@/utils/functionsRequest'
+import { fetchSiteBootstrap } from '@/api/bootstrap'
 
 export interface PublicFriendLink {
   id: string
@@ -15,6 +16,10 @@ export interface SubmitFriendLinkPayload {
 }
 
 export async function fetchApprovedFriendLinks(): Promise<PublicFriendLink[]> {
+  const boot = await fetchSiteBootstrap()
+  if (boot && Array.isArray(boot.friendLinks)) {
+    return boot.friendLinks
+  }
   const res = await functionsRequest.get('/api/friend-links')
   const data = res.data?.data
   return Array.isArray(data) ? data : []

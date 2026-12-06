@@ -532,12 +532,13 @@ export class CompanyModel extends Model {
 
 // API响应工具
 export class ApiResponse {
-  static success(data, origin, status = 200) {
+  static success(data, origin, status = 200, extraHeaders = null) {
     return new Response(JSON.stringify(data), {
       status,
       headers: {
         'Content-Type': 'application/json',
-        ...getCORSHeaders(origin)
+        ...getCORSHeaders(origin),
+        ...(extraHeaders || {})
       }
     })
   }

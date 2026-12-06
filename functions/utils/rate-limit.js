@@ -120,3 +120,31 @@ export async function clearAuthFails(kv, key) {
     await kv.delete(key)
   } catch (e) { /* 清理失败无碍 */ }
 }
+
+// ============ 轻量进程内窗口限流（用于高频埋点等非安全敏感场景，零 KV 读写开销）============
+const MEM_LIMIT_MAX_KEYS = 4096
+const memCounters = new Map()
+
+export function hitMemoryLimit(key, limit, windowSec) {
+  const now = Date.now()
+  const entry = memCounters.get(key)
+  if (!entry || entry.r <= now) {
+    if (memCounters.size >= MEM_LIMIT_MAX_KEYS) {
+      // 容量超限时先扫过期键；仍满则淘汰最早插入的键，杜绝内存泄漏
+      for (const [k, v] of memCounters) {
+        if (v.r <= now) memCounters.delete(k)
+      }
+      if (memCounters.size >= MEM_LIMIT_MAX_KEYS) {
+        const oldestKey = memCounters.keys().next().value
+        if (oldestKey !== undefined) memCounters.delete(oldestKey)
+      }
+    }
+    memCounters.set(key, { c: 1, r: now + windowSec * 1000 })
+    return { allowed: true }
+  }
+  if (entry.c >= limit) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.r - now) / 1000)) }
+  }
+  entry.c += 1
+  return { allowed: true }
+}

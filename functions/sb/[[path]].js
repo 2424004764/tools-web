@@ -118,6 +118,9 @@ async function handleRest(request, env, url) {
 // 非 JSON 帧（理论上是攻击载荷或协议损坏）原样放行——上游 Realtime 会自行拒绝，
 // 我们无法解析的帧也不可能解析出合法订阅。
 function inspectClientFrame(data) {
+  // 快速短路：绝大多数帧是 30s 心跳或广播消息，只要不含反斜杠转义（防 \uXXXX 编码绕过）
+  // 且不含 phx_join 字面量，JSON 解析结果绝不可能是 phx_join，直接跳过逐帧 JSON.parse
+  if (!data.includes('\\') && !data.includes('phx_join')) return null
   let msg
   try {
     msg = JSON.parse(data)

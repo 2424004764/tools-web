@@ -42,7 +42,7 @@ function readCurrentFingerprint(): string {
   if (currentFingerprint) return currentFingerprint
   const scripts = document.querySelectorAll<HTMLScriptElement>('script[src*="/js/"]')
   for (const s of Array.from(scripts)) {
-    const m = s.src.match(/\/js\/([a-z0-9]+)-index-[a-f0-9]+\.js/i)
+    const m = s.src.match(/\/js\/(?:[a-z0-9]+-)?index-([a-f0-9]+)\.js/i)
     if (m) {
       currentFingerprint = m[1]
       return currentFingerprint
@@ -60,7 +60,7 @@ async function probeServerFingerprint(): Promise<string> {
   if (inflightProbe) return inflightProbe
   inflightProbe = (async () => {
     try {
-      const probeUrl = `/?${PROBE_PARAM}=${Date.now()}`
+      const probeUrl = `/version.json?${PROBE_PARAM}=${Date.now()}`
       const res = await fetch(probeUrl, {
         cache: 'no-store',
         headers: {
@@ -69,9 +69,8 @@ async function probeServerFingerprint(): Promise<string> {
         },
       })
       if (!res.ok) return ''
-      const html = await res.text()
-      const m = html.match(/\/js\/([a-z0-9]+)-index-[a-f0-9]+\.js/i)
-      return m ? m[1] : ''
+      const data = await res.json().catch(() => null)
+      return data && typeof data.hash === 'string' ? data.hash : ''
     } catch {
       return ''
     } finally {

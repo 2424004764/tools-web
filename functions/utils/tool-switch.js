@@ -28,7 +28,7 @@
  * 会立即把停用工具跳到 /404，TTL 只影响爬虫在窗口内拿到预渲染 HTML。
  */
 
-const TTL_MS = 30_000
+const TTL_MS = 300_000
 const NEGATIVE_MS = 5_000
 // D1 正常为个位数毫秒；1.5s 覆盖慢查询仍远低于用户可感知的故障阈值
 const LOAD_TIMEOUT_MS = 1_500
@@ -37,6 +37,10 @@ const LOAD_TIMEOUT_MS = 1_500
 let cache = null
 // 在途加载去重：并发调用共享同一次查询
 let inflight = null
+
+export function invalidateToolSwitchCache() {
+  cache = null
+}
 
 /** 归一化停用集合的键：去尾斜杠 + 小写（与 DB 小写 url、vue-router 不敏感匹配对齐） */
 export function normalizeToolSwitchKey(url) {

@@ -21,7 +21,7 @@ import { logApiError, UPSTREAM_ERROR_KEY } from './utils/error-log.js'
 import { isIpBanned } from './utils/ip-ban.js'
 import { verifyAssetTicket, parseCookieHeader, ASSET_TICKET_COOKIE } from './utils/asset-ticket.js'
 import { extractUidFromRequest } from './api/_lib/model-resolver.js'
-import PAGE_META, { siteOrigin, appTitle } from './_page-meta.js'
+import { siteOrigin, appTitle, SEO_PATHS } from './_page-paths.js'
 import { getToolSwitchView } from './utils/tool-switch.js'
 
 // 需要走 CORS 处理的路径前缀
@@ -51,7 +51,11 @@ function needsCORS(path) {
 // site-config）不含页面 UI，属既有公开面，本门禁不覆盖。
 // releaseId 生产为 32 位 hex，本地 wrangler dev 构建为 'dev'（一并纳入门禁，
 // 便于本地验证）。
-const ADMIN_CHUNK_RE = /^\/js\/(?:(?:[a-f0-9]{32}|dev)-)?[^/]*admin[^/]*\.js$/i
+// Admin 后台页面 chunk：生产构建单独切到 /admin-js/AdminXxx-<hash>.js
+// （公开 chunk 在 /js/* 已通过 public/_routes.json 排除出 Worker 零 CPU 直出；
+// 这里同时兼容旧路径 /js/*admin*.js 以便未重编时无缝过渡）。
+// chunk 内含后台完整 UI 与 /api/admin 请求结构，必须凭 adm_assets 票据放行。
+const ADMIN_CHUNK_RE = /^\/(?:admin-js\/[^/]+\.js|js\/(?:(?:[a-f0-9]{32}|dev)-)?[^/]*admin[^/]*\.js)$/i
 
 function isOAuthPublicPath(path) {
   return OAUTH_PUBLIC_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))
@@ -219,28 +223,13 @@ function withSecurityHeaders(response) {
   })
 }
 
-// ============ 页面 SEO meta 改写 ============
-// 本站是 Vue SPA：服务器返回的初始 HTML 全站共用一份（全局标题 + 空 #app），
-// 每页的标题/描述原本要等 JS 跑起来才填。不执行 JS 的爬虫（百度等）抓到的
-// 就是千页一面的壳。这里按路径查 _page-meta.js 映射，在边缘把初始 HTML 的
-// <title> / description / keywords / og:* / twitter:* 改写成对应工具的文案；
-// 正文内容则由构建期预渲染（vite-plugin-seo-prerender）产出静态 HTML 补齐。
-
-function escapeHtmlAttr(s) {
-  return String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
-
-// 按 name/property 定位单个 <meta> 标签并替换其 content 属性；标签不存在则原样返回
-// （普通 meta 用 name="..."，Open Graph 系用 property="..."）
-function replaceMetaContent(html, name, value) {
-  return html.replace(new RegExp(`<meta\\b[^>]*\\b(?:name|property)=["']${name}["'][^>]*>`, 'i'), (tag) =>
-    tag.replace(/\bcontent=["'][^"']*["']/i, `content="${escapeHtmlAttr(value)}"`)
-  )
-}
+// ============ 页面 SEO meta 与流式响应处理 ============
+// 性能优化设计：
+//  1. 首页（/）与全部静态工具页（SEO_PATHS）已在构建期（vite.config.ts + scripts/prerender.mjs）
+//     固化完整 <title> / description / keywords / og:* / twitter:* / canonical / JSON-LD，
+//     边缘绝不再调用 await response.text() 缓冲几百 KB HTML 做全串正则替换，直接零拷贝流式透传 body。
+//  2. 动态博客详情页（/blog/<slug>）与未收录的私有/兜底路由（/login、/admin、/404 等）
+//     统一使用 Cloudflare 原生流式 HTMLRewriter（底层 C++/Rust 流式改写，零整页字符串分配）。
 
 // /json/ 与 /json 视为同一路由（生成器里路径统一不带尾斜杠）
 function normalizePagePath(p) {
@@ -349,149 +338,184 @@ async function isToolPageDisabled(env, path) {
   }
 }
 
-async function maybeRewritePageMeta(request, path, response, env) {
+function buildPageHeaders(responseHeaders, normPath, fullPath) {
+  const headers = new Headers(responseHeaders)
+  // ---- 路径级 CSP 放宽：天地图 SDK 4.1.x 的内联脚本 ----
+  if (normPath === '/travel-map' || normPath.startsWith('/travel-map/')) {
+    const csp = headers.get('Content-Security-Policy')
+    if (csp) {
+      headers.set(
+        'Content-Security-Policy',
+        csp.replace(
+          /script-src[^;]*/i,
+          `script-src 'self' 'unsafe-eval' 'unsafe-inline' https://static.cloudflareinsights.com https://accounts.google.com https://giscus.app https://api.tianditu.gov.cn`
+        )
+      )
+    }
+  }
+  // 页面 HTML 一律 no-store，防 zone Browser Cache TTL 缓存旧 HTML 引用已删 chunk
+  headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+  headers.set('Pragma', 'no-cache')
+  headers.set('Expires', '0')
+  // 一次性附带安全头，避免外层再二次 new Response 包装
+  headers.set('X-Content-Type-Options', 'nosniff')
+  headers.set('X-Frame-Options', 'DENY')
+  headers.set('Referrer-Policy', fullPath.startsWith('/notes/share/') ? 'no-referrer' : 'strict-origin-when-cross-origin')
+  if (fullPath.startsWith('/notes/share/')) {
+    headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive')
+  }
+  return headers
+}
+
+async function handlePageResponse(request, path, response, env) {
   try {
-    if (request.method !== 'GET') return response
     const contentType = response.headers.get('Content-Type') || ''
-    if (response.status !== 200 || !contentType.includes('text/html')) return response
+    if (request.method !== 'GET' || response.status !== 200 || !contentType.includes('text/html')) {
+      const secured = withSecurityHeaders(response)
+      if (path.startsWith('/notes/share/')) {
+        secured.headers.set('Referrer-Policy', 'no-referrer')
+        secured.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive')
+      }
+      return secured
+    }
 
     const normPath = normalizePagePath(path)
-    let meta = PAGE_META[normPath]
-    if (!meta) {
-      // 博客详情页（动态路由）查库兜底
-      meta = await getBlogPostMeta(env, path)
+    const headers = buildPageHeaders(response.headers, normPath, path)
+
+    // 1. 首页与所有构建期已预渲染的工具页：零拷贝流式返回 response.body（0 字符串分配、0 正则）
+    if (normPath === '/' || SEO_PATHS.has(normPath)) {
+      headers.set('X-Page-Meta', 'prerendered')
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      })
     }
 
-    const html = await response.text()
-    let out = html
+    // 2. 动态博客详情页（/blog/<slug>）或非公开 SPA 路由：流式 HTMLRewriter 改写 <head>
+    const blogMeta = normPath.startsWith('/blog/') ? await getBlogPostMeta(env, path) : null
+    headers.delete('Content-Length')
+    headers.set('X-Page-Meta', blogMeta ? 'rewritten-blog' : 'noindex')
 
-    // ---- canonical：所有经过中间件的 200 HTML 都改写为路径自引用。
-    // 基础模板里的 canonical 指向首页，若工具页不改写，会被搜索引擎当作首页重复
-    const canonicalUrl = normPath === '/' ? `${siteOrigin}/` : `${siteOrigin}${normPath}/`
-    const canonicalTag = `<link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}">`
-    if (out.includes('rel="canonical"')) {
-      out = out.replace(/<link\s+rel="canonical"[^>]*>/i, canonicalTag)
-    } else {
-      out = out.replace(/<\/head>/i, `${canonicalTag}\n  </head>`)
-    }
-
-    if (meta) {
-      out = out.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(meta.title)}</title>`)
-      out = replaceMetaContent(out, 'description', meta.description)
-      out = replaceMetaContent(out, 'keywords', meta.keywords)
-      out = replaceMetaContent(out, 'og:title', meta.title)
-      out = replaceMetaContent(out, 'og:description', meta.description)
-      out = replaceMetaContent(out, 'og:url', meta.ogUrl)
-      out = replaceMetaContent(out, 'twitter:title', meta.title)
-      out = replaceMetaContent(out, 'twitter:description', meta.description)
-
-      // ---- 工具页结构化数据：SoftwareApplication，争取搜索富摘要。
-      // 仅静态收录的工具页注入；博客详情走 og:url 的 canonical 即可
-      if (PAGE_META[normPath]) {
-        const ld = {
-          '@context': 'https://schema.org',
-          '@type': 'SoftwareApplication',
-          name: meta.title,
-          description: meta.description,
-          url: meta.ogUrl,
-          applicationCategory: 'UtilitiesApplication',
-          operatingSystem: 'Web',
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' },
-        }
-        const graph = normPath !== '/'
-          ? {
-              '@context': 'https://schema.org',
-              '@graph': [
-                ld,
-                {
-                  '@type': 'BreadcrumbList',
-                  itemListElement: [
-                    { '@type': 'ListItem', position: 1, name: appTitle, item: `${siteOrigin}/` },
-                    { '@type': 'ListItem', position: 2, name: meta.title, item: meta.ogUrl },
-                  ],
-                },
-              ],
-            }
-          : ld
-        // `<` 转义为 unicode，防止文本里出现 </script> 提前闭合标签
-        const ldJson = JSON.stringify(graph).replace(/</g, '\\u003c')
-        out = out.replace(/<\/head>/i, `  <script type="application/ld+json">${ldJson}</script>\n  </head>`)
-      } else if (meta.article) {
-        const ld = {
-          '@context': 'https://schema.org',
-          '@type': 'BlogPosting',
-          headline: meta.article.rawTitle,
-          description: meta.article.summary,
-          url: meta.ogUrl,
-          author: { '@type': 'Person', name: meta.article.authorName },
-          ...(meta.article.publishedAt ? { datePublished: meta.article.publishedAt } : {}),
-          ...(meta.article.updatedAt ? { dateModified: meta.article.updatedAt } : {}),
-          ...(meta.article.cover ? { image: meta.article.cover } : {}),
-        }
-        const ldJson = JSON.stringify(ld).replace(/</g, '\\u003c')
-        out = out.replace(/<\/head>/i, `  <script type="application/ld+json">${ldJson}</script>\n  </head>`)
-        // 往空 #app 壳里注入语义化 <article> 正文，让不执行 JS 的爬虫直接抓到文章内容；
-        // 浏览器端 Vue 挂载后会无缝接管 #app
-        out = out.replace(/<div\s+id=["']app["']\s*><\/div>/i, `<div id="app">${renderBlogSeoFallbackHtml(meta.article)}</div>`)
-      }
-    } else if (normPath !== '/') {
-      // 无专属 meta 且非首页：登录页 / 个人中心 / admin 后台 / 404 及
-      // 未收录进 _page-meta.js 的路径。这些页面会 fallback 成首页的
-      // title/keywords/description，被搜索引擎当作"一批首页重复页"收录；
-      // 统一注入 noindex 让其退出索引（首页、工具页、博客详情不受影响）。
-      const robotsTag = '<meta name="robots" content="noindex">'
-      if (/<meta\s+name=["']robots["']/i.test(out)) {
-        out = out.replace(/<meta\s+name=["']robots["'][^>]*>/i, robotsTag)
-      } else {
-        out = out.replace(/<\/head>/i, `  ${robotsTag}\n  </head>`)
-      }
-    }
-
-    const headers = new Headers(response.headers)
-    headers.delete('Content-Length') // body 已变，交给运行时按实际长度生成
-
-    // ---- 路径级 CSP 放宽：天地图 SDK 4.1.x 的内联脚本（2026-11 旅游地图点位不显示事故）----
-    // 天地图 JS API（请求 v=4.0 实际返回 4.1.6）运行时会注入多段「内容随机」的内联
-    // <script>（T.Label 等 UI 组件渲染依赖），hash 每次加载都不同，无法用 hash 白名单。
-    // 全站放开 'unsafe-inline' 会废掉 hash 加固，所以只对旅游地图相关页面改写 script-src：
-    // 去掉页面 hash、加 'unsafe-inline'（注意 CSP 规则：hash 与 unsafe-inline 并存时
-    // 后者会被忽略，因此改写时必须把 hash 一并去掉）。其余指令原样保留。
-    if (normPath === '/travel-map' || normPath.startsWith('/travel-map/')) {
-      const csp = headers.get('Content-Security-Policy')
-      if (csp) {
-        headers.set(
-          'Content-Security-Policy',
-          csp.replace(
-            /script-src[^;]*/i,
-            `script-src 'self' 'unsafe-eval' 'unsafe-inline' https://static.cloudflareinsights.com https://accounts.google.com https://giscus.app https://api.tianditu.gov.cn`
-          )
-        )
-      }
-    }
-
-    // ---- 页面 HTML 一律 no-store（2026-10 深链白屏二次事故）----
-    // _headers 只能按请求路径匹配：/ 与 /index.html 有 no-store 规则，
-    // 但工具页深链（/skill-poster/ 等全部页面路由）经本
-    // 中间件返回，只拿到 Pages 默认的 max-age=0 —— 实测该形式会被 zone 的
-    // Browser Cache TTL 改写成 max-age=14400，浏览器 4 小时内不再回源。
-    // 发版后旧 HTML 引用的旧 hash chunk 已删 → 白屏；index.html 的 inline
-    // 版本守卫会探测到并 reload，但普通导航仍命中同一份缓存，耗尽 2 次预算
-    // 后停在白屏，手动 F5（强制回源）才恢复。no-store 形式不会被 TTL 改写
-    // （与 _headers 的 / 规则同一结论）。HTML 只有 ~7KB 且 cf-cache-status
-    // 本就是 DYNAMIC，不回源到边缘缓存，重复回源成本可忽略。
-    headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
-    headers.set('Pragma', 'no-cache')
-    headers.set('Expires', '0')
-    headers.set('X-Page-Meta', 'rewritten')
-    return new Response(out, {
+    const baseResp = new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
       headers,
     })
+
+    if (typeof HTMLRewriter === 'undefined') {
+      return baseResp
+    }
+
+    const canonicalUrl = `${siteOrigin}${normPath}/`
+    let hasCanonical = false
+    let hasRobots = false
+
+    const rewriter = new HTMLRewriter().on('link[rel="canonical"]', {
+      element(el) {
+        hasCanonical = true
+        el.setAttribute('href', blogMeta ? blogMeta.ogUrl : canonicalUrl)
+      },
+    })
+
+    if (blogMeta) {
+      const ld = {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: blogMeta.article.rawTitle,
+        description: blogMeta.article.summary,
+        url: blogMeta.ogUrl,
+        author: { '@type': 'Person', name: blogMeta.article.authorName },
+        ...(blogMeta.article.publishedAt ? { datePublished: blogMeta.article.publishedAt } : {}),
+        ...(blogMeta.article.updatedAt ? { dateModified: blogMeta.article.updatedAt } : {}),
+        ...(blogMeta.article.cover ? { image: blogMeta.article.cover } : {}),
+      }
+      const ldJson = JSON.stringify(ld).replace(/</g, '\\u003c')
+      const fallbackHtml = renderBlogSeoFallbackHtml(blogMeta.article)
+
+      rewriter
+        .on('title', {
+          element(el) {
+            el.setInnerContent(blogMeta.title)
+          },
+        })
+        .on('meta[name="description"]', {
+          element(el) {
+            el.setAttribute('content', blogMeta.description)
+          },
+        })
+        .on('meta[name="keywords"]', {
+          element(el) {
+            el.setAttribute('content', blogMeta.keywords)
+          },
+        })
+        .on('meta[property="og:title"]', {
+          element(el) {
+            el.setAttribute('content', blogMeta.title)
+          },
+        })
+        .on('meta[property="og:description"]', {
+          element(el) {
+            el.setAttribute('content', blogMeta.description)
+          },
+        })
+        .on('meta[property="og:url"]', {
+          element(el) {
+            el.setAttribute('content', blogMeta.ogUrl)
+          },
+        })
+        .on('meta[name="twitter:title"]', {
+          element(el) {
+            el.setAttribute('content', blogMeta.title)
+          },
+        })
+        .on('meta[name="twitter:description"]', {
+          element(el) {
+            el.setAttribute('content', blogMeta.description)
+          },
+        })
+        .on('head', {
+          element(el) {
+            el.onEndTag((end) => {
+              if (!hasCanonical) {
+                end.before(`<link rel="canonical" href="${blogMeta.ogUrl.replace(/"/g, '&quot;')}">\n`, { html: true })
+              }
+              end.before(`  <script type="application/ld+json">${ldJson}</script>\n`, { html: true })
+            })
+          },
+        })
+        .on('div#app', {
+          element(el) {
+            el.setInnerContent(fallbackHtml, { html: true })
+          },
+        })
+    } else {
+      // 无专属 meta 的路由（登录 / 个人中心 / 后台 / 404 等）：流式标记 noindex
+      rewriter
+        .on('meta[name="robots"]', {
+          element(el) {
+            hasRobots = true
+            el.setAttribute('content', 'noindex')
+          },
+        })
+        .on('head', {
+          element(el) {
+            el.onEndTag((end) => {
+              if (!hasCanonical) {
+                end.before(`<link rel="canonical" href="${canonicalUrl.replace(/"/g, '&quot;')}">\n`, { html: true })
+              }
+              if (!hasRobots) {
+                end.before('  <meta name="robots" content="noindex">\n', { html: true })
+              }
+            })
+          },
+        })
+    }
+
+    return rewriter.transform(baseResp)
   } catch (e) {
-    // 改写失败绝不能影响页面本身可用：原样返回
-    console.error('[middleware] rewrite page meta failed:', e)
-    return response
+    console.error('[middleware] handlePageResponse failed:', e)
+    return withSecurityHeaders(response)
   }
 }
 
@@ -522,7 +546,7 @@ export async function onRequest(context) {
     }
     const response = await context.next()
     const contentType = response.headers.get('Content-Type') || ''
-    const expectedType = path.startsWith('/js/')
+    const expectedType = path.startsWith('/js/') || path.startsWith('/admin-js/')
       ? /(?:java|ecma)script/i
       : path.startsWith('/css/') ? /text\/css/i : null
     if (expectedType && (response.status !== 200 && response.status !== 304 || (response.status === 200 && !expectedType.test(contentType)))) {
@@ -599,13 +623,7 @@ export async function onRequest(context) {
       )
     }
     const resp = await context.next()
-    const rewritten = await maybeRewritePageMeta(request, path, resp, context.env)
-    const secured = withSecurityHeaders(rewritten)
-    if (path.startsWith('/notes/share/')) {
-      secured.headers.set('Referrer-Policy', 'no-referrer')
-      secured.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive')
-    }
-    return secured
+    return await handlePageResponse(request, path, resp, context.env)
   }
 
   // OAuth2 公开端点：保留错误日志与安全头，但不再强制覆盖 CORS（端点自带 *）

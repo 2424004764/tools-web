@@ -1,7 +1,6 @@
 import { computed } from 'vue'
 import { createI18n } from 'vue-i18n'
 import zhCN from './locales/zh-CN'
-import enUS from './locales/en-US'
 
 export type SupportedLocale = 'zh-CN' | 'en-US'
 
@@ -37,9 +36,30 @@ export const i18n = createI18n({
   fallbackLocale: 'zh-CN',
   messages: {
     'zh-CN': zhCN,
-    'en-US': enUS,
   },
 })
+
+let enLoaded = false
+let enLoading: Promise<void> | null = null
+
+export function ensureLocaleLoaded(locale: SupportedLocale): Promise<void> {
+  if (locale !== 'en-US' || enLoaded) return Promise.resolve()
+  if (!enLoading) {
+    enLoading = import('./locales/en-US')
+      .then((mod) => {
+        i18n.global.setLocaleMessage('en-US', mod.default)
+        enLoaded = true
+      })
+      .finally(() => {
+        enLoading = null
+      })
+  }
+  return enLoading
+}
+
+if (initialLocale === 'en-US') {
+  void ensureLocaleLoaded('en-US')
+}
 
 function syncDocumentLang(locale: SupportedLocale) {
   if (typeof document !== 'undefined') {
@@ -59,8 +79,10 @@ export function isEnglish(): boolean {
 
 export function setLocale(locale: SupportedLocale) {
   if (!isSupportedLocale(locale)) return
-  i18n.global.locale.value = locale
-  syncDocumentLang(locale)
+  void ensureLocaleLoaded(locale).then(() => {
+    i18n.global.locale.value = locale
+    syncDocumentLang(locale)
+  })
   try {
     localStorage.setItem(LOCALE_STORAGE_KEY, locale)
   } catch {

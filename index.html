@@ -35,19 +35,18 @@
         return '';
       }
 
-      // 2) 带 cache-bust 查询参数拉取根 HTML。任意两边 hash 缺失时都放弃刷新，
-      //    避免 length 兜底 / 旧 SW 等场景下产生永久不一致比较。
+      // 2) 拉取 30 字节静态 /version.json（零 Worker CPU、no-store）比对入口 hash。
+      //    正常首屏 HTML 本身已 no-store，不再在首屏无谓多发一次整页 HTML 探测，
+      //    仅在 bfcache 恢复（pageshow.persisted=true）时检查是否落后于最新部署。
       function checkAndReload() {
-        var probeUrl = '/?__inline_v=' + Date.now();
+        var probeUrl = '/version.json?v=' + Date.now();
         var currentHash = readCurrentHash();
         if (!currentHash) return;
         fetch(probeUrl, { cache: 'no-store', credentials: 'same-origin' })
-          .then(function(r) { return r.ok ? r.text() : '' })
-          .then(function(html) {
-            if (!html) return;
-            var m = html.match(/\/js\/(?:[a-z0-9]+-)?index-([a-f0-9]+)\.js/i);
-            var serverHash = m ? m[1] : '';
-            if (!serverHash) return; // 服务端格式变化或被截断，宁可不刷
+          .then(function(r) { return r.ok ? r.json() : null })
+          .then(function(data) {
+            var serverHash = data && typeof data.hash === 'string' ? data.hash : '';
+            if (!serverHash) return; // 服务端格式变化或异常，宁可不刷
             if (serverHash === currentHash) {
               // 版本一致：清掉之前的累计计数
               sessionStorage.removeItem(RELOAD_KEY);
@@ -59,18 +58,12 @@
               return;
             }
             sessionStorage.setItem(RELOAD_KEY, String(count + 1));
-            // 必须用 reload() 而不是 location.replace(同URL)：
-            // replace 是普通导航，会原样命中 HTTP 缓存里的旧 HTML（深链 HTML
-            // 一旦被 Browser Cache TTL 缓存 4 小时，等于原地打转），两次预算
-            // 耗尽后用户停在白屏。reload() 对主文档无条件回源校验，等价于
-            // 用户手动 F5，总能拿到最新 HTML（2026-10 深链白屏事故）。
             window.location.reload();
           })
           .catch(function() { /* 网络/部署瞬时错误，静默 */ });
       }
-      checkAndReload();
 
-      // 3) bfcache 恢复时复用同一套版本检查：只有服务侧真的领先了才刷，
+      // 3) bfcache 恢复时检查版本：只有服务侧真的领先了才刷，
       //    否则让用户停留在 bfcache 中的页面，避免误刷新。
       window.addEventListener('pageshow', function(e) {
         if (e.persisted) checkAndReload();

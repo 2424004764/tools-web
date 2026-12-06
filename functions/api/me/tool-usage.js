@@ -14,7 +14,7 @@
 // 这是 Cloudflare Pages Functions 的惯例（与 credits/transactions.js 一致）。
 
 import { AuthMiddleware } from '../../middlewares/auth.js'
-import { getClientIp as getRateLimitIp, hitLimit } from '../../utils/rate-limit.js'
+import { getClientIp as getRateLimitIp, hitMemoryLimit } from '../../utils/rate-limit.js'
 
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -75,7 +75,7 @@ export async function onRequestPost(context) {
   // 污染统计、推高 D1 写入成本。超限直接 noop（与整体 best-effort 语义一致）
   const rlIp = getRateLimitIp(request)
   if (rlIp) {
-    const r = await hitLimit(env.VERIFICATION_CODES, `rl:track:tool:${rlIp}`, 60, 60)
+    const r = hitMemoryLimit(`rl:track:tool:${rlIp}`, 60, 60)
     if (!r.allowed) return jsonNoop()
   }
 

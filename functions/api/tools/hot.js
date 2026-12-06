@@ -13,11 +13,27 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 }
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
+const HOT_TOOLS_TTL_MS = 300_000
+let hotToolsCache = null // { at: number, body: string }
+let hotToolsInflight = null
+
+export function invalidateHotToolsCache() {
+  hotToolsCache = null
+}
+
+function jsonRaw(body, status = 200, cacheable = false) {
+  return new Response(body, {
     status,
-    headers: { 'Content-Type': 'application/json', ...corsHeaders },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(cacheable ? { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' } : {}),
+      ...corsHeaders,
+    },
   })
+}
+
+function json(data, status = 200) {
+  return jsonRaw(JSON.stringify(data), status, false)
 }
 
 function jsonError(message, status = 500) {
@@ -38,65 +54,80 @@ export async function onRequest(context) {
   if (!db) return jsonError('数据库未配置', 500)
 
   try {
-    const result = await db
-      .prepare(
-        `SELECT f.id, f.title, f.url, f.category_id,
-                COALESCE(c.name, f.category_name, '其他') AS category_name,
-                f.description, f.logo, f.sort_order,
-                COALESCE(u.cnt, 0) AS use_cnt
-         FROM tool_features f
-         LEFT JOIN tool_categories c ON c.id = f.category_id
-         LEFT JOIN (
-             SELECT tool_url, COUNT(*) AS cnt
-             FROM tool_usage_records
-             GROUP BY tool_url
-         ) u ON u.tool_url = f.url
-         WHERE f.is_enabled = 1
-           AND COALESCE(c.is_enabled, 1) = 1
-         ORDER BY COALESCE(c.sort_order, 9999) ASC, f.category_id ASC, use_cnt DESC, f.sort_order ASC, f.id ASC`,
-      )
-      .all()
-
-    const rows = result.results || []
-    if (rows.length === 0) {
-      return json({ data: [], categories: [], fallback: true })
+    const now = Date.now()
+    if (hotToolsCache && now - hotToolsCache.at < HOT_TOOLS_TTL_MS) {
+      return jsonRaw(hotToolsCache.body, 200, true)
     }
 
-    // SQL 已按 category_id + use_cnt 排好序，顺序遍历折叠即可保持各分类内热度序
-    const catMap = new Map()
-    for (const row of rows) {
-      const catKey = row.category_id
-      if (!catMap.has(catKey)) {
-        catMap.set(catKey, {
-          id: row.category_id,
-          title: row.category_name,
-          list: [],
+    if (!hotToolsInflight) {
+      hotToolsInflight = (async () => {
+        const result = await db
+          .prepare(
+            `SELECT f.id, f.title, f.url, f.category_id,
+                    COALESCE(c.name, f.category_name, '其他') AS category_name,
+                    f.description, f.logo, f.sort_order,
+                    COALESCE(u.cnt, 0) AS use_cnt
+             FROM tool_features f
+             LEFT JOIN tool_categories c ON c.id = f.category_id
+             LEFT JOIN (
+                 SELECT tool_url, COUNT(*) AS cnt
+                 FROM tool_usage_records
+                 GROUP BY tool_url
+             ) u ON u.tool_url = f.url
+             WHERE f.is_enabled = 1
+               AND COALESCE(c.is_enabled, 1) = 1
+             ORDER BY COALESCE(c.sort_order, 9999) ASC, f.category_id ASC, use_cnt DESC, f.sort_order ASC, f.id ASC`,
+          )
+          .all()
+
+        const rows = result.results || []
+        if (rows.length === 0) {
+          return { fallback: true, body: JSON.stringify({ data: [], categories: [], fallback: true }) }
+        }
+
+        const catMap = new Map()
+        for (const row of rows) {
+          const catKey = row.category_id
+          if (!catMap.has(catKey)) {
+            catMap.set(catKey, {
+              id: row.category_id,
+              title: row.category_name,
+              list: [],
+            })
+          }
+          catMap.get(catKey).list.push({
+            id: row.id,
+            title: row.title,
+            logo: row.logo,
+            desc: row.description,
+            url: row.url,
+            cateId: row.category_id,
+            cate: row.category_name,
+          })
+        }
+
+        const body = JSON.stringify({
+          data: rows.map((r) => ({
+            id: r.id,
+            title: r.title,
+            logo: r.logo,
+            desc: r.description,
+            url: r.url,
+            cateId: r.category_id,
+            cate: r.category_name,
+          })),
+          categories: Array.from(catMap.values()),
+          fallback: false,
         })
-      }
-      catMap.get(catKey).list.push({
-        id: row.id,
-        title: row.title,
-        logo: row.logo,
-        desc: row.description,
-        url: row.url,
-        cateId: row.category_id,
-        cate: row.category_name,
+        hotToolsCache = { at: Date.now(), body }
+        return { fallback: false, body }
+      })().finally(() => {
+        hotToolsInflight = null
       })
     }
 
-    return json({
-      data: rows.map((r) => ({
-        id: r.id,
-        title: r.title,
-        logo: r.logo,
-        desc: r.description,
-        url: r.url,
-        cateId: r.category_id,
-        cate: r.category_name,
-      })),
-      categories: Array.from(catMap.values()),
-      fallback: false,
-    })
+    const built = await hotToolsInflight
+    return jsonRaw(built.body, 200, !built.fallback)
   } catch (error) {
     console.error('public /api/tools/hot error:', error)
     return jsonError(error.message || '服务器错误', 500)

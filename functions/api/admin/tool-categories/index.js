@@ -4,6 +4,9 @@
 //
 // 鉴权已在 _middleware.js 完成。
 
+import { invalidatePublicToolsCache } from '../../tools.js'
+import { invalidateHotToolsCache } from '../../tools/hot.js'
+
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
@@ -65,6 +68,8 @@ export async function onRequest(context) {
         .prepare('INSERT INTO tool_categories (name, sort_order) VALUES (?, ?)')
         .bind(name, sortOrder)
         .run()
+      invalidatePublicToolsCache()
+      invalidateHotToolsCache()
 
       const row = await db
         .prepare('SELECT id, name, sort_order, is_enabled FROM tool_categories WHERE id = ?')

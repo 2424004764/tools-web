@@ -79,6 +79,31 @@ function injectSiteMeta(): Plugin {
   }
 }
 
+function emitVersionJson(): Plugin {
+  return {
+    name: 'tools-web-emit-version-json',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      let hash = ''
+      for (const [fileName, item] of Object.entries(bundle)) {
+        if (item.type !== 'chunk' || !item.isEntry) continue
+        const m = fileName.match(/^js\/(?:[a-z0-9]+-)?index-([a-f0-9]+)\.js$/i)
+        if (m) {
+          hash = m[1]
+          break
+        }
+      }
+      if (hash) {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'version.json',
+          source: JSON.stringify({ hash }),
+        })
+      }
+    },
+  }
+}
+
 /**
  * dev 模式下监听 logo 文件和 tools.ts，变化时自动重跑精灵图构建脚本，
  * 并触发浏览器 full-reload 让首页重新拉取 sprite 和坐标 JSON。
@@ -159,6 +184,7 @@ export default defineConfig(({command, mode}) => {
 
     plugins: [
       injectSiteMeta(),
+      emitVersionJson(),
       spriteWatcher(),
       // SEO 预渲染不在这里做：build:pro 链上由 scripts/prerender.mjs 在 vite build
       // 之后并发渲染（原 vite-plugin-seo-prerender 串行太慢且单页失败会中断构建）
@@ -302,14 +328,17 @@ export default defineConfig(({command, mode}) => {
           manualChunks: {
             // Vue 核心 + 路由 + 状态管理（首屏必下）
             'vue-vendor': ['vue', 'vue-router', 'pinia'],
-            // Element Plus 单独成 chunk：方便首屏 preload，且与 icon chunk 解耦
-            // （icon 不强制进此 chunk，让 Rollup 按引用页自动分包）
-            'element-plus': ['element-plus'],
+            // 不再将 element-plus 整包强合并（原 590KB 单包阻塞首屏），交由 unplugin-vue-components 按路由拆包
             'editor': ['@wangeditor/editor', '@wangeditor/editor-for-vue'],
             'charts': ['echarts'],
             'codemirror': ['codemirror', '@codemirror/commands', '@codemirror/lang-javascript', '@codemirror/lang-json'],
           },
-          chunkFileNames: 'js/[name]-[hash].js',
+          // 后台管理页 chunk 单独输出到 admin-js/，让公开 js/* 可在 _routes.json 中整目录排除、零 CPU 直走静态 CDN，
+          // 同时保留 admin-js/* 经 _middleware.js 的 adm_assets 票据门禁校验
+          chunkFileNames: (chunkInfo) =>
+            /admin/i.test(chunkInfo.name || '')
+              ? 'admin-js/[name]-[hash].js'
+              : 'js/[name]-[hash].js',
           entryFileNames: 'js/[name]-[hash].js',
           assetFileNames: (assetInfo) => {
             if (assetInfo.name.endsWith('.css')) return 'css/[name]-[hash][extname]'
@@ -529,6 +558,10 @@ export default defineConfig(({command, mode}) => {
           changeOrigin: true,
         },
         '/api/hotlist': {
+          target: 'http://127.0.0.1:8788',
+          changeOrigin: true,
+        },
+        '/api/bootstrap': {
           target: 'http://127.0.0.1:8788',
           changeOrigin: true,
         },

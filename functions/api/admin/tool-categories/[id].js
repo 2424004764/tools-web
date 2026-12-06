@@ -6,6 +6,10 @@
 // 前台 /api/tools 与后台工具列表均 JOIN 本表取名称与排序。
 // 鉴权已在 _middleware.js 完成。
 
+import { invalidateToolSwitchCache } from '../../../utils/tool-switch.js'
+import { invalidatePublicToolsCache } from '../../tools.js'
+import { invalidateHotToolsCache } from '../../tools/hot.js'
+
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'PUT, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
@@ -71,6 +75,10 @@ export async function onRequest(context) {
 
     const changes = result.meta?.changes ?? result.changes ?? 0
     if (changes === 0) return jsonError('分类不存在', 404)
+
+    invalidateToolSwitchCache()
+    invalidatePublicToolsCache()
+    invalidateHotToolsCache()
 
     // 改名时同步 tool_features 的冗余名称列，保持旧读取路径一致
     if (body.name !== undefined) {

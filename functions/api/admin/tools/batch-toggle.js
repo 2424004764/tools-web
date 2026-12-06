@@ -4,6 +4,10 @@
 //
 // 鉴权已在 _middleware.js 完成。
 
+import { invalidateToolSwitchCache } from '../../../utils/tool-switch.js'
+import { invalidatePublicToolsCache } from '../../tools.js'
+import { invalidateHotToolsCache } from '../../tools/hot.js'
+
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
@@ -57,6 +61,9 @@ export async function onRequest(context) {
       .run()
 
     const changes = result.meta?.changes ?? result.changes ?? 0
+    invalidateToolSwitchCache()
+    invalidatePublicToolsCache()
+    invalidateHotToolsCache()
     return json({ updated: changes, is_enabled: enabled })
   } catch (error) {
     console.error('admin/tools/batch-toggle error:', error)

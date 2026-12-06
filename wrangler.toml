@@ -10,6 +10,10 @@ compatibility_date = "2024-09-23"
 # 与 pnpm build:pro 产出的位置保持一致
 pages_build_output_dir = "dist"
 
+# Smart Placement：将需要多次串行查询 D1（APAC）的 Functions 自动调度到更靠近数据库的节点，降低后端 RTT
+[placement]
+mode = "smart"
+
 # D1 数据库配置 仅用以本地调试，线上走pages绑定的db
 [[d1_databases]]
 binding = "DB"

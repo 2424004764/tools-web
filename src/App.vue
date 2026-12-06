@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted, defineAsyncComponent, defineComponent, h } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted, defineAsyncComponent, defineComponent, h } from 'vue'
 import LayoutSkeleton from "@/components/Layout/LayoutSkeleton.vue";
 import { useComponentStore } from "@/store/modules/component";
 // 异步加载：SimilarRecommend + Comments 合并到同一 chunk，省一次 HTTP 请求
@@ -43,10 +43,21 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import Top from '~icons/ep/top'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
-import enUs from 'element-plus/dist/locale/en.mjs'
 
 const { t, locale } = useI18n()
-const elLocale = computed(() => (locale.value === 'en-US' ? enUs : zhCn))
+const elLocale = ref<any>(zhCn)
+watch(
+  locale,
+  async (val) => {
+    if (val === 'en-US') {
+      const mod = await import('element-plus/dist/locale/en.mjs')
+      elLocale.value = mod.default
+    } else {
+      elLocale.value = zhCn
+    }
+  },
+  { immediate: true },
+)
 
 const showBackTop = ref(false)
 const onScroll = () => {

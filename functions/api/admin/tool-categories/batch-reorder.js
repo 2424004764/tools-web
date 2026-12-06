@@ -7,6 +7,9 @@
 //
 // 鉴权已在 _middleware.js 完成。
 
+import { invalidatePublicToolsCache } from '../../tools.js'
+import { invalidateHotToolsCache } from '../../tools/hot.js'
+
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
@@ -95,6 +98,8 @@ export async function onRequest(context) {
         .bind(x.sortOrder, now, x.id),
     )
     await db.batch(stmts)
+    invalidatePublicToolsCache()
+    invalidateHotToolsCache()
 
     return json({ updated: cleaned.length })
   } catch (error) {
