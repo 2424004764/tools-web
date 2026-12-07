@@ -78,6 +78,10 @@ const load = async () => {
   }
 }
 
+const refresh = async () => {
+  await Promise.all([userStore.fetchCredits(true), load()])
+}
+
 // 登录态变化时重新拉
 watch(isLoggedIn, (v) => {
   if (v) load()
@@ -205,6 +209,28 @@ const handlePageChange = (p: number) => {
           {{ credits.balance.toLocaleString('zh-CN') }}
         </span>
         <span class="text-body-sm text-ink-500">{{ isEn ? 'credits' : '积分' }}</span>
+        <button
+          type="button"
+          :disabled="loading"
+          class="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-white text-caption text-ink-600 hover:text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50/50 transition disabled:opacity-50 cursor-pointer"
+          :title="isEn ? 'Refresh balance and records' : '刷新余额与明细'"
+          @click="refresh"
+        >
+          <svg
+            class="w-3.5 h-3.5"
+            :class="{ 'animate-spin': loading }"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span>{{ isEn ? 'Refresh' : '刷新' }}</span>
+        </button>
       </div>
       <div v-if="props.toolUrl" class="text-caption text-ink-500">
         {{ isEn ? 'This tool only · ' : '仅显示本工具流水 · 共 ' }}<strong class="tabular-nums">{{ total }}</strong>{{ isEn ? ' records' : ' 条' }}
