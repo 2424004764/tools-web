@@ -47,6 +47,7 @@ export interface GatewayModel {
   input_price_per_m?: number
   output_price_per_m?: number
   cache_read_price_per_m?: number | null
+  offpeak_discount?: number | null
   status: 0 | 1
   remark: string
   provider_slug: string

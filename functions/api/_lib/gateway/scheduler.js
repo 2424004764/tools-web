@@ -106,7 +106,7 @@ export async function resolveGatewayChain(db, { groupKey, modelId, capability })
   let modelRows = []
   try {
     const res = await db
-      .prepare(`SELECT id, provider_id, model_id, name, capabilities, billing_mode, price_per_call, input_price_per_m, output_price_per_m, cache_read_price_per_m, status FROM gateway_models WHERE id IN (${mph})`)
+      .prepare(`SELECT id, provider_id, model_id, name, capabilities, billing_mode, price_per_call, input_price_per_m, output_price_per_m, cache_read_price_per_m, offpeak_discount, status FROM gateway_models WHERE id IN (${mph})`)
       .bind(...wantIds)
       .all()
     modelRows = res.results || []
@@ -184,6 +184,7 @@ export async function resolveGatewayChain(db, { groupKey, modelId, capability })
       inputPricePerM: Number(m.input_price_per_m || 0),
       outputPricePerM: Number(m.output_price_per_m || 0),
       cacheReadPricePerM: m.cache_read_price_per_m == null ? null : Number(m.cache_read_price_per_m),
+      offpeakDiscount: m.offpeak_discount == null ? null : Number(m.offpeak_discount),
     })
   }
 

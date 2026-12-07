@@ -200,7 +200,7 @@ export async function onRequest(context) {
         const res = await db
           .prepare(
             `SELECT m.id, m.provider_id, m.model_id, m.name, m.capabilities, m.billing_mode, m.price_per_call,
-                    m.input_price_per_m, m.output_price_per_m, m.cache_read_price_per_m,
+                    m.input_price_per_m, m.output_price_per_m, m.cache_read_price_per_m, m.offpeak_discount,
                     m.status, m.remark, m.created_at, m.updated_at,
                     p.slug AS provider_slug, p.name AS provider_name, p.protocol, p.status AS provider_status
              FROM gateway_models m LEFT JOIN gateway_providers p ON p.id = m.provider_id
@@ -264,6 +264,15 @@ export async function onRequest(context) {
             out.cache_read_price_per_m = Math.round(p * 10000) / 10000
           }
         }
+        if (body.offpeak_discount !== undefined) {
+          if (body.offpeak_discount === null || body.offpeak_discount === '' || body.offpeak_discount === false) {
+            out.offpeak_discount = null
+          } else {
+            const d = Number(body.offpeak_discount)
+            if (!Number.isFinite(d) || d <= 0 || d >= 1) return { error: 'offpeak_discount 需为 0~1 之间的小数（如 0.5）或留空' }
+            out.offpeak_discount = Math.round(d * 10000) / 10000
+          }
+        }
         return { value: out }
       }
 
@@ -284,13 +293,14 @@ export async function onRequest(context) {
         const inputPricePerM = billingMode === 'per_token' ? (v.value.input_price_per_m ?? 0) : 0
         const outputPricePerM = billingMode === 'per_token' ? (v.value.output_price_per_m ?? 0) : 0
         const cacheReadPricePerM = billingMode === 'per_token' ? (v.value.cache_read_price_per_m ?? null) : null
+        const offpeakDiscount = billingMode === 'per_token' ? (v.value.offpeak_discount ?? null) : null
         try {
           const res = await db
             .prepare(
-              `INSERT INTO gateway_models (provider_id, model_id, name, capabilities, billing_mode, price_per_call, input_price_per_m, output_price_per_m, cache_read_price_per_m, status, remark, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              `INSERT INTO gateway_models (provider_id, model_id, name, capabilities, billing_mode, price_per_call, input_price_per_m, output_price_per_m, cache_read_price_per_m, offpeak_discount, status, remark, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
-            .bind(provider_id, model_id, name, caps, billingMode, pricePerCall, inputPricePerM, outputPricePerM, cacheReadPricePerM, status, remark, nowSql(), nowSql())
+            .bind(provider_id, model_id, name, caps, billingMode, pricePerCall, inputPricePerM, outputPricePerM, cacheReadPricePerM, offpeakDiscount, status, remark, nowSql(), nowSql())
             .run()
           return ok(await loadModel(db, res.meta?.last_row_id), 201)
         } catch (err) {
@@ -329,13 +339,17 @@ export async function onRequest(context) {
             nextBillingMode === 'per_token'
               ? (v.value.cache_read_price_per_m !== undefined ? v.value.cache_read_price_per_m : (cur.cache_read_price_per_m ?? null))
               : null,
+          offpeak_discount:
+            nextBillingMode === 'per_token'
+              ? (v.value.offpeak_discount !== undefined ? v.value.offpeak_discount : (cur.offpeak_discount ?? null))
+              : null,
           status: v.value.status ?? cur.status,
           remark: v.value.remark !== undefined ? v.value.remark : cur.remark,
         }
         try {
           await db
             .prepare(
-              `UPDATE gateway_models SET provider_id = ?, model_id = ?, name = ?, capabilities = ?, billing_mode = ?, price_per_call = ?, input_price_per_m = ?, output_price_per_m = ?, cache_read_price_per_m = ?, status = ?, remark = ?, updated_at = ?
+              `UPDATE gateway_models SET provider_id = ?, model_id = ?, name = ?, capabilities = ?, billing_mode = ?, price_per_call = ?, input_price_per_m = ?, output_price_per_m = ?, cache_read_price_per_m = ?, offpeak_discount = ?, status = ?, remark = ?, updated_at = ?
                WHERE id = ?`,
             )
             .bind(
@@ -348,6 +362,7 @@ export async function onRequest(context) {
               merged.input_price_per_m,
               merged.output_price_per_m,
               merged.cache_read_price_per_m,
+              merged.offpeak_discount,
               merged.status,
               merged.remark,
               nowSql(),
@@ -592,7 +607,7 @@ async function loadModel(db, id) {
   const row = await db
     .prepare(
       `SELECT m.id, m.provider_id, m.model_id, m.name, m.capabilities, m.billing_mode, m.price_per_call,
-              m.input_price_per_m, m.output_price_per_m, m.cache_read_price_per_m,
+              m.input_price_per_m, m.output_price_per_m, m.cache_read_price_per_m, m.offpeak_discount,
               m.status, m.remark, m.created_at, m.updated_at,
               p.slug AS provider_slug, p.name AS provider_name, p.protocol
        FROM gateway_models m LEFT JOIN gateway_providers p ON p.id = m.provider_id

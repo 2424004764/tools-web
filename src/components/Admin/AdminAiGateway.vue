@@ -236,6 +236,7 @@ const modelDialog = reactive({
     input_price_per_m: 0,
     output_price_per_m: 0,
     cache_read_price_per_m: null as number | null,
+    offpeak_discount: null as number | null,
     remark: '',
     status: 1 as 0 | 1,
   },
@@ -247,7 +248,7 @@ const openModelCreate = () => {
   modelDialog.form = {
     provider_id: providers.value[0]?.id ?? ('' as number | ''),
     model_id: '', name: '', capabilities: ['chat'], billing_mode: 'free', price_per_call: 0,
-    input_price_per_m: 0, output_price_per_m: 0, cache_read_price_per_m: null, remark: '', status: 1,
+    input_price_per_m: 0, output_price_per_m: 0, cache_read_price_per_m: null, offpeak_discount: null, remark: '', status: 1,
   }
   modelDialog.visible = true
 }
@@ -264,6 +265,7 @@ const openModelEdit = (row: GatewayModel) => {
     input_price_per_m: Number(row.input_price_per_m || 0),
     output_price_per_m: Number(row.output_price_per_m || 0),
     cache_read_price_per_m: row.cache_read_price_per_m == null ? null : Number(row.cache_read_price_per_m),
+    offpeak_discount: row.offpeak_discount == null ? null : Number(row.offpeak_discount),
     remark: row.remark,
     status: row.status,
   }
@@ -282,6 +284,7 @@ const openModelCopy = (row: GatewayModel) => {
     input_price_per_m: Number(row.input_price_per_m || 0),
     output_price_per_m: Number(row.output_price_per_m || 0),
     cache_read_price_per_m: row.cache_read_price_per_m == null ? null : Number(row.cache_read_price_per_m),
+    offpeak_discount: row.offpeak_discount == null ? null : Number(row.offpeak_discount),
     remark: row.remark,
     status: 0,
   }
@@ -309,6 +312,7 @@ const submitModel = async () => {
         f.billing_mode === 'per_token' && f.cache_read_price_per_m !== null && f.cache_read_price_per_m !== undefined && String(f.cache_read_price_per_m) !== ''
           ? Number(f.cache_read_price_per_m)
           : null,
+      offpeak_discount: f.billing_mode === 'per_token' ? (f.offpeak_discount ?? null) : null,
       remark: f.remark,
       status: f.status,
     } as any
@@ -1224,6 +1228,9 @@ const formatDuration = (ms?: number | null): string => {
                 <div v-if="row.cache_read_price_per_m != null" class="text-[11px] text-ink-400 mt-0.5">
                   缓存 {{ Number(row.cache_read_price_per_m) }} 积分/1M
                 </div>
+                <div v-if="row.offpeak_discount != null && Number(row.offpeak_discount) > 0 && Number(row.offpeak_discount) < 1" class="text-[11px] text-emerald-600 mt-0.5">
+                  {{ Number(row.offpeak_discount) === 0.5 ? '闲时半价' : `闲时${Math.round(Number(row.offpeak_discount) * 10)}折` }}
+                </div>
               </div>
               <span v-else class="text-xs text-ink-400">免费</span>
             </template>
@@ -1590,6 +1597,13 @@ const formatDuration = (ms?: number | null): string => {
           <el-form-item label="缓存命中单价">
             <el-input-number v-model="modelDialog.form.cache_read_price_per_m" :min="0" :max="10000000" :step="10" controls-position="right" placeholder="留空按输入单价" class="!w-40" />
             <span class="text-xs text-ink-400 ml-2">积分 / 1M 缓存 tokens（可选，不足 1 积分自动记零头池满 1 扣 1）</span>
+          </el-form-item>
+          <el-form-item label="闲时半价">
+            <el-switch
+              :model-value="modelDialog.form.offpeak_discount === 0.5"
+              @change="(v: any) => (modelDialog.form.offpeak_discount = v ? 0.5 : null)"
+            />
+            <span class="text-xs text-ink-400 ml-2">北京时间周一至五 9:00-12:00、14:00-18:00 为高峰，其余时段（含周末及法定节假日）自动半价</span>
           </el-form-item>
         </template>
         <el-form-item label="备注">

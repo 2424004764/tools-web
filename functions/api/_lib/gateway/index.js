@@ -343,11 +343,40 @@ function entryPerCallCost(entry) {
 
 const MICRO_PER_CREDIT = 1_000_000
 
+// 中国法定节假日（全天视为闲时，按国务院放假安排维护）
+const CN_HOLIDAYS = new Set([
+  // 2026
+  '2026-01-01', '2026-01-02', '2026-01-03',
+  '2026-02-15', '2026-02-16', '2026-02-17', '2026-02-18', '2026-02-19', '2026-02-20', '2026-02-21', '2026-02-22', '2026-02-23',
+  '2026-04-04', '2026-04-05', '2026-04-06',
+  '2026-05-01', '2026-05-02', '2026-05-03', '2026-05-04', '2026-05-05',
+  '2026-06-19', '2026-06-20', '2026-06-21',
+  '2026-09-25', '2026-09-26', '2026-09-27',
+  '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05', '2026-10-06', '2026-10-07',
+  // 2027 元旦
+  '2027-01-01', '2027-01-02', '2027-01-03',
+])
+
+/**
+ * 判断当前是否处于空闲时段（北京时间 UTC+8）
+ * 高峰时段：周一至周五（不含中国法定节假日）09:00-12:00、14:00-18:00；其余全天为空闲时段。
+ */
+export function isGatewayOffPeak(now = new Date()) {
+  const bj = new Date(now.getTime() + 8 * 3600 * 1000)
+  const day = bj.getUTCDay() // 0=周日, 6=周六
+  if (day === 0 || day === 6) return true
+  const ymd = bj.toISOString().slice(0, 10)
+  if (CN_HOLIDAYS.has(ymd)) return true
+  const hour = bj.getUTCHours()
+  const isPeak = (hour >= 9 && hour < 12) || (hour >= 14 && hour < 18)
+  return !isPeak
+}
+
 /**
  * 计算按 Token 计费的精确微积分花费（1 积分 = 1,000,000 微积分）
  * 由于单价是「每 1M tokens 积分数」，tokens × price_per_m 直接等于微积分。
  */
-export function calculateTokenCostMicro(entry, usage) {
+export function calculateTokenCostMicro(entry, usage, now = new Date()) {
   if (!entry || entry.billingMode !== 'per_token') return 0
   const inputTokens = Math.max(0, Number(usage?.input_tokens || 0))
   const cachedTokens = Math.max(0, Math.min(inputTokens, Number(usage?.cached_tokens || 0)))
@@ -356,7 +385,12 @@ export function calculateTokenCostMicro(entry, usage) {
   const inPrice = Math.max(0, Number(entry.inputPricePerM || 0))
   const outPrice = Math.max(0, Number(entry.outputPricePerM || 0))
   const cachePrice = entry.cacheReadPricePerM != null ? Math.max(0, Number(entry.cacheReadPricePerM)) : inPrice
-  return Math.max(0, Math.round(uncachedInput * inPrice + cachedTokens * cachePrice + outputTokens * outPrice))
+  let raw = uncachedInput * inPrice + cachedTokens * cachePrice + outputTokens * outPrice
+  const disc = Number(entry.offpeakDiscount)
+  if (Number.isFinite(disc) && disc > 0 && disc < 1 && isGatewayOffPeak(now)) {
+    raw *= disc
+  }
+  return Math.max(0, Math.round(raw))
 }
 
 function formatMicroCredits(micro) {
@@ -398,7 +432,10 @@ export async function settleGatewayUsageCredits(db, { uid, group, entry, fallbac
   }
 
   if (mode === 'per_token') {
-    const costMicro = calculateTokenCostMicro(entry, usage)
+    const nowDate = new Date()
+    const disc = Number(entry.offpeakDiscount)
+    const hitOffPeak = Number.isFinite(disc) && disc > 0 && disc < 1 && isGatewayOffPeak(nowDate)
+    const costMicro = calculateTokenCostMicro(entry, usage, nowDate)
     const costCredits = Math.round((costMicro / MICRO_PER_CREDIT) * 10000) / 10000
     try {
       const row = await db
@@ -426,10 +463,11 @@ export async function settleGatewayUsageCredits(db, { uid, group, entry, fallbac
 
       const costStr = formatMicroCredits(costMicro)
       const pendingStr = formatMicroCredits(newPending)
+      const offpeakTag = hitOffPeak ? (disc === 0.5 ? '（闲时半价）' : `（闲时${Math.round(disc * 10)}折）`) : ''
       const reason =
         actualDeduct > 0
-          ? `AI网关调用: ${label}｜本次 ${costStr} 积分，实扣 ${actualDeduct} 积分，余零头 ${pendingStr}`
-          : `AI网关调用: ${label}｜本次 ${costStr} 积分，累计零头 ${pendingStr}（满 1 积分自动扣除）`
+          ? `AI网关调用: ${label}｜本次 ${costStr} 积分${offpeakTag}，实扣 ${actualDeduct} 积分，余零头 ${pendingStr}`
+          : `AI网关调用: ${label}｜本次 ${costStr} 积分${offpeakTag}，累计零头 ${pendingStr}（满 1 积分自动扣除）`
 
       await db
         .prepare(

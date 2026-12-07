@@ -41,7 +41,9 @@ function formatDisplayPrice(m) {
     const inP = Number(m.input_price_per_m || 0)
     const outP = Number(m.output_price_per_m || 0)
     if (inP <= 0 && outP <= 0) return '免费'
-    return `按量计费（入 ${inP} / 出 ${outP} 积分/1M）`
+    const disc = Number(m.offpeak_discount)
+    const offTag = Number.isFinite(disc) && disc > 0 && disc < 1 ? (disc === 0.5 ? '，闲时半价' : `，闲时${Math.round(disc * 10)}折`) : ''
+    return `按量计费（入 ${inP} / 出 ${outP} 积分/1M${offTag}）`
   }
   return '免费'
 }
@@ -126,7 +128,7 @@ export async function onRequest(context) {
       const mres = await db
         .prepare(
           `SELECT m.id, m.model_id, m.name, m.capabilities, m.billing_mode, m.price_per_call,
-                  m.input_price_per_m, m.output_price_per_m, m.cache_read_price_per_m,
+                  m.input_price_per_m, m.output_price_per_m, m.cache_read_price_per_m, m.offpeak_discount,
                   m.status AS model_status, p.status AS provider_status
            FROM gateway_models m
            LEFT JOIN gateway_providers p ON p.id = m.provider_id
@@ -171,6 +173,9 @@ export async function onRequest(context) {
         item.output_price_per_m = Number(primary.output_price_per_m || 0)
         if (primary.cache_read_price_per_m != null) {
           item.cache_read_price_per_m = Number(primary.cache_read_price_per_m)
+        }
+        if (primary.offpeak_discount != null && Number(primary.offpeak_discount) > 0 && Number(primary.offpeak_discount) < 1) {
+          item.offpeak_discount = Number(primary.offpeak_discount)
         }
       }
       return item
