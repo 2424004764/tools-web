@@ -109,11 +109,17 @@ onUnmounted(() => {
 const typeMeta = (t: string) => {
   switch (t) {
     case 'grant':   return { label: isEn.value ? 'Earned' : '获得', bg: 'bg-emerald-100', text: 'text-emerald-700', amount: 'text-emerald-600', sign: '+' }
-    case 'deduct':  return { label: isEn.value ? 'Spent' : '消费', bg: 'bg-rose-100',    text: 'text-rose-700',    amount: 'text-rose-600',    sign: '' }
+    case 'deduct':  return { label: isEn.value ? 'Spent' : '消费', bg: 'bg-rose-100',    text: 'text-rose-700',    amount: 'text-rose-600',    sign: '-' }
     case 'reverse':
     case 'refund':  return { label: isEn.value ? 'Refund' : '退还', bg: 'bg-amber-100',   text: 'text-amber-700',   amount: 'text-amber-600',   sign: '+' }
     default:        return { label: t,    bg: 'bg-gray-100',    text: 'text-gray-700',    amount: 'text-gray-600',    sign: '' }
   }
+}
+
+const formatAmount = (row: CreditTransaction) => {
+  const abs = Math.abs(Number(row.amount || 0))
+  if (abs === 0) return '0'
+  return `${typeMeta(row.type).sign}${abs}`
 }
 
 const sourceMeta = (s: 'system' | 'admin' | 'tool' | 'recharge' | 'oauth' | 'ai_gateway' | string | null | undefined) => {
@@ -274,7 +280,7 @@ const handlePageChange = (p: number) => {
             class="tabular-nums font-semibold"
             :class="typeMeta(row.type).amount"
           >
-            {{ typeMeta(row.type).sign }}{{ row.amount }}
+            {{ formatAmount(row) }}
           </span>
         </template>
       </el-table-column>
@@ -336,7 +342,7 @@ const handlePageChange = (p: number) => {
             class="tabular-nums font-semibold"
             :class="typeMeta(row.type).amount"
           >
-            {{ typeMeta(row.type).sign }}{{ row.amount }}
+            {{ formatAmount(row) }}
           </span>
         </div>
 
