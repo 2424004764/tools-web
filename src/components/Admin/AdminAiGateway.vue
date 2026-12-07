@@ -98,6 +98,21 @@ const openProviderEdit = (row: GatewayProvider) => {
   providerDialog.visible = true
 }
 
+const openProviderCopy = (row: GatewayProvider) => {
+  providerDialog.editing = null
+  providerDialog.form = {
+    name: `${row.name} (复制)`,
+    slug: `${row.slug}-copy`,
+    protocol: row.protocol,
+    base_url: row.base_url,
+    api_key: '',
+    remark: row.remark,
+    sort_order: row.sort_order,
+    status: 0,
+  }
+  providerDialog.visible = true
+}
+
 const submitProvider = async () => {
   const f = providerDialog.form
   if (!f.name || !f.slug || !f.base_url) {
@@ -255,6 +270,24 @@ const openModelEdit = (row: GatewayModel) => {
   modelDialog.visible = true
 }
 
+const openModelCopy = (row: GatewayModel) => {
+  modelDialog.editing = null
+  modelDialog.form = {
+    provider_id: row.provider_id,
+    model_id: `${row.model_id}-copy`,
+    name: `${row.name} (复制)`,
+    capabilities: [...row.capabilities],
+    billing_mode: row.billing_mode || 'free',
+    price_per_call: Number(row.price_per_call || 0),
+    input_price_per_m: Number(row.input_price_per_m || 0),
+    output_price_per_m: Number(row.output_price_per_m || 0),
+    cache_read_price_per_m: row.cache_read_price_per_m == null ? null : Number(row.cache_read_price_per_m),
+    remark: row.remark,
+    status: 0,
+  }
+  modelDialog.visible = true
+}
+
 const submitModel = async () => {
   const f = modelDialog.form
   if (!f.provider_id || !f.model_id || !f.capabilities.length) {
@@ -394,6 +427,18 @@ const openGroupEdit = (row: GatewayGroup) => {
   groupDialog.name = row.name
   groupDialog.remark = row.remark
   groupDialog.status = row.status
+  groupDialog.candidates = (row.candidates || []).map((c) => ({ model: c.model, priority: c.priority }))
+  groupDialog.visible = true
+}
+
+const openGroupCopy = (row: GatewayGroup) => {
+  groupDialog.editing = null
+  groupDialog.app_key = row.app_key || ''
+  groupDialog.scene_key = row.scene_key ? `${row.scene_key}-copy` : ''
+  groupDialog.group_key = `${row.group_key}-copy`
+  groupDialog.name = `${row.name} (复制)`
+  groupDialog.remark = row.remark
+  groupDialog.status = 0
   groupDialog.candidates = (row.candidates || []).map((c) => ({ model: c.model, priority: c.priority }))
   groupDialog.visible = true
 }
@@ -1138,6 +1183,7 @@ const formatDuration = (ms?: number | null): string => {
             <template #default="{ row }">
               <el-button size="small" type="primary" link @click="openTest(row)">测试</el-button>
               <el-button size="small" link @click="openProviderEdit(row)">编辑</el-button>
+              <el-button size="small" link @click="openProviderCopy(row)">复制</el-button>
               <el-button size="small" type="danger" link @click="removeProvider(row)">删除</el-button>
             </template>
           </el-table-column>
@@ -1190,6 +1236,7 @@ const formatDuration = (ms?: number | null): string => {
           <el-table-column label="操作" width="130" fixed="right">
             <template #default="{ row }">
               <el-button size="small" link @click="openModelEdit(row)">编辑</el-button>
+              <el-button size="small" link @click="openModelCopy(row)">复制</el-button>
               <el-button size="small" type="danger" link @click="removeModel(row)">删除</el-button>
             </template>
           </el-table-column>
@@ -1242,6 +1289,7 @@ const formatDuration = (ms?: number | null): string => {
           <el-table-column label="操作" width="130" fixed="right">
             <template #default="{ row }">
               <el-button size="small" link @click="openGroupEdit(row)">编辑</el-button>
+              <el-button size="small" link @click="openGroupCopy(row)">复制</el-button>
               <el-button size="small" type="danger" link @click="removeGroup(row)">删除</el-button>
             </template>
           </el-table-column>
