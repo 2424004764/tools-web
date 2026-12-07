@@ -26,6 +26,7 @@
 | `POST https://tool.fologde.com/api/oauth/credits/refund` | 按消费流水退款（需 access_token，scope: credits；一笔只能退一次） |
 | `POST https://tool.fologde.com/api/ai-gateway` | 统一 AI 网关（需 Bearer，scope: ai；生文/生图，多厂商容灾） |
 | `POST https://tool.fologde.com/api/ai-gateway/v1/chat/completions` | 网关的 OpenAI 兼容端点（同上；任意 OpenAI SDK 可直连） |
+| `GET https://tool.fologde.com/api/ai-gateway/pricing` | 按应用/场景查询当前模型价格（公开只读，无需鉴权；支持 `?app=` / `?app=&scene=` / `?group=`） |
 | `POST https://tool.fologde.com/api/oauth/revoke` | 撤销令牌（可选） |
 
 ## 接入步骤（标准授权码流程）
@@ -523,6 +524,57 @@ if (res.status === 401) {
 const data = await res.json()
 const content = data.choices?.[0]?.message?.content
 ```
+
+### 按场景查询模型价格（公开只读，无需鉴权）
+
+子站在页面上展示价格提示（如按钮旁显示「免费」「1 积分/次」「按量计费」），可调用：
+
+```http
+# 查询整个应用下的全部启用场景（推荐，进页面调一次即可）
+GET https://tool.fologde.com/api/ai-gateway/pricing?app=weatherfit
+
+# 查询单个场景
+GET https://tool.fologde.com/api/ai-gateway/pricing?app=weatherfit&scene=image
+GET https://tool.fologde.com/api/ai-gateway/pricing?group=weatherfit:image
+```
+
+返回示例（每个场景按候选链 `priority` 升序取当前启用的主模型计费配置，`1 积分 = 0.01 元`）：
+
+```json
+{
+  "ok": true,
+  "unit": "1 积分 = 0.01 元（1 分钱）",
+  "items": [
+    {
+      "group_key": "weatherfit:image",
+      "app_key": "weatherfit",
+      "scene_key": "image",
+      "name": "生成创意图片",
+      "available": true,
+      "billing_mode": "per_call",
+      "price_per_call": 1,
+      "display_price": "1 积分/次"
+    },
+    {
+      "group_key": "weatherfit:outfit",
+      "app_key": "weatherfit",
+      "scene_key": "outfit",
+      "name": "生成创意建议中文",
+      "available": true,
+      "billing_mode": "per_token",
+      "input_price_per_m": 200,
+      "output_price_per_m": 800,
+      "cache_read_price_per_m": 20,
+      "display_price": "按量计费（入 200 / 出 800 积分/1M）"
+    }
+  ]
+}
+```
+
+字段说明：
+- `billing_mode`：`free`（免费）| `per_call`（按次固定扣分，附 `price_per_call`）| `per_token`（按 Token 计费，附 `input_price_per_m` / `output_price_per_m` / 可选 `cache_read_price_per_m`，单次不足 1 积分自动记入零头池满 1 积分扣除）。
+- `display_price`：可直接展示在按钮或提示文案中的价格标签；后台改价或切换主模型后自动生效，子站无需发版。
+- 当用户积分不足调用付费场景时，网关返回 `402`（`insufficient_credits`），子站可据此引导用户充值。
 
 ## 错误处理
 
