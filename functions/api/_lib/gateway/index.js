@@ -341,6 +341,115 @@ function entryPerCallCost(entry) {
   return Number.isFinite(p) && p > 0 ? Math.round(p * 10000) / 10000 : 0
 }
 
+const MICRO_PER_CREDIT = 1_000_000
+
+/**
+ * 计算按 Token 计费的精确微积分花费（1 积分 = 1,000,000 微积分）
+ * 由于单价是「每 1M tokens 积分数」，tokens × price_per_m 直接等于微积分。
+ */
+export function calculateTokenCostMicro(entry, usage) {
+  if (!entry || entry.billingMode !== 'per_token') return 0
+  const inputTokens = Math.max(0, Number(usage?.input_tokens || 0))
+  const cachedTokens = Math.max(0, Math.min(inputTokens, Number(usage?.cached_tokens || 0)))
+  const uncachedInput = inputTokens - cachedTokens
+  const outputTokens = Math.max(0, Number(usage?.output_tokens || 0))
+  const inPrice = Math.max(0, Number(entry.inputPricePerM || 0))
+  const outPrice = Math.max(0, Number(entry.outputPricePerM || 0))
+  const cachePrice = entry.cacheReadPricePerM != null ? Math.max(0, Number(entry.cacheReadPricePerM)) : inPrice
+  return Math.max(0, Math.round(uncachedInput * inPrice + cachedTokens * cachePrice + outputTokens * outPrice))
+}
+
+function formatMicroCredits(micro) {
+  const val = Math.max(0, Number(micro || 0)) / MICRO_PER_CREDIT
+  if (val === 0) return '0'
+  if (val < 0.01) return val.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
+  return val.toFixed(2)
+}
+
+/**
+ * 结算 per_token（零头池满 1 扣 1）与 free（0 分明细）调用记录
+ * @returns {Promise<{costCredits:number, deductedCredits:number, pendingCredits:number}>}
+ */
+export async function settleGatewayUsageCredits(db, { uid, group, entry, fallbackLabel = '', usage = null }) {
+  if (!db || !uid || !entry) return { costCredits: 0, deductedCredits: 0, pendingCredits: 0 }
+  const mode = entry.billingMode || 'free'
+  if (mode === 'per_call') {
+    const c = entryPerCallCost(entry)
+    return { costCredits: c, deductedCredits: c, pendingCredits: 0 }
+  }
+
+  const label = buildGatewayBillingLabel(group, entry, fallbackLabel)
+  const now = nowSqlUtc()
+
+  if (mode === 'free') {
+    try {
+      await db
+        .prepare(
+          `INSERT INTO credit_transactions
+             (id, uid, type, amount, balance_after, reason, operator_uid, source, created_at)
+           VALUES (?, ?, 'deduct', 0, COALESCE((SELECT balance FROM user_credits WHERE uid = ?), 0), ?, 'SYSTEM', 'ai_gateway', ?)`,
+        )
+        .bind(crypto.randomUUID(), uid, uid, `AI网关调用: ${label}｜免费模型`.slice(0, 180), now)
+        .run()
+    } catch (e) {
+      console.error('[ai-gateway] write free tx failed:', e)
+    }
+    return { costCredits: 0, deductedCredits: 0, pendingCredits: 0 }
+  }
+
+  if (mode === 'per_token') {
+    const costMicro = calculateTokenCostMicro(entry, usage)
+    const costCredits = Math.round((costMicro / MICRO_PER_CREDIT) * 10000) / 10000
+    try {
+      const row = await db
+        .prepare('SELECT balance, pending_micro_credits FROM user_credits WHERE uid = ?')
+        .bind(uid)
+        .first()
+      const curBalance = Math.max(0, Number(row?.balance || 0))
+      const curPending = Math.max(0, Number(row?.pending_micro_credits || 0))
+      const totalMicro = curPending + costMicro
+      const rawDeduct = Math.floor(totalMicro / MICRO_PER_CREDIT)
+      const actualDeduct = Math.min(rawDeduct, curBalance)
+      const newPending = totalMicro - actualDeduct * MICRO_PER_CREDIT
+      const balanceAfter = Math.max(0, curBalance - actualDeduct)
+
+      if (row) {
+        await db
+          .prepare(
+            `UPDATE user_credits
+             SET balance = balance - ?, total_spent = total_spent + ?, pending_micro_credits = ?, updated_at = ?
+             WHERE uid = ?`,
+          )
+          .bind(actualDeduct, actualDeduct, newPending, now, uid)
+          .run()
+      }
+
+      const costStr = formatMicroCredits(costMicro)
+      const pendingStr = formatMicroCredits(newPending)
+      const reason =
+        actualDeduct > 0
+          ? `AI网关调用: ${label}｜本次 ${costStr} 积分，实扣 ${actualDeduct} 积分，余零头 ${pendingStr}`
+          : `AI网关调用: ${label}｜本次 ${costStr} 积分，累计零头 ${pendingStr}（满 1 积分自动扣除）`
+
+      await db
+        .prepare(
+          `INSERT INTO credit_transactions
+             (id, uid, type, amount, balance_after, reason, operator_uid, source, created_at)
+           VALUES (?, ?, 'deduct', ?, ?, ?, 'SYSTEM', 'ai_gateway', ?)`,
+        )
+        .bind(crypto.randomUUID(), uid, actualDeduct, balanceAfter, reason.slice(0, 180), now)
+        .run()
+
+      return { costCredits, deductedCredits: actualDeduct, pendingCredits: newPending / MICRO_PER_CREDIT }
+    } catch (e) {
+      console.error('[ai-gateway] settle per_token credits failed:', e)
+      return { costCredits, deductedCredits: 0, pendingCredits: 0 }
+    }
+  }
+
+  return { costCredits: 0, deductedCredits: 0, pendingCredits: 0 }
+}
+
 function buildGatewayBillingLabel(group, entry, fallbackLabel) {
   const modelId = entry?.modelId || ''
   if (group?.key) {
@@ -416,6 +525,22 @@ async function runWithGatewayBilling(db, uid, group, fallbackLabel, chain, execF
         reason: 'insufficient_credits',
         status: 402,
         error: `积分余额不足（本次调用需 ${preCost} 积分），请先充值后再使用`,
+        attempts: [],
+        totalDurationMs: 0,
+      }
+    }
+  } else if (uid && chain[0]?.billingMode === 'per_token') {
+    const row = await db
+      .prepare('SELECT balance, frozen FROM user_credits WHERE uid = ?')
+      .bind(uid)
+      .first()
+    const available = Number(row?.balance || 0) - Number(row?.frozen || 0)
+    if (available < 1) {
+      return {
+        ok: false,
+        reason: 'insufficient_credits',
+        status: 402,
+        error: '积分余额不足（按 Token 计费需至少 1 积分余额），请先充值后再使用',
         attempts: [],
         totalDurationMs: 0,
       }
@@ -692,8 +817,8 @@ export async function logGatewayCall(db, row) {
       .prepare(
         `INSERT INTO gateway_logs
          (uid, capability, group_key, provider_slug, model_id, ok, http_status, duration_ms, attempts, error,
-          request_body, response_body, ttft_ms, input_tokens, output_tokens, finish_reason, attempts_detail, cost)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          request_body, response_body, ttft_ms, input_tokens, output_tokens, cached_tokens, finish_reason, attempts_detail, cost)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         row.uid || '',
@@ -711,6 +836,7 @@ export async function logGatewayCall(db, row) {
         Math.max(0, Math.min(row.ttftMs || 0, 86400000)),
         Math.max(0, Math.min(row.inputTokens || 0, 2147483647)),
         Math.max(0, Math.min(row.outputTokens || 0, 2147483647)),
+        Math.max(0, Math.min(row.cachedTokens || 0, 2147483647)),
         String(row.finishReason || '').slice(0, 32),
         String(row.attemptsDetail || '').slice(0, 16384),
         Math.max(0, Number(row.cost || 0)),

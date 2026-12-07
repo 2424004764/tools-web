@@ -138,7 +138,11 @@ const openaiAdapter = {
       ...(toolCalls ? { tool_calls: toolCalls } : {}),
       finish_reason: normalizeFinishReason(choice.finish_reason),
       usage: json.usage
-        ? { input_tokens: json.usage.prompt_tokens, output_tokens: json.usage.completion_tokens }
+        ? {
+            input_tokens: json.usage.prompt_tokens,
+            output_tokens: json.usage.completion_tokens,
+            cached_tokens: json.usage.prompt_tokens_details?.cached_tokens ?? json.usage.prompt_cache_hit_tokens ?? 0,
+          }
         : null,
     }
   },
@@ -154,7 +158,11 @@ const openaiAdapter = {
     if (Array.isArray(d.tool_calls) && d.tool_calls.length) ev.tool_calls = d.tool_calls
     if (choice.finish_reason) ev.finish = normalizeFinishReason(choice.finish_reason)
     if (json.usage) {
-      ev.usage = { input_tokens: json.usage.prompt_tokens, output_tokens: json.usage.completion_tokens }
+      ev.usage = {
+        input_tokens: json.usage.prompt_tokens,
+        output_tokens: json.usage.completion_tokens,
+        cached_tokens: json.usage.prompt_tokens_details?.cached_tokens ?? json.usage.prompt_cache_hit_tokens ?? 0,
+      }
     }
     return Object.keys(ev).length ? ev : null
   },
@@ -281,7 +289,11 @@ const anthropicAdapter = {
       ...(toolCalls.length ? { tool_calls: toolCalls } : {}),
       finish_reason: normalizeFinishReason(json.stop_reason),
       usage: json.usage
-        ? { input_tokens: json.usage.input_tokens, output_tokens: json.usage.output_tokens }
+        ? {
+            input_tokens: (json.usage.input_tokens || 0) + (json.usage.cache_read_input_tokens || 0),
+            output_tokens: json.usage.output_tokens,
+            cached_tokens: json.usage.cache_read_input_tokens || 0,
+          }
         : null,
     }
   },
@@ -289,7 +301,13 @@ const anthropicAdapter = {
   extractStreamEvent(json) {
     // anthropic SSE：message_start → content_block_delta* → message_delta
     if (json?.type === 'message_start') {
-      return { usage: { input_tokens: json.message?.usage?.input_tokens } }
+      const u = json.message?.usage
+      return {
+        usage: {
+          input_tokens: (u?.input_tokens || 0) + (u?.cache_read_input_tokens || 0),
+          cached_tokens: u?.cache_read_input_tokens || 0,
+        },
+      }
     }
     if (json?.type === 'content_block_delta') {
       if (json.delta?.type === 'text_delta') return { delta: json.delta.text || '' }
@@ -422,6 +440,7 @@ const geminiAdapter = {
         ? {
             input_tokens: json.usageMetadata.promptTokenCount,
             output_tokens: json.usageMetadata.candidatesTokenCount,
+            cached_tokens: json.usageMetadata.cachedContentTokenCount || 0,
           }
         : null,
     }
@@ -439,6 +458,7 @@ const geminiAdapter = {
       ev.usage = {
         input_tokens: json.usageMetadata.promptTokenCount,
         output_tokens: json.usageMetadata.candidatesTokenCount,
+        cached_tokens: json.usageMetadata.cachedContentTokenCount || 0,
       }
     }
     return Object.keys(ev).length ? ev : null

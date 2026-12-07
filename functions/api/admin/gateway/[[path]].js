@@ -199,7 +199,9 @@ export async function onRequest(context) {
       if (request.method === 'GET' && !idSeg) {
         const res = await db
           .prepare(
-            `SELECT m.id, m.provider_id, m.model_id, m.name, m.capabilities, m.billing_mode, m.price_per_call, m.status, m.remark, m.created_at, m.updated_at,
+            `SELECT m.id, m.provider_id, m.model_id, m.name, m.capabilities, m.billing_mode, m.price_per_call,
+                    m.input_price_per_m, m.output_price_per_m, m.cache_read_price_per_m,
+                    m.status, m.remark, m.created_at, m.updated_at,
                     p.slug AS provider_slug, p.name AS provider_name, p.protocol, p.status AS provider_status
              FROM gateway_models m LEFT JOIN gateway_providers p ON p.id = m.provider_id
              ORDER BY m.provider_id ASC, m.id ASC`,
@@ -243,6 +245,25 @@ export async function onRequest(context) {
           if (!Number.isFinite(p) || p < 0 || p > 1000000) return { error: 'price_per_call 需为 0~1000000 的非负数' }
           out.price_per_call = Math.round(p * 10000) / 10000
         }
+        if (body.input_price_per_m !== undefined) {
+          const p = Number(body.input_price_per_m)
+          if (!Number.isFinite(p) || p < 0 || p > 10000000) return { error: 'input_price_per_m 需为 0~10000000 的非负数' }
+          out.input_price_per_m = Math.round(p * 10000) / 10000
+        }
+        if (body.output_price_per_m !== undefined) {
+          const p = Number(body.output_price_per_m)
+          if (!Number.isFinite(p) || p < 0 || p > 10000000) return { error: 'output_price_per_m 需为 0~10000000 的非负数' }
+          out.output_price_per_m = Math.round(p * 10000) / 10000
+        }
+        if (body.cache_read_price_per_m !== undefined) {
+          if (body.cache_read_price_per_m === null || body.cache_read_price_per_m === '') {
+            out.cache_read_price_per_m = null
+          } else {
+            const p = Number(body.cache_read_price_per_m)
+            if (!Number.isFinite(p) || p < 0 || p > 10000000) return { error: 'cache_read_price_per_m 需为 0~10000000 的非负数或留空' }
+            out.cache_read_price_per_m = Math.round(p * 10000) / 10000
+          }
+        }
         return { value: out }
       }
 
@@ -260,13 +281,16 @@ export async function onRequest(context) {
         const status = v.value.status ?? 1
         const billingMode = v.value.billing_mode || 'free'
         const pricePerCall = billingMode === 'per_call' ? (v.value.price_per_call ?? 0) : 0
+        const inputPricePerM = billingMode === 'per_token' ? (v.value.input_price_per_m ?? 0) : 0
+        const outputPricePerM = billingMode === 'per_token' ? (v.value.output_price_per_m ?? 0) : 0
+        const cacheReadPricePerM = billingMode === 'per_token' ? (v.value.cache_read_price_per_m ?? null) : null
         try {
           const res = await db
             .prepare(
-              `INSERT INTO gateway_models (provider_id, model_id, name, capabilities, billing_mode, price_per_call, status, remark, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              `INSERT INTO gateway_models (provider_id, model_id, name, capabilities, billing_mode, price_per_call, input_price_per_m, output_price_per_m, cache_read_price_per_m, status, remark, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
-            .bind(provider_id, model_id, name, caps, billingMode, pricePerCall, status, remark, nowSql(), nowSql())
+            .bind(provider_id, model_id, name, caps, billingMode, pricePerCall, inputPricePerM, outputPricePerM, cacheReadPricePerM, status, remark, nowSql(), nowSql())
             .run()
           return ok(await loadModel(db, res.meta?.last_row_id), 201)
         } catch (err) {
@@ -293,13 +317,25 @@ export async function onRequest(context) {
             nextBillingMode === 'per_call'
               ? (v.value.price_per_call !== undefined ? v.value.price_per_call : Number(cur.price_per_call || 0))
               : 0,
+          input_price_per_m:
+            nextBillingMode === 'per_token'
+              ? (v.value.input_price_per_m !== undefined ? v.value.input_price_per_m : Number(cur.input_price_per_m || 0))
+              : 0,
+          output_price_per_m:
+            nextBillingMode === 'per_token'
+              ? (v.value.output_price_per_m !== undefined ? v.value.output_price_per_m : Number(cur.output_price_per_m || 0))
+              : 0,
+          cache_read_price_per_m:
+            nextBillingMode === 'per_token'
+              ? (v.value.cache_read_price_per_m !== undefined ? v.value.cache_read_price_per_m : (cur.cache_read_price_per_m ?? null))
+              : null,
           status: v.value.status ?? cur.status,
           remark: v.value.remark !== undefined ? v.value.remark : cur.remark,
         }
         try {
           await db
             .prepare(
-              `UPDATE gateway_models SET provider_id = ?, model_id = ?, name = ?, capabilities = ?, billing_mode = ?, price_per_call = ?, status = ?, remark = ?, updated_at = ?
+              `UPDATE gateway_models SET provider_id = ?, model_id = ?, name = ?, capabilities = ?, billing_mode = ?, price_per_call = ?, input_price_per_m = ?, output_price_per_m = ?, cache_read_price_per_m = ?, status = ?, remark = ?, updated_at = ?
                WHERE id = ?`,
             )
             .bind(
@@ -309,6 +345,9 @@ export async function onRequest(context) {
               typeof merged.capabilities === 'string' ? merged.capabilities : JSON.stringify(parseJsonArray(merged.capabilities)),
               merged.billing_mode,
               merged.price_per_call,
+              merged.input_price_per_m,
+              merged.output_price_per_m,
+              merged.cache_read_price_per_m,
               merged.status,
               merged.remark,
               nowSql(),
@@ -552,7 +591,9 @@ async function loadModel(db, id) {
   if (!id) return null
   const row = await db
     .prepare(
-      `SELECT m.id, m.provider_id, m.model_id, m.name, m.capabilities, m.status, m.remark, m.created_at, m.updated_at,
+      `SELECT m.id, m.provider_id, m.model_id, m.name, m.capabilities, m.billing_mode, m.price_per_call,
+              m.input_price_per_m, m.output_price_per_m, m.cache_read_price_per_m,
+              m.status, m.remark, m.created_at, m.updated_at,
               p.slug AS provider_slug, p.name AS provider_name, p.protocol
        FROM gateway_models m LEFT JOIN gateway_providers p ON p.id = m.provider_id
        WHERE m.id = ?`,

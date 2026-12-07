@@ -10,7 +10,7 @@
 //   非流式 chat.completion；流式 chat.completion.chunk + data: [DONE]
 //   上游 anthropic / gemini 的流事件已在网关内转换为 OpenAI chunk 格式
 
-import { runGatewayChat, logGatewayCall, instrumentedEvents, sanitizeJsonForLog, extractGatewayUid } from '../../../_lib/gateway/index.js'
+import { runGatewayChat, logGatewayCall, settleGatewayUsageCredits, instrumentedEvents, sanitizeJsonForLog, extractGatewayUid } from '../../../_lib/gateway/index.js'
 
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -170,10 +170,19 @@ export async function onRequest(context) {
   // ---------- 非流式 ----------
   if (!stream) {
     const usage = outcome.result.usage || {}
+    const settled = await settleGatewayUsageCredits(db, {
+      uid,
+      group: outcome.group,
+      entry: outcome.used,
+      fallbackLabel: groupLabel,
+      usage,
+    })
     logFinal({
       responseBody: sanitizeJsonForLog({ content: outcome.result.content }),
       inputTokens: usage.input_tokens || 0,
       outputTokens: usage.output_tokens || 0,
+      cachedTokens: usage.cached_tokens || 0,
+      cost: settled.costCredits,
       finishReason: outcome.result.finish_reason || '',
     })
     return json({
@@ -215,32 +224,44 @@ export async function onRequest(context) {
       choices: [{ index: 0, delta, finish_reason: finishReason }],
     })}\n\n`
 
-  // 流式明细：首字/全文/token 统计，流结束后经 waitUntil 落库
+  // 流式明细：首字/全文/token 统计，流结束后经 waitUntil 落库并结算积分
   const wrappedEvents = instrumentedEvents(outcome.result.events, t0, (stats) => {
     fireAndForget(
-      logGatewayCall(db, {
-        uid,
-        capability: 'chat_stream',
-        groupKey: groupLabel,
-        providerSlug: outcome.used.providerSlug,
-        modelId: outcome.used.modelId,
-        ok: !stats.streamError,
-        httpStatus: 200,
-        durationMs: Date.now() - t0,
-        attempts: outcome.attempts.length,
-        error: stats.streamError,
-        requestBody: requestLogBody(),
-        responseBody: sanitizeJsonForLog({
-          content: stats.text,
-          ...(stats.reasoning ? { reasoning: stats.reasoning } : {}),
-        }),
-        ttftMs: stats.ttftMs,
-        inputTokens: stats.usage?.input_tokens || 0,
-        outputTokens: stats.usage?.output_tokens || 0,
-        finishReason: stats.finishReason || (stats.streamError ? 'error' : 'stop'),
-        attemptsDetail: attemptsDetailOf(outcome),
-        cost: !stats.streamError && outcome.used?.billingMode === 'per_call' ? Number(outcome.used.pricePerCall || 0) : 0,
-      }),
+      (async () => {
+        const settled = !stats.streamError
+          ? await settleGatewayUsageCredits(db, {
+              uid,
+              group: outcome.group,
+              entry: outcome.used,
+              fallbackLabel: groupLabel,
+              usage: stats.usage,
+            })
+          : { costCredits: 0 }
+        await logGatewayCall(db, {
+          uid,
+          capability: 'chat_stream',
+          groupKey: groupLabel,
+          providerSlug: outcome.used.providerSlug,
+          modelId: outcome.used.modelId,
+          ok: !stats.streamError,
+          httpStatus: 200,
+          durationMs: Date.now() - t0,
+          attempts: outcome.attempts.length,
+          error: stats.streamError,
+          requestBody: requestLogBody(),
+          responseBody: sanitizeJsonForLog({
+            content: stats.text,
+            ...(stats.reasoning ? { reasoning: stats.reasoning } : {}),
+          }),
+          ttftMs: stats.ttftMs,
+          inputTokens: stats.usage?.input_tokens || 0,
+          outputTokens: stats.usage?.output_tokens || 0,
+          cachedTokens: stats.usage?.cached_tokens || 0,
+          finishReason: stats.finishReason || (stats.streamError ? 'error' : 'stop'),
+          attemptsDetail: attemptsDetailOf(outcome),
+          cost: settled.costCredits,
+        })
+      })(),
     )
   })
 

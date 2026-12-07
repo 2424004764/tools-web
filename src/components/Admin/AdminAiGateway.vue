@@ -218,6 +218,9 @@ const modelDialog = reactive({
     capabilities: ['chat'] as string[],
     billing_mode: 'free' as 'free' | 'per_call' | 'per_token',
     price_per_call: 0,
+    input_price_per_m: 0,
+    output_price_per_m: 0,
+    cache_read_price_per_m: null as number | null,
     remark: '',
     status: 1 as 0 | 1,
   },
@@ -228,7 +231,8 @@ const openModelCreate = () => {
   modelDialog.editing = null
   modelDialog.form = {
     provider_id: providers.value[0]?.id ?? ('' as number | ''),
-    model_id: '', name: '', capabilities: ['chat'], billing_mode: 'free', price_per_call: 0, remark: '', status: 1,
+    model_id: '', name: '', capabilities: ['chat'], billing_mode: 'free', price_per_call: 0,
+    input_price_per_m: 0, output_price_per_m: 0, cache_read_price_per_m: null, remark: '', status: 1,
   }
   modelDialog.visible = true
 }
@@ -242,6 +246,9 @@ const openModelEdit = (row: GatewayModel) => {
     capabilities: [...row.capabilities],
     billing_mode: row.billing_mode || 'free',
     price_per_call: Number(row.price_per_call || 0),
+    input_price_per_m: Number(row.input_price_per_m || 0),
+    output_price_per_m: Number(row.output_price_per_m || 0),
+    cache_read_price_per_m: row.cache_read_price_per_m == null ? null : Number(row.cache_read_price_per_m),
     remark: row.remark,
     status: row.status,
   }
@@ -263,6 +270,12 @@ const submitModel = async () => {
       capabilities: f.capabilities,
       billing_mode: f.billing_mode,
       price_per_call: f.billing_mode === 'per_call' ? Number(f.price_per_call || 0) : 0,
+      input_price_per_m: f.billing_mode === 'per_token' ? Number(f.input_price_per_m || 0) : 0,
+      output_price_per_m: f.billing_mode === 'per_token' ? Number(f.output_price_per_m || 0) : 0,
+      cache_read_price_per_m:
+        f.billing_mode === 'per_token' && f.cache_read_price_per_m !== null && f.cache_read_price_per_m !== undefined && String(f.cache_read_price_per_m) !== ''
+          ? Number(f.cache_read_price_per_m)
+          : null,
       remark: f.remark,
       status: f.status,
     } as any
@@ -1153,12 +1166,19 @@ const formatDuration = (ms?: number | null): string => {
               <el-tag v-for="c in row.capabilities" :key="c" size="small" class="mr-1">{{ c }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="计费" width="120">
+          <el-table-column label="计费" width="165">
             <template #default="{ row }">
               <el-tag v-if="row.billing_mode === 'per_call'" size="small" type="warning">
                 {{ Number(row.price_per_call || 0) }} 积分/次
               </el-tag>
-              <el-tag v-else-if="row.billing_mode === 'per_token'" size="small" type="primary">按 Token</el-tag>
+              <div v-else-if="row.billing_mode === 'per_token'" class="text-xs leading-tight">
+                <el-tag size="small" type="primary">
+                  入 {{ Number(row.input_price_per_m || 0) }} / 出 {{ Number(row.output_price_per_m || 0) }}
+                </el-tag>
+                <div v-if="row.cache_read_price_per_m != null" class="text-[11px] text-ink-400 mt-0.5">
+                  缓存 {{ Number(row.cache_read_price_per_m) }} 积分/1M
+                </div>
+              </div>
               <span v-else class="text-xs text-ink-400">免费</span>
             </template>
           </el-table-column>
@@ -1263,9 +1283,12 @@ const formatDuration = (ms?: number | null): string => {
               <span v-else class="text-xs text-ink-400">免费</span>
             </template>
           </el-table-column>
-          <el-table-column label="tokens(in/out)" width="120">
+          <el-table-column label="tokens(in/out)" width="145">
             <template #default="{ row }">
-              <span v-if="row.input_tokens || row.output_tokens">{{ row.input_tokens }} / {{ row.output_tokens }}</span>
+              <div v-if="row.input_tokens || row.output_tokens" class="leading-tight">
+                <span>{{ row.input_tokens }} / {{ row.output_tokens }}</span>
+                <div v-if="row.cached_tokens" class="text-[11px] text-emerald-600">缓存 {{ row.cached_tokens }}</div>
+              </div>
               <span v-else class="text-ink-300">-</span>
             </template>
           </el-table-column>
@@ -1499,12 +1522,27 @@ const formatDuration = (ms?: number | null): string => {
           <el-radio-group v-model="modelDialog.form.billing_mode">
             <el-radio value="free">免费</el-radio>
             <el-radio value="per_call">按次固定收费（图片等）</el-radio>
+            <el-radio value="per_token">按 Token 计费（文本等）</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="modelDialog.form.billing_mode === 'per_call'" label="单次价格">
           <el-input-number v-model="modelDialog.form.price_per_call" :min="0" :max="1000000" :step="1" controls-position="right" class="!w-40" />
           <span class="text-xs text-ink-400 ml-2">积分 / 次（支持小数）</span>
         </el-form-item>
+        <template v-if="modelDialog.form.billing_mode === 'per_token'">
+          <el-form-item label="输入单价">
+            <el-input-number v-model="modelDialog.form.input_price_per_m" :min="0" :max="10000000" :step="10" controls-position="right" class="!w-40" />
+            <span class="text-xs text-ink-400 ml-2">积分 / 1M 输入 tokens（1 积分 = 1 分钱）</span>
+          </el-form-item>
+          <el-form-item label="输出单价">
+            <el-input-number v-model="modelDialog.form.output_price_per_m" :min="0" :max="10000000" :step="10" controls-position="right" class="!w-40" />
+            <span class="text-xs text-ink-400 ml-2">积分 / 1M 输出 tokens</span>
+          </el-form-item>
+          <el-form-item label="缓存命中单价">
+            <el-input-number v-model="modelDialog.form.cache_read_price_per_m" :min="0" :max="10000000" :step="10" controls-position="right" placeholder="留空按输入单价" class="!w-40" />
+            <span class="text-xs text-ink-400 ml-2">积分 / 1M 缓存 tokens（可选，不足 1 积分自动记零头池满 1 扣 1）</span>
+          </el-form-item>
+        </template>
         <el-form-item label="备注">
           <el-input v-model="modelDialog.form.remark" />
         </el-form-item>
@@ -1533,7 +1571,7 @@ const formatDuration = (ms?: number | null): string => {
           <span>首字：{{ formatDuration(logDetail.row.ttft_ms) }}</span>
           <span>总耗时：{{ formatDuration(logDetail.row.duration_ms) }}</span>
           <span>消耗：{{ Number(logDetail.row.cost || 0) > 0 ? `${Number(logDetail.row.cost)} 积分` : '免费' }}</span>
-          <span>tokens：{{ logDetail.row.input_tokens || 0 }} in / {{ logDetail.row.output_tokens || 0 }} out</span>
+          <span>tokens：{{ logDetail.row.input_tokens || 0 }} in / {{ logDetail.row.output_tokens || 0 }} out<template v-if="logDetail.row.cached_tokens">（含缓存 {{ logDetail.row.cached_tokens }}）</template></span>
           <span v-if="logDetail.row.finish_reason">结束：{{ logDetail.row.finish_reason }}</span>
         </div>
 

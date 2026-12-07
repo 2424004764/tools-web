@@ -44,6 +44,9 @@ export interface GatewayModel {
   capabilities: string[]
   billing_mode?: GatewayBillingMode
   price_per_call?: number
+  input_price_per_m?: number
+  output_price_per_m?: number
+  cache_read_price_per_m?: number | null
   status: 0 | 1
   remark: string
   provider_slug: string
@@ -104,6 +107,7 @@ export interface GatewayLog {
   ttft_ms: number
   input_tokens: number
   output_tokens: number
+  cached_tokens?: number
   finish_reason: string
   /** 容灾尝试链明细 JSON：[{provider, model_id, status, durationMs, error?}] */
   attempts_detail: string

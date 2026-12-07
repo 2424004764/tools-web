@@ -22,6 +22,7 @@ import {
   runGatewayChat,
   runGatewayImageGen,
   logGatewayCall,
+  settleGatewayUsageCredits,
   instrumentedEvents,
   sanitizeJsonForLog,
   extractGatewayUid,
@@ -191,6 +192,16 @@ export async function onRequest(context) {
         logFinal(outcome)
         return json({ ok: false, error: outcome.error, meta: { attempts: outcome.attempts } }, outcome.status || 502)
       }
+      if (outcome.used?.billingMode === 'free') {
+        fireAndForget(
+          settleGatewayUsageCredits(db, {
+            uid,
+            group: outcome.group,
+            entry: outcome.used,
+            fallbackLabel: groupLabel,
+          }),
+        )
+      }
       logFinal(outcome, {
         // data URL 会被 sanitize 占位（不落大体积 base64）
         responseBody: sanitizeJsonForLog({ image_url: outcome.result.image }),
@@ -213,32 +224,44 @@ export async function onRequest(context) {
     const meta = buildMeta(outcome)
 
     if (stream) {
-      // 流式：包一层统计（首字/全文/token），流结束后落明细
+      // 流式：包一层统计（首字/全文/token），流结束后落明细并结算积分
       const wrapped = instrumentedEvents(outcome.result.events, t0, (stats) => {
         fireAndForget(
-          logGatewayCall(db, {
-            uid,
-            capability,
-            groupKey: groupLabel,
-            providerSlug: outcome.used.providerSlug,
-            modelId: outcome.used.modelId,
-            ok: !stats.streamError,
-            httpStatus: 200,
-            durationMs: Date.now() - t0,
-            attempts: outcome.attempts.length,
-            error: stats.streamError,
-            requestBody: requestLogBody(),
-            responseBody: sanitizeJsonForLog({
-              content: stats.text,
-              ...(stats.reasoning ? { reasoning: stats.reasoning } : {}),
-            }),
-            ttftMs: stats.ttftMs,
-            inputTokens: stats.usage?.input_tokens || 0,
-            outputTokens: stats.usage?.output_tokens || 0,
-            finishReason: stats.finishReason || (stats.streamError ? 'error' : 'stop'),
-            attemptsDetail: attemptsDetailOf(outcome),
-            cost: !stats.streamError && outcome.used?.billingMode === 'per_call' ? Number(outcome.used.pricePerCall || 0) : 0,
-          }),
+          (async () => {
+            const settled = !stats.streamError
+              ? await settleGatewayUsageCredits(db, {
+                  uid,
+                  group: outcome.group,
+                  entry: outcome.used,
+                  fallbackLabel: groupLabel,
+                  usage: stats.usage,
+                })
+              : { costCredits: 0 }
+            await logGatewayCall(db, {
+              uid,
+              capability,
+              groupKey: groupLabel,
+              providerSlug: outcome.used.providerSlug,
+              modelId: outcome.used.modelId,
+              ok: !stats.streamError,
+              httpStatus: 200,
+              durationMs: Date.now() - t0,
+              attempts: outcome.attempts.length,
+              error: stats.streamError,
+              requestBody: requestLogBody(),
+              responseBody: sanitizeJsonForLog({
+                content: stats.text,
+                ...(stats.reasoning ? { reasoning: stats.reasoning } : {}),
+              }),
+              ttftMs: stats.ttftMs,
+              inputTokens: stats.usage?.input_tokens || 0,
+              outputTokens: stats.usage?.output_tokens || 0,
+              cachedTokens: stats.usage?.cached_tokens || 0,
+              finishReason: stats.finishReason || (stats.streamError ? 'error' : 'stop'),
+              attemptsDetail: attemptsDetailOf(outcome),
+              cost: settled.costCredits,
+            })
+          })(),
         )
       })
       return sseResponse(wrapped, {
@@ -248,10 +271,19 @@ export async function onRequest(context) {
     }
 
     const usage = outcome.result.usage || {}
+    const settled = await settleGatewayUsageCredits(db, {
+      uid,
+      group: outcome.group,
+      entry: outcome.used,
+      fallbackLabel: groupLabel,
+      usage,
+    })
     logFinal(outcome, {
       responseBody: sanitizeJsonForLog({ content: outcome.result.content }),
       inputTokens: usage.input_tokens || 0,
       outputTokens: usage.output_tokens || 0,
+      cachedTokens: usage.cached_tokens || 0,
+      cost: settled.costCredits,
       finishReason: outcome.result.finish_reason || '',
     })
     return json({
