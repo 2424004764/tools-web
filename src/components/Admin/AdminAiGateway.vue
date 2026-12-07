@@ -1233,7 +1233,8 @@ const formatDuration = (ms?: number | null): string => {
               <el-switch :model-value="row.status === 1" @change="(v: any) => toggleModel(row, v)" />
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="130" fixed="right">
+          <el-table-column prop="remark" label="备注" min-width="120" show-overflow-tooltip />
+          <el-table-column label="操作" width="150" fixed="right">
             <template #default="{ row }">
               <el-button size="small" link @click="openModelEdit(row)">编辑</el-button>
               <el-button size="small" link @click="openModelCopy(row)">复制</el-button>
