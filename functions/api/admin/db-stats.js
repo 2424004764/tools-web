@@ -114,6 +114,11 @@ const TABLE_META = {
   music_user_quota:            { comment: '音乐上传配额',       timeCol: 'updated_at',  timeKind: 'text' },
   subsite_uploads:             { comment: '子站上传记录',       timeCol: 'created_at',  timeKind: 'text' },
   oauth_clients:               { comment: 'OAuth 客户端',       timeCol: 'created_at',  timeKind: 'text' },
+  oauth_user_consents:         { comment: 'OAuth 用户授权记录', timeCol: 'granted_at',  timeKind: 'text' },
+  site_visits:                 { comment: '网站访问记录',       timeCol: 'visited_at',  timeKind: 'int' },
+  task_runs:                   { comment: '定时任务运行记录',   timeCol: 'run_at',      timeKind: 'int' },
+  short_link_submit_limits:    { comment: '短链接提交限流',     timeCol: 'submit_date', timeKind: 'date' },
+  d1_migrations:               { comment: 'D1 迁移记录',        timeCol: 'applied_at',  timeKind: 'text' },
 }
 
 // 统计口径阈值：今日 / 近7日 / 近30日（含当天），均按北京时间（UTC+8）日界
@@ -275,7 +280,7 @@ export async function onRequest(context) {
     const CHUNK = 20
     for (let i = 0; i < tableNames.length; i += CHUNK) {
       const chunk = tableNames.slice(i, i + CHUNK)
-      const statements = chunk.map((name) => db.prepare(statsSql(name, TABLE_META[name] || {})))
+      const statements = chunk.map((name) => db.prepare(statsSql(name, TABLE_META[name] || autoMetas.get(name) || {})))
       const results = await db.batch(statements)
       results.forEach((res, idx) => {
         const name = chunk[idx]
