@@ -11,27 +11,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 }
 
-// 单 IP 内存级限流：每分钟最多 30 次，防恶意批量枚举/刷接口
-const RATE_WINDOW_MS = 60_000
-const RATE_MAX_REQ = 30
-const ipHits = new Map()
-
-function isRateLimited(ip) {
-  const now = Date.now()
-  if (ipHits.size > 2000) {
-    for (const [k, v] of ipHits) {
-      if (now >= v.resetAt) ipHits.delete(k)
-    }
-  }
-  const rec = ipHits.get(ip)
-  if (!rec || now >= rec.resetAt) {
-    ipHits.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS })
-    return false
-  }
-  rec.count += 1
-  return rec.count > RATE_MAX_REQ
-}
-
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -79,11 +58,6 @@ export async function onRequest(context) {
 
   if (!app && !groupParam) {
     return json({ ok: false, error: '请传 app 或 group 参数（例如 ?app=demo_app 或 ?group=demo_app:image）' }, 400)
-  }
-
-  const clientIp = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() || 'unknown'
-  if (isRateLimited(clientIp)) {
-    return json({ ok: false, error: '请求过于频繁，请稍后再试' }, 429)
   }
 
   // Cloudflare Edge Cache（60 秒）：命中缓存直接返回，不消耗 D1 查询
