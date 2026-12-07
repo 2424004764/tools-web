@@ -2645,6 +2645,16 @@ export const constantRoute = [
     },
   },
   {
+    path: '/html-colors',
+    component: () => import('@/components/Tools/HtmlColors/HtmlColors.vue'),
+    name: 'html-colors',
+    meta: {
+      title: 'HTML 颜色表',
+      keywords: 'HTML颜色,HTML Colors,CSS颜色代码,HEX颜色表,网页配色,Google Sites颜色,RGB颜色',
+      description: '收录 W3C 全部 140 种标准 HTML/CSS 命名颜色，支持色系筛选、搜索、自由取色、明暗色阶与一键复制 HEX/RGB/HSL 代码',
+    },
+  },
+  {
     path: '/nginx-generator',
     component: () => import('@/components/Tools/NginxGenerator/NginxGenerator.vue'),
     name: 'nginx-generator',

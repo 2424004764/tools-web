@@ -303,6 +303,15 @@ export function getToolsCate() {
           cate: '开发运维',
         },
         {
+          id: 'html-colors-2026-12-07',
+          title: 'HTML 颜色表',
+          logo: '/images/logo/html-colors.svg',
+          desc: 'W3C 140 种标准 HTML/CSS 命名颜色表与网页取色器，支持色系筛选、明暗阶梯色、常用配色组合与一键复制 HEX/RGB/HSL',
+          url: '/html-colors/',
+          cateId: 2,
+          cate: '开发运维',
+        },
+        {
           id: 'nginx-generator-2026-11-30',
           title: 'Nginx 配置生成器',
           logo: '/images/logo/nginx-generator.svg',

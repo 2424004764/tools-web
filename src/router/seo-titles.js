@@ -241,4 +241,5 @@ export default {
   '/perfect-circle': '一笔画圆挑战 - Draw a Perfect Circle/精准度测试',
   '/game-of-life': '康威生命游戏 - Game of Life/元胞自动机',
   '/pixel-art': '像素画编辑器 - Pixel Art/像素画板',
+  '/html-colors': 'HTML 颜色表 - HTML颜色/HTML Colors',
 }

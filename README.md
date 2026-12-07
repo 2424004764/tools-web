@@ -422,6 +422,7 @@ wrangler d1 execute tools-web-db --command \
 - JSON 转代码类型
 - cURL 转代码
 - CSS 阴影与玻璃拟态
+- HTML 颜色表
 - Nginx 配置生成器
 - Docker Compose 生成器
 - JSONPath 在线查询

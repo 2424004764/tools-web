@@ -221,6 +221,7 @@ export const SEO_PATHS = new Set([
   '/screenshot-mockup',
   '/css-shadow',
   '/color-contrast',
+  '/html-colors',
   '/nginx-generator',
   '/text-extractor',
   '/screen-test',
