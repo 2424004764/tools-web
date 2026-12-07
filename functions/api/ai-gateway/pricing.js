@@ -1,7 +1,7 @@
 // 统一 AI 网关 - 按场景查询模型价格（公开只读，不暴露厂商 Key / URL）
-// GET /api/ai-gateway/pricing?app=weatherfit
-// GET /api/ai-gateway/pricing?app=weatherfit&scene=image
-// GET /api/ai-gateway/pricing?group=weatherfit:image
+// GET /api/ai-gateway/pricing?app=demo_app
+// GET /api/ai-gateway/pricing?app=demo_app&scene=image
+// GET /api/ai-gateway/pricing?group=demo_app:image
 //
 // 每个启用的调度组按候选链 priority 升序取第一个可用（模型与厂商均启用）的主模型计费配置。
 
@@ -9,6 +9,27 @@ const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+}
+
+// 单 IP 内存级限流：每分钟最多 30 次，防恶意批量枚举/刷接口
+const RATE_WINDOW_MS = 60_000
+const RATE_MAX_REQ = 30
+const ipHits = new Map()
+
+function isRateLimited(ip) {
+  const now = Date.now()
+  if (ipHits.size > 2000) {
+    for (const [k, v] of ipHits) {
+      if (now >= v.resetAt) ipHits.delete(k)
+    }
+  }
+  const rec = ipHits.get(ip)
+  if (!rec || now >= rec.resetAt) {
+    ipHits.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS })
+    return false
+  }
+  rec.count += 1
+  return rec.count > RATE_MAX_REQ
 }
 
 function json(data, status = 200) {
@@ -57,7 +78,22 @@ export async function onRequest(context) {
   const groupParam = (url.searchParams.get('group') || '').trim().toLowerCase()
 
   if (!app && !groupParam) {
-    return json({ ok: false, error: '请传 app 或 group 参数（例如 ?app=weatherfit 或 ?group=weatherfit:image）' }, 400)
+    return json({ ok: false, error: '请传 app 或 group 参数（例如 ?app=demo_app 或 ?group=demo_app:image）' }, 400)
+  }
+
+  const clientIp = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() || 'unknown'
+  if (isRateLimited(clientIp)) {
+    return json({ ok: false, error: '请求过于频繁，请稍后再试' }, 429)
+  }
+
+  // Cloudflare Edge Cache（60 秒）：命中缓存直接返回，不消耗 D1 查询
+  const cache = typeof caches !== 'undefined' ? caches.default : null
+  const cacheKey = cache
+    ? new Request(`${url.origin}${url.pathname}?app=${encodeURIComponent(app)}&scene=${encodeURIComponent(scene)}&group=${encodeURIComponent(groupParam)}`, { method: 'GET' })
+    : null
+  if (cache && cacheKey) {
+    const cached = await cache.match(cacheKey).catch(() => null)
+    if (cached) return cached
   }
 
   const db = env.DB
@@ -166,7 +202,14 @@ export async function onRequest(context) {
       return item
     })
 
-    return json({ ok: true, items, unit: '1 积分 = 0.01 元（1 分钱）' })
+    const resp = json({ ok: true, items, unit: '1 积分 = 0.01 元（1 分钱）' })
+    if (cache && cacheKey) {
+      try {
+        const putP = cache.put(cacheKey, resp.clone())
+        if (typeof context.waitUntil === 'function') context.waitUntil(putP)
+      } catch { /* ignore */ }
+    }
+    return resp
   } catch (err) {
     console.error('[ai-gateway/pricing] error:', err)
     return json({ ok: false, error: '查询场景价格失败' }, 500)

@@ -496,7 +496,7 @@ OpenAI 兼容端点的错误为 OpenAI 格式 `{ "error": { "message", "type" } 
    - 或主站 7 天登录 JWT（过期后触发重新登录换新）。
 3. **按「应用 → 场景」选择模型与自动降级**：
    - 在后台「AI 网关 → 调度组」为每个应用的每个场景创建一条配置（`app_key` + `scene_key` 自动生成 `group_key = "<app_key>:<scene_key>"`，候选链按 `priority` 升序自动容灾降级）。
-   - 调用方在请求体里直接传 `model: "<app_key>:<scene_key>"`（例如 `"weatherfit:suggestion"`）；也支持通过请求头 `X-Gateway-App` + `X-Gateway-Scene` 指定。
+   - 调用方在请求体里直接传 `model: "<app_key>:<scene_key>"`（例如 `"demo_app:suggestion"`）；也支持通过请求头 `X-Gateway-App` + `X-Gateway-Scene` 指定。
    - **不要**在子站硬编码具体厂商或底层模型名，后续在后台随时调整主模型与降级顺序，子站零改代码。
 4. **支持参数**：
    - 标准对话：`messages`（支持 `system` / `user` / `assistant` / `tool` 角色及多模态 `image_url`）、`stream`（`true` 返回标准 OpenAI SSE）、`temperature`、`top_p`、`max_tokens`、`stop`。
@@ -512,7 +512,7 @@ const res = await fetch('https://tool.fologde.com/api/ai-gateway/v1/chat/complet
     Authorization: `Bearer ${token}`, // oat_xxx 或 7 天登录 JWT
   },
   body: JSON.stringify({
-    model: 'weatherfit:suggestion', // <app_key>:<scene_key>
+    model: 'demo_app:suggestion', // <app_key>:<scene_key>（请替换为后台实际配置的调度组）
     messages: [{ role: 'user', content: '给一句中文穿搭建议' }],
     stream: false,
     // 可选：tools, tool_choice, response_format
@@ -530,12 +530,12 @@ const content = data.choices?.[0]?.message?.content
 子站在页面上展示价格提示（如按钮旁显示「免费」「1 积分/次」「按量计费」），可调用：
 
 ```http
-# 查询整个应用下的全部启用场景（推荐，进页面调一次即可）
-GET https://tool.fologde.com/api/ai-gateway/pricing?app=weatherfit
+# 查询整个应用下的全部启用场景（推荐，进页面调一次即可；请将 demo_app 替换为实际 app_key）
+GET https://tool.fologde.com/api/ai-gateway/pricing?app=demo_app
 
 # 查询单个场景
-GET https://tool.fologde.com/api/ai-gateway/pricing?app=weatherfit&scene=image
-GET https://tool.fologde.com/api/ai-gateway/pricing?group=weatherfit:image
+GET https://tool.fologde.com/api/ai-gateway/pricing?app=demo_app&scene=image
+GET https://tool.fologde.com/api/ai-gateway/pricing?group=demo_app:image
 ```
 
 返回示例（每个场景按候选链 `priority` 升序取当前启用的主模型计费配置，`1 积分 = 0.01 元`）：
@@ -546,20 +546,20 @@ GET https://tool.fologde.com/api/ai-gateway/pricing?group=weatherfit:image
   "unit": "1 积分 = 0.01 元（1 分钱）",
   "items": [
     {
-      "group_key": "weatherfit:image",
-      "app_key": "weatherfit",
+      "group_key": "demo_app:image",
+      "app_key": "demo_app",
       "scene_key": "image",
-      "name": "生成创意图片",
+      "name": "示例图片生成",
       "available": true,
       "billing_mode": "per_call",
       "price_per_call": 1,
       "display_price": "1 积分/次"
     },
     {
-      "group_key": "weatherfit:outfit",
-      "app_key": "weatherfit",
-      "scene_key": "outfit",
-      "name": "生成创意建议中文",
+      "group_key": "demo_app:chat",
+      "app_key": "demo_app",
+      "scene_key": "chat",
+      "name": "示例文本对话",
       "available": true,
       "billing_mode": "per_token",
       "input_price_per_m": 200,
