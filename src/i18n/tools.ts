@@ -234,6 +234,10 @@ export const toolEnMap: Record<string, ToolTranslation> = {
     title: 'CSS Gradient Generator',
     desc: 'Visually create linear, radial, and conic CSS gradients with multi-stop editing and live preview',
   },
+  '/html-colors': {
+    title: 'HTML Color Chart',
+    desc: 'W3C 140 standard HTML/CSS named colors, interactive 2D color picker, harmonies, shades/tints, Flat & Material charts with one-click HEX/RGB/HSL copy',
+  },
   '/chmod': {
     title: 'Chmod Permission Calculator',
     desc: 'Calculate Linux file permissions in octal and symbolic notation with special bits and common presets',

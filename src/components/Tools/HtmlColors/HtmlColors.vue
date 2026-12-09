@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { colord } from 'colord'
 import { useLocale } from '@/i18n'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
@@ -16,9 +16,7 @@ import {
 
 const { isEn } = useLocale()
 
-const info = reactive({
-  title: 'HTML 颜色表',
-})
+const pageTitle = computed(() => (isEn.value ? 'HTML Color Chart' : 'HTML 颜色表'))
 
 // HSV 状态（驱动 2D 取色画布和色相滑块）
 const hue = ref(217) // 0 - 360
@@ -228,7 +226,7 @@ const pureHueHex = computed(() => colord({ h: hue.value, s: 100, v: 100 }).toHex
 
 <template>
   <div class="flex flex-col mt-3 flex-1">
-    <DetailHeader :title="info.title" />
+    <DetailHeader :title="pageTitle" />
 
     <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 space-y-6">
       <!-- 核心交互式 2D 取色器（对标 htmlcolorcodes.com） -->

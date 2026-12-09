@@ -1,5 +1,6 @@
 import { ElMessage } from 'element-plus';
 import clipboard3 from 'vue-clipboard3'
+import { isEnglish } from '@/i18n'
 
 /**
  * 转义特殊字符
@@ -27,7 +28,7 @@ export function copy(resStr: string) {
     //check
     if (resStr == '') {
       ElMessage({
-        message: "无可复制内容",
+        message: isEnglish() ? 'Nothing to copy' : '无可复制内容',
         type: "warning",
         duration: 1500
       })
@@ -37,13 +38,13 @@ export function copy(resStr: string) {
     const {toClipboard} = clipboard3()
     toClipboard(resStr)
     ElMessage({
-      message: "复制成功",
+      message: isEnglish() ? 'Copied' : '复制成功',
       type: "success",
       duration: 1500
     })
   } catch (error) {
     ElMessage({
-      message: "复制失败",
+      message: isEnglish() ? 'Copy failed' : '复制失败',
       type: "error",
       duration: 1500
     })
