@@ -275,7 +275,11 @@ export async function onRequest(context) {
   //   - 都没命中 → 正常扣费
   // 数据库 UNIQUE(uid, idempotency_key) 防同 key 重复 deduct：
   //   并发同 key 撞 UNIQUE 时回退本次扣费并复用已入库的那条流水（不再裸抛 500）
-  const idempotencyKey = (request.headers.get('Idempotency-Key') || '').trim() || crypto.randomUUID()
+  const rawIdempKey = (request.headers.get('Idempotency-Key') || '').trim()
+  if (rawIdempKey.length > 128) {
+    return await errorJson(db, uid, 'Idempotency-Key 长度不能超过 128 字符', 400)
+  }
+  const idempotencyKey = rawIdempKey || crypto.randomUUID()
 
   let txId = ''
   let balanceAfter = 0

@@ -213,6 +213,7 @@ export async function onRequest(context) {
         group: outcome.group,
         entry: outcome.used,
         fallbackLabel: groupLabel,
+        chargedPerCall: outcome.chargedPerCall,
       })
       logFinal(outcome, {
         // data URL 会被 sanitize 占位（不落大体积 base64）
@@ -241,7 +242,8 @@ export async function onRequest(context) {
       const wrapped = instrumentedEvents(outcome.result.events, t0, (stats) => {
         fireAndForget(
           (async () => {
-            const noOutputOnError = !!stats.streamError && !stats.text && !stats.reasoning
+            const hasOutput = !!(stats.text || stats.reasoning || stats.toolCalls?.length)
+            const noOutputOnError = !!stats.streamError && !hasOutput
             let costCredits = 0
             if (noOutputOnError && outcome.chargedPerCall > 0) {
               await refundGatewayCredits(
@@ -251,13 +253,14 @@ export async function onRequest(context) {
                 `AI网关流式中断退款: ${outcome.used.modelId}`,
                 outcome.deductTxId || null,
               )
-            } else if (!stats.streamError || stats.text || stats.reasoning) {
+            } else if (!stats.streamError || hasOutput) {
               const settled = await settleGatewayUsageCredits(db, {
                 uid,
                 group: outcome.group,
                 entry: outcome.used,
                 fallbackLabel: groupLabel,
                 usage: stats.usage,
+                chargedPerCall: outcome.chargedPerCall,
               })
               costCredits = settled.costCredits
             }
@@ -276,6 +279,7 @@ export async function onRequest(context) {
               responseBody: sanitizeJsonForLog({
                 content: stats.text,
                 ...(stats.reasoning ? { reasoning: stats.reasoning } : {}),
+                ...(stats.toolCalls?.length ? { tool_calls: stats.toolCalls } : {}),
               }),
               ttftMs: stats.ttftMs,
               inputTokens: stats.usage?.input_tokens || 0,
@@ -301,6 +305,7 @@ export async function onRequest(context) {
       entry: outcome.used,
       fallbackLabel: groupLabel,
       usage,
+      chargedPerCall: outcome.chargedPerCall,
     })
     logFinal(outcome, {
       responseBody: sanitizeJsonForLog({ content: outcome.result.content }),

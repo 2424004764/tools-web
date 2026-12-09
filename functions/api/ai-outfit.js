@@ -307,7 +307,11 @@ export async function onRequest(context) {
   }
 
   // ============ 6. 幂等键 ============
-  const idempotencyKey = (request.headers.get('Idempotency-Key') || '').trim() || crypto.randomUUID()
+  const rawIdempKey = (request.headers.get('Idempotency-Key') || '').trim()
+  if (rawIdempKey.length > 128) {
+    return await errorJson(db, uid, 'Idempotency-Key 长度不能超过 128 字符', 400)
+  }
+  const idempotencyKey = rawIdempKey || crypto.randomUUID()
 
   let txId = ''
   let balanceAfter = 0

@@ -179,8 +179,33 @@ async function* sseJsonGenerator(reader) {
   }
 }
 
-/** 已提交后的流：继续拉 source，经 adapter 转成 canonical 事件；中途异常 → error 事件收尾 */
-function committedEventStream(firstEvent, source, adapter) {
+/** 提取上游 HTTP 200 SSE 载荷里内嵌的错误对象（如 {"error":{"message":...}} / {"type":"error",...}） */
+function extractSseErrorMessage(raw) {
+  if (!raw || typeof raw !== 'object') return ''
+  if (raw.error) {
+    if (typeof raw.error === 'string') return raw.error
+    if (typeof raw.error === 'object') {
+      return String(raw.error.message || raw.error.msg || raw.error.type || JSON.stringify(raw.error))
+    }
+  }
+  if (raw.type === 'error') {
+    return String(raw.message || raw.error?.message || '上游流式返回错误')
+  }
+  return ''
+}
+
+/** 已提交后的流：继续拉 source，经 adapter 转成 canonical 事件；中途异常/错误包 → error 事件收尾；结束时清理超时与断连监听 */
+function committedEventStream(firstEvent, source, adapter, onCleanup = null) {
+  let cleaned = false
+  const finishCleanup = () => {
+    if (cleaned) return
+    cleaned = true
+    try {
+      onCleanup?.()
+    } catch {
+      /* ignore */
+    }
+  }
   return {
     [Symbol.asyncIterator]() {
       let yieldedFirst = false
@@ -194,21 +219,56 @@ function committedEventStream(firstEvent, source, adapter) {
           while (true) {
             // 注意：终止事件（error）必须以 done:false 发出——for await 会丢弃
             // done:true 结果上的 value，挂在 done:true 上 = 消费方永远收不到
-            if (failed) return { done: true }
+            if (failed) {
+              finishCleanup()
+              return { done: true }
+            }
             let r
             try {
               r = await source.next()
             } catch (err) {
               failed = true
+              finishCleanup()
               return {
                 value: { error: `流式响应中断: ${String(err?.message || err).slice(0, 200)}`, finish: 'error' },
                 done: false,
               }
             }
-            if (r.done) return { done: true }
+            if (r.done) {
+              finishCleanup()
+              return { done: true }
+            }
+            const sseErr = extractSseErrorMessage(r.value)
+            if (sseErr) {
+              failed = true
+              try { await source.return?.() } catch { /* ignore */ }
+              finishCleanup()
+              return {
+                value: { error: `上游流式错误: ${sseErr.slice(0, 200)}`, finish: 'error' },
+                done: false,
+              }
+            }
             const ev = adapter.extractStreamEvent(r.value)
             if (ev) return { value: ev, done: false }
           }
+        },
+        async return(v) {
+          finishCleanup()
+          try {
+            if (typeof source.return === 'function') await source.return(v)
+          } catch {
+            /* ignore */
+          }
+          return { done: true, value: v }
+        },
+        async throw(e) {
+          finishCleanup()
+          try {
+            if (typeof source.return === 'function') await source.return()
+          } catch {
+            /* ignore */
+          }
+          return Promise.reject(e)
         },
       }
     },
@@ -270,7 +330,7 @@ const makeChatJsonAttempt = (canonical, fetchImpl) => async (entry, signal) => {
   }
 }
 
-const makeChatStreamAttempt = (canonical, fetchImpl) => async (entry, signal) => {
+const makeChatStreamAttempt = (canonical, fetchImpl) => async (entry, signal, cleanupAbort) => {
   const adapter = ADAPTERS[entry.protocol]
   const { url, headers, body } = adapter.buildChat(entry, canonical, { stream: true })
   const { res, failure } = await fetchOrNetworkError(fetchImpl, url, {
@@ -283,18 +343,35 @@ const makeChatStreamAttempt = (canonical, fetchImpl) => async (entry, signal) =>
   if (!res.ok) return badResponse(res)
   if (!res.body) return { ok: false, failoverable: true, status: res.status, error: '上游未返回流式响应体' }
 
-  // 首事件前可容灾：拉到首个 SSE 事件即提交
+  // 首有效事件前可容灾：跳过 role 空壳，遇到内嵌 error JSON 立即识别失败并切换下一候选
   const source = sseJsonGenerator(res.body.getReader())
-  let first
-  try {
-    first = await source.next()
-  } catch (err) {
-    return { ok: false, failoverable: true, status: res.status, error: `读取上游流失败: ${String(err?.message || err).slice(0, 200)}` }
+  let firstEv = null
+  while (true) {
+    let step
+    try {
+      step = await source.next()
+    } catch (err) {
+      return { ok: false, failoverable: true, status: res.status, error: `读取上游流失败: ${String(err?.message || err).slice(0, 200)}` }
+    }
+    if (step.done) {
+      return { ok: false, failoverable: true, status: res.status, error: '上游未返回任何流式事件' }
+    }
+    const sseErr = extractSseErrorMessage(step.value)
+    if (sseErr) {
+      try { await source.return?.() } catch { /* ignore */ }
+      return { ok: false, failoverable: true, status: res.status, error: `上游流式错误: ${sseErr.slice(0, 300)}` }
+    }
+    const ev = adapter.extractStreamEvent(step.value)
+    if (ev) {
+      firstEv = ev
+      break
+    }
   }
-  if (first.done) {
-    return { ok: false, failoverable: true, status: res.status, error: '上游未返回任何流式事件' }
+  return {
+    ok: true,
+    _handoffCleanup: true,
+    events: committedEventStream(firstEv, source, adapter, cleanupAbort),
   }
-  return { ok: true, events: committedEventStream(adapter.extractStreamEvent(first.value), source, adapter) }
 }
 
 const makeImageGenAttempt = (payload, fetchImpl) => async (entry, signal) => {
@@ -406,11 +483,11 @@ function formatMicroCredits(micro) {
  * 结算 per_token（零头池满 1 扣 1）与 free（0 分明细）调用记录
  * @returns {Promise<{costCredits:number, deductedCredits:number, pendingCredits:number}>}
  */
-export async function settleGatewayUsageCredits(db, { uid, group, entry, fallbackLabel = '', usage = null }) {
+export async function settleGatewayUsageCredits(db, { uid, group, entry, fallbackLabel = '', usage = null, chargedPerCall = null }) {
   if (!db || !uid || !entry) return { costCredits: 0, deductedCredits: 0, pendingCredits: 0 }
   const mode = entry.billingMode || 'free'
   if (mode === 'per_call') {
-    const c = entryPerCallCost(entry)
+    const c = typeof chargedPerCall === 'number' && Number.isFinite(chargedPerCall) ? chargedPerCall : entryPerCallCost(entry)
     return { costCredits: c, deductedCredits: c, pendingCredits: 0 }
   }
 
@@ -445,8 +522,8 @@ export async function settleGatewayUsageCredits(db, { uid, group, entry, fallbac
       let balanceAfter = 0
       let updated = false
 
-      // CAS 乐观锁重试（防并发丢失 pending_micro_credits、防余额扣负、尊重 frozen 冻结额）
-      for (let attempt = 0; attempt < 5; attempt++) {
+      // CAS 乐观锁重试（8 次 + 短抖动，防并发丢失 pending_micro_credits、防余额扣负、尊重 frozen 冻结额）
+      for (let attempt = 0; attempt < 8; attempt++) {
         const row = await db
           .prepare('SELECT balance, frozen, pending_micro_credits FROM user_credits WHERE uid = ?')
           .bind(uid)
@@ -456,7 +533,8 @@ export async function settleGatewayUsageCredits(db, { uid, group, entry, fallbac
         }
         const curBalance = Number(row.balance || 0)
         const curFrozen = Number(row.frozen || 0)
-        const curAvail = Math.max(0, curBalance - curFrozen)
+        // 按整积分可扣余额向下取整（+1e-9 防小数余额如 1.0000 浮点误差），避免把余额扣成负小数
+        const curAvail = Math.floor(Math.max(0, curBalance - curFrozen) + 1e-9)
         const curPending = Math.max(0, Number(row.pending_micro_credits || 0))
         const totalMicro = curPending + costMicro
         const rawDeduct = Math.floor(totalMicro / MICRO_PER_CREDIT)
@@ -466,8 +544,8 @@ export async function settleGatewayUsageCredits(db, { uid, group, entry, fallbac
         const upd = await db
           .prepare(
             `UPDATE user_credits
-             SET balance = balance - ?, total_spent = total_spent + ?, pending_micro_credits = ?, updated_at = ?
-             WHERE uid = ? AND balance = ? AND COALESCE(frozen, 0) = ? AND COALESCE(pending_micro_credits, 0) = ? AND balance - COALESCE(frozen, 0) >= ?
+             SET balance = ROUND(balance - ?, 4), total_spent = ROUND(total_spent + ?, 4), pending_micro_credits = ?, updated_at = ?
+             WHERE uid = ? AND balance = ? AND COALESCE(frozen, 0) = ? AND COALESCE(pending_micro_credits, 0) = ? AND balance - COALESCE(frozen, 0) + 1e-9 >= ?
              RETURNING balance, pending_micro_credits`,
           )
           .bind(actualDeduct, actualDeduct, newPending, now, uid, curBalance, curFrozen, curPending, actualDeduct)
@@ -478,26 +556,27 @@ export async function settleGatewayUsageCredits(db, { uid, group, entry, fallbac
           updated = true
           break
         }
+        if (attempt < 7) {
+          await new Promise((r) => setTimeout(r, 5 + Math.floor(Math.random() * 15)))
+        }
       }
 
-      // 极端并发下 5 次 CAS 均冲突：降级走单条原子 SQL 累加零头并封顶扣除，保证绝不丢费、不透支
+      // 极端并发下 8 次 CAS 均冲突：降级仅原子累加零头池（本次实扣精确为 0，留待下次凑整扣），保证不丢费且账目 100% 平
       if (!updated) {
         const fallback = await db
           .prepare(
             `UPDATE user_credits
-             SET balance = balance - MIN(CAST((COALESCE(pending_micro_credits, 0) + ?) / ${MICRO_PER_CREDIT} AS INTEGER), MAX(0, balance - COALESCE(frozen, 0))),
-                 total_spent = total_spent + MIN(CAST((COALESCE(pending_micro_credits, 0) + ?) / ${MICRO_PER_CREDIT} AS INTEGER), MAX(0, balance - COALESCE(frozen, 0))),
-                 pending_micro_credits = (COALESCE(pending_micro_credits, 0) + ?) - MIN(CAST((COALESCE(pending_micro_credits, 0) + ?) / ${MICRO_PER_CREDIT} AS INTEGER), MAX(0, balance - COALESCE(frozen, 0))) * ${MICRO_PER_CREDIT},
+             SET pending_micro_credits = COALESCE(pending_micro_credits, 0) + ?,
                  updated_at = ?
              WHERE uid = ?
              RETURNING balance, pending_micro_credits`,
           )
-          .bind(costMicro, costMicro, costMicro, costMicro, now, uid)
+          .bind(costMicro, now, uid)
           .first()
         if (!fallback) {
           return { costCredits, deductedCredits: 0, pendingCredits: 0 }
         }
-        actualDeduct = Math.floor(costMicro / MICRO_PER_CREDIT)
+        actualDeduct = 0
         balanceAfter = Math.max(0, Number(fallback.balance || 0))
         newPending = Math.max(0, Number(fallback.pending_micro_credits || 0))
       }
@@ -545,8 +624,8 @@ async function deductGatewayCredits(db, uid, amount, reason) {
   const res = await db
     .prepare(
       `UPDATE user_credits
-       SET balance = balance - ?, total_spent = total_spent + ?, updated_at = ?
-       WHERE uid = ? AND balance - frozen >= ?`,
+       SET balance = ROUND(balance - ?, 4), total_spent = ROUND(total_spent + ?, 4), updated_at = ?
+       WHERE uid = ? AND balance - COALESCE(frozen, 0) + 1e-9 >= ?`,
     )
     .bind(cost, cost, now, uid, cost)
     .run()
@@ -569,7 +648,7 @@ async function deductGatewayCredits(db, uid, amount, reason) {
       await db
         .prepare(
           `UPDATE user_credits
-           SET balance = balance + ?, total_spent = MAX(0, total_spent - ?), updated_at = ?
+           SET balance = ROUND(balance + ?, 4), total_spent = ROUND(MAX(0, total_spent - ?), 4), updated_at = ?
            WHERE uid = ?`,
         )
         .bind(cost, cost, now, uid)
@@ -601,7 +680,7 @@ export async function refundGatewayCredits(db, uid, amount, reason, relatedTxId 
       db
         .prepare(
           `UPDATE user_credits
-           SET balance = balance + ?, total_spent = MAX(0, total_spent - ?), updated_at = ?
+           SET balance = ROUND(balance + ?, 4), total_spent = ROUND(MAX(0, total_spent - ?), 4), updated_at = ?
            WHERE uid = ?`,
         )
         .bind(refundAmt, refundAmt, now, uid),
@@ -903,6 +982,7 @@ export function instrumentedEvents(events, t0, onDone) {
   let ttftMs = 0
   let text = ''
   let reasoning = ''
+  const toolCalls = []
   let usage = null
   let finishReason = null
   let streamError = ''
@@ -911,7 +991,7 @@ export function instrumentedEvents(events, t0, onDone) {
     if (notified) return
     notified = true
     try {
-      onDone({ ttftMs, text, reasoning, usage, finishReason, streamError })
+      onDone({ ttftMs, text, reasoning, toolCalls, usage, finishReason, streamError })
     } catch (err) {
       console.error('[ai-gateway] instrumentedEvents onDone error:', err)
     }
@@ -940,10 +1020,13 @@ export function instrumentedEvents(events, t0, onDone) {
             return r
           }
           const ev = r.value || {}
-          // 首字时间：第一个 delta 或 reasoning 事件
-          if (!ttftMs && (ev.delta || ev.reasoning)) ttftMs = Date.now() - t0
+          // 首字时间：第一个 delta、reasoning 或 tool_calls 事件
+          if (!ttftMs && (ev.delta || ev.reasoning || (Array.isArray(ev.tool_calls) && ev.tool_calls.length))) {
+            ttftMs = Date.now() - t0
+          }
           if (ev.delta) text += ev.delta
           if (ev.reasoning) reasoning += ev.reasoning
+          if (Array.isArray(ev.tool_calls) && ev.tool_calls.length) toolCalls.push(...ev.tool_calls)
           if (ev.usage) usage = { ...(usage || {}), ...ev.usage }
           if (ev.finish) finishReason = ev.finish
           if (ev.error) streamError = String(ev.error).slice(0, 300)

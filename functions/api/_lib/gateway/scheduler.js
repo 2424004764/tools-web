@@ -237,21 +237,34 @@ export async function runChainWithFailover(chain, opts = {}) {
     }
 
     // 每次尝试独立 controller：用剩余预算；客户端断开实时打断 in-flight fetch
+    // 注意：流式请求在首事件提交后会移交 cleanupAbort 给流迭代器，直到流结束才清理超时与断连监听
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), remaining)
     const onExternalAbort = () => controller.abort()
     externalSignal?.addEventListener('abort', onExternalAbort, { once: true })
+    let cleaned = false
+    const cleanupAbort = () => {
+      if (cleaned) return
+      cleaned = true
+      clearTimeout(timer)
+      externalSignal?.removeEventListener('abort', onExternalAbort)
+    }
+    let handedOff = false
 
     const attemptT0 = Date.now()
     let result
     try {
-      result = await attempt(entry, controller.signal)
+      result = await attempt(entry, controller.signal, cleanupAbort)
+      if (result && result.ok && result._handoffCleanup) {
+        handedOff = true
+      }
     } catch (err) {
       const isAbort = err?.name === 'AbortError' || /abort/i.test(err?.message || '')
       result = { ok: false, failoverable: true, status: 0, error: isAbort ? '上游调用超时' : err?.message || '调用异常' }
     } finally {
-      clearTimeout(timer)
-      externalSignal?.removeEventListener('abort', onExternalAbort)
+      if (!handedOff) {
+        cleanupAbort()
+      }
     }
 
     if (!result || typeof result !== 'object') {

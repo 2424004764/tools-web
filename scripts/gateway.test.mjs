@@ -516,10 +516,10 @@ console.log('\n[17] tool_calls、流式 usage 与降级计费回归')
               return { results: [] }
             },
             async run() {
-              if (sql.includes('UPDATE user_credits') && sql.includes('balance = balance - ?')) {
+              if (sql.includes('UPDATE user_credits') && sql.includes('balance - ?')) {
                 const cost = params[0]
                 if (balance < cost) return { meta: { changes: 0 } }
-                balance -= cost
+                balance = Math.round((balance - cost) * 10000) / 10000
                 return { meta: { changes: 1 } }
               }
               if (sql.includes('INSERT INTO credit_transactions')) {
@@ -545,6 +545,109 @@ console.log('\n[17] tool_calls、流式 usage 与降级计费回归')
     fetchImpl: fetchFailoverPaid,
   })
   t('降级更贵模型自动补扣差价（1→3共扣3）', rBill.ok === true && balance === 7 && rBill.chargedPerCall === 3 && txLogs.length === 2 && txLogs[0].params[2] === -1 && txLogs[1].params[2] === -2)
+
+  // SSE HTTP 200 内嵌 error JSON（首包）→ 识别失败并自动 failover 到备用厂商
+  const sseErrDB = makeDB({
+    groups: [{ group_key: 'g-sse-err', status: 1, candidates: JSON.stringify([{ model: 1, priority: 10 }, { model: 2, priority: 20 }]) }],
+    models: [
+      { id: 1, provider_id: 1, model_id: 'm1', capabilities: '["chat"]', status: 1 },
+      { id: 2, provider_id: 2, model_id: 'm2', capabilities: '["chat"]', status: 1 },
+    ],
+    providers: [
+      { id: 1, slug: 'p-sse-a', protocol: 'openai', base_url: 'https://ssea.com', api_key: 'k1', status: 1 },
+      { id: 2, slug: 'p-sse-b', protocol: 'openai', base_url: 'https://sseb.com', api_key: 'k2', status: 1 },
+    ],
+  })
+  const fetchSseErr = async (url) => {
+    if (url.startsWith('https://ssea.com')) {
+      return sseResponse(['data: {"error":{"message":"rate limit exceeded"}}\n\n'])
+    }
+    return sseResponse([
+      'data: {"choices":[{"delta":{"role":"assistant"}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"成功"}}]}\n\n',
+      'data: [DONE]\n\n',
+    ])
+  }
+  const rSseErr = await runGatewayChat(sseErrDB, {
+    groupKey: 'g-sse-err',
+    payload: { messages: [{ role: 'user', content: 'hi' }] },
+    stream: true,
+    fetchImpl: fetchSseErr,
+  })
+  let sseText = ''
+  if (rSseErr.ok) {
+    for await (const ev of rSseErr.result.events) if (ev.delta) sseText += ev.delta
+  }
+  t('SSE 200 内嵌 error JSON 触发容灾切换并跳过 role 空壳', rSseErr.ok === true && rSseErr.used.providerSlug === 'p-sse-b' && sseText === '成功')
+
+  // 流中途 SSE error JSON → 产出 error 事件并标记 streamError
+  const fetchMidErr = async () =>
+    sseResponse([
+      'data: {"choices":[{"delta":{"content":"前半"}}]}\n\n',
+      'data: {"error":{"message":"upstream overloaded"}}\n\n',
+    ])
+  const midDB = makeDB({
+    groups: [{ group_key: 'g-mid', status: 1, candidates: JSON.stringify([{ model: 1, priority: 10 }]) }],
+    models: [{ id: 1, provider_id: 1, model_id: 'm1', capabilities: '["chat"]', status: 1 }],
+    providers: [{ id: 1, slug: 'p-mid', protocol: 'openai', base_url: 'https://mid.com', api_key: 'k1', status: 1 }],
+  })
+  const rMid = await runGatewayChat(midDB, {
+    groupKey: 'g-mid',
+    payload: { messages: [{ role: 'user', content: 'hi' }] },
+    stream: true,
+    fetchImpl: fetchMidErr,
+  })
+  let midStats = null
+  if (rMid.ok) {
+    for await (const _ev of instrumentedEvents(rMid.result.events, Date.now(), (s) => (midStats = s))) {
+      // consume
+    }
+  }
+  t('流中途 SSE error JSON 正确标记 streamError 且保留已产出文本', rMid.ok === true && midStats?.text === '前半' && midStats?.streamError?.includes('upstream overloaded'))
+
+  // 流式首包提交后仍保持超时保护：超时触发 abort，流结束时释放
+  let signalAbortedAfterCommit = false
+  const fetchSlowMidStream = async (_url, init) => {
+    const encoder = new TextEncoder()
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"A"}}]}\n\n'))
+        init.signal.addEventListener('abort', () => {
+          signalAbortedAfterCommit = true
+          try { controller.error(new Error('aborted by timeout')) } catch { /* ignore */ }
+        })
+      },
+    })
+    return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } })
+  }
+  const slowDB = makeDB({
+    groups: [{ group_key: 'g-slow', status: 1, candidates: JSON.stringify([{ model: 1, priority: 10 }]) }],
+    models: [{ id: 1, provider_id: 1, model_id: 'm1', capabilities: '["chat"]', status: 1 }],
+    providers: [{ id: 1, slug: 'p-slow', protocol: 'openai', base_url: 'https://slow.com', api_key: 'k1', status: 1 }],
+  })
+  const rSlow = await runGatewayChat(slowDB, {
+    groupKey: 'g-slow',
+    payload: { messages: [{ role: 'user', content: 'hi' }] },
+    stream: true,
+    totalTimeoutMs: 60,
+    fetchImpl: fetchSlowMidStream,
+  })
+  const slowEvs = []
+  if (rSlow.ok) {
+    for await (const ev of rSlow.result.events) slowEvs.push(ev)
+  }
+  t('流式首包后仍受 totalTimeoutMs 超时保护并打断上游', rSlow.ok === true && signalAbortedAfterCommit === true && slowEvs.some((e) => e.error))
+
+  // instrumentedEvents 统计流式 tool_calls
+  const tcStream = async function* () {
+    yield { tool_calls: [{ id: 'call_x', type: 'function', function: { name: 'fn', arguments: '{}' } }] }
+    yield { finish: 'tool_calls' }
+  }
+  let tcStats = null
+  for await (const _e of instrumentedEvents(tcStream(), Date.now() - 50, (s) => (tcStats = s))) {
+    // consume
+  }
+  t('instrumentedEvents 正确统计 tool_calls 与 ttftMs', tcStats?.toolCalls?.length === 1 && tcStats?.ttftMs >= 40)
 }
 
 console.log(`\n结果: ${passed} 通过, ${failed} 失败`)
