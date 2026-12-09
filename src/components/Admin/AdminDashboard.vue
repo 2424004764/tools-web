@@ -210,7 +210,54 @@ const formatTime = (s: string) => {
   return d.toLocaleString('zh-CN', { hour12: false })
 }
 
-const fmtAmount = (n: number) => (n > 0 ? `+${n}` : `${n}`)
+const signedTxAmount = (row: { type: string; amount: number }) => {
+  const abs = Math.abs(Number(row.amount || 0))
+  if (abs === 0) return 0
+  if (row.type === 'deduct') return -abs
+  if (row.type === 'grant' || row.type === 'reverse' || row.type === 'refund') return abs
+  return Number(row.amount || 0)
+}
+
+const fmtAmount = (row: { type: string; amount: number }) => {
+  const val = signedTxAmount(row)
+  return val > 0 ? `+${val}` : `${val}`
+}
+
+const txAmountClass = (row: { type: string; amount: number }) => {
+  const val = signedTxAmount(row)
+  if (val > 0) return 'text-success-600'
+  if (val < 0) return 'text-danger-600'
+  return 'text-ink-400'
+}
+
+const txTypeLabel = (t: string) => {
+  switch (t) {
+    case 'grant':
+      return '赠送'
+    case 'deduct':
+      return '扣减'
+    case 'reverse':
+      return '撤销'
+    case 'refund':
+      return '退款'
+    default:
+      return t
+  }
+}
+
+const txTypeTagType = (t: string) => {
+  switch (t) {
+    case 'grant':
+      return 'success' as const
+    case 'deduct':
+      return 'danger' as const
+    case 'reverse':
+    case 'refund':
+      return 'warning' as const
+    default:
+      return 'info' as const
+  }
+}
 
 // 存储字节数 → 人类可读（1024 进制，小于 1KB 显示 B）
 const fmtBytes = (bytes: number | undefined | null) => {
@@ -298,7 +345,7 @@ const sourceLabel = (s: string | null | undefined) => {
   }
 }
 
-const sourceClass = (s: 'system' | 'admin' | 'tool' | null | undefined) => {
+const sourceClass = (s: string | null | undefined) => {
   switch (s) {
     case 'system':
       return 'bg-slate-100 text-slate-700'
@@ -306,6 +353,12 @@ const sourceClass = (s: 'system' | 'admin' | 'tool' | null | undefined) => {
       return 'bg-indigo-100 text-indigo-700'
     case 'tool':
       return 'bg-emerald-100 text-emerald-700'
+    case 'recharge':
+      return 'bg-amber-100 text-amber-700'
+    case 'oauth':
+      return 'bg-sky-100 text-sky-700'
+    case 'ai_gateway':
+      return 'bg-violet-100 text-violet-700'
     default:
       return 'bg-gray-50 text-gray-400'
   }
@@ -1417,11 +1470,11 @@ onUnmounted(() => {
               <template #default="{ row }">
                 <div class="flex flex-col items-start gap-0.5">
                   <el-tag
-                    :type="row.type === 'grant' ? 'success' : 'danger'"
+                    :type="txTypeTagType(row.type)"
                     size="small"
                     effect="plain"
                   >
-                    {{ row.type === 'grant' ? '赠送' : row.type === 'deduct' ? '扣减' : row.type }}
+                    {{ txTypeLabel(row.type) }}
                   </el-tag>
                   <span
                     class="text-[10px] px-1 py-0.5 rounded"
@@ -1433,10 +1486,10 @@ onUnmounted(() => {
             <el-table-column label="变动" width="100" align="right">
               <template #default="{ row }">
                 <span
-                  :class="row.amount > 0 ? 'text-success-600' : 'text-danger-600'"
-                  class="font-medium"
+                  :class="txAmountClass(row)"
+                  class="font-medium tabular-nums"
                 >
-                  {{ fmtAmount(row.amount) }}
+                  {{ fmtAmount(row) }}
                 </span>
               </template>
             </el-table-column>

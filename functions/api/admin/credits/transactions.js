@@ -40,7 +40,7 @@ export async function onRequest(context) {
   try {
     const where = []
     const args = []
-    if (type === 'grant' || type === 'deduct' || type === 'reverse') {
+    if (type === 'grant' || type === 'deduct' || type === 'reverse' || type === 'refund') {
       where.push('t.type = ?')
       args.push(type)
     }

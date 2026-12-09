@@ -95,12 +95,12 @@ export interface AdminUserCredits {
 export interface CreditTransaction {
   id: string
   uid: string
-  type: 'grant' | 'deduct' | 'reverse'
+  type: 'grant' | 'deduct' | 'reverse' | 'refund'
   amount: number
   balance_after: number
   reason: string | null
   /** 流水来源：迁移前的老数据为 null（前端展示为"未知"） */
-  source: 'system' | 'admin' | 'tool' | 'recharge' | null
+  source: 'system' | 'admin' | 'tool' | 'recharge' | 'oauth' | 'ai_gateway' | null
   operator_uid: string
   operator_email?: string
   operator_name?: string | null

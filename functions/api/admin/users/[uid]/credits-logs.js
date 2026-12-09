@@ -39,9 +39,11 @@ export async function onRequest(context) {
   try {
     const where = ['t.uid = ?']
     const args = [uid]
-    if (type === 'grant' || type === 'deduct' || type === 'reverse') {
+    if (type === 'grant' || type === 'deduct' || type === 'refund') {
       where.push('t.type = ?')
       args.push(type)
+    } else if (type === 'reverse') {
+      where.push("t.type IN ('reverse', 'refund')")
     }
     const whereSql = `WHERE ${where.join(' AND ')}`
 

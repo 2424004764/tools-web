@@ -475,7 +475,7 @@ export async function settleGatewayUsageCredits(db, { uid, group, entry, fallbac
              (id, uid, type, amount, balance_after, reason, operator_uid, source, created_at)
            VALUES (?, ?, 'deduct', ?, ?, ?, 'SYSTEM', 'ai_gateway', ?)`,
         )
-        .bind(crypto.randomUUID(), uid, actualDeduct, balanceAfter, reason.slice(0, 180), now)
+        .bind(crypto.randomUUID(), uid, actualDeduct > 0 ? -actualDeduct : 0, balanceAfter, reason.slice(0, 180), now)
         .run()
 
       return { costCredits, deductedCredits: actualDeduct, pendingCredits: newPending / MICRO_PER_CREDIT }
@@ -518,7 +518,7 @@ async function deductGatewayCredits(db, uid, amount, reason) {
            (id, uid, type, amount, balance_after, reason, operator_uid, source, created_at)
          VALUES (?, ?, 'deduct', ?, (SELECT balance FROM user_credits WHERE uid = ?), ?, 'SYSTEM', 'ai_gateway', ?)`,
       )
-      .bind(txId, uid, amount, uid, String(reason || 'AI网关调用').slice(0, 100), now)
+      .bind(txId, uid, -Math.abs(amount), uid, String(reason || 'AI网关调用').slice(0, 100), now)
       .run()
   } catch (e) {
     console.error('[ai-gateway] write deduct tx failed:', e)

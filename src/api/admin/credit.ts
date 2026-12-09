@@ -5,7 +5,7 @@ import type { AdminPagination, CreditTransaction } from '@/types/admin'
 export interface GlobalTxParams {
   page?: number
   pageSize?: number
-  type?: '' | 'grant' | 'deduct' | 'reverse'
+  type?: '' | 'grant' | 'deduct' | 'reverse' | 'refund'
   keyword?: string
   operatorUid?: string
 }

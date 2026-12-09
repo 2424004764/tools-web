@@ -575,16 +575,40 @@ const typeMeta = (t: CreditTransaction['type']) => {
     case 'grant':   return { label: '获得', type: 'success' as const }
     case 'deduct':  return { label: '消费', type: 'danger' as const }
     case 'reverse': return { label: '退还', type: 'warning' as const }
+    case 'refund':  return { label: '退款', type: 'warning' as const }
     default:        return { label: t,     type: 'info' as const }
   }
 }
 
+const signedLogAmount = (row: CreditTransaction) => {
+  const abs = Math.abs(Number(row.amount || 0))
+  if (abs === 0) return 0
+  if (row.type === 'deduct') return -abs
+  if (row.type === 'grant' || row.type === 'reverse' || row.type === 'refund') return abs
+  return Number(row.amount || 0)
+}
+
+const formatLogAmount = (row: CreditTransaction) => {
+  const val = signedLogAmount(row)
+  return val > 0 ? `+${val}` : `${val}`
+}
+
+const logAmountClass = (row: CreditTransaction) => {
+  const val = signedLogAmount(row)
+  if (val > 0) return 'text-emerald-600'
+  if (val < 0) return 'text-rose-600'
+  return 'text-ink-400'
+}
+
 const sourceMeta = (s: CreditTransaction['source']) => {
   switch (s) {
-    case 'system': return { label: '系统',   type: 'info' as const }
-    case 'admin':  return { label: '管理员', type: 'warning' as const }
-    case 'tool':   return { label: '工具',   type: 'success' as const }
-    default:       return { label: '未知',   type: 'info' as const }
+    case 'system':     return { label: '系统',     type: 'info' as const }
+    case 'admin':      return { label: '管理员',   type: 'warning' as const }
+    case 'tool':       return { label: '工具',     type: 'success' as const }
+    case 'recharge':   return { label: '兑换码',   type: 'warning' as const }
+    case 'oauth':      return { label: '子站应用', type: 'primary' as const }
+    case 'ai_gateway': return { label: 'AI 网关',  type: 'primary' as const }
+    default:           return { label: '未知',     type: 'info' as const }
   }
 }
 
@@ -1566,9 +1590,9 @@ const updateIsMobile = () => {
           <template #default="{ row }">
             <span
               class="tabular-nums font-semibold"
-              :class="row.amount > 0 ? 'text-emerald-600' : 'text-rose-600'"
+              :class="logAmountClass(row)"
             >
-              {{ row.amount > 0 ? '+' : '' }}{{ row.amount }}
+              {{ formatLogAmount(row) }}
             </span>
           </template>
         </el-table-column>

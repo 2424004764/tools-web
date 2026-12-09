@@ -16,7 +16,7 @@ const pagination = ref<AdminPagination>({
 
 const filter = reactive({
   keyword: '',
-  type: '' as '' | 'grant' | 'deduct' | 'reverse',
+  type: '' as '' | 'grant' | 'deduct' | 'reverse' | 'refund',
 })
 
 const formatTime = (s: string) => {
@@ -34,8 +34,24 @@ const typeLabel = (t: string) => {
       return '扣减'
     case 'reverse':
       return '撤销'
+    case 'refund':
+      return '退款'
     default:
       return t
+  }
+}
+
+const typeTagType = (t: string) => {
+  switch (t) {
+    case 'grant':
+      return 'success' as const
+    case 'deduct':
+      return 'danger' as const
+    case 'reverse':
+    case 'refund':
+      return 'warning' as const
+    default:
+      return 'info' as const
   }
 }
 
@@ -59,7 +75,7 @@ const sourceLabel = (s: string | null | undefined) => {
   }
 }
 
-const sourceClass = (s: 'system' | 'admin' | 'tool' | 'recharge' | null | undefined) => {
+const sourceClass = (s: string | null | undefined) => {
   switch (s) {
     case 'system':
       return 'bg-slate-100 text-slate-700'
@@ -69,6 +85,10 @@ const sourceClass = (s: 'system' | 'admin' | 'tool' | 'recharge' | null | undefi
       return 'bg-emerald-100 text-emerald-700'
     case 'recharge':
       return 'bg-amber-100 text-amber-700'
+    case 'oauth':
+      return 'bg-sky-100 text-sky-700'
+    case 'ai_gateway':
+      return 'bg-violet-100 text-violet-700'
     default:
       return 'bg-gray-50 text-gray-400'
   }
@@ -102,7 +122,25 @@ const handlePageChange = (p: number) => {
   load()
 }
 
-const fmtAmount = (n: number) => (n > 0 ? `+${n}` : `${n}`)
+const signedAmount = (row: CreditTransaction) => {
+  const abs = Math.abs(Number(row.amount || 0))
+  if (abs === 0) return 0
+  if (row.type === 'deduct') return -abs
+  if (row.type === 'grant' || row.type === 'reverse' || row.type === 'refund') return abs
+  return Number(row.amount || 0)
+}
+
+const fmtAmount = (row: CreditTransaction) => {
+  const val = signedAmount(row)
+  return val > 0 ? `+${val}` : `${val}`
+}
+
+const amountClass = (row: CreditTransaction) => {
+  const val = signedAmount(row)
+  if (val > 0) return 'text-success-600'
+  if (val < 0) return 'text-danger-600'
+  return 'text-ink-400'
+}
 
 // 移动端检测：< 640px 时切换分页器为精简布局
 const isMobile = ref(false)
@@ -150,6 +188,7 @@ onUnmounted(() => {
         <el-option label="赠送" value="grant" />
         <el-option label="扣减" value="deduct" />
         <el-option label="撤销" value="reverse" />
+        <el-option label="退款" value="refund" />
       </el-select>
 
       <el-button @click="load">刷新</el-button>
@@ -175,7 +214,7 @@ onUnmounted(() => {
         <el-table-column label="类型" width="80">
           <template #default="{ row }">
             <el-tag
-              :type="row.type === 'grant' ? 'success' : row.type === 'deduct' ? 'danger' : 'info'"
+              :type="typeTagType(row.type)"
               effect="plain"
               size="small"
             >
@@ -194,10 +233,10 @@ onUnmounted(() => {
         <el-table-column label="变动" width="100" align="right">
           <template #default="{ row }">
             <span
-              :class="row.amount > 0 ? 'text-success-600' : 'text-danger-600'"
-              class="font-medium"
+              :class="amountClass(row)"
+              class="font-medium tabular-nums"
             >
-              {{ fmtAmount(row.amount) }}
+              {{ fmtAmount(row) }}
             </span>
           </template>
         </el-table-column>
