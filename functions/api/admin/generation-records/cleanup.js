@@ -28,7 +28,7 @@ function jsonError(message, status = 500) {
 }
 
 const DEFAULT_THRESHOLD_MINUTES = 15
-const MIN_THRESHOLD_MINUTES = 1 // 防止误操作清理正在跑的请求
+const MIN_THRESHOLD_MINUTES = 10 // 与上游 600s 超时对齐，防止误清理仍在运行中的生图请求
 
 // 与 credits.js:73 同风格的 UTC 'YYYY-MM-DD HH:mm:ss'
 function nowSql() {

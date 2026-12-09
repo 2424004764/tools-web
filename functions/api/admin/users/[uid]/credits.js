@@ -60,17 +60,18 @@ export async function onRequest(context) {
 
     // 当前积分（不存在则视为 0）
     const cur = await db
-      .prepare('SELECT balance FROM user_credits WHERE uid = ?')
+      .prepare('SELECT balance, frozen FROM user_credits WHERE uid = ?')
       .bind(uid)
       .first()
     const currentBalance = cur?.balance || 0
+    const availableBalance = Math.max(0, currentBalance - (cur?.frozen || 0))
 
     let newBalance
     if (type === 'grant') {
       newBalance = currentBalance + amount
     } else {
-      if (currentBalance < amount) {
-        return jsonError(`余额不足：当前 ${currentBalance}，需扣减 ${amount}`, 400)
+      if (availableBalance < amount) {
+        return jsonError(`可用余额不足：当前可用 ${availableBalance}，需扣减 ${amount}`, 400)
       }
       newBalance = currentBalance - amount
     }
@@ -115,7 +116,7 @@ export async function onRequest(context) {
            SET balance = balance - ?,
                total_spent = total_spent + ?,
                updated_at = ?
-           WHERE uid = ? AND balance >= ?`,
+           WHERE uid = ? AND balance - frozen >= ?`,
         )
         .bind(amount, amount, now, uid, amount)
         .run()

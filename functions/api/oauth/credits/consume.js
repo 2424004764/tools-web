@@ -93,26 +93,30 @@ export async function onRequest(context) {
     // 用户流水带上应用名，用户在积分明细里能看懂是谁扣的
     const displayReason = `${client.name}消费：${reason}`
 
-    // ============ 3. 幂等预检：同 client + order_id 已有消费流水 → 直接返回首次结果 ============
+    // ============ 3. 幂等预检：同 client + order_id 已有消费流水 → 校验归属后返回首次结果 ============
     if (orderId) {
       const existed = await db
         .prepare(
-          `SELECT id, amount, balance_after, reason, created_at FROM credit_transactions
+          `SELECT id, uid, amount, balance_after, reason, created_at FROM credit_transactions
            WHERE client_id = ? AND order_id = ? AND type = 'deduct'`,
         )
         .bind(clientId, orderId)
         .first()
       if (existed) {
+        if (existed.uid !== uid) {
+          return jsonError('invalid_request', 'order_id 已被其他用户使用，请更换唯一业务单号', 409)
+        }
+        const absAmount = Math.abs(Number(existed.amount || 0))
         return oauthJson({
           tx_id: existed.id,
-          amount: existed.amount,
+          amount: absAmount,
           balance_after: existed.balance_after,
           reason: existed.reason,
           receipt: await signReceipt(clientSecretPlain, {
             uid,
             client_id: clientId,
             tx_id: existed.id,
-            amount: existed.amount,
+            amount: absAmount,
             order_id: orderId,
           }),
           deduplicated: true,
@@ -135,7 +139,7 @@ export async function onRequest(context) {
       return jsonError('insufficient_credits', '积分余额不足', 400)
     }
 
-    // ============ 5. 写消费流水 ============
+    // ============ 5. 写消费流水（deduct 统一记负数，与全站流水口径一致） ============
     const txId = crypto.randomUUID()
     try {
       await db
@@ -144,51 +148,47 @@ export async function onRequest(context) {
              (id, uid, type, amount, balance_after, reason, operator_uid, source, client_id, order_id, created_at)
            VALUES (?, ?, 'deduct', ?, (SELECT balance FROM user_credits WHERE uid = ?), ?, 'SYSTEM', 'oauth', ?, ?, ?)`,
         )
-        .bind(txId, uid, amount, uid, displayReason, clientId, orderId || null, now)
+        .bind(txId, uid, -amount, uid, displayReason, clientId, orderId || null, now)
         .run()
     } catch (err) {
-      // 唯一索引冲突 = 并发同单重试：另一请求已入账，补偿回滚本次扣减后返回首次结果
+      // 任何写入流水异常先执行且仅执行一次余额补偿，绝不双倍加钱
+      try {
+        await db
+          .prepare(`UPDATE user_credits SET balance = balance + ?, total_spent = MAX(0, total_spent - ?), updated_at = ? WHERE uid = ?`)
+          .bind(amount, amount, now, uid)
+          .run()
+      } catch (e2) {
+        console.error('[oauth/credits/consume] compensate error:', e2)
+      }
+      // 唯一索引冲突 = 并发同单重试：另一请求已入账，返回首次结果（校验 uid 归属防跨用户撞单）
       if (orderId && String(err?.message || '').includes('UNIQUE')) {
-        try {
-          await db
-            .prepare(`UPDATE user_credits SET balance = balance + ?, total_spent = total_spent - ?, updated_at = ? WHERE uid = ?`)
-            .bind(amount, amount, now, uid)
-            .run()
-        } catch (e2) {
-          console.error('[oauth/credits/consume] compensate error:', e2)
-        }
         const existed = await db
           .prepare(
-            `SELECT id, amount, balance_after, reason FROM credit_transactions
+            `SELECT id, uid, amount, balance_after, reason FROM credit_transactions
              WHERE client_id = ? AND order_id = ? AND type = 'deduct'`,
           )
           .bind(clientId, orderId)
           .first()
         if (existed) {
+          if (existed.uid !== uid) {
+            return jsonError('invalid_request', 'order_id 已被其他用户使用，请更换唯一业务单号', 409)
+          }
+          const absAmount = Math.abs(Number(existed.amount || 0))
           return oauthJson({
             tx_id: existed.id,
-            amount: existed.amount,
+            amount: absAmount,
             balance_after: existed.balance_after,
             reason: existed.reason,
             receipt: await signReceipt(clientSecretPlain, {
               uid,
               client_id: clientId,
               tx_id: existed.id,
-              amount: existed.amount,
+              amount: absAmount,
               order_id: orderId,
             }),
             deduplicated: true,
           })
         }
-      }
-      // 其他错误：补偿回滚扣减，避免"扣了钱没有流水"
-      try {
-        await db
-          .prepare(`UPDATE user_credits SET balance = balance + ?, total_spent = total_spent - ?, updated_at = ? WHERE uid = ?`)
-          .bind(amount, amount, now, uid)
-          .run()
-      } catch (e2) {
-        console.error('[oauth/credits/consume] compensate error:', e2)
       }
       console.error('[oauth/credits/consume] insert tx error:', err)
       return oauthError('server_error', '扣分失败，请重试（未扣分）', 500)

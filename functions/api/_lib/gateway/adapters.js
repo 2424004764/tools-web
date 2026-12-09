@@ -149,14 +149,14 @@ const openaiAdapter = {
 
   extractStreamEvent(json) {
     const choice = json?.choices?.[0]
-    if (!choice) return null
+    if (!choice && !json?.usage) return null
     const ev = {}
-    const d = choice.delta || {}
+    const d = choice?.delta || {}
     if (typeof d.content === 'string' && d.content) ev.delta = d.content
     // DeepSeek 系兼容中转的思维链字段
     if (typeof d.reasoning_content === 'string' && d.reasoning_content) ev.reasoning = d.reasoning_content
     if (Array.isArray(d.tool_calls) && d.tool_calls.length) ev.tool_calls = d.tool_calls
-    if (choice.finish_reason) ev.finish = normalizeFinishReason(choice.finish_reason)
+    if (choice?.finish_reason) ev.finish = normalizeFinishReason(choice.finish_reason)
     if (json.usage) {
       ev.usage = {
         input_tokens: json.usage.prompt_tokens,

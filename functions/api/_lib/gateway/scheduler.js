@@ -64,13 +64,7 @@ export async function resolveGatewayChain(db, { groupKey, modelId, capability })
   const wantIds = []
   let group = null
 
-  if (modelId !== undefined && modelId !== null && modelId !== '') {
-    const id = Number(modelId)
-    if (!Number.isInteger(id) || id <= 0) {
-      return { chain: [], skipped: [{ reason: 'model 参数非法（需为 gateway_models.id）' }], group: null }
-    }
-    wantIds.push(id)
-  } else if (groupKey) {
+  if (groupKey) {
     let g
     try {
       g = await db
@@ -97,6 +91,12 @@ export async function resolveGatewayChain(db, { groupKey, modelId, capability })
       return { chain: [], skipped: [{ reason: '调度组候选配置非法' }], group }
     }
     for (const c of ordered) wantIds.push(c.model)
+  } else if (modelId !== undefined && modelId !== null && modelId !== '') {
+    const id = Number(modelId)
+    if (!Number.isInteger(id) || id <= 0) {
+      return { chain: [], skipped: [{ reason: 'model 参数非法（需为 gateway_models.id）' }], group: null }
+    }
+    wantIds.push(id)
   } else {
     return { chain: [], skipped: [{ reason: '缺少 group / model 参数' }], group: null }
   }

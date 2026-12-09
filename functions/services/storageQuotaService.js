@@ -180,72 +180,82 @@ export async function purchaseStorage(db, uid, units) {
   if (count <= 0) return { ok: false, reason: 'invalid' }
 
   const balanceRow = await db
-    .prepare('SELECT balance FROM user_credits WHERE uid = ?')
+    .prepare('SELECT balance, frozen FROM user_credits WHERE uid = ?')
     .bind(uid)
     .first()
   const balance = Number(balanceRow?.balance) || 0
-  if (balance < count) return { ok: false, reason: 'insufficient', balance }
+  const available = Math.max(0, balance - (Number(balanceRow?.frozen) || 0))
+  if (available < count) return { ok: false, reason: 'insufficient', balance }
 
   const cost = count // 1 积分/单元
   const grantBytes = count * await getStorageBytesPerCredit(db)
   const now = nowSql()
   const txId = crypto.randomUUID()
 
-  const results = await db.batch([
-    db
-      .prepare(
-        `UPDATE user_credits
-         SET balance = balance - ?, total_spent = total_spent + ?, updated_at = ?
-         WHERE uid = ? AND balance >= ?`,
-      )
-      .bind(cost, cost, now, uid, cost),
-    db
-      .prepare(
-        // 新用户的额度行可能尚不存在（懒创建于 reserve/settle），UPSERT 保证无行时也能发放
-        `INSERT INTO user_storage_quota (uid, quota_bytes, used_bytes, updated_at)
-         VALUES (?, ?, 0, ?)
-         ON CONFLICT(uid) DO UPDATE SET
-           quota_bytes = quota_bytes + excluded.quota_bytes,
-           updated_at = excluded.updated_at`,
-      )
-      .bind(uid, grantBytes, now),
-    db
-      .prepare(
-        `INSERT INTO credit_transactions
-         (id, uid, type, amount, balance_after, reason, operator_uid, source, idempotency_key, created_at)
-         VALUES (?, ?, 'deduct', ?, (SELECT balance FROM user_credits WHERE uid = ?), ?, ?, 'tool', ?, ?)`,
-      )
-      .bind(txId, uid, -cost, uid, `storage-quota:purchase:units=${count}:bytes=${grantBytes}B`, uid, txId, now),
-  ])
+  // 1) 单独执行条件扣费并检查 changes，避免放进 batch 后 0 行更新仍短暂超发存储额度
+  const deductRes = await db
+    .prepare(
+      `UPDATE user_credits
+       SET balance = balance - ?, total_spent = total_spent + ?, updated_at = ?
+       WHERE uid = ? AND balance - frozen >= ?`,
+    )
+    .bind(cost, cost, now, uid, cost)
+    .run()
 
-  const deducted = results?.[0]?.meta?.changes ?? 0
+  const deducted = deductRes?.meta?.changes ?? deductRes?.changes ?? 0
   if (deducted === 0) {
-    // 并发扣费失败：补偿回滚同事务内已执行的赠送与流水
-    await db.batch([
-      db
-        .prepare('UPDATE user_storage_quota SET quota_bytes = MAX(0, quota_bytes - ?), updated_at = ? WHERE uid = ?')
-        .bind(grantBytes, now, uid),
-      db.prepare('DELETE FROM credit_transactions WHERE id = ? AND uid = ?').bind(txId, uid),
-    ])
     return { ok: false, reason: 'insufficient', balance }
   }
 
-  const granted = results?.[1]?.meta?.changes ?? 0
-  if (granted === 0) {
-    // UPSERT 必命中一行，0 属异常：补偿退回积分并删流水，避免白扣
-    await db.batch([
+  // 2) 扣费成功后原子发放存储额度 + 写消费流水；失败则补偿退回积分
+  let balanceAfter = Math.max(0, balance - cost)
+  try {
+    const results = await db.batch([
       db
+        .prepare(
+          // 新用户的额度行可能尚不存在（懒创建于 reserve/settle），UPSERT 保证无行时也能发放
+          `INSERT INTO user_storage_quota (uid, quota_bytes, used_bytes, updated_at)
+           VALUES (?, ?, 0, ?)
+           ON CONFLICT(uid) DO UPDATE SET
+             quota_bytes = quota_bytes + excluded.quota_bytes,
+             updated_at = excluded.updated_at`,
+        )
+        .bind(uid, grantBytes, now),
+      db
+        .prepare(
+          `INSERT INTO credit_transactions
+           (id, uid, type, amount, balance_after, reason, operator_uid, source, idempotency_key, created_at)
+           VALUES (?, ?, 'deduct', ?, (SELECT balance FROM user_credits WHERE uid = ?), ?, ?, 'tool', ?, ?)
+           RETURNING balance_after`,
+        )
+        .bind(txId, uid, -cost, uid, `storage-quota:purchase:units=${count}:bytes=${grantBytes}B`, uid, txId, now),
+    ])
+
+    const granted = results?.[0]?.meta?.changes ?? results?.[0]?.changes ?? 0
+    if (granted === 0) {
+      throw new Error('storage quota upsert matched 0 rows')
+    }
+    const returnedBal = results?.[1]?.results?.[0]?.balance_after
+    if (typeof returnedBal === 'number') {
+      balanceAfter = returnedBal
+    }
+  } catch (err) {
+    console.error('[storageQuotaService] grant after deduct failed, rolling back credits:', err)
+    try {
+      await db
         .prepare(
           `UPDATE user_credits
            SET balance = balance + ?, total_spent = MAX(0, total_spent - ?), updated_at = ?
            WHERE uid = ?`,
         )
-        .bind(cost, cost, now, uid),
-      db.prepare('DELETE FROM credit_transactions WHERE id = ? AND uid = ?').bind(txId, uid),
-    ])
+        .bind(cost, cost, now, uid)
+        .run()
+    } catch (e2) {
+      console.error('[storageQuotaService] rollback credits failed:', e2)
+    }
     return { ok: false, reason: 'grant-failed', balance }
   }
 
   const quota = await getStorageQuota(db, uid)
-  return { ok: true, ...quota, balance: balance - cost, purchasedBytes: grantBytes }
+  return { ok: true, ...quota, balance: balanceAfter, purchasedBytes: grantBytes }
 }

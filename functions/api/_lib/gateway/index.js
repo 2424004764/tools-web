@@ -257,13 +257,15 @@ const makeChatJsonAttempt = (canonical, fetchImpl) => async (entry, signal) => {
     return { ok: false, failoverable: true, status: res.status, error: '上游返回非 JSON 响应' }
   }
   const parsed = adapter.parseChat(json)
-  if (!parsed || parsed.content == null || parsed.content === '') {
+  const hasToolCalls = Array.isArray(parsed?.tool_calls) && parsed.tool_calls.length > 0
+  if (!parsed || ((parsed.content == null || parsed.content === '') && !hasToolCalls)) {
     return { ok: false, failoverable: true, status: res.status, error: '上游返回空内容' }
   }
   return {
     ok: true,
-    content: parsed.content,
-    finish_reason: parsed.finish_reason || 'stop',
+    content: parsed.content || '',
+    ...(hasToolCalls ? { tool_calls: parsed.tool_calls } : {}),
+    finish_reason: parsed.finish_reason || (hasToolCalls ? 'tool_calls' : 'stop'),
     usage: parsed.usage || null,
   }
 }
@@ -438,27 +440,66 @@ export async function settleGatewayUsageCredits(db, { uid, group, entry, fallbac
     const costMicro = calculateTokenCostMicro(entry, usage, nowDate)
     const costCredits = Math.round((costMicro / MICRO_PER_CREDIT) * 10000) / 10000
     try {
-      const row = await db
-        .prepare('SELECT balance, pending_micro_credits FROM user_credits WHERE uid = ?')
-        .bind(uid)
-        .first()
-      const curBalance = Math.max(0, Number(row?.balance || 0))
-      const curPending = Math.max(0, Number(row?.pending_micro_credits || 0))
-      const totalMicro = curPending + costMicro
-      const rawDeduct = Math.floor(totalMicro / MICRO_PER_CREDIT)
-      const actualDeduct = Math.min(rawDeduct, curBalance)
-      const newPending = totalMicro - actualDeduct * MICRO_PER_CREDIT
-      const balanceAfter = Math.max(0, curBalance - actualDeduct)
+      let actualDeduct = 0
+      let newPending = 0
+      let balanceAfter = 0
+      let updated = false
 
-      if (row) {
-        await db
+      // CAS 乐观锁重试（防并发丢失 pending_micro_credits、防余额扣负、尊重 frozen 冻结额）
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const row = await db
+          .prepare('SELECT balance, frozen, pending_micro_credits FROM user_credits WHERE uid = ?')
+          .bind(uid)
+          .first()
+        if (!row) {
+          return { costCredits, deductedCredits: 0, pendingCredits: 0 }
+        }
+        const curBalance = Number(row.balance || 0)
+        const curFrozen = Number(row.frozen || 0)
+        const curAvail = Math.max(0, curBalance - curFrozen)
+        const curPending = Math.max(0, Number(row.pending_micro_credits || 0))
+        const totalMicro = curPending + costMicro
+        const rawDeduct = Math.floor(totalMicro / MICRO_PER_CREDIT)
+        actualDeduct = Math.min(rawDeduct, curAvail)
+        newPending = totalMicro - actualDeduct * MICRO_PER_CREDIT
+
+        const upd = await db
           .prepare(
             `UPDATE user_credits
              SET balance = balance - ?, total_spent = total_spent + ?, pending_micro_credits = ?, updated_at = ?
-             WHERE uid = ?`,
+             WHERE uid = ? AND balance = ? AND COALESCE(frozen, 0) = ? AND COALESCE(pending_micro_credits, 0) = ? AND balance - COALESCE(frozen, 0) >= ?
+             RETURNING balance, pending_micro_credits`,
           )
-          .bind(actualDeduct, actualDeduct, newPending, now, uid)
-          .run()
+          .bind(actualDeduct, actualDeduct, newPending, now, uid, curBalance, curFrozen, curPending, actualDeduct)
+          .first()
+        if (upd) {
+          balanceAfter = Math.max(0, Number(upd.balance || 0))
+          newPending = Math.max(0, Number(upd.pending_micro_credits || 0))
+          updated = true
+          break
+        }
+      }
+
+      // 极端并发下 5 次 CAS 均冲突：降级走单条原子 SQL 累加零头并封顶扣除，保证绝不丢费、不透支
+      if (!updated) {
+        const fallback = await db
+          .prepare(
+            `UPDATE user_credits
+             SET balance = balance - MIN(CAST((COALESCE(pending_micro_credits, 0) + ?) / ${MICRO_PER_CREDIT} AS INTEGER), MAX(0, balance - COALESCE(frozen, 0))),
+                 total_spent = total_spent + MIN(CAST((COALESCE(pending_micro_credits, 0) + ?) / ${MICRO_PER_CREDIT} AS INTEGER), MAX(0, balance - COALESCE(frozen, 0))),
+                 pending_micro_credits = (COALESCE(pending_micro_credits, 0) + ?) - MIN(CAST((COALESCE(pending_micro_credits, 0) + ?) / ${MICRO_PER_CREDIT} AS INTEGER), MAX(0, balance - COALESCE(frozen, 0))) * ${MICRO_PER_CREDIT},
+                 updated_at = ?
+             WHERE uid = ?
+             RETURNING balance, pending_micro_credits`,
+          )
+          .bind(costMicro, costMicro, costMicro, costMicro, now, uid)
+          .first()
+        if (!fallback) {
+          return { costCredits, deductedCredits: 0, pendingCredits: 0 }
+        }
+        actualDeduct = Math.floor(costMicro / MICRO_PER_CREDIT)
+        balanceAfter = Math.max(0, Number(fallback.balance || 0))
+        newPending = Math.max(0, Number(fallback.pending_micro_credits || 0))
       }
 
       const costStr = formatMicroCredits(costMicro)
@@ -498,6 +539,8 @@ function buildGatewayBillingLabel(group, entry, fallbackLabel) {
 }
 
 async function deductGatewayCredits(db, uid, amount, reason) {
+  const cost = Math.round(Math.abs(Number(amount || 0)) * 10000) / 10000
+  if (!uid || !(cost > 0)) return null
   const now = nowSqlUtc()
   const res = await db
     .prepare(
@@ -505,7 +548,7 @@ async function deductGatewayCredits(db, uid, amount, reason) {
        SET balance = balance - ?, total_spent = total_spent + ?, updated_at = ?
        WHERE uid = ? AND balance - frozen >= ?`,
     )
-    .bind(amount, amount, now, uid, amount)
+    .bind(cost, cost, now, uid, cost)
     .run()
   if ((res?.meta?.changes ?? res?.changes ?? 0) === 0) {
     return null
@@ -518,42 +561,102 @@ async function deductGatewayCredits(db, uid, amount, reason) {
            (id, uid, type, amount, balance_after, reason, operator_uid, source, created_at)
          VALUES (?, ?, 'deduct', ?, (SELECT balance FROM user_credits WHERE uid = ?), ?, 'SYSTEM', 'ai_gateway', ?)`,
       )
-      .bind(txId, uid, -Math.abs(amount), uid, String(reason || 'AI网关调用').slice(0, 100), now)
+      .bind(txId, uid, -cost, uid, String(reason || 'AI网关调用').slice(0, 100), now)
       .run()
   } catch (e) {
-    console.error('[ai-gateway] write deduct tx failed:', e)
+    console.error('[ai-gateway] write deduct tx failed, rolling back balance:', e)
+    try {
+      await db
+        .prepare(
+          `UPDATE user_credits
+           SET balance = balance + ?, total_spent = MAX(0, total_spent - ?), updated_at = ?
+           WHERE uid = ?`,
+        )
+        .bind(cost, cost, now, uid)
+        .run()
+    } catch (e2) {
+      console.error('[ai-gateway] rollback deduct balance failed:', e2)
+    }
+    return null
   }
   return txId
 }
 
-async function refundGatewayCredits(db, uid, amount, reason) {
-  if (!uid || !(amount > 0)) return
+export async function refundGatewayCredits(db, uid, amount, reason, relatedTxId = null) {
+  const refundAmt = Math.round(Math.abs(Number(amount || 0)) * 10000) / 10000
+  if (!db || !uid || !(refundAmt > 0)) return false
   const now = nowSqlUtc()
   try {
-    await db
-      .prepare(
-        `UPDATE user_credits
-         SET balance = balance + ?, total_spent = MAX(0, total_spent - ?), updated_at = ?
-         WHERE uid = ?`,
-      )
-      .bind(amount, amount, now, uid)
-      .run()
-    await db
-      .prepare(
-        `INSERT INTO credit_transactions
-           (id, uid, type, amount, balance_after, reason, operator_uid, source, created_at)
-         VALUES (?, ?, 'refund', ?, (SELECT balance FROM user_credits WHERE uid = ?), ?, 'SYSTEM', 'ai_gateway', ?)`,
-      )
-      .bind(crypto.randomUUID(), uid, amount, uid, String(reason || 'AI网关调用失败退款').slice(0, 100), now)
-      .run()
+    if (relatedTxId) {
+      const existed = await db
+        .prepare(
+          `SELECT 1 FROM credit_transactions
+           WHERE uid = ? AND related_tx_id = ? AND type = 'refund' AND source = 'ai_gateway' LIMIT 1`,
+        )
+        .bind(uid, relatedTxId)
+        .first()
+      if (existed) return false
+    }
+    const stmts = [
+      db
+        .prepare(
+          `UPDATE user_credits
+           SET balance = balance + ?, total_spent = MAX(0, total_spent - ?), updated_at = ?
+           WHERE uid = ?`,
+        )
+        .bind(refundAmt, refundAmt, now, uid),
+      db
+        .prepare(
+          `INSERT INTO credit_transactions
+             (id, uid, type, amount, balance_after, reason, operator_uid, source, related_tx_id, created_at)
+           VALUES (?, ?, 'refund', ?, (SELECT balance FROM user_credits WHERE uid = ?), ?, 'SYSTEM', 'ai_gateway', ?, ?)`,
+        )
+        .bind(crypto.randomUUID(), uid, refundAmt, uid, String(reason || 'AI网关调用失败退款').slice(0, 100), relatedTxId || null, now),
+    ]
+    if (typeof db.batch === 'function') {
+      await db.batch(stmts)
+    } else {
+      for (const s of stmts) await s.run()
+    }
+    return true
   } catch (e) {
     console.error('[ai-gateway] refund credits failed:', e)
+    return false
   }
 }
 
 async function runWithGatewayBilling(db, uid, group, fallbackLabel, chain, execFn) {
-  const preLabel = buildGatewayBillingLabel(group, chain[0], fallbackLabel)
-  const preCost = uid ? entryPerCallCost(chain[0]) : 0
+  let effectiveChain = chain
+  const hasPaidCandidate = chain.some((e) => entryPerCallCost(e) > 0 || e?.billingMode === 'per_token')
+  if (uid && hasPaidCandidate && chain.length > 1) {
+    const balRow = await db
+      .prepare('SELECT balance, frozen FROM user_credits WHERE uid = ?')
+      .bind(uid)
+      .first()
+    const available = Math.max(0, Number(balRow?.balance || 0) - Number(balRow?.frozen || 0))
+    const affordable = chain.filter((e) => {
+      const c = entryPerCallCost(e)
+      if (c > 0) return available >= c
+      if (e?.billingMode === 'per_token') return available >= 1
+      return true
+    })
+    if (affordable.length === 0) {
+      const minNeed = Math.min(...chain.map((e) => (entryPerCallCost(e) > 0 ? entryPerCallCost(e) : 1)))
+      return {
+        ok: false,
+        reason: 'insufficient_credits',
+        status: 402,
+        error: `积分余额不足（本次调用至少需 ${minNeed} 积分），请先充值后再使用`,
+        attempts: [],
+        totalDurationMs: 0,
+      }
+    }
+    effectiveChain = affordable
+  }
+
+  const primary = effectiveChain[0]
+  const preLabel = buildGatewayBillingLabel(group, primary, fallbackLabel)
+  const preCost = uid ? entryPerCallCost(primary) : 0
   let deductTxId = null
   if (preCost > 0) {
     deductTxId = await deductGatewayCredits(db, uid, preCost, `AI网关调用: ${preLabel}`)
@@ -567,7 +670,7 @@ async function runWithGatewayBilling(db, uid, group, fallbackLabel, chain, execF
         totalDurationMs: 0,
       }
     }
-  } else if (uid && chain[0]?.billingMode === 'per_token') {
+  } else if (uid && primary?.billingMode === 'per_token') {
     const row = await db
       .prepare('SELECT balance, frozen FROM user_credits WHERE uid = ?')
       .bind(uid)
@@ -587,17 +690,17 @@ async function runWithGatewayBilling(db, uid, group, fallbackLabel, chain, execF
 
   let outcome
   try {
-    outcome = await execFn()
+    outcome = await execFn(effectiveChain)
   } catch (err) {
     if (preCost > 0) {
-      await refundGatewayCredits(db, uid, preCost, `AI网关调用异常退款: ${preLabel}`)
+      await refundGatewayCredits(db, uid, preCost, `AI网关调用异常退款: ${preLabel}`, deductTxId)
     }
     throw err
   }
 
-  const finalLabel = buildGatewayBillingLabel(group, outcome.used || chain[0], fallbackLabel)
+  const finalLabel = buildGatewayBillingLabel(group, outcome.used || primary, fallbackLabel)
   // 若降级切换了实际命中的模型，同步刷新扣费流水的说明为最终命中模型
-  if (deductTxId && outcome.ok && outcome.used && outcome.used.modelId !== chain[0]?.modelId) {
+  if (deductTxId && outcome.ok && outcome.used && outcome.used.modelId !== primary?.modelId) {
     try {
       await db
         .prepare(`UPDATE credit_transactions SET reason = ? WHERE id = ?`)
@@ -607,19 +710,31 @@ async function runWithGatewayBilling(db, uid, group, fallbackLabel, chain, execF
   }
 
   const actualCost = outcome.ok ? entryPerCallCost(outcome.used) : 0
+  let chargedPerCall = preCost
   if (preCost > 0 && actualCost < preCost) {
     const diff = Math.round((preCost - actualCost) * 10000) / 10000
+    // 仅彻底失败全额退款写入 relatedTxId 做防重锚点；降级差价退还不占槽，避免影响后续流式中断全退
     await refundGatewayCredits(
       db,
       uid,
       diff,
       outcome.ok ? `AI网关降级差价退还: ${finalLabel}` : `AI网关调用失败退款: ${preLabel}`,
+      outcome.ok ? null : deductTxId,
     )
-  } else if (uid && preCost === 0 && actualCost > 0) {
-    await deductGatewayCredits(db, uid, actualCost, `AI网关调用: ${finalLabel}`)
+    chargedPerCall = actualCost
+  } else if (uid && outcome.ok && actualCost > preCost) {
+    const diff = Math.round((actualCost - preCost) * 10000) / 10000
+    const extraReason = preCost > 0 ? `AI网关降级补扣差价: ${finalLabel}` : `AI网关调用: ${finalLabel}`
+    const extraTxId = await deductGatewayCredits(db, uid, diff, extraReason)
+    if (extraTxId) {
+      if (!deductTxId) deductTxId = extraTxId
+      chargedPerCall = actualCost
+    } else {
+      console.error('[ai-gateway] extra deduct after failover failed (insufficient credits):', { uid, diff, finalLabel })
+    }
   }
 
-  return outcome
+  return { ...outcome, deductTxId, chargedPerCall: outcome.ok ? chargedPerCall : 0 }
 }
 
 export async function runGatewayChat(db, opts = {}) {
@@ -651,8 +766,8 @@ export async function runGatewayChat(db, opts = {}) {
   }
 
   const attempt = stream ? makeChatStreamAttempt(norm.value, fetchImpl) : makeChatJsonAttempt(norm.value, fetchImpl)
-  const outcome = await runWithGatewayBilling(db, uid, resolved.group, String(modelId || 'chat'), resolved.chain, () =>
-    runChainWithFailover(resolved.chain, {
+  const outcome = await runWithGatewayBilling(db, uid, resolved.group, String(modelId || 'chat'), resolved.chain, (effectiveChain) =>
+    runChainWithFailover(effectiveChain, {
       attempt,
       totalTimeoutMs,
       externalSignal,
@@ -688,8 +803,8 @@ export async function runGatewayImageGen(db, opts = {}) {
     return { ok: false, reason: 'no-upstream', status: 503, error: describeSkipped(resolved.skipped), attempts: [], ...resolved, totalDurationMs: 0 }
   }
 
-  const outcome = await runWithGatewayBilling(db, uid, resolved.group, String(modelId || 'image_gen'), resolved.chain, () =>
-    runChainWithFailover(resolved.chain, {
+  const outcome = await runWithGatewayBilling(db, uid, resolved.group, String(modelId || 'image_gen'), resolved.chain, (effectiveChain) =>
+    runChainWithFailover(effectiveChain, {
       attempt: makeImageGenAttempt({ prompt, size }, fetchImpl),
       totalTimeoutMs,
       externalSignal,

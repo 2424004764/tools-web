@@ -95,7 +95,11 @@ export async function onRequest(context) {
     // ============ 5. 原子退款：batch 事务（余额回加 + 写退款流水）============
     // uq_credit_tx_oauth_refund 唯一索引保证并发双退时第二条 INSERT 报错，
     // batch 整体回滚（余额不会回加两次）；余额回加用增量 UPDATE，禁止绝对值覆写。
-    const amount = origin.amount
+    // 兼容历史正数流水与新规范负数流水：统一取绝对值退还
+    const amount = Math.abs(Number(origin.amount || 0))
+    if (!(amount > 0)) {
+      return jsonError('invalid_request', '原消费流水金额异常，无法退款', 400)
+    }
     const now = formatNow()
     const refundTxId = crypto.randomUUID()
     const refundReason = `退款：${origin.reason}${reasonNote ? `（${reasonNote}）` : ''}`

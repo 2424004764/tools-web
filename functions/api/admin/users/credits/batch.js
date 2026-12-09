@@ -177,19 +177,19 @@ export async function onRequest(context) {
           totalDelta += amount
           balanceChangeTotal += amount
         } else {
-          // deduct: 取当前余额，actual = min(amount, balance)
+          // deduct: 取当前可用余额（扣除冻结额），actual = min(amount, availableBalance)
           const cur = await db
-            .prepare('SELECT balance FROM user_credits WHERE uid = ?')
+            .prepare('SELECT balance, frozen FROM user_credits WHERE uid = ?')
             .bind(uid)
             .first()
-          const currentBalance = cur?.balance || 0
+          const availableBalance = Math.max(0, (cur?.balance || 0) - (cur?.frozen || 0))
 
-          if (currentBalance <= 0) {
+          if (availableBalance <= 0) {
             skipped++
             continue
           }
 
-          const actual = Math.min(amount, currentBalance)
+          const actual = Math.min(amount, availableBalance)
           const txId = crypto.randomUUID()
           // 审计：若实际扣减 < 申请，在 reason 末尾追加备注
           const finalReason =
@@ -205,7 +205,7 @@ export async function onRequest(context) {
                SET balance = balance - ?,
                    total_spent = total_spent + ?,
                    updated_at = ?
-               WHERE uid = ? AND balance >= ?`,
+               WHERE uid = ? AND balance - frozen >= ?`,
             )
             .bind(actual, actual, now, uid, actual)
             .run()

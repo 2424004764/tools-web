@@ -10,7 +10,7 @@
 //   非流式 chat.completion；流式 chat.completion.chunk + data: [DONE]
 //   上游 anthropic / gemini 的流事件已在网关内转换为 OpenAI chunk 格式
 
-import { runGatewayChat, logGatewayCall, settleGatewayUsageCredits, instrumentedEvents, sanitizeJsonForLog, extractGatewayUid } from '../../../_lib/gateway/index.js'
+import { runGatewayChat, logGatewayCall, settleGatewayUsageCredits, refundGatewayCredits, instrumentedEvents, sanitizeJsonForLog, extractGatewayUid } from '../../../_lib/gateway/index.js'
 
 const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -38,8 +38,14 @@ export async function onRequest(context) {
   // 鉴权：站内登录 JWT 或 OAuth access_token（scope 含 ai），apiKey 字段传其一
   const auth = await extractGatewayUid(request, env, env.DB)
   if (!auth.uid) {
-    const type = auth.error === 'insufficient_scope' ? 'insufficient_scope' : 'authentication_error'
-    return openaiError(auth.message, auth.error === 'insufficient_scope' ? 403 : 401, type)
+    const status = auth.error === 'insufficient_scope' ? 403 : auth.error === 'server_error' ? 500 : 401
+    const type =
+      auth.error === 'insufficient_scope'
+        ? 'insufficient_scope'
+        : auth.error === 'server_error'
+          ? 'server_error'
+          : 'authentication_error'
+    return openaiError(auth.message, status, type)
   }
   const uid = auth.uid
 
@@ -100,6 +106,7 @@ export async function onRequest(context) {
     parallel_tool_calls: body.parallel_tool_calls,
     response_format: body.response_format,
   }
+  try {
   const outcome = await runGatewayChat(db, {
     uid,
     groupKey,
@@ -228,15 +235,26 @@ export async function onRequest(context) {
   const wrappedEvents = instrumentedEvents(outcome.result.events, t0, (stats) => {
     fireAndForget(
       (async () => {
-        const settled = !stats.streamError
-          ? await settleGatewayUsageCredits(db, {
-              uid,
-              group: outcome.group,
-              entry: outcome.used,
-              fallbackLabel: groupLabel,
-              usage: stats.usage,
-            })
-          : { costCredits: 0 }
+        const noOutputOnError = !!stats.streamError && !stats.text && !stats.reasoning
+        let costCredits = 0
+        if (noOutputOnError && outcome.chargedPerCall > 0) {
+          await refundGatewayCredits(
+            db,
+            uid,
+            outcome.chargedPerCall,
+            `AI网关流式中断退款: ${outcome.used.modelId}`,
+            outcome.deductTxId || null,
+          )
+        } else if (!stats.streamError || stats.text || stats.reasoning) {
+          const settled = await settleGatewayUsageCredits(db, {
+            uid,
+            group: outcome.group,
+            entry: outcome.used,
+            fallbackLabel: groupLabel,
+            usage: stats.usage,
+          })
+          costCredits = settled.costCredits
+        }
         await logGatewayCall(db, {
           uid,
           capability: 'chat_stream',
@@ -259,18 +277,21 @@ export async function onRequest(context) {
           cachedTokens: stats.usage?.cached_tokens || 0,
           finishReason: stats.finishReason || (stats.streamError ? 'error' : 'stop'),
           attemptsDetail: attemptsDetailOf(outcome),
-          cost: settled.costCredits,
+          cost: costCredits,
         })
       })(),
     )
   })
 
+  const iterator = wrappedEvents[Symbol.asyncIterator]()
   const streamOut = new ReadableStream({
     async start(controller) {
       let finished = false
       try {
         controller.enqueue(encoder.encode(chunk({ role: 'assistant', content: '' })))
-        for await (const ev of wrappedEvents) {
+        while (true) {
+          const { done, value: ev } = await iterator.next()
+          if (done) break
           if (ev.error) {
             // 已提交后的上游中断：不换厂商重放，正常收尾（内容已部分送达）
             break
@@ -311,6 +332,19 @@ export async function onRequest(context) {
         } catch {
           /* 客户端已断开 */
         }
+      } finally {
+        try {
+          await iterator.return?.()
+        } catch {
+          /* ignore */
+        }
+      }
+    },
+    async cancel() {
+      try {
+        await iterator.return?.()
+      } catch {
+        /* ignore */
       }
     },
   })
@@ -327,4 +361,8 @@ export async function onRequest(context) {
       'X-Gateway-Model': outcome.used?.modelId || '',
     },
   })
+  } catch (error) {
+    console.error('[ai-gateway/v1/chat/completions] error:', error)
+    return openaiError('调用失败，请稍后重试', 500, 'server_error')
+  }
 }

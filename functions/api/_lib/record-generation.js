@@ -79,7 +79,7 @@ export async function finalizeGeneration(env, recordId, fields) {
                upstream_duration_ms = ?,
                upstream_status    = ?,
                raw_data           = COALESCE(?, raw_data)
-           WHERE id = ?`,
+           WHERE id = ? AND status = 'in_progress'`,
         )
         .bind(
           fields.status,

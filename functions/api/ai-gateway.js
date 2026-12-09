@@ -23,6 +23,7 @@ import {
   runGatewayImageGen,
   logGatewayCall,
   settleGatewayUsageCredits,
+  refundGatewayCredits,
   instrumentedEvents,
   sanitizeJsonForLog,
   extractGatewayUid,
@@ -44,10 +45,13 @@ function json(data, status = 200, extraHeaders = {}) {
 
 function sseResponse(events, extraHeaders = {}) {
   const encoder = new TextEncoder()
+  const iterator = events[Symbol.asyncIterator]()
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        for await (const ev of events) {
+        while (true) {
+          const { done, value: ev } = await iterator.next()
+          if (done) break
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(ev)}\n\n`))
         }
       } catch {
@@ -58,11 +62,23 @@ function sseResponse(events, extraHeaders = {}) {
         }
       } finally {
         try {
+          await iterator.return?.()
+        } catch {
+          /* ignore */
+        }
+        try {
           controller.enqueue(encoder.encode('data: [DONE]\n\n'))
           controller.close()
         } catch {
           /* 已关闭 */
         }
+      }
+    },
+    async cancel() {
+      try {
+        await iterator.return?.()
+      } catch {
+        /* ignore */
       }
     },
   })
@@ -192,19 +208,16 @@ export async function onRequest(context) {
         logFinal(outcome)
         return json({ ok: false, error: outcome.error, meta: { attempts: outcome.attempts } }, outcome.status || 502)
       }
-      if (outcome.used?.billingMode === 'free') {
-        fireAndForget(
-          settleGatewayUsageCredits(db, {
-            uid,
-            group: outcome.group,
-            entry: outcome.used,
-            fallbackLabel: groupLabel,
-          }),
-        )
-      }
+      const settled = await settleGatewayUsageCredits(db, {
+        uid,
+        group: outcome.group,
+        entry: outcome.used,
+        fallbackLabel: groupLabel,
+      })
       logFinal(outcome, {
         // data URL 会被 sanitize 占位（不落大体积 base64）
         responseBody: sanitizeJsonForLog({ image_url: outcome.result.image }),
+        cost: settled.costCredits,
         finishReason: 'stop',
       })
       return json({
@@ -228,15 +241,26 @@ export async function onRequest(context) {
       const wrapped = instrumentedEvents(outcome.result.events, t0, (stats) => {
         fireAndForget(
           (async () => {
-            const settled = !stats.streamError
-              ? await settleGatewayUsageCredits(db, {
-                  uid,
-                  group: outcome.group,
-                  entry: outcome.used,
-                  fallbackLabel: groupLabel,
-                  usage: stats.usage,
-                })
-              : { costCredits: 0 }
+            const noOutputOnError = !!stats.streamError && !stats.text && !stats.reasoning
+            let costCredits = 0
+            if (noOutputOnError && outcome.chargedPerCall > 0) {
+              await refundGatewayCredits(
+                db,
+                uid,
+                outcome.chargedPerCall,
+                `AI网关流式中断退款: ${outcome.used.modelId}`,
+                outcome.deductTxId || null,
+              )
+            } else if (!stats.streamError || stats.text || stats.reasoning) {
+              const settled = await settleGatewayUsageCredits(db, {
+                uid,
+                group: outcome.group,
+                entry: outcome.used,
+                fallbackLabel: groupLabel,
+                usage: stats.usage,
+              })
+              costCredits = settled.costCredits
+            }
             await logGatewayCall(db, {
               uid,
               capability,
@@ -259,7 +283,7 @@ export async function onRequest(context) {
               cachedTokens: stats.usage?.cached_tokens || 0,
               finishReason: stats.finishReason || (stats.streamError ? 'error' : 'stop'),
               attemptsDetail: attemptsDetailOf(outcome),
-              cost: settled.costCredits,
+              cost: costCredits,
             })
           })(),
         )
@@ -290,6 +314,7 @@ export async function onRequest(context) {
       ok: true,
       data: {
         content: outcome.result.content,
+        ...(outcome.result.tool_calls?.length ? { tool_calls: outcome.result.tool_calls } : {}),
         finish_reason: outcome.result.finish_reason,
         usage: outcome.result.usage,
       },

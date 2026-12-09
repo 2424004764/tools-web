@@ -443,5 +443,109 @@ console.log('\n[16] extractGatewayUid')
   t('非 oat_ 且 JWT 无效 → unauthorized', r5.uid === '' && r5.error === 'unauthorized')
 }
 
+// ---------- [17] tool_calls 透传 / 流式尾包 usage / 降级计费保护 ----------
+console.log('\n[17] tool_calls、流式 usage 与降级计费回归')
+{
+  // OpenAI 流式尾包 choices=[] 带 usage 不被丢弃
+  const evUsageOnly = ADAPTERS.openai.extractStreamEvent({
+    choices: [],
+    usage: { prompt_tokens: 12, completion_tokens: 8, prompt_tokens_details: { cached_tokens: 4 } },
+  })
+  t('OpenAI 流式尾包 choices=[] 保留 usage', evUsageOnly?.usage?.input_tokens === 12 && evUsageOnly?.usage?.output_tokens === 8 && evUsageOnly?.usage?.cached_tokens === 4)
+
+  // 非流式纯 tool_calls（content=null）不误判为空内容且透传 tool_calls
+  const fetchToolCalls = async () =>
+    okJson({
+      choices: [
+        {
+          message: {
+            role: 'assistant',
+            content: null,
+            tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'get_weather', arguments: '{"city":"BJ"}' } }],
+          },
+          finish_reason: 'tool_calls',
+        },
+      ],
+    })
+  const tcDB = makeDB({
+    groups: [{ group_key: 'g-tc', status: 1, candidates: JSON.stringify([{ model: 1, priority: 10 }]) }],
+    models: [{ id: 1, provider_id: 1, model_id: 'm-tc', capabilities: '["chat"]', status: 1 }],
+    providers: [{ id: 1, slug: 'p-tc', protocol: 'openai', base_url: 'https://tc.com', api_key: 'k', status: 1 }],
+  })
+  const rTc = await runGatewayChat(tcDB, {
+    groupKey: 'g-tc',
+    payload: { messages: [{ role: 'user', content: '北京天气' }] },
+    stream: false,
+    fetchImpl: fetchToolCalls,
+  })
+  t('纯 tool_calls 不误判为空且透传', rTc.ok === true && rTc.result.tool_calls?.length === 1 && rTc.result.finish_reason === 'tool_calls')
+
+  // 降级计费：主模型 1 积分失败 → 备用模型 3 积分成功，补扣差价共扣 3 积分
+  let balance = 10
+  const txLogs = []
+  const billingDB = {
+    prepare(sql) {
+      return {
+        bind(...params) {
+          return {
+            async first() {
+              if (sql.includes('FROM gateway_groups')) {
+                return { id: 1, group_key: 'g-bill', name: '计费组', candidates: JSON.stringify([{ model: 1, priority: 10 }, { model: 2, priority: 20 }]), status: 1 }
+              }
+              if (sql.includes('FROM user_credits')) return { balance, frozen: 0 }
+              if (sql.includes('FROM credit_transactions')) return null
+              return null
+            },
+            async all() {
+              if (sql.includes('FROM gateway_models')) {
+                return {
+                  results: [
+                    { id: 1, provider_id: 1, model_id: 'cheap', name: '便宜', capabilities: '["chat"]', billing_mode: 'per_call', price_per_call: 1, status: 1 },
+                    { id: 2, provider_id: 2, model_id: 'expensive', name: '贵', capabilities: '["chat"]', billing_mode: 'per_call', price_per_call: 3, status: 1 },
+                  ],
+                }
+              }
+              if (sql.includes('FROM gateway_providers')) {
+                return {
+                  results: [
+                    { id: 1, slug: 'p-cheap', protocol: 'openai', base_url: 'https://cheap.com', api_key: 'k1', status: 1 },
+                    { id: 2, slug: 'p-exp', protocol: 'openai', base_url: 'https://exp.com', api_key: 'k2', status: 1 },
+                  ],
+                }
+              }
+              return { results: [] }
+            },
+            async run() {
+              if (sql.includes('UPDATE user_credits') && sql.includes('balance = balance - ?')) {
+                const cost = params[0]
+                if (balance < cost) return { meta: { changes: 0 } }
+                balance -= cost
+                return { meta: { changes: 1 } }
+              }
+              if (sql.includes('INSERT INTO credit_transactions')) {
+                txLogs.push({ sql, params })
+                return { meta: { changes: 1 } }
+              }
+              return { meta: { changes: 1 } }
+            },
+          }
+        },
+      }
+    },
+  }
+  const fetchFailoverPaid = async (url) => {
+    if (url.startsWith('https://cheap.com')) return new Response('err', { status: 500 })
+    return okJson({ choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] })
+  }
+  const rBill = await runGatewayChat(billingDB, {
+    uid: 'u-bill',
+    groupKey: 'g-bill',
+    payload: { messages: [{ role: 'user', content: 'hi' }] },
+    stream: false,
+    fetchImpl: fetchFailoverPaid,
+  })
+  t('降级更贵模型自动补扣差价（1→3共扣3）', rBill.ok === true && balance === 7 && rBill.chargedPerCall === 3 && txLogs.length === 2 && txLogs[0].params[2] === -1 && txLogs[1].params[2] === -2)
+}
+
 console.log(`\n结果: ${passed} 通过, ${failed} 失败`)
 process.exit(failed > 0 ? 1 : 0)

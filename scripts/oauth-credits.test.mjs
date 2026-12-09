@@ -99,13 +99,13 @@ async function makeDb({ credits = { balance: 100, frozen: 0 }, scope = 'profile 
         return { meta: { changes: 1 } }
       },
     },
-    // 补偿回滚（consume）：balance = balance + ? 且 total_spent = total_spent - ?
+    // 补偿回滚（consume）：balance = balance + ? 且 total_spent = MAX(0, total_spent - ?)
     {
-      match: (sql) => sql.includes('UPDATE user_credits') && sql.includes('total_spent = total_spent - ?'),
+      match: (sql) => sql.includes('UPDATE user_credits') && sql.includes('total_spent'),
       run: async (p) => {
         const [amount] = p
         state.user_credits.balance += amount
-        state.user_credits.total_spent -= amount
+        state.user_credits.total_spent = Math.max(0, state.user_credits.total_spent - amount)
         return { meta: { changes: 1 } }
       },
     },
@@ -229,6 +229,7 @@ console.log('[2] consume 正常扣分')
   assert.equal(db.state.user_credits.balance, 90, '余额 90')
   assert.equal(db.state.user_credits.total_spent, 10, '累计消费 10')
   const tx = db.state.transactions.get(r.body.tx_id)
+  assert.equal(tx.amount, -10, '落库 deduct 流水金额统一为负数')
   assert.equal(tx.source, 'oauth')
   assert.equal(tx.client_id, CLIENT_ID)
   assert.equal(tx.order_id, 'tiji-1')
@@ -340,6 +341,23 @@ console.log('[10] refund 越权')
   assert.equal(r.status, 400, '退别家应用流水被拒')
   assert.equal(db.state.user_credits.balance, 100, '余额不动')
   console.log('  ✓ 退别家应用流水 → 400 / 不动账')
+}
+
+// ============ [11] consume 跨用户 order_id 撞单拒绝（防白嫖 receipt） ============
+console.log('[11] consume 跨用户 order_id 防撞单')
+{
+  const db = await makeDb({ credits: { balance: 100, frozen: 0 } })
+  // 已有其他用户的同 client_id + order_id 消费记录
+  db.state.transactions.set('tx-other-user', {
+    id: 'tx-other-user', uid: 'user-other', type: 'deduct', amount: -10, balance_after: 90,
+    reason: '题迹消费：别人的订单', operator_uid: 'SYSTEM', source: 'oauth',
+    client_id: CLIENT_ID, order_id: 'shared-order-1', related_tx_id: null, created_at: '2026-01-01 00:00:00',
+  })
+  const r = await resJson(await consume(mkCtx(db, { body: { amount: 10, reason: '尝试复用', order_id: 'shared-order-1' } })))
+  assert.equal(r.status, 409, '跨用户撞单应返回 409')
+  assert.equal(r.body.receipt, undefined, '绝不签发 receipt')
+  assert.equal(db.state.user_credits.balance, 100, '余额不动')
+  console.log('  ✓ 跨用户同 order_id → 409 拒绝 / 不签发 receipt / 不动账')
 }
 
 console.log('\n全部通过 ✅')

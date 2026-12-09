@@ -246,8 +246,9 @@ export async function onRequest(context) {
         .first()
       cost = t?.credit_cost ?? 0
     }
-  } catch {
-    cost = 0
+  } catch (err) {
+    console.error('[ai-image-edit] 查价失败:', err)
+    return await errorJson(db, uid, '服务暂时繁忙，积分配置读取失败，请稍后重试', 500)
   }
 
   // 按 model_id 命中的行 model_key 可能与请求传入的不同，覆盖后同样过一遍格式校验
@@ -280,30 +281,7 @@ export async function onRequest(context) {
   let balanceAfter = 0
   let reusedDeduct = false
   if (cost > 0 && uid) {
-    // 查同 key 的最近 reverse（30 分钟内）
-    const priorReverse = await db
-      .prepare(
-        `SELECT id, reason FROM credit_transactions
-         WHERE uid = ? AND idempotency_key = ? AND type = 'reverse'
-           AND created_at > datetime('now', '-30 minutes')
-         ORDER BY created_at DESC LIMIT 1`,
-      )
-      .bind(uid, idempotencyKey)
-      .first()
-    if (priorReverse) {
-      // 命中 reverse：该请求此前已失败，返同样错误不重调上游
-      console.log(`[ai-image-edit] idempotent-reverse uid=${uid.slice(0, 8)} key=${idempotencyKey.slice(0, 8)}`)
-      const bal = await queryBalance(db, uid)
-      return json({
-        ok: false,
-        error: '该请求此前已失败，请稍后重试或换个提示词',
-        balance: bal,
-        _idempotent: true,
-        priorReason: priorReverse.reason,
-      }, 400)
-    }
-
-    // 查同 key 的最近 deduct（30 分钟内）—— 上次成功扣费但客户端没收到
+    // 先按幂等键查最近 30 分钟内的 deduct 流水（注意 reverse 流水 idempotency_key 为 NULL，必须经由 deduct.id 关联 related_tx_id 查询）
     const priorDeduct = await db
       .prepare(
         `SELECT id, amount, balance_after FROM credit_transactions
@@ -314,7 +292,72 @@ export async function onRequest(context) {
       .bind(uid, idempotencyKey)
       .first()
     if (priorDeduct) {
-      // 命中 deduct：复用 cost + txId + balance_after，跳过扣费
+      // 1) 该扣费流水已退款/撤销 → 绝不允许复用旧 key 免费重调上游
+      const priorReverse = await db
+        .prepare(
+          `SELECT id, reason FROM credit_transactions
+           WHERE uid = ? AND related_tx_id = ? AND type IN ('reverse', 'refund')
+           LIMIT 1`,
+        )
+        .bind(uid, priorDeduct.id)
+        .first()
+      if (priorReverse) {
+        console.log(`[ai-image-edit] idempotent-reverse uid=${uid.slice(0, 8)} key=${idempotencyKey.slice(0, 8)}`)
+        const bal = await queryBalance(db, uid)
+        return json({
+          ok: false,
+          error: '该请求此前已失败并退还积分，请重新发起请求',
+          balance: bal,
+          _idempotent: true,
+          priorReason: priorReverse.reason,
+        }, 400)
+      }
+
+      // 2) 检查对应生成记录状态：已成功直接返回历史结果，进行中返回 409 防并发重放
+      const priorRecord = await db
+        .prepare(
+          `SELECT id, status, result_url, raw_data FROM generation_records
+           WHERE uid = ? AND tx_id = ?
+           ORDER BY created_at DESC LIMIT 1`,
+        )
+        .bind(uid, priorDeduct.id)
+        .first()
+      if (priorRecord?.status === 'success' && priorRecord.result_url) {
+        let r2Key = null
+        try { r2Key = JSON.parse(priorRecord.raw_data || '{}')?.r2_key || null } catch { /* ignore */ }
+        return json({
+          ok: true,
+          _idempotent: true,
+          data: {
+            url: priorRecord.result_url,
+            recordId: priorRecord.id,
+            r2_key: r2Key,
+            cost,
+            txId: priorDeduct.id,
+            balanceAfter: priorDeduct.balance_after,
+          },
+        })
+      }
+      if (priorRecord?.status === 'in_progress') {
+        const bal = await queryBalance(db, uid)
+        return json({
+          ok: false,
+          error: '该请求正在生成中，请勿重复提交',
+          balance: bal,
+          _idempotent: true,
+        }, 409)
+      }
+      if (priorRecord?.status === 'reversed') {
+        const bal = await queryBalance(db, uid)
+        return json({
+          ok: false,
+          error: '该请求此前已失败并退还积分，请重新发起请求',
+          balance: bal,
+          _idempotent: true,
+        }, 400)
+      }
+
+      // 命中 deduct 且无退款/未完成：复用 cost + txId + balance_after，跳过重复扣费
       txId = priorDeduct.id
       balanceAfter = priorDeduct.balance_after
       reusedDeduct = true
@@ -336,7 +379,7 @@ export async function onRequest(context) {
              SET balance = balance - ?,
                  total_spent = total_spent + ?,
                  updated_at = ?
-             WHERE uid = ? AND balance >= ?`,
+             WHERE uid = ? AND balance - frozen >= ?`,
           )
           .bind(cost, cost, now, uid, cost)
           .run()
@@ -410,10 +453,14 @@ export async function onRequest(context) {
             console.error('[ai-image-edit] idempotent race but no prior deduct found:', err)
             return await errorJson(db, uid, '积分扣费失败，请稍后重试', 500)
           }
-          txId = winner.id
-          balanceAfter = winner.balance_after
-          reusedDeduct = true
-          console.log(`[ai-image-edit] idempotent-race-reuse uid=${uid.slice(0, 8)} key=${idempotencyKey.slice(0, 8)}`)
+          // 并发双击撞同一幂等键：首请求正在执行上游，直接返回 409 防向厂商重复发两单
+          console.log(`[ai-image-edit] idempotent-race-conflict uid=${uid.slice(0, 8)} key=${idempotencyKey.slice(0, 8)}`)
+          return json({
+            ok: false,
+            error: '该请求正在生成中，请勿重复提交',
+            balance: winner.balance_after,
+            _idempotent: true,
+          }, 409)
         } catch (e2) {
           // 回退失败属异常路径：记日志供人工对账（可能双扣），保证返回 JSON
           console.error('[ai-image-edit] idempotent-race refund error:', e2)
@@ -436,7 +483,7 @@ export async function onRequest(context) {
   // 客户端断开检测：监听 request.signal（关闭/刷新页面触发）。
   // fetch 的实时取消由 runWithFailover 的 externalSignal 处理；这里只维护标志，
   // 供"上游已返回但客户端已走"的结果作废退款判断用。
-  let clientAborted = false
+  let clientAborted = Boolean(request.signal?.aborted)
   if (request.signal) {
     request.signal.addEventListener('abort', () => {
       if (!clientAborted) {

@@ -284,8 +284,9 @@ export async function onRequest(context) {
         .first()
       cost = t?.credit_cost ?? 0
     }
-  } catch {
-    cost = 0
+  } catch (err) {
+    console.error('[ai-outfit] 查价失败:', err)
+    return await errorJson(db, uid, '服务暂时繁忙，积分配置读取失败，请稍后重试', 500)
   }
 
   // 按 model_id 命中的行 model_key 可能与请求传入的不同，覆盖后同样过一遍格式校验
@@ -312,27 +313,7 @@ export async function onRequest(context) {
   let balanceAfter = 0
   let reusedDeduct = false
   if (cost > 0 && uid) {
-    const priorReverse = await db
-      .prepare(
-        `SELECT id, reason FROM credit_transactions
-         WHERE uid = ? AND idempotency_key = ? AND type = 'reverse'
-           AND created_at > datetime('now', '-30 minutes')
-         ORDER BY created_at DESC LIMIT 1`,
-      )
-      .bind(uid, idempotencyKey)
-      .first()
-    if (priorReverse) {
-      console.log(`[ai-outfit] idempotent-reverse uid=${uid.slice(0, 8)} key=${idempotencyKey.slice(0, 8)}`)
-      const bal = await queryBalance(db, uid)
-      return json({
-        ok: false,
-        error: '该请求此前已失败，请稍后重试或换个提示词',
-        balance: bal,
-        _idempotent: true,
-        priorReason: priorReverse.reason,
-      }, 400)
-    }
-
+    // 先按幂等键查最近 30 分钟内的 deduct 流水（reverse 流水 idempotency_key 为 NULL，须通过 deduct.id 查 related_tx_id）
     const priorDeduct = await db
       .prepare(
         `SELECT id, amount, balance_after FROM credit_transactions
@@ -343,18 +324,79 @@ export async function onRequest(context) {
       .bind(uid, idempotencyKey)
       .first()
     if (priorDeduct) {
+      const priorReverse = await db
+        .prepare(
+          `SELECT id, reason FROM credit_transactions
+           WHERE uid = ? AND related_tx_id = ? AND type IN ('reverse', 'refund')
+           LIMIT 1`,
+        )
+        .bind(uid, priorDeduct.id)
+        .first()
+      if (priorReverse) {
+        console.log(`[ai-outfit] idempotent-reverse uid=${uid.slice(0, 8)} key=${idempotencyKey.slice(0, 8)}`)
+        const bal = await queryBalance(db, uid)
+        return json({
+          ok: false,
+          error: '该请求此前已失败并退还积分，请重新发起请求',
+          balance: bal,
+          _idempotent: true,
+          priorReason: priorReverse.reason,
+        }, 400)
+      }
+
+      const priorRecord = await db
+        .prepare(
+          `SELECT id, status, result_url FROM generation_records
+           WHERE uid = ? AND tx_id = ?
+           ORDER BY created_at DESC LIMIT 1`,
+        )
+        .bind(uid, priorDeduct.id)
+        .first()
+      if (priorRecord?.status === 'success' && priorRecord.result_url) {
+        return json({
+          ok: true,
+          _idempotent: true,
+          data: {
+            url: priorRecord.result_url,
+            recordId: priorRecord.id,
+            cost,
+            txId: priorDeduct.id,
+            balanceAfter: priorDeduct.balance_after,
+          },
+        })
+      }
+      if (priorRecord?.status === 'in_progress') {
+        const bal = await queryBalance(db, uid)
+        return json({
+          ok: false,
+          error: '该请求正在生成中，请勿重复提交',
+          balance: bal,
+          _idempotent: true,
+        }, 409)
+      }
+      if (priorRecord?.status === 'reversed') {
+        const bal = await queryBalance(db, uid)
+        return json({
+          ok: false,
+          error: '该请求此前已失败并退还积分，请重新发起请求',
+          balance: bal,
+          _idempotent: true,
+        }, 400)
+      }
+
       txId = priorDeduct.id
       balanceAfter = priorDeduct.balance_after
       reusedDeduct = true
       console.log(`[ai-outfit] idempotent-reuse uid=${uid.slice(0, 8)} cost=${cost} txId=${txId.slice(0, 8)}`)
     } else {
       const cur = await db
-        .prepare('SELECT balance FROM user_credits WHERE uid = ?')
+        .prepare('SELECT balance, frozen FROM user_credits WHERE uid = ?')
         .bind(uid)
         .first()
-      const currentBalance = cur?.balance || 0
-      if (currentBalance < cost) {
-        return json({ ok: false, error: `积分余额不足：当前 ${currentBalance}，本次需 ${cost}`, balance: currentBalance }, 400)
+      const currentBalance = Number(cur?.balance || 0)
+      const availableBalance = Math.max(0, currentBalance - Number(cur?.frozen || 0))
+      if (availableBalance < cost) {
+        return json({ ok: false, error: `积分余额不足：当前可用 ${availableBalance}，本次需 ${cost}`, balance: currentBalance }, 400)
       }
 
       txId = crypto.randomUUID()
@@ -372,7 +414,7 @@ export async function onRequest(context) {
              SET balance = balance - ?,
                  total_spent = total_spent + ?,
                  updated_at = ?
-             WHERE uid = ? AND balance >= ?`,
+             WHERE uid = ? AND balance - frozen >= ?`,
           )
           .bind(cost, cost, now, uid, cost)
           .run()
@@ -445,10 +487,14 @@ export async function onRequest(context) {
             console.error('[ai-outfit] idempotent race but no prior deduct found:', err)
             return await errorJson(db, uid, '积分扣费失败，请稍后重试', 500)
           }
-          txId = winner.id
-          balanceAfter = winner.balance_after
-          reusedDeduct = true
-          console.log(`[ai-outfit] idempotent-race-reuse uid=${uid.slice(0, 8)} key=${idempotencyKey.slice(0, 8)}`)
+          // 并发双击撞同一幂等键：首请求正在执行上游，直接返回 409 防向厂商重复发两单
+          console.log(`[ai-outfit] idempotent-race-conflict uid=${uid.slice(0, 8)} key=${idempotencyKey.slice(0, 8)}`)
+          return json({
+            ok: false,
+            error: '该请求正在生成中，请勿重复提交',
+            balance: winner.balance_after,
+            _idempotent: true,
+          }, 409)
         } catch (e2) {
           // 回退失败属异常路径：记日志供人工对账（可能双扣），保证返回 JSON
           console.error('[ai-outfit] idempotent-race refund error:', e2)
@@ -476,7 +522,7 @@ export async function onRequest(context) {
   // ============ 8. 客户端断开检测 ============
   // fetch 的实时取消由 runWithFailover 的 externalSignal 处理；这里只维护标志，
   // 供"上游已返回但客户端已走"的结果作废退款判断用。
-  let clientAborted = false
+  let clientAborted = Boolean(request.signal?.aborted)
   if (request.signal) {
     request.signal.addEventListener('abort', () => {
       if (!clientAborted) {
