@@ -622,6 +622,25 @@ export async function onRequest(context) {
         }),
       )
     }
+    // 规范化尾部斜杠：已知前台 SEO 页面与博客详情页若缺少尾部 '/'，统一 301 到带 '/' 的规范 URL
+    // （与 sitemap.xml、canonical 及预渲染目录保持一致，避免爬虫重复抓取两套 URL）。
+    // Location 使用相对路径，不反射 Host，无开放重定向面。
+    if (
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      path !== '/' &&
+      !path.endsWith('/') &&
+      (SEO_PATHS.has(path) || path.startsWith('/blog/'))
+    ) {
+      return withSecurityHeaders(
+        new Response(null, {
+          status: 301,
+          headers: {
+            Location: `${path}/${url.search}`,
+            'Cache-Control': 'public, max-age=3600',
+          },
+        }),
+      )
+    }
     const resp = await context.next()
     return await handlePageResponse(request, path, resp, context.env)
   }

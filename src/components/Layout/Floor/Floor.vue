@@ -143,9 +143,9 @@ const elapsedText = computed(() => {
                     @click="componentStore.setFeedbackDialogVisible(true)"
                 >{{ t('footer.feedback') }}</button>
                 <span class="hidden sm:inline">|</span>
-                <router-link to="/privacy" class="text-ink-700 hover:text-accent-600 transition-colors">{{ t('footer.privacy') }}</router-link>
+                <router-link to="/privacy/" class="text-ink-700 hover:text-accent-600 transition-colors">{{ t('footer.privacy') }}</router-link>
                 <span class="hidden sm:inline">|</span>
-                <router-link to="/terms" class="text-ink-700 hover:text-accent-600 transition-colors">{{ t('footer.terms') }}</router-link>
+                <router-link to="/terms/" class="text-ink-700 hover:text-accent-600 transition-colors">{{ t('footer.terms') }}</router-link>
             </div>
             <!-- 构建时间（pnpm build:pro 时由 vite.config.ts 注入） -->
             <div class="mt-2 text-caption text-ink-500">

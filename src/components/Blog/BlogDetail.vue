@@ -254,7 +254,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
           <router-link
             v-for="tag in tagsOf"
             :key="tag"
-            to="/blog"
+            to="/blog/"
             class="px-2 py-0.5 rounded-md bg-surface-2 dark:bg-surface-3 text-[11px] text-ink-500 dark:text-ink-400 no-underline hover:text-accent-600 transition-colors"
           >
             # {{ tag }}

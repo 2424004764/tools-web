@@ -691,15 +691,15 @@ watch(totalTools, () => {
             <p class="mt-2">
               "Sign in with Google" is only used to create or match your account (accessing only your email, display name, and avatar) for syncing favorites and recent tools. We never access Gmail, Drive, or other Google services, nor sell or share your data. See our
               <router-link
-                to="/privacy"
+                to="/privacy/"
                 class="text-accent-600 hover:text-accent-700 font-medium"
                 :tabindex="introExpanded ? undefined : -1"
               >Privacy Policy</router-link>, <router-link
-                to="/terms"
+                to="/terms/"
                 class="text-accent-600 hover:text-accent-700 font-medium"
                 :tabindex="introExpanded ? undefined : -1"
               >Terms of Service</router-link>, and <router-link
-                to="/about"
+                to="/about/"
                 class="text-accent-600 hover:text-accent-700 font-medium"
                 :tabindex="introExpanded ? undefined : -1"
               >About</router-link>.
@@ -719,15 +719,15 @@ watch(totalTools, () => {
               本站的「使用 Google 登录」仅用于创建或匹配您的本站账号（只获取您的邮箱、昵称与头像），以实现收藏夹与最近使用等数据同步。我们不会读取您的 Gmail
               邮件、云端硬盘等其他 Google 服务数据，不会将您的信息用于广告投放，也不会出售或提供给第三方。详细说明见
               <router-link
-                to="/privacy"
+                to="/privacy/"
                 class="text-accent-600 hover:text-accent-700 font-medium"
                 :tabindex="introExpanded ? undefined : -1"
               >隐私政策</router-link>、<router-link
-                to="/terms"
+                to="/terms/"
                 class="text-accent-600 hover:text-accent-700 font-medium"
                 :tabindex="introExpanded ? undefined : -1"
               >服务条款</router-link>与<router-link
-                to="/about"
+                to="/about/"
                 class="text-accent-600 hover:text-accent-700 font-medium"
                 :tabindex="introExpanded ? undefined : -1"
               >关于本站</router-link>。
