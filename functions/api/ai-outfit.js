@@ -633,11 +633,15 @@ export async function onRequest(context) {
         errorMessage: result.error,
         rawData: { ...recordBase.rawData, attempts: result.attempts },
       })
+      // 上游 401/403 属于厂商鉴权异常，不能透传给前端（否则会触发前端全局 401 强制登出）
+      const clientStatus = isTimeout
+        ? 504
+        : (result.status === 401 || result.status === 403 ? 502 : (result.status || 500))
       return await errorJson(
         db,
         uid,
         isTimeout ? '上游调用超时，请稍后重试' : result.error,
-        isTimeout ? 504 : (result.status || 500),
+        clientStatus,
       )
     }
 
