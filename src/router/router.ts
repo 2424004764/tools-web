@@ -1350,6 +1350,16 @@ export const constantRoute = [
     }
   },
   {
+    path: '/video-to-audio',
+    component: () => import('@/components/Tools/VideoToAudio/VideoToAudio.vue'),
+    name: 'video-to-audio',
+    meta: {
+      title: '视频提取音频',
+      keywords: '视频提取音频,视频转音频,MP4转MP3,视频转MP3,视频转WAV,提取背景音乐,BGM提取,纯前端',
+      description: '在线视频提取音频工具，纯前端本地从 MP4/WebM/MOV 等视频中分离音轨，支持波形预览、片段截取、音量增益与淡入淡出，导出 MP3 / WAV / OGG',
+    }
+  },
+  {
     path: '/chinese-convert',
     component: () => import('@/components/Tools/ChineseConvert/ChineseConvert.vue'),
     name: 'chinese-convert',

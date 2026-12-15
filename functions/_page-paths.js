@@ -127,6 +127,7 @@ export const SEO_PATHS = new Set([
   '/gross-margin',
   '/screen-recorder',
   '/audio-clipper',
+  '/video-to-audio',
   '/chinese-convert',
   '/pinyin',
   '/text-sort',

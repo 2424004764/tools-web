@@ -622,6 +622,7 @@ wrangler d1 execute tools-web-db --command \
 - 旅游地图
 - 音乐播放列表
 - 音频剪辑器
+- 视频提取音频
 - AA 分账结算器
 - 屏幕坏点与刷新率检测
 - 键盘测试与打字测速

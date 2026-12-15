@@ -1860,6 +1860,15 @@ export function getToolsCate() {
           cate: '其他工具',
         },
         {
+          id: 'video-to-audio-2026-12-15',
+          title: '视频提取音频',
+          logo: '/images/logo/video-to-audio.png',
+          desc: '纯前端本地从 MP4/WebM/MOV 视频中提取音轨，支持波形预览、片段截取、音量增益与淡入淡出，导出 MP3 / WAV / OGG',
+          url: '/video-to-audio/',
+          cateId: 7,
+          cate: '其他工具',
+        },
+        {
           id: 'split-bill-2026-11-30',
           title: 'AA 分账结算器',
           logo: '/images/logo/split-bill.svg',
