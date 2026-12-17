@@ -514,52 +514,121 @@ const handleSignOut = () => {
             </div>
 
             <!-- 密码登录 -->
-            <div v-if="loginMethod === 'password'" class="space-y-3">
-              <el-input v-model="emailForm.email" :placeholder="isEn ? 'Enter email' : '请输入邮箱'" />
-              <el-input v-model="emailForm.password" type="password" :placeholder="isEn ? 'Enter password' : '请输入密码'" show-password />
-              <el-button type="primary" class="w-full" @click="handleEmailPasswordLogin" :loading="loading">{{ isEn ? 'Sign In' : '登录' }}</el-button>
-            </div>
+            <form v-if="loginMethod === 'password'" class="space-y-3" @submit.prevent="handleEmailPasswordLogin">
+              <el-input
+                v-model="emailForm.email"
+                type="email"
+                name="email"
+                autocomplete="username"
+                :placeholder="isEn ? 'Enter email' : '请输入邮箱'"
+              />
+              <el-input
+                v-model="emailForm.password"
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                :placeholder="isEn ? 'Enter password' : '请输入密码'"
+                show-password
+              />
+              <el-button type="primary" native-type="submit" class="w-full" :loading="loading">{{ isEn ? 'Sign In' : '登录' }}</el-button>
+            </form>
 
             <!-- 验证码登录 -->
-            <div v-if="loginMethod === 'code'" class="space-y-3">
-              <el-input v-model="emailForm.email" :placeholder="isEn ? 'Enter email' : '请输入邮箱'" />
+            <form v-if="loginMethod === 'code'" class="space-y-3" @submit.prevent="handleEmailCodeLogin">
+              <el-input
+                v-model="emailForm.email"
+                type="email"
+                name="email"
+                autocomplete="email"
+                :placeholder="isEn ? 'Enter email' : '请输入邮箱'"
+              />
               <div class="flex gap-2">
-                <el-input v-model="emailForm.code" :placeholder="isEn ? 'Code' : '验证码'" class="flex-1" />
-                <el-button @click="sendVerificationCode" :loading="sendingCode" :disabled="countdown > 0">
+                <el-input
+                  v-model="emailForm.code"
+                  name="otp"
+                  autocomplete="one-time-code"
+                  :placeholder="isEn ? 'Code' : '验证码'"
+                  class="flex-1"
+                />
+                <el-button native-type="button" @click="sendVerificationCode" :loading="sendingCode" :disabled="countdown > 0">
                   {{ countdown > 0 ? (isEn ? `${countdown}s` : `${countdown}秒`) : (isEn ? 'Send Code' : '发送验证码') }}
                 </el-button>
               </div>
-              <el-button type="primary" class="w-full" @click="handleEmailCodeLogin" :loading="loading">{{ isEn ? 'Sign In' : '登录' }}</el-button>
+              <el-button type="primary" native-type="submit" class="w-full" :loading="loading">{{ isEn ? 'Sign In' : '登录' }}</el-button>
               <p class="text-caption text-gray-400 text-center">{{ isEn ? 'Unregistered emails will be registered automatically' : '未注册的邮箱验证通过后将自动注册' }}</p>
-            </div>
+            </form>
           </div>
 
           <!-- 邮箱注册 -->
-          <div v-if="activeTab === 'email-register'" class="space-y-3">
-            <el-input v-model="emailForm.email" :placeholder="isEn ? 'Enter email' : '请输入邮箱'" />
-            <el-input v-model="emailForm.username" :placeholder="isEn ? 'Username' : '用户名'" maxlength="20" />
-            <el-input v-model="emailForm.password" type="password" :placeholder="isEn ? 'Password (min 6 chars)' : '密码（至少6位）'" show-password />
+          <form v-if="activeTab === 'email-register'" class="space-y-3" @submit.prevent="handleEmailRegister">
+            <el-input
+              v-model="emailForm.email"
+              type="email"
+              name="email"
+              autocomplete="email"
+              :placeholder="isEn ? 'Enter email' : '请输入邮箱'"
+            />
+            <el-input
+              v-model="emailForm.username"
+              name="username"
+              autocomplete="username"
+              :placeholder="isEn ? 'Username' : '用户名'"
+              maxlength="20"
+            />
+            <el-input
+              v-model="emailForm.password"
+              type="password"
+              name="new-password"
+              autocomplete="new-password"
+              :placeholder="isEn ? 'Password (min 6 chars)' : '密码（至少6位）'"
+              show-password
+            />
             <div class="flex gap-2">
-              <el-input v-model="emailForm.code" :placeholder="isEn ? 'Code' : '验证码'" class="flex-1" />
-              <el-button @click="sendVerificationCode" :loading="sendingCode" :disabled="countdown > 0">
+              <el-input
+                v-model="emailForm.code"
+                name="otp"
+                autocomplete="one-time-code"
+                :placeholder="isEn ? 'Code' : '验证码'"
+                class="flex-1"
+              />
+              <el-button native-type="button" @click="sendVerificationCode" :loading="sendingCode" :disabled="countdown > 0">
                 {{ countdown > 0 ? (isEn ? `${countdown}s` : `${countdown}秒`) : (isEn ? 'Send Code' : '发送验证码') }}
               </el-button>
             </div>
-            <el-button type="primary" class="w-full" @click="handleEmailRegister" :loading="loading">{{ isEn ? 'Register' : '注册' }}</el-button>
-          </div>
+            <el-button type="primary" native-type="submit" class="w-full" :loading="loading">{{ isEn ? 'Register' : '注册' }}</el-button>
+          </form>
 
           <!-- 找回密码 -->
-          <div v-if="activeTab === 'email-reset'" class="space-y-3">
-            <el-input v-model="emailForm.email" :placeholder="isEn ? 'Enter email' : '请输入邮箱'" />
+          <form v-if="activeTab === 'email-reset'" class="space-y-3" @submit.prevent="handleResetPassword">
+            <el-input
+              v-model="emailForm.email"
+              type="email"
+              name="email"
+              autocomplete="email"
+              :placeholder="isEn ? 'Enter email' : '请输入邮箱'"
+            />
             <div class="flex gap-2">
-              <el-input v-model="emailForm.code" :placeholder="isEn ? 'Code' : '验证码'" class="flex-1" />
-              <el-button @click="sendVerificationCode" :loading="sendingCode" :disabled="countdown > 0">
+              <el-input
+                v-model="emailForm.code"
+                name="otp"
+                autocomplete="one-time-code"
+                :placeholder="isEn ? 'Code' : '验证码'"
+                class="flex-1"
+              />
+              <el-button native-type="button" @click="sendVerificationCode" :loading="sendingCode" :disabled="countdown > 0">
                 {{ countdown > 0 ? (isEn ? `${countdown}s` : `${countdown}秒`) : (isEn ? 'Send Code' : '发送验证码') }}
               </el-button>
             </div>
-            <el-input v-model="emailForm.newPassword" type="password" :placeholder="isEn ? 'New password (min 6 chars)' : '新密码（至少6位）'" show-password />
-            <el-button type="primary" class="w-full" @click="handleResetPassword" :loading="loading">{{ isEn ? 'Reset Password' : '重置密码' }}</el-button>
-          </div>
+            <el-input
+              v-model="emailForm.newPassword"
+              type="password"
+              name="new-password"
+              autocomplete="new-password"
+              :placeholder="isEn ? 'New password (min 6 chars)' : '新密码（至少6位）'"
+              show-password
+            />
+            <el-button type="primary" native-type="submit" class="w-full" :loading="loading">{{ isEn ? 'Reset Password' : '重置密码' }}</el-button>
+          </form>
         </div>
 
         <!-- 分割线 -->

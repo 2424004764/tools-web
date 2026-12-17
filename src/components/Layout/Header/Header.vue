@@ -359,9 +359,17 @@ onUnmounted(() => {
         </router-link>
       </div>
 
-      <div class="flex-1 min-w-0 w-full max-w-2xl mr-2 c-xs:mr-0 flex items-center gap-2">
+      <!-- 独立搜索表单：防止登录页的密码自动填充把顶部搜索框误识别为用户名输入框 -->
+      <form
+        role="search"
+        autocomplete="off"
+        class="flex-1 min-w-0 w-full max-w-2xl mr-2 c-xs:mr-0 flex items-center gap-2"
+        @submit.prevent
+      >
         <el-select
           v-model="searchParam.title"
+          name="tool-search"
+          autocomplete="off"
           filterable
           remote
           reserve-keyword
@@ -404,7 +412,7 @@ onUnmounted(() => {
         >
           <IconMagicStick class="w-5 h-5" aria-hidden="true" />
         </button>
-      </div>
+      </form>
     </div>
 
     <div class="flex items-center gap-2 shrink-0 c-xs:pr-3">
