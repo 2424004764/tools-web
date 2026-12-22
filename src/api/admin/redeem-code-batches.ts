@@ -14,7 +14,7 @@ export interface RedeemCodeBatchRow {
   used: number
 }
 
-/** 批次详情（含全部 codes） */
+/** 批次详情（含全部 codes 与未售 codes） */
 export interface RedeemCodeBatchDetail {
   batch_id: string
   note: string | null
@@ -25,6 +25,7 @@ export interface RedeemCodeBatchDetail {
   total: number
   used: number
   codes: string[]
+  unused_codes: string[]
 }
 
 export interface ListRedeemCodeBatchesParams {

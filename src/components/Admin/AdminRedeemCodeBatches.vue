@@ -77,10 +77,10 @@ const handlePageChange = (p: number) => {
   load()
 }
 
-// ============ 一键复制全部 codes ============
-const copyState = reactive<{ id: string; copying: boolean }>({
+// ============ 一键复制全部 / 未售 codes ============
+const copyState = reactive<{ id: string; mode: 'all' | 'unused' | '' }>({
   id: '',
-  copying: false,
+  mode: '',
 })
 
 const deletingBatchId = ref('')
@@ -114,21 +114,23 @@ const deleteBatch = async (row: RedeemCodeBatchRow) => {
   }
 }
 
-const copyBatchCodes = async (row: RedeemCodeBatchRow) => {
+const copyBatchCodes = async (row: RedeemCodeBatchRow, mode: 'all' | 'unused' = 'all') => {
   copyState.id = row.batch_id
-  copyState.copying = true
+  copyState.mode = mode
   try {
     const detail = await fetchRedeemCodeBatch(row.batch_id)
-    if (!detail.codes.length) {
-      ElMessage.warning('该批次下没有任何兑换码')
+    const targetCodes = mode === 'unused' ? detail.unused_codes : detail.codes
+    if (!targetCodes.length) {
+      ElMessage.warning(mode === 'unused' ? '该批次下没有未售兑换码' : '该批次下没有任何兑换码')
       return
     }
-    await navigator.clipboard.writeText(detail.codes.join('\n'))
-    ElMessage.success(`已复制 ${row.batch_id.slice(0, 8)}… 全部 ${detail.codes.length} 个兑换码`)
+    await navigator.clipboard.writeText(targetCodes.join('\n'))
+    const label = mode === 'unused' ? '未售' : '全部'
+    ElMessage.success(`已复制 ${row.batch_id.slice(0, 8)}… ${label} ${targetCodes.length} 个兑换码`)
   } catch (err: any) {
     ElMessage.error(err?.response?.data?.error || '复制失败，请检查浏览器剪贴板权限')
   } finally {
-    copyState.copying = false
+    copyState.mode = ''
     copyState.id = ''
   }
 }
@@ -279,16 +281,25 @@ onMounted(load)
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="300" fixed="right">
+        <el-table-column label="操作" width="380" fixed="right">
           <template #default="{ row }">
             <el-button
               link
               type="primary"
               :disabled="Boolean(deletingBatchId)"
-              :loading="copyState.id === row.batch_id && copyState.copying"
-              @click="copyBatchCodes(row)"
+              :loading="copyState.id === row.batch_id && copyState.mode === 'all'"
+              @click="copyBatchCodes(row, 'all')"
             >
               📋 复制全部
+            </el-button>
+            <el-button
+              link
+              type="success"
+              :disabled="Boolean(deletingBatchId) || row.used >= row.total"
+              :loading="copyState.id === row.batch_id && copyState.mode === 'unused'"
+              @click="copyBatchCodes(row, 'unused')"
+            >
+              📄 复制未售
             </el-button>
             <el-button
               link

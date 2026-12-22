@@ -64,16 +64,18 @@ async function handleGet(db, batchId) {
     .first()
   if (!meta) return jsonError('批次不存在', 404)
 
-  // 全部 codes
+  // 全部 codes 及未兑换（未售）codes
   const codesResult = await db
     .prepare(
-      `SELECT code FROM credit_redeem_codes
+      `SELECT code, used_at FROM credit_redeem_codes
        WHERE batch_id = ?
        ORDER BY created_at`,
     )
     .bind(batchId)
     .all()
-  const codes = (codesResult.results || []).map((r) => r.code)
+  const rows = codesResult.results || []
+  const codes = rows.map((r) => r.code)
+  const unusedCodes = rows.filter((r) => !r.used_at).map((r) => r.code)
 
   // 统计
   const stats = await db
@@ -96,6 +98,7 @@ async function handleGet(db, batchId) {
     total: stats?.total ?? codes.length,
     used: stats?.used ?? 0,
     codes,
+    unused_codes: unusedCodes,
   })
 }
 
