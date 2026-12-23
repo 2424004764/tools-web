@@ -25,6 +25,7 @@ export const categoryEnById: Record<number, string> = {
   12: 'Curated Sites',
   13: 'Content & Notes',
   14: 'Encoding & Crypto',
+  15: 'Audio & Video',
 }
 
 /**
@@ -43,6 +44,7 @@ export const categoryEnByName: Record<string, string> = {
   AI工具: 'AI Tools',
   好物网站: 'Curated Sites',
   内容管理: 'Content & Notes',
+  音视频工具: 'Audio & Video',
   其他: 'Other',
 }
 
