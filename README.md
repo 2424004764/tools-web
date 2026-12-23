@@ -553,6 +553,7 @@ wrangler d1 execute tools-web-db --command \
 - 截图套壳美化
 - WCAG 颜色对比度
 - 视频帧高清截取
+- 在线视频裁剪
 - 图片转 ASCII 字符画
 - 像素画编辑器
 

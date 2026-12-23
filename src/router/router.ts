@@ -1360,6 +1360,16 @@ export const constantRoute = [
     }
   },
   {
+    path: '/video-cropper',
+    component: () => import('@/components/Tools/VideoCropper/VideoCropper.vue'),
+    name: 'video-cropper',
+    meta: {
+      title: '在线视频裁剪',
+      keywords: '在线视频裁剪,视频剪辑,视频剪切,视频画面裁剪,MP4裁剪,视频去头去尾,纯前端视频裁剪',
+      description: '纯前端本地在线视频裁剪工具，支持时间轴片段剪切与画面区域裁剪（自由/16:9/9:16/1:1/4:3/3:4），保留或静音导出，视频不上传服务器',
+    }
+  },
+  {
     path: '/chinese-convert',
     component: () => import('@/components/Tools/ChineseConvert/ChineseConvert.vue'),
     name: 'chinese-convert',

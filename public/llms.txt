@@ -159,6 +159,7 @@
 - [屏幕录制](https://tool.fologde.com/screen-recorder/): 浏览器直接录制屏幕/窗口/标签页，支持系统声音与麦克风混音、暂停续录，本地处理不上传
 - [音频剪辑器](https://tool.fologde.com/audio-clipper/): Web Audio 波形裁剪、淡入淡出，导出 MP3/OGG/WAV，本地处理
 - [视频提取音频](https://tool.fologde.com/video-to-audio/): 本地从 MP4/WebM/MOV 视频提取音轨，支持波形预览、片段截取与音量调节，导出 MP3/WAV/OGG
+- [在线视频裁剪](https://tool.fologde.com/video-cropper/): 本地视频时间轴片段剪切与画面区域裁剪（支持自由与 16:9/9:16/1:1 等比例），保留或静音导出，不上传服务器
 - [VIP 视频解析](https://tool.fologde.com/video-parser/): 粘贴链接在线观看腾讯/爱奇艺/优酷/芒果TV等平台视频
 
 ## 数据可视化
