@@ -8,7 +8,7 @@ INSERT INTO tool_features
 VALUES
   ('video-cropper-2026-12-23', '在线视频裁剪', '/video-cropper/', 7, '其他工具',
    '纯前端本地视频裁剪工具，同时支持时间轴片段剪切与画面区域裁剪（16:9/9:16/1:1/4:3/自由比例），可保留或静音导出，视频不上传',
-   '', 245, 1, '2026-12-23 00:00:00', '2026-12-23 00:00:00')
+   '/images/logo/video-cropper.png', 245, 1, '2026-12-23 00:00:00', '2026-12-23 00:00:00')
 ON CONFLICT(url) DO UPDATE SET
   title = excluded.title,
   category_id = excluded.category_id,

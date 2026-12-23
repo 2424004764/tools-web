@@ -751,11 +751,25 @@ onBeforeUnmount(() => {
       </template>
     </div>
 
-    <ToolDetail
-      :title="isEn ? 'About Online Video Cropper' : '工具说明'"
-      :desc="isEn
-        ? 'Trim video timeline and crop video frame area directly in your browser. Supports aspect ratio presets (16:9, 9:16, 1:1, 4:3, 3:4), audio track preservation, and real-time local rendering with zero server upload.'
-        : '纯前端本地在线视频裁剪工具，同时支持时间轴片段剪切（去头去尾）与画面区域裁剪（支持自由比例及 16:9、9:16、1:1、4:3、3:4 常用预设），可选择保留或移除原音轨并自定义码率，全程在浏览器本地完成，保护视频隐私。'"
-    />
+    <ToolDetail :title="isEn ? 'About Online Video Cropper' : '工具说明'">
+      <div class="text-sm text-gray-600 leading-7 space-y-2">
+        <template v-if="isEn">
+          <p><strong>Online Video Cropper</strong> runs 100% locally in your browser — your video files are never uploaded to any server.</p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Timeline Trim:</strong> Drag the range slider or enter exact start/end seconds to cut out unwanted intro/outro clips, with ±0.1s / ±1s fine stepping and loop preview.</li>
+            <li><strong>Frame Area Crop:</strong> Drag and resize the crop box directly on the video preview with rule-of-thirds guides, supporting Free, 16:9, 9:16, 1:1, 4:3, and 3:4 aspect ratio presets.</li>
+            <li><strong>Flexible Export:</strong> Choose browser-supported MP4 or WebM formats, adjust video bitrate (2M / 4M / 8M), and keep or mute the original audio track.</li>
+          </ul>
+        </template>
+        <template v-else>
+          <p><strong>在线视频裁剪</strong>是一款纯前端本地运行的视频剪辑工具，所有视频解码、画面裁剪与重新编码均在浏览器本地完成，视频文件绝不上传服务器，充分保护隐私。</p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>时间轴片段剪切：</strong>支持双滑块拖拽或精确输入起止秒数（去头去尾/截取精华片段），提供 ±0.1s / ±1s 逐帧微调、一键「设为当前」及选区循环预览。</li>
+            <li><strong>画面区域裁剪：</strong>直接在视频预览画面上拖拽移动与四角缩放裁剪框（附三分构图辅助线），支持自由比例以及 16:9、9:16、1:1、4:3、3:4 常用比例预设，实时显示输出分辨率。</li>
+            <li><strong>自定义导出：</strong>自动适配浏览器支持的 MP4 / WebM 编码格式，可选 2M / 4M / 8M 视频码率，支持保留原音轨或一键静音导出。</li>
+          </ul>
+        </template>
+      </div>
+    </ToolDetail>
   </div>
 </template>
