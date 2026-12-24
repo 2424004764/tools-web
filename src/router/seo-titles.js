@@ -244,4 +244,5 @@ export default {
   '/html-colors': 'HTML 颜色表 - HTML颜色/HTML Colors',
   '/video-to-audio': '视频提取音频 - 视频转音频/MP4转MP3',
   '/video-cropper': '在线视频裁剪 - 视频剪辑/视频剪切',
+  '/gjson': 'GJSON 在线查询 - GJSON在线测试/GJSON语法',
 }

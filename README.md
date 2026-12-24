@@ -426,6 +426,7 @@ wrangler d1 execute tools-web-db --command \
 - Nginx 配置生成器
 - Docker Compose 生成器
 - JSONPath 在线查询
+- GJSON 在线查询
 - MongoDB JSON 转 SQLite SQL
 - 短链接生成器
 - Mock 数据生成器

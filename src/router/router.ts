@@ -2755,6 +2755,16 @@ export const constantRoute = [
       description: '使用 JSONPath 表达式从复杂嵌套 JSON 中实时提取目标字段，支持通配符、切片、深度递归与条件过滤，支持去重导出。',
     },
   },
+  {
+    path: '/gjson',
+    component: () => import('@/components/Tools/GjsonQuery/GjsonQuery.vue'),
+    name: 'gjson',
+    meta: {
+      title: 'GJSON 在线查询',
+      keywords: 'GJSON在线测试,GJSON语法,JSON数组字段提取,JSON按行提取,tidwall gjson',
+      description: '使用 GJSON 匹配规则从 JSON 数组中快速提取目标字段，默认一行一个输出，支持条件过滤、管道修饰符、结果去重与一键导出。',
+    },
+  },
   // 重定向：404 通配必须放在路由数组末尾（虽然 vue-router 4 按特异性评分匹配、
   // 放在中间也能工作，但依赖该实现细节，改写/升级路由时易出隐蔽 404）
   {

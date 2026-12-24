@@ -235,4 +235,5 @@ export default {
   '/docker-compose-gen': { title: 'Docker Compose 生成器 - 可视化YAML配置 | 一方工具箱', keywords: 'Docker Compose生成,docker-compose.yml,MySQL Docker,Redis Docker,Nginx Docker', description: '可视化勾选 Nginx、MySQL、PostgreSQL、Redis、MongoDB 服务并配置端口与密码，一键生成标准 docker-compose.yml。', ogUrl: 'https://tool.fologde.com/docker-compose-gen/' },
   '/zero-width-watermark': { title: '零宽字符盲水印 - 文本隐写加密与溯源 | 一方工具箱', keywords: '零宽字符加密,文本盲水印,隐写术,文字防泄密溯源,清除零宽字符', description: '利用不可见 Unicode 零宽字符将追踪标识或秘密文本隐写进普通文案中，支持一键解码溯源与清除零宽字符。', ogUrl: 'https://tool.fologde.com/zero-width-watermark/' },
   '/jsonpath': { title: 'JSONPath 在线查询 - JSON字段快速提取 | 一方工具箱', keywords: 'JSONPath在线测试,JSON字段提取,JSON查询工具,JSON过滤', description: '使用 JSONPath 表达式从复杂嵌套 JSON 中实时提取目标字段，支持通配符、切片、深度递归与条件过滤，支持去重导出。', ogUrl: 'https://tool.fologde.com/jsonpath/' },
+  '/gjson': { title: 'GJSON 在线查询 - GJSON在线测试/GJSON语法 | 一方工具箱', keywords: 'GJSON在线测试,GJSON语法,JSON数组字段提取,JSON按行提取,tidwall gjson', description: '使用 GJSON 匹配规则从 JSON 数组中快速提取目标字段，默认一行一个输出，支持条件过滤、管道修饰符、结果去重与一键导出。', ogUrl: 'https://tool.fologde.com/gjson/' },
 }

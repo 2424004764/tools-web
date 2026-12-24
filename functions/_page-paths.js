@@ -232,4 +232,5 @@ export const SEO_PATHS = new Set([
   '/docker-compose-gen',
   '/zero-width-watermark',
   '/jsonpath',
+  '/gjson',
 ])

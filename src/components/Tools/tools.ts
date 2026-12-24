@@ -339,6 +339,15 @@ export function getToolsCate() {
           cate: '开发运维',
         },
         {
+          id: 'gjson-2026-12-24',
+          title: 'GJSON 在线查询',
+          logo: '',
+          desc: '输入 JSON 与 GJSON 匹配规则，一键提取数组指定字段并一行一个输出，支持条件过滤、管道修饰符与去重导出',
+          url: '/gjson/',
+          cateId: 2,
+          cate: '开发运维',
+        },
+        {
           id: 24,
           title: 'MongoDB JSON 转 SQLite SQL',
           logo: '/images/logo/mongo_to_sqlite.png',
