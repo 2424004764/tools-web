@@ -50,6 +50,8 @@ function schemaExample() {
   second.value = JSON.stringify({ type: 'object', required: ['name'], properties: { name: { type: 'string' } } }, null, 2)
 }
 const busy = ref(false)
+const ocrImageUrl = ref('')
+let ocrObjectUrl = ''
 let ocrVersion = 0
 let ocrWorker: import('tesseract.js').Worker | undefined
 async function startOcr(file: File) {
@@ -58,6 +60,9 @@ async function startOcr(file: File) {
     return
   }
   const version = ++ocrVersion
+  if (ocrObjectUrl) URL.revokeObjectURL(ocrObjectUrl)
+  ocrObjectUrl = URL.createObjectURL(file)
+  ocrImageUrl.value = ocrObjectUrl
   const previous = ocrWorker
   ocrWorker = undefined
   void previous?.terminate()
@@ -104,6 +109,7 @@ function dropOcr(event: DragEvent) {
 onBeforeUnmount(() => {
   ocrVersion++
   void ocrWorker?.terminate()
+  if (ocrObjectUrl) URL.revokeObjectURL(ocrObjectUrl)
 })
 const offset = ref(0)
 const matchA = ref(1)
@@ -152,7 +158,6 @@ function choose(event: Event) {
   if (!selected.length) return
   if (mode.value === 'image-ocr') {
     void startOcr(selected[0])
-    ;(event.target as HTMLInputElement).value = ''
     return
   }
   files.value = selected
@@ -373,6 +378,25 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         <p v-if="files[0]">当前图片：{{ files[0].name }}</p>
         <p>支持中英文。处理中可更换图片，结果以最新图片为准。</p>
       </div>
+      <div v-if="mode === 'image-ocr' && ocrImageUrl" class="ocr-workspace">
+        <section class="ocr-pane">
+          <h3>原图</h3>
+          <div class="ocr-image-frame">
+            <img :src="ocrImageUrl" :alt="files[0] ? '待识别原图：' + files[0].name : '待识别原图'">
+          </div>
+        </section>
+        <section class="ocr-pane">
+          <h3>识别文字</h3>
+          <label class="ocr-text-label">
+            <span class="sr-only">识别文字，可编辑后复制或下载</span>
+            <textarea v-model="result" :placeholder="busy ? '正在识别文字…' : '识别结果将在这里显示'" :disabled="busy"></textarea>
+          </label>
+          <div class="tool-actions">
+            <button type="button" :disabled="!result.trim() || busy" @click="saveText(result, 'result.txt')">下载文字</button>
+            <button type="button" class="secondary" :disabled="!result.trim() || busy" @click="copyResult">复制文字</button>
+          </div>
+        </section>
+      </div>
       <template v-if="mode === 'privacy-mask' && imageUrl">
         <div class="mask-workspace">
         <div class="mask-preview">
@@ -459,7 +483,7 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         </div>
         <p v-if="excelOutput.blob.size > 1024 * 1024">结果超过 1 MB，请下载完整 CSV。</p>
       </div>
-      <div v-if="result" class="tool-result">
+      <div v-if="result && mode !== 'image-ocr'" class="tool-result">
         <label>处理结果
         <textarea v-model="result"></textarea>
         </label>
@@ -486,6 +510,18 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
 .excel-summary { font-variant-numeric: tabular-nums; }
 .local-tools { margin: 12px 12px 24px; }
 .ocr-drop { padding: 20px; border: 2px dashed rgb(var(--border-strong)); border-radius: 12px; background: rgb(var(--surface-1)); display: grid; gap: 10px; overflow-wrap: anywhere; }
+.ocr-workspace { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.ocr-pane { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid rgb(var(--border-default)); border-radius: 12px; background: rgb(var(--surface-0)); }
+.ocr-pane h3 { color: rgb(var(--ink-900)); font-size: 16px; font-weight: 600; }
+.ocr-image-frame { flex: 1; min-height: 280px; max-height: 620px; display: grid; place-items: center; overflow: auto; border-radius: 8px; background: rgb(var(--surface-1)); }
+.ocr-image-frame img { display: block; max-width: 100%; max-height: 600px; object-fit: contain; }
+.ocr-text-label { flex: 1; }
+.ocr-text-label textarea { height: 100%; min-height: 280px; resize: vertical; }
+@media (max-width: 767px) {
+  .ocr-workspace { grid-template-columns: minmax(0, 1fr); }
+  .ocr-image-frame { min-height: 180px; max-height: 420px; }
+  .ocr-image-frame img { max-height: 400px; }
+}
 .field-error { color: rgb(var(--danger-600)); font-size: 13px; font-weight: 400; }
 .tool-help { display: grid; gap: 12px; color: rgb(var(--ink-600)); font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
 .tool-help h3 { font-weight: 600; color: rgb(var(--ink-900)); }
