@@ -2,12 +2,15 @@
 import { computed, ref, shallowRef, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import ToolPanel from '@/components/Common/ToolPanel.vue'
+import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { toolHelp } from './toolHelp'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import { ElMessage } from 'element-plus'
 
 const route = useRoute()
 const title = computed(() => String(route.meta.title || ''))
 const mode = computed(() => String(route.name))
+const help = computed(() => toolHelp[mode.value])
 const input = ref('')
 const second = ref('')
 const status = ref('')
@@ -305,6 +308,9 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         <button :disabled="!files.length" @click="zip">打包下载</button>
       </template>
       <template v-if="mode === 'excel-compare'">
+        <ol v-if="files.length" class="file-order">
+          <li v-for="(file, index) in files" :key="index">{{ index === 0 ? '第一份（旧表）' : index === 1 ? '第二份（新表）' : '额外文件，请重新选择两份' }} · {{ file.name }}</li>
+        </ol>
         <div class="field-grid">
         <label>第一份表匹配列序号 <input v-model.number="matchA" type="number" min="1"></label>
         <label>第二份表匹配列序号 <input v-model.number="matchB" type="number" min="1"></label>
@@ -343,11 +349,25 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         </div>
       </div>
     </ToolPanel>
+    <ToolDetail v-if="help" title="使用说明">
+      <div class="tool-help">
+        <p>{{ help.description }}</p>
+        <h3>操作步骤</h3>
+        <ol><li v-for="step in help.steps" :key="step">{{ step }}</li></ol>
+        <h3>注意事项</h3>
+        <ul><li v-for="note in help.notes" :key="note">{{ note }}</li></ul>
+      </div>
+    </ToolDetail>
   </div>
 </template>
 
 <style scoped>
 .local-tools { margin: 12px 12px 24px; }
+.tool-help { display: grid; gap: 12px; color: rgb(var(--ink-600)); font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
+.tool-help h3 { font-weight: 600; color: rgb(var(--ink-900)); }
+.tool-help ol { padding-left: 22px; list-style: decimal; }
+.tool-help ul { padding-left: 22px; list-style: disc; }
+.tool-help li + li { margin-top: 8px; }
 canvas { max-width: 100%; touch-action: none; cursor: crosshair; }
 
 .mask-heading h2 { font-size: 22px; font-weight: 700; color: rgb(var(--ink-900)); }
