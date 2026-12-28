@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // 命令面板（Ctrl+K / Cmd+K）：全站工具快速搜索 + 自然语言「AI 帮我找工具」（Agnes 免费 AI）。
 // 挂载在 App.vue 全局（后台页与 OAuth 授权页除外），键盘 ↑↓ 选择、↵ 打开、Esc 关闭。
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch, onBeforeUnmount } from 'vue'
+import { ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
 import IconSearch from '~icons/ep/search'
 import IconLoading from '~icons/ep/loading'
@@ -44,6 +45,49 @@ const mode = ref<'tools' | 'ai'>('tools')
 const flatTools = ref<ToolsInfo[]>([])
 const toolsLoading = ref(false)
 const activeIndex = ref(0)
+const historyKey = 'tool-search-history'
+const searchHistory = ref<string[]>([])
+let lastRecordedQuery = ''
+try {
+  const stored = JSON.parse(localStorage.getItem(historyKey) || '[]')
+  if (Array.isArray(stored)) {
+    searchHistory.value = [...new Set(stored.filter((item): item is string =>
+      typeof item === 'string' && item.trim().length > 0 && item.length <= 200))].slice(0, 30)
+  }
+} catch { /* Private browsing or damaged storage should not prevent searching. */ }
+
+function saveHistory() {
+  try { localStorage.setItem(historyKey, JSON.stringify(searchHistory.value)) }
+  catch { /* History remains available during this session. */ }
+}
+function rememberSearch() {
+  const text = query.value.trim().slice(0, 200)
+  if (!text || text === lastRecordedQuery) return
+  lastRecordedQuery = text
+  searchHistory.value = [text, ...searchHistory.value.filter(item => item.toLowerCase() !== text.toLowerCase())].slice(0, 30)
+  saveHistory()
+}
+function repeatSearch(text: string) {
+  mode.value = 'tools'
+  query.value = text
+  lastRecordedQuery = ''
+  rememberSearch()
+  nextTick(() => inputRef.value?.focus())
+}
+async function removeHistory(text?: string) {
+  try {
+    await ElMessageBox.confirm(
+      text ? (isEn.value ? 'Delete this search?' : '确定删除这条历史搜索吗？')
+        : (isEn.value ? 'Clear all search history on this device?' : '确定清空本机全部历史搜索吗？'),
+      isEn.value ? 'Confirm deletion' : '确认删除',
+      { confirmButtonText: isEn.value ? 'Delete' : '确定删除', cancelButtonText: isEn.value ? 'Cancel' : '取消', type: 'warning', zIndex: 4000 },
+    )
+    lastRecordedQuery = query.value.trim().slice(0, 200)
+    searchHistory.value = text ? searchHistory.value.filter(item => item !== text) : []
+    saveHistory()
+  } catch { /* Cancellation keeps the history intact. */ }
+}
+onBeforeUnmount(rememberSearch)
 
 // AI 模式状态：idle 初始 / loading 请求中 / done 出结果 / error 失败
 const aiState = ref<'idle' | 'loading' | 'done' | 'error'>('idle')
@@ -220,7 +264,10 @@ watch(activeIndex, async () => {
     ?.scrollIntoView({ block: 'nearest' })
 })
 
-const close = () => componentStore.closeCommandPalette()
+const close = () => {
+  rememberSearch()
+  componentStore.closeCommandPalette()
+}
 
 const go2 = (path: string) => {
   close()
@@ -249,6 +296,7 @@ const runRow = (row: PaletteRow | undefined) => {
 const runAiSearch = async () => {
   const q = query.value.trim()
   if (!q || aiFinding.value) return
+  rememberSearch()
   mode.value = 'ai'
   aiState.value = 'loading'
   aiError.value = ''
@@ -342,6 +390,7 @@ watch(visible, async (opened) => {
               :placeholder="mode === 'ai' ? (isEn ? 'AI is understanding your request…' : 'AI 正在理解你的需求…') : (isEn ? 'Search tools, or describe what you need for AI to find' : '搜索工具，或描述你想做的事让 AI 帮你找')"
               :disabled="mode === 'ai'"
               @keydown="onKeydown"
+              @blur="rememberSearch"
             >
             <button
               type="button"
@@ -353,6 +402,19 @@ watch(visible, async (opened) => {
             </button>
           </div>
 
+          <section v-if="searchHistory.length" class="search-history shrink-0 px-4 py-3 border-b border-border-subtle"
+            :aria-label="isEn ? 'Recent searches' : '历史搜索'">
+            <div class="flex justify-between items-center mb-2 text-xs text-ink-500">
+              <span>{{ isEn ? 'Recent searches' : '历史搜索' }}</span>
+              <button type="button" class="hover:text-accent-600" @click="removeHistory()">{{ isEn ? 'Clear all' : '清空全部' }}</button>
+            </div>
+            <div class="history-list">
+              <div v-for="text in searchHistory" :key="text" class="history-item">
+                <button type="button" class="history-query" :title="text" @click="repeatSearch(text)">{{ text }}</button>
+                <button type="button" class="history-delete" :aria-label="(isEn ? 'Delete search ' : '删除历史搜索 ') + text" @click="removeHistory(text)">×</button>
+              </div>
+            </div>
+          </section>
           <!-- 结果区 -->
           <div ref="listRef" class="flex-1 overflow-y-auto p-2 cmdk-scroll">
             <!-- AI 模式 -->
@@ -536,6 +598,11 @@ watch(visible, async (opened) => {
 </template>
 
 <style scoped>
+.history-list { display: flex; flex-wrap: wrap; align-content: start; gap: 8px; max-height: 68px; overflow-y: auto; }
+.history-item { display: flex; align-items: center; max-width: 100%; height: 30px; flex-shrink: 0; border-radius: 7px; background: rgb(var(--surface-2)); color: rgb(var(--ink-700)); font-size: 12px; }
+.history-query { padding: 5px 8px; min-width: 0; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 240px; }
+.history-query:hover, .history-delete:hover { color: rgb(var(--accent-600)); }
+.history-delete { width: 28px; height: 30px; flex: none; font-size: 17px; }
 .cmdk-overlay {
   background: rgb(var(--ink-950) / 0.45);
   backdrop-filter: blur(2px);
