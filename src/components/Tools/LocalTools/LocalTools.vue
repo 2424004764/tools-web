@@ -243,13 +243,22 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
 <template>
   <div class="local-tools">
     <DetailHeader :title="title" />
-    <section class="panel">
-      <p>文件在浏览器中处理，无需上传。</p>
+    <section class="panel" :class="{ 'mask-panel': mode === 'privacy-mask' }">
+      <p v-if="mode !== 'privacy-mask'">文件在浏览器中处理，无需上传。</p>
+      <div v-else class="mask-heading">
+        <div><h2>图片遮挡编辑</h2><p>图片仅在当前浏览器处理</p></div>
+      </div>
       <template v-if="['privacy-mask','excel-compare','batch-rename','image-ocr'].includes(mode)">
-        <input type="file" :multiple="['excel-compare','batch-rename'].includes(mode)"
+        <input type="file" :class="{ 'mask-file': mode === 'privacy-mask' }" :multiple="['excel-compare','batch-rename'].includes(mode)"
           :accept="mode === 'excel-compare' ? '.xlsx,.xls,.csv' : mode === 'batch-rename' ? undefined : 'image/*'" @change="choose">
       </template>
       <template v-if="mode === 'privacy-mask' && imageUrl">
+        <div class="mask-workspace">
+        <div class="mask-preview">
+          <canvas ref="canvas" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
+        </div>
+        <div class="mask-settings">
+        <h3>遮挡设置</h3>
         <label>涂抹方式
           <select v-model="maskTool"><option value="brush">自由画笔</option><option value="rectangle">矩形框选</option></select>
         </label>
@@ -259,12 +268,15 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         <label v-if="maskTool === 'brush'">画笔大小 {{ brushSize }} px
           <input v-model.number="brushSize" type="range" min="8" max="120">
         </label>
-        <p>在图片上拖动涂抹。敏感信息建议使用实色遮挡。</p>
-        <canvas ref="canvas" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
+        <p class="mask-hint">在图片上拖动涂抹。敏感信息建议使用实色遮挡。</p>
+        <div class="mask-history">
         <button :disabled="!marks.length" @click="marks.pop(); draw()">撤销</button>
         <button :disabled="!marks.length" @click="marks = []; draw()">清除全部遮挡</button>
-        <button @click="exportImage(true)">复制图片</button>
+        </div>
         <button @click="exportImage(false)">下载 PNG</button>
+        <button @click="exportImage(true)">复制图片</button>
+        </div>
+        </div>
       </template>
       <template v-if="mode === 'batch-rename'">
         <label>文件名前缀 <input v-model="prefix"></label>
@@ -314,4 +326,25 @@ textarea { width: 100%; min-height: 160px; }
 button { justify-self: start; border-radius: 8px; padding: 9px 16px; background: #315fe9; color: white; }
 button:disabled { opacity: .5; }
 canvas { max-width: 100%; touch-action: none; cursor: crosshair; }
+.mask-panel { gap: 18px; padding: clamp(16px, 2.5vw, 32px); }
+.mask-heading h2 { font-size: 22px; font-weight: 700; color: rgb(var(--ink-900)); }
+.mask-heading p, .mask-hint { color: rgb(var(--ink-500)); font-size: 13px; line-height: 1.6; }
+.mask-file { width: 100%; background: rgb(var(--surface-1)); font-size: 14px; }
+.mask-file::file-selector-button { border: 0; border-radius: 7px; padding: 8px 12px; margin-right: 12px; color: white; background: #315fe9; cursor: pointer; }
+.mask-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+.mask-preview { min-height: 220px; padding: 16px; display: grid; place-items: center; border: 1px solid rgb(var(--border-subtle)); border-radius: 14px;
+  background-color: rgb(var(--surface-1)); background-image: conic-gradient(rgb(var(--border-subtle)) 25%, transparent 0 50%, rgb(var(--border-subtle)) 0 75%, transparent 0); background-size: 20px 20px; }
+.mask-preview canvas { display: block; max-width: 100%; height: auto; box-shadow: 0 3px 12px rgb(0 0 0 / 12%); }
+.mask-settings { display: grid; gap: 14px; padding: 16px; border: 1px solid rgb(var(--border-subtle)); border-radius: 14px; }
+.mask-settings h3 { font-weight: 650; color: rgb(var(--ink-900)); }
+.mask-settings label { font-size: 13px; color: rgb(var(--ink-700)); }
+.mask-settings select { background: rgb(var(--surface-0)); width: 100%; }
+.mask-settings input[type=range] { padding: 0; accent-color: #315fe9; }
+.mask-settings button { justify-self: stretch; }
+.mask-history { display: flex; gap: 8px; flex-wrap: wrap; }
+.mask-history button, .mask-settings > button:last-child { background: rgb(var(--surface-1)); color: rgb(var(--ink-700)); border: 1px solid rgb(var(--border-default)); }
+@media (max-width: 850px) {
+  .mask-workspace { grid-template-columns: minmax(0, 1fr); }
+  .mask-preview { min-height: 140px; padding: 8px; }
+}
 </style>
