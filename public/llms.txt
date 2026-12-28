@@ -159,7 +159,7 @@
 
 ## PDF 与视频
 
-- [字幕时间轴调整](https://tool.fologde.com/subtitle-timing/): 调整 SRT 和 VTT 字幕时间并导出
+- [字幕时间轴调整](https://tool.fologde.com/subtitle-timing/): 本地调整 SRT 和 VTT 字幕时间，支持提前延后、实时逐条对照与完整导出
 
 - [文本转 PDF](https://tool.fologde.com/text-to-pdf/): 文本转 A4 PDF，支持中文、长文分页与按页拆分，本地处理
 - [PDF 转图片](https://tool.fologde.com/pdf-to-image/): 多页转换高清 PNG/JPG，可调分辨率

@@ -2767,7 +2767,7 @@ export const constantRoute = [
   },
   { path: '/privacy-mask', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'privacy-mask', meta: { title: '截图隐私遮挡', keywords: '截图隐私遮挡', description: '框选遮挡截图敏感信息并复制或下载' } },
   { path: '/excel-compare', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'excel-compare', meta: { title: 'Excel 两表核对', keywords: 'Excel 两表核对', description: '按匹配列核对两份表格并导出差异' } },
-  { path: '/subtitle-timing', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'subtitle-timing', meta: { title: '字幕时间轴调整', keywords: '字幕时间轴调整', description: '调整 SRT 和 VTT 字幕时间并导出' } },
+  { path: '/subtitle-timing', component: () => import('@/components/Tools/LocalTools/SubtitleTiming.vue'), name: 'subtitle-timing', meta: { title: '字幕时间轴调整', keywords: '字幕时间轴调整', description: '调整 SRT 和 VTT 字幕时间并导出' } },
   { path: '/batch-rename', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'batch-rename', meta: { title: '批量文件重命名', keywords: '批量文件重命名', description: '批量预览文件名并打包下载' } },
   { path: '/json-schema', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'json-schema', meta: { title: 'JSON Schema 校验', keywords: 'JSON Schema 校验', description: '使用 JSON Schema 校验数据并定位错误' } },
   { path: '/calendar-ics', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'calendar-ics', meta: { title: '日历邀请生成器', keywords: '日历邀请生成器', description: '生成包含时区和活动信息的 ICS 日历邀请' } },
