@@ -553,6 +553,12 @@ export async function onRequest(context) {
   const url = new URL(request.url)
   const path = url.pathname
   const startedAt = Date.now()
+  // Retired tool URLs must not fall through to the SPA shell or cached logo assets.
+  if (/^\/batch-rename(?:\/|$)/i.test(path) || path === '/images/logo/batch-rename.svg') {
+    return new Response('该工具已下线', { status: 410,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
+  }
+
 
   // Match index visibility to the same cached D1 switch view as direct navigation.
   if (request.method === 'GET' && (path === '/sitemap.xml' || path === '/llms.txt')) {

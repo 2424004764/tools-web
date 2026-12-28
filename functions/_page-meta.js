@@ -239,7 +239,6 @@ export default {
   '/privacy-mask': { title: '截图隐私遮挡 | 一方工具箱', keywords: '截图隐私遮挡', description: '框选遮挡截图敏感信息并复制或下载', ogUrl: 'https://tool.fologde.com/privacy-mask/' },
   '/excel-compare': { title: 'Excel 两表核对 | 一方工具箱', keywords: 'Excel 两表核对', description: '按匹配列核对两份表格并导出差异', ogUrl: 'https://tool.fologde.com/excel-compare/' },
   '/subtitle-timing': { title: '字幕时间轴调整 | 一方工具箱', keywords: '字幕时间轴调整', description: '调整 SRT 和 VTT 字幕时间并导出', ogUrl: 'https://tool.fologde.com/subtitle-timing/' },
-  '/batch-rename': { title: '批量文件重命名 | 一方工具箱', keywords: '批量文件重命名', description: '批量预览文件名并打包下载', ogUrl: 'https://tool.fologde.com/batch-rename/' },
   '/json-schema': { title: 'JSON Schema 校验 | 一方工具箱', keywords: 'JSON Schema 校验', description: '使用 JSON Schema 校验数据并定位错误', ogUrl: 'https://tool.fologde.com/json-schema/' },
   '/calendar-ics': { title: '日历邀请生成器 | 一方工具箱', keywords: '日历邀请生成器', description: '生成包含时区和活动信息的 ICS 日历邀请', ogUrl: 'https://tool.fologde.com/calendar-ics/' },
   '/image-ocr': { title: '图片文字识别 OCR | 一方工具箱', keywords: '图片文字识别 OCR', description: '在浏览器本地识别图片中的中英文文字', ogUrl: 'https://tool.fologde.com/image-ocr/' },

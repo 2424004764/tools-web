@@ -1863,7 +1863,6 @@ export function getToolsCate() {
       icon: '',
       list: [
         { id: 'calendar-ics-2026-12-27', title: '日历邀请生成器', logo: '/images/logo/calendar-ics.svg', desc: '生成包含时区和活动信息的 ICS 日历邀请', url: '/calendar-ics/', cateId: 7, cate: '其他工具' },
-        { id: 'batch-rename-2026-12-27', title: '批量文件重命名', logo: '/images/logo/batch-rename.svg', desc: '批量预览文件名并打包下载', url: '/batch-rename/', cateId: 7, cate: '其他工具' },
         {
           id: 105,
           title: '公司对比',

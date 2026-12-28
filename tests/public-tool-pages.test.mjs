@@ -55,3 +55,11 @@ test('device links without the trailing slash redirect with their query intact',
     assert.equal(res.headers.get('location'), path + '/?example=1')
   }
 })
+
+test('retired rename tool URLs return Gone before rendering the SPA', async () => {
+  for (const path of ['/batch-rename', '/batch-rename/', '/batch-rename/index.html', '/images/logo/batch-rename.svg']) {
+    const res = await page(path)
+    assert.equal(res.status, 410)
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex')
+  }
+})

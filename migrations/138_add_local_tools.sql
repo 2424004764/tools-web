@@ -8,9 +8,6 @@ INSERT INTO tool_features (id,title,url,category_id,category_name,description,lo
 VALUES ('subtitle-timing-2026-12-27','字幕时间轴调整','/subtitle-timing/',15,'音视频工具','调整 SRT 和 VTT 字幕时间并导出','',249,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
 ON CONFLICT(url) DO UPDATE SET title=excluded.title,category_id=excluded.category_id,category_name=excluded.category_name,description=excluded.description,updated_at=excluded.updated_at;
 INSERT INTO tool_features (id,title,url,category_id,category_name,description,logo,sort_order,is_enabled,created_at,updated_at)
-VALUES ('batch-rename-2026-12-27','批量文件重命名','/batch-rename/',7,'其他工具','批量预览文件名并打包下载','',250,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
-ON CONFLICT(url) DO UPDATE SET title=excluded.title,category_id=excluded.category_id,category_name=excluded.category_name,description=excluded.description,updated_at=excluded.updated_at;
-INSERT INTO tool_features (id,title,url,category_id,category_name,description,logo,sort_order,is_enabled,created_at,updated_at)
 VALUES ('json-schema-2026-12-27','JSON Schema 校验','/json-schema/',2,'开发运维','使用 JSON Schema 校验数据并定位错误','',251,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
 ON CONFLICT(url) DO UPDATE SET title=excluded.title,category_id=excluded.category_id,category_name=excluded.category_name,description=excluded.description,updated_at=excluded.updated_at;
 INSERT INTO tool_features (id,title,url,category_id,category_name,description,logo,sort_order,is_enabled,created_at,updated_at)

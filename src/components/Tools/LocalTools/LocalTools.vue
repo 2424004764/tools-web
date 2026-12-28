@@ -33,9 +33,6 @@ function chooseComparison(event: Event, index: 0 | 1) {
 const result = ref('')
 const busy = ref(false)
 const offset = ref(0)
-const prefix = ref('file')
-const searchName = ref('')
-const replaceName = ref('')
 const matchA = ref(1)
 const matchB = ref(1)
 watch([matchA, matchB], () => { excelOutput.value = undefined })
@@ -241,12 +238,6 @@ async function run() {
   } catch (e) { status.value = e instanceof Error ? e.message : String(e) }
   finally { busy.value = false }
 }
-const renamed = computed(() => files.value.map((f, i) => {
-  const dot = f.name.lastIndexOf('.')
-  let name = dot > 0 ? f.name.slice(0, dot) : f.name
-  if (searchName.value) name = name.split(searchName.value).join(replaceName.value)
-  return [prefix.value, String(i + 1).padStart(3, '0'), name].filter(Boolean).join('_') + (dot > 0 ? f.name.slice(dot) : '')
-}))
 function pasteImage(event: ClipboardEvent) {
   if (mode.value !== 'privacy-mask') return
   const file = Array.from(event.clipboardData?.files || []).find(f => f.type.startsWith('image/'))
@@ -259,12 +250,6 @@ function pasteImage(event: ClipboardEvent) {
 import { onMounted } from 'vue'
 onMounted(() => window.addEventListener('paste', pasteImage))
 onBeforeUnmount(() => window.removeEventListener('paste', pasteImage))
-async function zip() {
-  const { default: JSZip } = await import('jszip')
-  const archive = new JSZip()
-  files.value.forEach((f,i) => archive.file(renamed.value[i].replace(/[\\/]/g,'_'),f))
-  download(await archive.generateAsync({type:'blob'}),'renamed.zip')
-}
 onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
 </script>
 
@@ -276,9 +261,9 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
       <div v-else class="mask-heading">
         <div><h2>图片遮挡编辑</h2><p>图片仅在当前浏览器处理</p></div>
       </div>
-      <template v-if="['privacy-mask','batch-rename','image-ocr'].includes(mode)">
-        <input type="file" :class="{ 'mask-file': mode === 'privacy-mask' }" :multiple="['excel-compare','batch-rename'].includes(mode)"
-          :accept="mode === 'excel-compare' ? '.xlsx,.xls,.csv' : mode === 'batch-rename' ? undefined : 'image/*'" @change="choose">
+      <template v-if="['privacy-mask','image-ocr'].includes(mode)">
+        <input type="file" :class="{ 'mask-file': mode === 'privacy-mask' }"
+          accept="image/*" @change="choose">
       </template>
       <template v-if="mode === 'privacy-mask' && imageUrl">
         <div class="mask-workspace">
@@ -305,13 +290,6 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         <button class="secondary" @click="exportImage(true)">复制图片</button>
         </div>
         </div>
-      </template>
-      <template v-if="mode === 'batch-rename'">
-        <label>文件名前缀 <input v-model="prefix"></label>
-        <label>查找原文件名中的文字 <input v-model="searchName"></label>
-        <label>替换为 <input v-model="replaceName"></label>
-        <ul><li v-for="(f,i) in files" :key="i">{{ f.name }} → {{ renamed[i] }}</li></ul>
-        <button :disabled="!files.length" @click="zip">打包下载</button>
       </template>
       <template v-if="mode === 'excel-compare'">
         <div class="field-grid">

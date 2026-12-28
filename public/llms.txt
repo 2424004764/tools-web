@@ -278,7 +278,6 @@
 
 - [日历邀请生成器](https://tool.fologde.com/calendar-ics/): 生成包含时区和活动信息的 ICS 日历邀请
 
-- [批量文件重命名](https://tool.fologde.com/batch-rename/): 批量预览文件名并打包下载
 
 - [体重记录](https://tool.fologde.com/weight-tracker/): 家庭成员体重趋势、BMI 与统计分析
 - [身高记录](https://tool.fologde.com/height-tracker/): 身高曲线、年增长速率与里程碑

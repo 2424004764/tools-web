@@ -248,7 +248,6 @@ export default {
   '/privacy-mask': '截图隐私遮挡',
   '/excel-compare': 'Excel 两表核对',
   '/subtitle-timing': '字幕时间轴调整',
-  '/batch-rename': '批量文件重命名',
   '/json-schema': 'JSON Schema 校验',
   '/calendar-ics': '日历邀请生成器',
   '/image-ocr': '图片文字识别 OCR',

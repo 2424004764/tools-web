@@ -624,7 +624,6 @@ wrangler d1 execute tools-web-db --command \
 
 - 日历邀请生成器
 
-- 批量文件重命名
 - 其他工具
 - 手持弹幕
 - 色板

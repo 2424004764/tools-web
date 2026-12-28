@@ -236,7 +236,6 @@ export const SEO_PATHS = new Set([
   '/privacy-mask',
   '/excel-compare',
   '/subtitle-timing',
-  '/batch-rename',
   '/json-schema',
   '/calendar-ics',
   '/image-ocr',
