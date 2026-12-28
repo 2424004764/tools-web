@@ -15,6 +15,17 @@ const input = ref('')
 const second = ref('')
 const status = ref('')
 const files = shallowRef<File[]>([])
+const comparisonFiles = shallowRef<[File | null, File | null]>([null, null])
+function chooseComparison(event: Event, index: 0 | 1) {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  const next: [File | null, File | null] = [...comparisonFiles.value]
+  next[index] = file
+  comparisonFiles.value = next
+  files.value = next.filter((item): item is File => item !== null)
+  result.value = ''
+  status.value = ''
+}
 const result = ref('')
 const busy = ref(false)
 const offset = ref(0)
@@ -270,7 +281,7 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
       <div v-else class="mask-heading">
         <div><h2>图片遮挡编辑</h2><p>图片仅在当前浏览器处理</p></div>
       </div>
-      <template v-if="['privacy-mask','excel-compare','batch-rename','image-ocr'].includes(mode)">
+      <template v-if="['privacy-mask','batch-rename','image-ocr'].includes(mode)">
         <input type="file" :class="{ 'mask-file': mode === 'privacy-mask' }" :multiple="['excel-compare','batch-rename'].includes(mode)"
           :accept="mode === 'excel-compare' ? '.xlsx,.xls,.csv' : mode === 'batch-rename' ? undefined : 'image/*'" @change="choose">
       </template>
@@ -308,14 +319,19 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         <button :disabled="!files.length" @click="zip">打包下载</button>
       </template>
       <template v-if="mode === 'excel-compare'">
-        <ol v-if="files.length" class="file-order">
-          <li v-for="(file, index) in files" :key="index">{{ index === 0 ? '第一份（旧表）' : index === 1 ? '第二份（新表）' : '额外文件，请重新选择两份' }} · {{ file.name }}</li>
-        </ol>
+        <div class="field-grid">
+          <label>第一份表格（旧表）
+            <input type="file" accept=".xlsx,.xls,.csv" @change="chooseComparison($event, 0)">
+          </label>
+          <label>第二份表格（新表）
+            <input type="file" accept=".xlsx,.xls,.csv" @change="chooseComparison($event, 1)">
+          </label>
+        </div>
         <div class="field-grid">
         <label>第一份表匹配列序号 <input v-model.number="matchA" type="number" min="1"></label>
         <label>第二份表匹配列序号 <input v-model.number="matchB" type="number" min="1"></label>
         </div>
-        <p>按文件选择顺序读取首个工作表，首行为表头。</p>
+        <p>分别选择旧表和新表，读取各文件的首个工作表，首行为表头。</p>
       </template>
       <template v-if="mode === 'subtitle-timing'">
         <label>字幕文件 <input type="file" accept=".srt,.vtt" @change="async e => { input = await (e.target as HTMLInputElement).files?.[0]?.text() || '' }"></label>
@@ -337,7 +353,7 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         </div>
       </template>
       <button v-if="['excel-compare','subtitle-timing','json-schema','calendar-ics','image-ocr'].includes(mode)"
-        :disabled="busy" @click="run">{{ busy ? '处理中…' : '开始处理' }}</button>
+        :disabled="busy || (mode === 'excel-compare' && comparisonFiles.some(file => !file))" @click="run">{{ busy ? '处理中…' : '开始处理' }}</button>
       <p role="status">{{ status }}</p>
       <div v-if="result" class="tool-result">
         <label>处理结果

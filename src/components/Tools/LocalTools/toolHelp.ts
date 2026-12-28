@@ -2,7 +2,7 @@ export const toolHelp: Record<string, { description: string; steps: string[]; no
   'excel-compare': {
     description: '按订单号、SKU 等唯一标识匹配两份表格，找出新增、删除和内容修改的行。',
     steps: [
-      '在一次文件选择中选中两份 XLSX、XLS 或 CSV 文件。可按 Ctrl 或 Shift 多选，下方会列出实际读取顺序。',
+      '在“第一份表格（旧表）”中选择原表，在“第二份表格（新表）”中选择更新后的表。支持 XLSX、XLS 和 CSV，可以分别更换文件。',
       '填写各表的匹配列序号。A 列填 1，B 列填 2，以此类推。例如旧表订单号在 A 列、新表在 C 列，分别填 1 和 3。',
       '点击开始处理，检查结果，再复制或下载差异 CSV。第一份作为旧表，第二份作为新表。',
     ],
