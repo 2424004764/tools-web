@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, nextTick, onBeforeUnmount } from 'vue'
+import { computed, ref, shallowRef, nextTick, watch, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import ToolPanel from '@/components/Common/ToolPanel.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
+import { useExcelCompare } from './useExcelCompare'
 import { toolHelp } from './toolHelp'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import { ElMessage } from 'element-plus'
@@ -15,6 +16,8 @@ const input = ref('')
 const second = ref('')
 const status = ref('')
 const files = shallowRef<File[]>([])
+const { loading: excelLoading, comparing: excelComparing, counts: excelRows, error: excelError,
+  output: excelOutput, load: loadExcel, compare: compareExcel } = useExcelCompare()
 const comparisonFiles = shallowRef<[File | null, File | null]>([null, null])
 function chooseComparison(event: Event, index: 0 | 1) {
   const file = (event.target as HTMLInputElement).files?.[0]
@@ -22,6 +25,7 @@ function chooseComparison(event: Event, index: 0 | 1) {
   const next: [File | null, File | null] = [...comparisonFiles.value]
   next[index] = file
   comparisonFiles.value = next
+  loadExcel(next)
   files.value = next.filter((item): item is File => item !== null)
   result.value = ''
   status.value = ''
@@ -34,6 +38,19 @@ const searchName = ref('')
 const replaceName = ref('')
 const matchA = ref(1)
 const matchB = ref(1)
+watch([matchA, matchB], () => { excelOutput.value = undefined })
+async function copyExcel() {
+  const blob = excelOutput.value?.blob
+  if (!blob) return
+  if (blob.size > 1024 * 1024) {
+    ElMessage.info('结果较大，请下载完整 CSV')
+    return
+  }
+  try {
+    await navigator.clipboard.writeText(await blob.text())
+    ElMessage.success('完整结果已复制')
+  } catch { ElMessage.error('复制失败，请下载 CSV') }
+}
 const start = ref('')
 const end = ref('')
 const eventTitle = ref('')
@@ -180,6 +197,10 @@ async function copyResult() {
   }
 }
 async function run() {
+  if (mode.value === 'excel-compare') {
+    compareExcel([matchA.value, matchB.value])
+    return
+  }
   busy.value = true
   status.value = ''
   try {
@@ -208,32 +229,6 @@ async function run() {
       })
       try { result.value = (await worker.recognize(files.value[0])).data.text }
       finally { await worker.terminate() }
-    } else if (mode.value === 'excel-compare') {
-      if (files.value.length !== 2) throw new Error('请选择两份表格')
-      const XLSX = await import('xlsx')
-      const tables = await Promise.all(files.value.map(async f => {
-        const book = XLSX.read(await f.arrayBuffer())
-        return XLSX.utils.sheet_to_json<string[]>(book.Sheets[book.SheetNames[0]], { header: 1, raw: false, defval: '' })
-      }))
-      const index = (rows: string[][], col: number) => {
-        const map = new Map<string,string[]>()
-        for (const row of rows.slice(1)) {
-          const key = row[col-1]
-          if (!key) continue
-          if (map.has(key)) throw new Error('匹配列存在重复值：'+key)
-          map.set(key,row)
-        }
-        return map
-      }
-      const a = index(tables[0],matchA.value), b = index(tables[1],matchB.value)
-      const diff = [['状态','匹配值','旧行','新行']]
-      for (const key of new Set([...a.keys(),...b.keys()])) {
-        const old = a.get(key), next = b.get(key)
-        const normalized = (row: string[] | undefined, col: number) => row?.filter((_,i) => i !== col-1)
-        if (JSON.stringify(normalized(old,matchA.value)) === JSON.stringify(normalized(next,matchB.value))) continue
-        diff.push([!old?'新增':!next?'删除':'修改',key,JSON.stringify(old || []),JSON.stringify(next || [])])
-      }
-      result.value = XLSX.utils.sheet_to_csv(XLSX.utils.aoa_to_sheet(diff))
     } else if (mode.value === 'calendar-ics') {
       if (!eventTitle.value || !start.value || !end.value || end.value <= start.value) throw new Error('请填写活动和有效的起止时间')
       const format = (s: string) => s.replace(/[-:]/g,'')+'00'
@@ -322,9 +317,11 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         <div class="field-grid">
           <label>第一份表格（旧表）
             <input type="file" accept=".xlsx,.xls,.csv" @change="chooseComparison($event, 0)">
+            <span v-if="comparisonFiles[0]" class="row-count">{{ excelLoading ? "正在读取行数…" : excelRows.length ? excelRows[0].toLocaleString() + " 行数据（不含表头）" : "" }}</span>
           </label>
           <label>第二份表格（新表）
             <input type="file" accept=".xlsx,.xls,.csv" @change="chooseComparison($event, 1)">
+            <span v-if="comparisonFiles[1]" class="row-count">{{ excelLoading ? "正在读取行数…" : excelRows.length ? excelRows[1].toLocaleString() + " 行数据（不含表头）" : "" }}</span>
           </label>
         </div>
         <div class="field-grid">
@@ -353,8 +350,20 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         </div>
       </template>
       <button v-if="['excel-compare','subtitle-timing','json-schema','calendar-ics','image-ocr'].includes(mode)"
-        :disabled="busy || (mode === 'excel-compare' && comparisonFiles.some(file => !file))" @click="run">{{ busy ? '处理中…' : '开始处理' }}</button>
-      <p role="status">{{ status }}</p>
+        :disabled="busy || (mode === 'excel-compare' && (comparisonFiles.some(file => !file) || excelLoading || excelComparing || excelRows.length !== 2))" @click="run">{{ busy || excelComparing ? '处理中…' : excelLoading ? '正在读取…' : '开始处理' }}</button>
+      <p role="status">{{ mode === 'excel-compare' ? excelError : status }}</p>
+      <div v-if="excelOutput && mode === 'excel-compare'" class="tool-result">
+        <p class="excel-summary">差异 {{ (excelOutput.counts.added + excelOutput.counts.removed + excelOutput.counts.changed).toLocaleString() }} 行 · 新增 {{ excelOutput.counts.added.toLocaleString() }} · 删除 {{ excelOutput.counts.removed.toLocaleString() }} · 修改 {{ excelOutput.counts.changed.toLocaleString() }} · 相同 {{ excelOutput.counts.same.toLocaleString() }}</p>
+        <p>跳过空匹配值：旧表 {{ excelOutput.skipped[0] }} 行，新表 {{ excelOutput.skipped[1] }} 行。</p>
+        <label>结果预览（最多 100 行，每行最多 1000 字符）
+          <textarea :value="excelOutput.preview" readonly wrap="off"></textarea>
+        </label>
+        <div class="tool-actions">
+          <button @click="download(excelOutput.blob, 'diff.csv')">下载完整 CSV</button>
+          <button class="secondary" :disabled="excelOutput.blob.size > 1024 * 1024" @click="copyExcel">复制完整结果</button>
+        </div>
+        <p v-if="excelOutput.blob.size > 1024 * 1024">结果超过 1 MB，请下载完整 CSV。</p>
+      </div>
       <div v-if="result" class="tool-result">
         <label>处理结果
         <textarea v-model="result"></textarea>
@@ -378,6 +387,8 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
 </template>
 
 <style scoped>
+.row-count { font-size: 13px; color: rgb(var(--ink-500)); font-weight: 400; }
+.excel-summary { font-variant-numeric: tabular-nums; }
 .local-tools { margin: 12px 12px 24px; }
 .tool-help { display: grid; gap: 12px; color: rgb(var(--ink-600)); font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
 .tool-help h3 { font-weight: 600; color: rgb(var(--ink-900)); }
