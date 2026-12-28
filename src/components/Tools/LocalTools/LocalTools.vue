@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, onBeforeUnmount } from 'vue'
+import { computed, ref, shallowRef, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 
@@ -48,10 +48,11 @@ function choose(event: Event) {
     if (objectUrl) URL.revokeObjectURL(objectUrl)
     objectUrl = URL.createObjectURL(files.value[0])
     const next = new Image()
-    next.onload = () => {
+    next.onload = async () => {
       image = next
       imageUrl.value = objectUrl
       rectangles.value = []
+      await nextTick()
       draw()
     }
     next.onerror = () => { status.value = '无法读取图片' }
