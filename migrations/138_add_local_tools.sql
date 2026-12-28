@@ -13,6 +13,3 @@ ON CONFLICT(url) DO UPDATE SET title=excluded.title,category_id=excluded.categor
 INSERT INTO tool_features (id,title,url,category_id,category_name,description,logo,sort_order,is_enabled,created_at,updated_at)
 VALUES ('calendar-ics-2026-12-27','日历邀请生成器','/calendar-ics/',7,'其他工具','生成包含时区和活动信息的 ICS 日历邀请','',252,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
 ON CONFLICT(url) DO UPDATE SET title=excluded.title,category_id=excluded.category_id,category_name=excluded.category_name,description=excluded.description,updated_at=excluded.updated_at;
-INSERT INTO tool_features (id,title,url,category_id,category_name,description,logo,sort_order,is_enabled,created_at,updated_at)
-VALUES ('image-ocr-2026-12-27','图片文字识别 OCR','/image-ocr/',5,'图片处理','在浏览器本地识别图片中的中英文文字','',253,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
-ON CONFLICT(url) DO UPDATE SET title=excluded.title,category_id=excluded.category_id,category_name=excluded.category_name,description=excluded.description,updated_at=excluded.updated_at;

@@ -119,7 +119,6 @@
 
 ## 图片工具
 
-- [图片文字识别 OCR](https://tool.fologde.com/image-ocr/): 在浏览器本地识别图片中的中英文文字
 
 - [截图隐私遮挡](https://tool.fologde.com/privacy-mask/): 框选遮挡截图敏感信息并复制或下载
 

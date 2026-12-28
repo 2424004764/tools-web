@@ -554,7 +554,7 @@ export async function onRequest(context) {
   const path = url.pathname
   const startedAt = Date.now()
   // Retired tool URLs must not fall through to the SPA shell or cached logo assets.
-  if (/^\/batch-rename(?:\/|$)/i.test(path) || path === '/images/logo/batch-rename.svg') {
+  if (/^\/(?:batch-rename|image-ocr)(?:\/|$)/i.test(path) || path === '/images/logo/batch-rename.svg' || path === '/images/logo/image-ocr.svg') {
     return new Response('该工具已下线', { status: 410,
       headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } })
   }

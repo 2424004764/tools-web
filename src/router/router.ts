@@ -2770,7 +2770,6 @@ export const constantRoute = [
   { path: '/subtitle-timing', component: () => import('@/components/Tools/LocalTools/SubtitleTiming.vue'), name: 'subtitle-timing', meta: { title: '字幕时间轴调整', keywords: '字幕时间轴调整', description: '调整 SRT 和 VTT 字幕时间并导出' } },
   { path: '/json-schema', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'json-schema', meta: { title: 'JSON Schema 校验', keywords: 'JSON Schema 校验', description: '使用 JSON Schema 校验数据并定位错误' } },
   { path: '/calendar-ics', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'calendar-ics', meta: { title: '日历邀请生成器', keywords: '日历邀请生成器', description: '生成包含时区和活动信息的 ICS 日历邀请' } },
-  { path: '/image-ocr', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'image-ocr', meta: { title: '图片文字识别 OCR', keywords: '图片文字识别 OCR', description: '在浏览器本地识别图片中的中英文文字' } },
   // 重定向：404 通配必须放在路由数组末尾（虽然 vue-router 4 按特异性评分匹配、
   // 放在中间也能工作，但依赖该实现细节，改写/升级路由时易出隐蔽 404）
   {

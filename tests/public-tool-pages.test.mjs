@@ -63,3 +63,11 @@ test('retired rename tool URLs return Gone before rendering the SPA', async () =
     assert.equal(res.headers.get('x-robots-tag'), 'noindex')
   }
 })
+
+test('retired OCR URLs return Gone before rendering the SPA', async () => {
+  for (const path of ['/image-ocr', '/image-ocr/', '/image-ocr/index.html', '/images/logo/image-ocr.svg']) {
+    const res = await page(path)
+    assert.equal(res.status, 410)
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex')
+  }
+})

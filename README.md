@@ -528,7 +528,6 @@ wrangler d1 execute tools-web-db --command \
 
 ### 图片处理（31）
 
-- 图片文字识别 OCR
 
 - 截图隐私遮挡
 - 图片处理

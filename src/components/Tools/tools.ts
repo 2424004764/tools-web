@@ -1035,7 +1035,6 @@ export function getToolsCate() {
       title: '图片处理',
       icon: '',
       list: [
-        { id: 'image-ocr-2026-12-27', title: '图片文字识别 OCR', logo: '/images/logo/image-ocr.svg', desc: '在浏览器本地识别图片中的中英文文字', url: '/image-ocr/', cateId: 5, cate: '图片处理' },
         { id: 'privacy-mask-2026-12-27', title: '截图隐私遮挡', logo: '/images/logo/privacy-mask.svg', desc: '框选遮挡截图敏感信息并复制或下载', url: '/privacy-mask/', cateId: 5, cate: '图片处理' },
         {
           id: 64,

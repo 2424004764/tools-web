@@ -250,5 +250,4 @@ export default {
   '/subtitle-timing': '字幕时间轴调整',
   '/json-schema': 'JSON Schema 校验',
   '/calendar-ics': '日历邀请生成器',
-  '/image-ocr': '图片文字识别 OCR',
 }

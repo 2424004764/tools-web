@@ -241,5 +241,4 @@ export default {
   '/subtitle-timing': { title: '字幕时间轴调整 | 一方工具箱', keywords: '字幕时间轴调整', description: '调整 SRT 和 VTT 字幕时间并导出', ogUrl: 'https://tool.fologde.com/subtitle-timing/' },
   '/json-schema': { title: 'JSON Schema 校验 | 一方工具箱', keywords: 'JSON Schema 校验', description: '使用 JSON Schema 校验数据并定位错误', ogUrl: 'https://tool.fologde.com/json-schema/' },
   '/calendar-ics': { title: '日历邀请生成器 | 一方工具箱', keywords: '日历邀请生成器', description: '生成包含时区和活动信息的 ICS 日历邀请', ogUrl: 'https://tool.fologde.com/calendar-ics/' },
-  '/image-ocr': { title: '图片文字识别 OCR | 一方工具箱', keywords: '图片文字识别 OCR', description: '在浏览器本地识别图片中的中英文文字', ogUrl: 'https://tool.fologde.com/image-ocr/' },
 }

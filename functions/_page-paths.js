@@ -238,5 +238,4 @@ export const SEO_PATHS = new Set([
   '/subtitle-timing',
   '/json-schema',
   '/calendar-ics',
-  '/image-ocr',
 ])
