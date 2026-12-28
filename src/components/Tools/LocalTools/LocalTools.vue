@@ -24,10 +24,14 @@ const eventTitle = ref('')
 const zone = ref(Intl.DateTimeFormat().resolvedOptions().timeZone)
 const canvas = ref<HTMLCanvasElement>()
 const imageUrl = ref('')
-const rectangles = ref<number[][]>([])
+type MaskStyle = 'solid' | 'pixel' | 'blur'
+type MaskMark = { tool: 'rectangle' | 'brush'; style: MaskStyle; size: number; points: number[][] }
+const marks = ref<MaskMark[]>([])
+const maskTool = ref<'rectangle' | 'brush'>('brush')
+const maskStyle = ref<MaskStyle>('solid')
+const brushSize = ref(36)
 let image: HTMLImageElement | null = null
-let origin: number[] | null = null
-let preview: number[] | null = null
+let preview: MaskMark | null = null
 let objectUrl = ''
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
@@ -51,7 +55,8 @@ function choose(event: Event) {
     next.onload = async () => {
       image = next
       imageUrl.value = objectUrl
-      rectangles.value = []
+      marks.value = []
+      preview = null
       await nextTick()
       draw()
     }
@@ -66,9 +71,48 @@ function draw() {
   el.height = image.naturalHeight
   const ctx = el.getContext('2d')!
   ctx.drawImage(image, 0, 0)
-  ctx.fillStyle = '#151515'
-  for (const r of rectangles.value) ctx.fillRect(r[0], r[1], r[2], r[3])
-  if (preview) ctx.fillRect(preview[0], preview[1], preview[2], preview[3])
+  const operations = preview ? [...marks.value, preview] : marks.value
+  for (const mark of operations) {
+    const layer = document.createElement('canvas')
+    layer.width = el.width
+    layer.height = el.height
+    const brush = layer.getContext('2d')!
+    const first = mark.points[0]
+    brush.fillStyle = '#151515'
+    brush.strokeStyle = '#151515'
+    if (mark.tool === 'rectangle') {
+      const last = mark.points[mark.points.length - 1]
+      brush.fillRect(Math.min(first[0], last[0]), Math.min(first[1], last[1]),
+        Math.abs(last[0] - first[0]), Math.abs(last[1] - first[1]))
+    } else {
+      const scale = el.width / Math.max(1, el.getBoundingClientRect().width)
+      brush.lineWidth = mark.size * scale
+      brush.lineCap = 'round'
+      brush.lineJoin = 'round'
+      brush.beginPath()
+      brush.arc(first[0], first[1], brush.lineWidth / 2, 0, Math.PI * 2)
+      brush.fill()
+      brush.beginPath()
+      brush.moveTo(first[0], first[1])
+      for (const p of mark.points.slice(1)) brush.lineTo(p[0], p[1])
+      brush.stroke()
+    }
+    if (mark.style !== 'solid') {
+      brush.globalCompositeOperation = 'source-in'
+      if (mark.style === 'pixel') {
+        const small = document.createElement('canvas')
+        small.width = Math.max(1, Math.ceil(el.width / 14))
+        small.height = Math.max(1, Math.ceil(el.height / 14))
+        small.getContext('2d')!.drawImage(image, 0, 0, small.width, small.height)
+        brush.imageSmoothingEnabled = false
+        brush.drawImage(small, 0, 0, el.width, el.height)
+      } else {
+        brush.filter = 'blur(16px)'
+        brush.drawImage(image, 0, 0)
+      }
+    }
+    ctx.drawImage(layer, 0, 0)
+  }
 }
 function point(e: PointerEvent) {
   const el = canvas.value!
@@ -77,18 +121,19 @@ function point(e: PointerEvent) {
 }
 function down(e: PointerEvent) {
   if (!image) return
-  origin = point(e)
+  preview = { tool: maskTool.value, style: maskStyle.value, size: brushSize.value, points: [point(e)] }
   canvas.value?.setPointerCapture(e.pointerId)
+  draw()
 }
 function move(e: PointerEvent) {
-  if (!origin) return
+  if (!preview) return
   const p = point(e)
-  preview = [Math.min(origin[0],p[0]),Math.min(origin[1],p[1]),Math.abs(p[0]-origin[0]),Math.abs(p[1]-origin[1])]
+  if (preview.tool === 'rectangle') preview.points = [preview.points[0], p]
+  else preview.points.push(p)
   draw()
 }
 function up() {
-  if (preview) rectangles.value.push(preview)
-  origin = null
+  if (preview) marks.value.push(preview)
   preview = null
   draw()
 }
@@ -205,9 +250,19 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
           :accept="mode === 'excel-compare' ? '.xlsx,.xls,.csv' : mode === 'batch-rename' ? undefined : 'image/*'" @change="choose">
       </template>
       <template v-if="mode === 'privacy-mask' && imageUrl">
-        <p>在图片上拖动框选需要遮挡的区域。</p>
+        <label>涂抹方式
+          <select v-model="maskTool"><option value="brush">自由画笔</option><option value="rectangle">矩形框选</option></select>
+        </label>
+        <label>打码样式
+          <select v-model="maskStyle"><option value="solid">实色遮挡</option><option value="pixel">像素马赛克</option><option value="blur">模糊</option></select>
+        </label>
+        <label v-if="maskTool === 'brush'">画笔大小 {{ brushSize }} px
+          <input v-model.number="brushSize" type="range" min="8" max="120">
+        </label>
+        <p>在图片上拖动涂抹。敏感信息建议使用实色遮挡。</p>
         <canvas ref="canvas" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
-        <button @click="rectangles.pop(); draw()">撤销</button>
+        <button :disabled="!marks.length" @click="marks.pop(); draw()">撤销</button>
+        <button :disabled="!marks.length" @click="marks = []; draw()">清除全部遮挡</button>
         <button @click="exportImage(true)">复制图片</button>
         <button @click="exportImage(false)">下载 PNG</button>
       </template>
@@ -254,7 +309,7 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
 .local-tools { margin: 12px 12px 24px; }
 .panel { background: rgb(var(--surface-0)); border: 1px solid rgb(var(--border-subtle)); border-radius: 16px; padding: 20px; display: grid; gap: 14px; }
 label { display: grid; gap: 6px; }
-input, textarea { border: 1px solid rgb(var(--border-default)); border-radius: 8px; padding: 10px; color: inherit; background: transparent; }
+input, textarea, select { border: 1px solid rgb(var(--border-default)); border-radius: 8px; padding: 10px; color: inherit; background: transparent; }
 textarea { width: 100%; min-height: 160px; }
 button { justify-self: start; border-radius: 8px; padding: 9px 16px; background: #315fe9; color: white; }
 button:disabled { opacity: .5; }
