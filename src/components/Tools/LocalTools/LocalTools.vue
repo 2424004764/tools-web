@@ -387,6 +387,9 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         </section>
         <section class="ocr-pane">
           <h3>识别文字</h3>
+          <p class="ocr-status" role="status" :class="{ 'is-busy': busy, 'is-error': status.includes('失败') }">
+            {{ status || (busy ? '正在识别文字…' : '等待识别') }}
+          </p>
           <label class="ocr-text-label">
             <span class="sr-only">识别文字，可编辑后复制或下载</span>
             <textarea v-model="result" :placeholder="busy ? '正在识别文字…' : '识别结果将在这里显示'" :disabled="busy"></textarea>
@@ -470,7 +473,7 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
       <button v-if="mode === 'image-ocr' && files.length && !busy" class="secondary" @click="run">重新识别</button>
       <button v-if="['excel-compare','subtitle-timing','json-schema','calendar-ics'].includes(mode)"
         :disabled="busy || (mode === 'excel-compare' && (comparisonFiles.some(file => !file) || excelLoading || excelComparing || excelRows.length !== 2))" @click="run">{{ busy || excelComparing ? '处理中…' : excelLoading ? '正在读取…' : '开始处理' }}</button>
-      <p role="status">{{ mode === 'excel-compare' ? excelError : status }}</p>
+      <p v-if="mode !== 'image-ocr'" role="status">{{ mode === 'excel-compare' ? excelError : status }}</p>
       <div v-if="excelOutput && mode === 'excel-compare'" class="tool-result">
         <p class="excel-summary">差异 {{ (excelOutput.counts.added + excelOutput.counts.removed + excelOutput.counts.changed).toLocaleString() }} 行 · 新增 {{ excelOutput.counts.added.toLocaleString() }} · 删除 {{ excelOutput.counts.removed.toLocaleString() }} · 修改 {{ excelOutput.counts.changed.toLocaleString() }} · 相同 {{ excelOutput.counts.same.toLocaleString() }}</p>
         <p>跳过空匹配值：旧表 {{ excelOutput.skipped[0] }} 行，新表 {{ excelOutput.skipped[1] }} 行。</p>
@@ -517,6 +520,9 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
 .ocr-image-frame img { display: block; max-width: 100%; max-height: 600px; object-fit: contain; }
 .ocr-text-label { flex: 1; }
 .ocr-text-label textarea { height: 100%; min-height: 280px; resize: vertical; }
+.ocr-status { min-height: 22px; margin: 0; padding: 8px 10px; border-radius: 8px; background: rgb(var(--surface-1)); color: rgb(var(--ink-500)); overflow-wrap: anywhere; }
+.ocr-status.is-busy { color: rgb(var(--accent-700)); background: rgb(var(--accent-50)); }
+.ocr-status.is-error { color: rgb(var(--danger-700)); background: rgb(var(--danger-50)); }
 @media (max-width: 767px) {
   .ocr-workspace { grid-template-columns: minmax(0, 1fr); }
   .ocr-image-frame { min-height: 180px; max-height: 420px; }
