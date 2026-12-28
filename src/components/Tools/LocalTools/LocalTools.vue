@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
+import { ElMessage } from 'element-plus'
 
 const route = useRoute()
 const title = computed(() => String(route.meta.title || ''))
@@ -139,10 +140,19 @@ function up() {
 }
 function exportImage(copy: boolean) {
   canvas.value?.toBlob(async blob => {
-    if (!blob) return
+    if (!blob) {
+      ElMessage.error('生成图片失败，请重试')
+      return
+    }
     if (copy) {
-      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); status.value = '已复制图片' }
-      catch { status.value = '复制失败，请使用下载' }
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+        status.value = '已复制图片'
+        ElMessage.success('图片已复制，可直接粘贴使用')
+      } catch {
+        status.value = '复制失败，请使用下载'
+        ElMessage.error('复制失败，请允许剪贴板权限或下载 PNG')
+      }
     } else download(blob, 'masked.png')
   }, 'image/png')
 }
