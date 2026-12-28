@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted, defineAsyncComponent, defineComponent, h } from 'vue'
+import CustomerSupport from '@/components/Common/CustomerSupport.vue'
 import LayoutSkeleton from "@/components/Layout/LayoutSkeleton.vue";
 import { useComponentStore } from "@/store/modules/component";
 // 异步加载：SimilarRecommend + Comments 合并到同一 chunk，省一次 HTTP 请求
@@ -81,6 +82,15 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll))
 //store
 const componentStore = useComponentStore();
 const route = useRoute();
+const handleShortcut = (event: KeyboardEvent) => {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' ||
+      isAdminPage.value || isOAuthAuthorizePage.value || isOAuthDocsPage.value) return
+  event.preventDefault()
+  if (componentStore.commandPaletteVisible) componentStore.closeCommandPalette()
+  else componentStore.openCommandPalette()
+}
+onMounted(() => window.addEventListener('keydown', handleShortcut))
+onUnmounted(() => window.removeEventListener('keydown', handleShortcut))
 
 // 判断是否为QA查看页面
 const isQAViewPage = computed(() => {
@@ -185,10 +195,11 @@ const isMeCreditsPage = computed(() => {
 
     <!-- 最近使用悬浮按钮 -->
     <RecentToolsFab />
+    <CustomerSupport v-if="!isSpecialPage && !componentStore.hideAllUI" />
 
     <!-- 命令面板（Ctrl+K）与意见反馈弹窗：后台页与 OAuth 独立页不挂载 -->
-    <CommandPalette v-if="!isAdminPage && !isOAuthAuthorizePage && !isOAuthDocsPage" />
-    <FeedbackDialog v-if="!isAdminPage && !isOAuthAuthorizePage && !isOAuthDocsPage" />
+    <CommandPalette v-if="componentStore.commandPaletteVisible && !isAdminPage && !isOAuthAuthorizePage && !isOAuthDocsPage" />
+    <FeedbackDialog v-if="componentStore.feedbackDialogVisible && !isAdminPage && !isOAuthAuthorizePage && !isOAuthDocsPage" />
 
     <!-- 回到顶部 -->
     <transition name="backtop-fade">

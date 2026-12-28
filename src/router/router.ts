@@ -58,7 +58,7 @@ export const constantRoute = [
     component: () => import('@/components/Tools/JsonTran/JsonTran.vue'),
     name: 'json',
     meta: {
-      title: "Json在线转换",
+      title: "JSON 格式化与校验",
       keywords: 'json编辑器，json格式化,json压缩,json转义,json去转义',
       description: '提供实时编辑和预览JSON 数据，语法高亮、校验、格式化、转义，去转义、压缩等功能，可以提高阅读修改的效率和准确性',
     }
@@ -2765,6 +2765,13 @@ export const constantRoute = [
       description: '使用 GJSON 匹配规则从 JSON 数组中快速提取目标字段，默认一行一个输出，支持条件过滤、管道修饰符、结果去重与一键导出。',
     },
   },
+  { path: '/privacy-mask', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'privacy-mask', meta: { title: '截图隐私遮挡', keywords: '截图隐私遮挡', description: '框选遮挡截图敏感信息并复制或下载' } },
+  { path: '/excel-compare', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'excel-compare', meta: { title: 'Excel 两表核对', keywords: 'Excel 两表核对', description: '按匹配列核对两份表格并导出差异' } },
+  { path: '/subtitle-timing', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'subtitle-timing', meta: { title: '字幕时间轴调整', keywords: '字幕时间轴调整', description: '调整 SRT 和 VTT 字幕时间并导出' } },
+  { path: '/batch-rename', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'batch-rename', meta: { title: '批量文件重命名', keywords: '批量文件重命名', description: '批量预览文件名并打包下载' } },
+  { path: '/json-schema', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'json-schema', meta: { title: 'JSON Schema 校验', keywords: 'JSON Schema 校验', description: '使用 JSON Schema 校验数据并定位错误' } },
+  { path: '/calendar-ics', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'calendar-ics', meta: { title: '日历邀请生成器', keywords: '日历邀请生成器', description: '生成包含时区和活动信息的 ICS 日历邀请' } },
+  { path: '/image-ocr', component: () => import('@/components/Tools/LocalTools/LocalTools.vue'), name: 'image-ocr', meta: { title: '图片文字识别 OCR', keywords: '图片文字识别 OCR', description: '在浏览器本地识别图片中的中英文文字' } },
   // 重定向：404 通配必须放在路由数组末尾（虽然 vue-router 4 按特异性评分匹配、
   // 放在中间也能工作，但依赖该实现细节，改写/升级路由时易出隐蔽 404）
   {

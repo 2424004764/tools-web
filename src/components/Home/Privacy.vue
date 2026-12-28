@@ -10,7 +10,7 @@ const { isEn } = useLocale()
 const appTitle = import.meta.env.VITE_APP_TITLE || '一方工具箱'
 const siteAddr = ref(import.meta.env.VITE_MY_SITE_ADDR || '')
 const gitUrl = ref(import.meta.env.VITE_GIT_URL || '')
-const updatedDate = '2026-11-29'
+const updatedDate = '2026-12-27'
 </script>
 
 <template>
@@ -55,7 +55,7 @@ const updatedDate = '2026-11-29'
         <p>站点访问统计（PV）、工具使用统计、运行错误日志（含请求上下文，用于排查故障）。登录场景会读取访问 IP（Cloudflare 注入的 CF-Connecting-IP），仅用于登录限流与防爆破，不与其他数据关联分析，不用于识别您的日常上网行为。</p>
 
         <p class="mt-3 font-medium">7. Cookie 与本地存储</p>
-        <p>本站使用浏览器本地存储保存登录态、偏好设置与收藏数据；后台管理页面使用一个 HttpOnly Cookie（adm_assets）做资源访问鉴权。不使用任何第三方跟踪 Cookie 或广告分析。</p>
+        <p>本站使用浏览器本地存储保存登录态、偏好设置与收藏数据；后台管理页面使用一个 HttpOnly Cookie（adm_assets）做资源访问鉴权。在线客服由 Crisp 提供，仅在您打开客服窗口时加载。Crisp 可能使用 Cookie 或浏览器存储维持客服会话。您主动发送的消息、附件、联系方式及连接所需的技术信息将由 Crisp 处理。本站不自动向客服传递账号资料或工具输入内容。</p>
       </el-text>
 
       <h2 class="text-h3 font-bold mt-8 mb-3">三、我们如何使用这些信息</h2>
@@ -144,7 +144,7 @@ const updatedDate = '2026-11-29'
     </div>
 
     <div v-else class="p-1 w-full md:p-5 md:w-2/3">
-      <h1 class="text-h2 font-bold">Privacy Policy</h1>
+      <h1 class="text-h2 font-bold">Privacy Policy</h1><p class="mt-3">Customer support is provided by Crisp and loads when you open chat. Crisp processes messages, attachments and contact details you submit, and connection information. It may use cookies or browser storage to maintain your chat. We do not automatically share your account profile or tool inputs with Crisp.</p>
       <p class="mt-2 text-caption text-gray-500">Last updated: {{ updatedDate }} | Applies to {{ appTitle }} (tool.fologde.com) and all its subpages</p>
 
       <h2 class="text-h3 font-bold mt-8 mb-3">1. About This Policy</h2>

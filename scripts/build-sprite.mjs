@@ -1,8 +1,8 @@
 /**
- * 构建脚本：把 public/images/logo/ 下所有工具 logo 合并成单张透明 PNG 精灵图
+ * 构建脚本：把 public/images/logo/ 下所有工具 logo 合并成单张透明 WebP 精灵图
  * 用法：node scripts/build-sprite.mjs
  * 产物：
- *   - public/sprites/tools.png           (透明 PNG)
+ *   - public/sprites/tools.webp           (透明 WebP)
  *   - src/components/Tools/sprite-coords.json  (tool.id → { x, y, w, h })
  */
 
@@ -22,7 +22,7 @@ const STRIDE = CELL + PAD  // 84
 const COLS = 8         // 列数
 const SVG_DENSITY = 300 // SVG 栅格化 DPI，越大越清晰但越慢
 
-const PNG_OUT = path.join(ROOT, 'src/assets/sprites/tools.png')
+const SPRITE_OUT = path.join(ROOT, 'src/assets/sprites/tools.webp')
 const COORDS_OUT = path.join(ROOT, 'src/components/Tools/sprite-coords.json')
 const TOOLS_TS = path.join(ROOT, 'src/components/Tools/tools.ts')
 const LOGO_DIR = path.join(ROOT, 'public/images/logo')
@@ -46,7 +46,7 @@ async function shouldSkip(fingerprint) {
   try {
     const [cached, png, coords] = await Promise.all([
       fs.readFile(HASH_CACHE, 'utf8'),
-      fs.stat(PNG_OUT),
+      fs.stat(SPRITE_OUT),
       fs.stat(COORDS_OUT),
     ])
     return cached.trim() === fingerprint && !!png && !!coords
@@ -165,8 +165,8 @@ async function main() {
     }
   })
 
-  await fs.mkdir(path.dirname(PNG_OUT), { recursive: true })
-  await sharp({
+  await fs.mkdir(path.dirname(SPRITE_OUT), { recursive: true })
+  const indexed = await sharp({
     create: {
       width: W,
       height: H,
@@ -177,8 +177,10 @@ async function main() {
     .composite(composites)
     // palette 量化：工具 logo 是扁平色块小图，调色板模式体积只有全色 RGBA 的 1/3~1/6
     // （实测 545KB → ~100KB），首页/分类页首屏直接省下这笔流量；坐标 JSON 不受影响
-    .png({ compressionLevel: 9, palette: true, quality: 90 })
-    .toFile(PNG_OUT)
+    .png({ palette: true, quality: 90 })
+    .toBuffer()
+  await sharp(indexed).webp({ lossless: true, effort: 6 })
+    .toFile(SPRITE_OUT)
 
   // 写坐标 JSON —— key 用 logo URL（唯一），不依赖 tools.ts 里质量堪忧的 id
   const coords = {}
@@ -197,10 +199,10 @@ async function main() {
   await fs.mkdir(path.dirname(COORDS_OUT), { recursive: true })
   await fs.writeFile(COORDS_OUT, JSON.stringify(coords, null, 2) + '\n')
 
-  const stat = await fs.stat(PNG_OUT)
+  const stat = await fs.stat(SPRITE_OUT)
   await fs.mkdir(path.dirname(HASH_CACHE), { recursive: true })
   await fs.writeFile(HASH_CACHE, fingerprint)
-  console.log(`[sprite] ✓ ${PNG_OUT} (${(stat.size / 1024).toFixed(1)} KB, ${W}×${H})`)
+  console.log(`[sprite] ✓ ${SPRITE_OUT} (${(stat.size / 1024).toFixed(1)} KB, ${W}×${H})`)
   console.log(`[sprite] ✓ ${COORDS_OUT} (${Object.keys(coords).length} 个 logo)`)
 
   if (failed / logoOrder.length > 0.05) {

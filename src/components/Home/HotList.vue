@@ -144,13 +144,13 @@ function formatTime(iso: string) {
 }
 
 onMounted(() => {
-  // 首屏只拉当前分组；另一组切换时按需加载（此前首屏并发拉全部 6 个源）
-  loadGroup()
+  if (window.matchMedia('(max-width: 767px)').matches) void load(active.value)
+  else void loadGroup()
 })
 </script>
 
 <template>
-  <section class="hotlist-card mt-8" :aria-label="isEn ? 'Global & Trending News' : '全球与全国热门信息'">
+  <section class="hotlist-card" :aria-label="isEn ? 'Global & Trending News' : '全球与全国热门信息'">
     <!-- 标题行：桌面端右侧为分组切换 + 更新时间 -->
     <header class="hotlist-header">
       <div class="flex items-center gap-2.5">
@@ -365,6 +365,7 @@ onMounted(() => {
 }
 
 .hotlist-header {
+  padding-right: 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -684,7 +685,7 @@ html.dark .hotlist-retry:hover {
     padding: 16px;
     border-radius: 16px;
   }
-  .hotlist-update {
+  .hotlist-sub, .hotlist-update {
     display: none;
   }
 }

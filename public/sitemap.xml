@@ -30,11 +30,13 @@
   <url><loc>https://tool.fologde.com/barcode-generator/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/barrage/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/base64/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/batch-rename/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-12-28T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/blog/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/bmi/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/bookmarks/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/bubble-wrap/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-12-04T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/calculator/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/calendar-ics/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-12-28T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/charset/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/chinese-convert/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/chinese-name/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
@@ -60,6 +62,7 @@
   <url><loc>https://tool.fologde.com/diff/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/docker-compose-gen/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/doodle-pad/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/excel-compare/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-12-28T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/fake-screen/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-12-04T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/falling-sand/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-12-04T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/favicon-generator/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
@@ -90,6 +93,7 @@
   <url><loc>https://tool.fologde.com/image-color-count/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/image-compress/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/image-exif/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/image-ocr/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-12-28T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/image-palette/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/imagetobase64/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/img-convert/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
@@ -100,6 +104,7 @@
   <url><loc>https://tool.fologde.com/ip/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/jsforamt/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/json/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/json-schema/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-12-28T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/json-to-types/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/json-yaml/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/jsonpath/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
@@ -156,6 +161,7 @@
   <url><loc>https://tool.fologde.com/postman/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/price-comparison/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/privacy/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/privacy-mask/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-12-28T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/puzzle/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/qa/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/qrcode/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
@@ -187,6 +193,7 @@
   <url><loc>https://tool.fologde.com/sql-format/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/stringclean/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/subnet/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
+  <url><loc>https://tool.fologde.com/subtitle-timing/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-12-28T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/sudoku/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/svg-optimizer/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>
   <url><loc>https://tool.fologde.com/svg-to-image/</loc><changefreq>weekly</changefreq><priority>0.6</priority><lastmod>2026-11-30T00:00:00+00:00</lastmod></url>

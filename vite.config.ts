@@ -3,7 +3,6 @@ import vue from '@vitejs/plugin-vue'
 import { createSvgIconsPlugin } from 'vite-plugin-svg-icons'
 import path from 'path'
 import { execSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import ElementPlus from 'unplugin-element-plus/vite'
@@ -11,24 +10,7 @@ import AutoImport from 'unplugin-auto-import/vite'
 import Icons from 'unplugin-icons/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-/**
- * build time 把两类「写死在 index.html 但本应是变量」的内容替换为真实值：
- *
- *   1. 工具数量：解析 src/components/Tools/tools.ts，统计独立 url 路径数，
- *      把 "80+" 占位（description / og / twitter / JSON-LD / title 等多处）替换为 "N+"。
- *   2. 站点名：把 "一方工具箱" 占位（title / og:site_name / og:title /
- *      twitter:title / JSON-LD 等多处）替换为 .env 中 VITE_APP_TITLE 的值。
- *
- * 必要性：SEO 爬虫读的是静态 HTML，不会执行 JS。
- * 运行期只能更新 <meta name="keywords"> 这种不影响 SEO 抓取的字段。
- * 因此这两类字段都必须在 build time 注入。
- *
- * 工作机制：
- *   - tools.ts：正则 `url: '/xxx'` → Set 去重 → 跳过 https:// 外部链接 → count
- *   - VITE_APP_TITLE：通过 loadEnv(mode, cwd) 读取，默认回退 "一方工具箱"
- *   - 占位写法：源代码中保留 "一方工具箱" 与 "80+" 两个固定 token；
- *     若 VITE_APP_TITLE 与 token 相同则跳过站点名替换（无变更日志噪声）
- */
+// 站名取自环境变量，工具数以线上目录为准。
 function injectSiteMeta(): Plugin {
   return {
     name: 'tools-web-inject-site-meta',
@@ -36,25 +18,7 @@ function injectSiteMeta(): Plugin {
     transformIndexHtml: {
       order: 'pre',
       handler(html) {
-        // ---------- 1. 工具数量 ----------
-        const toolsPath = path.resolve(__dirname, 'src/components/Tools/tools.ts')
-        const content = readFileSync(toolsPath, 'utf-8')
-        const urls = new Set<string>()
-        const urlRe = /url:\s*'([^']+)'/g
-        let m: RegExpExecArray | null
-        while ((m = urlRe.exec(content)) !== null) {
-          // 仅统计以 / 开头的 SPA 工具路由；跳过 https://... 外部站点
-          if (m[1].startsWith('/') && !m[1].startsWith('//')) {
-            urls.add(m[1])
-          }
-        }
-        const count = urls.size
-        const countLabel = `${count}+`
-        const countMatches = html.match(/80\+/g)
-        const countReplaced = countMatches ? countMatches.length : 0
-        let updated = html.replace(/80\+/g, countLabel)
-
-        // ---------- 2. 站点名（VITE_APP_TITLE） ----------
+        let updated = html
         const env = loadEnv(
           (process.env.NODE_ENV as 'development' | 'production') || 'production',
           process.cwd(),
@@ -69,10 +33,6 @@ function injectSiteMeta(): Plugin {
           updated = updated.replace(siteRegex, siteName)
         }
 
-        console.log(
-          `[inject-site-meta] tools=${count} ("80+" → "${countLabel}", ${countReplaced} 处)` +
-          ` | siteName="${siteName}" (${siteReplaced} 处替换)`,
-        )
         return updated
       },
     },
@@ -331,7 +291,6 @@ export default defineConfig(({command, mode}) => {
             // 不再将 element-plus 整包强合并（原 590KB 单包阻塞首屏），交由 unplugin-vue-components 按路由拆包
             'editor': ['@wangeditor/editor', '@wangeditor/editor-for-vue'],
             'charts': ['echarts'],
-            'codemirror': ['codemirror', '@codemirror/commands', '@codemirror/lang-javascript', '@codemirror/lang-json'],
           },
           // 后台管理页 chunk 单独输出到 admin-js/，让公开 js/* 可在 _routes.json 中整目录排除、零 CPU 直走静态 CDN，
           // 同时保留 admin-js/* 经 _middleware.js 的 adm_assets 票据门禁校验

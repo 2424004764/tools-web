@@ -4,7 +4,7 @@ import spriteCoords from './sprite-coords.json'
 // 旧方案：放在 public/ 下文件名固定，CDN/浏览器缓存命中旧图，与新 sprite-coords.json 错位。
 // 新方案：URL 随 hash 变化，每次部署必然下载新图，坐标与图永远一致。
 // eslint-disable-next-line import/no-unresolved
-import spriteUrl from '@/assets/sprites/tools.png?url'
+import spriteUrl from '@/assets/sprites/tools.webp?url'
 
 export interface SpriteCell {
   x: number

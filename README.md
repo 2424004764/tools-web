@@ -397,10 +397,12 @@ wrangler d1 execute tools-web-db --command \
 - 个人简历
 
 ### 开发运维（39）
+
+- JSON Schema 校验
 - UUID生成器
 - 时间戳转换
 - MD5在线加密
-- Json在线转换
+- JSON 格式化与校验
 - CSV/TSV ↔ JSON 互转
 - JSON/YAML 格式化对比
 - 正则测试工具
@@ -448,6 +450,8 @@ wrangler d1 execute tools-web-db --command \
 - 零宽字符盲水印
 
 ### 文本处理（17）
+
+- Excel 两表核对
 - 文本处理
 - markdown编辑器
 - 字数统计
@@ -523,6 +527,10 @@ wrangler d1 execute tools-web-db --command \
 - AI 穿搭建议
 
 ### 图片处理（31）
+
+- 图片文字识别 OCR
+
+- 截图隐私遮挡
 - 图片处理
 - 二维码生成
 - 二维码识别
@@ -613,6 +621,10 @@ wrangler d1 execute tools-web-db --command \
 - 网站favicon获取
 
 ### 其他工具（14）
+
+- 日历邀请生成器
+
+- 批量文件重命名
 - 其他工具
 - 手持弹幕
 - 色板

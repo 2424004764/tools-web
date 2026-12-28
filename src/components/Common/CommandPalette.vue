@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 命令面板（Ctrl+K / Cmd+K）：全站工具快速搜索 + 自然语言「AI 帮我找工具」（Agnes 免费 AI）。
 // 挂载在 App.vue 全局（后台页与 OAuth 授权页除外），键盘 ↑↓ 选择、↵ 打开、Esc 关闭。
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import IconSearch from '~icons/ep/search'
 import IconLoading from '~icons/ep/loading'
@@ -99,10 +99,21 @@ const filteredTools = computed(() => {
   const q = query.value.trim().toLowerCase()
   if (!q) return []
   const tokens = q.split(/\s+/).filter(Boolean)
-  return flatTools.value.filter((tool) => {
-    const haystack = getSearchHaystack(tool)
-    return tokens.every((t) => haystack.includes(t))
-  })
+  const aliases: Record<string, string[]> = {
+    '/image-compress/': ['压缩图片', '压缩照片', '图片瘦身', '缩小图片'],
+    '/json/': ['json格式化', '格式化json', 'json美化'],
+    '/qrcode/': ['生成二维码', '网址转二维码'],
+    '/pdf-merge-split/': ['合并pdf', '拆分pdf', 'pdf合并'],
+  }
+  const key = tokens.join('')
+  return flatTools.value.map(tool => {
+    const title = tool.title.toLowerCase().replace(/\s+/g, '')
+    const names = aliases[tool.url] || []
+    const haystack = getSearchHaystack(tool) + ' ' + names.join(' ')
+    const score = title === key || names.includes(key) ? 4 : title.startsWith(key) ? 3
+      : title.includes(key) ? 2 : tokens.every(t => haystack.includes(t)) ? 1 : 0
+    return { tool, score }
+  }).filter(hit => hit.score).sort((a, b) => b.score - a.score).map(hit => hit.tool)
 })
 
 interface QuickAction {
@@ -259,6 +270,7 @@ const backToSearch = () => {
 
 // ============ 键盘交互 ============
 const onKeydown = (e: KeyboardEvent) => {
+  if (e.isComposing) return
   if (e.key === 'ArrowDown') {
     e.preventDefault()
     if (rows.value.length > 0) activeIndex.value = (activeIndex.value + 1) % rows.value.length
@@ -273,18 +285,6 @@ const onKeydown = (e: KeyboardEvent) => {
   } else if (e.key === 'Escape') {
     e.preventDefault()
     close()
-  }
-}
-
-// 全局 Ctrl+K / Cmd+K 唤起；组件挂在普通页面全局（后台页不挂载）
-const onGlobalKeydown = (e: KeyboardEvent) => {
-  if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
-    e.preventDefault()
-    if (componentStore.commandPaletteVisible) {
-      close()
-    } else {
-      componentStore.openCommandPalette()
-    }
   }
 }
 
@@ -305,15 +305,7 @@ watch(visible, async (opened) => {
   })
   await nextTick()
   inputRef.value?.focus()
-})
-
-onMounted(() => {
-  window.addEventListener('keydown', onGlobalKeydown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onGlobalKeydown)
-})
+}, { immediate: true })
 </script>
 
 <template>
@@ -321,11 +313,11 @@ onUnmounted(() => {
     <transition name="cmdk-fade">
       <div
         v-if="visible"
-        class="fixed inset-0 z-[2000] flex items-start justify-center px-4 pt-[10vh] cmdk-overlay"
+        class="fixed inset-0 z-[2000] flex items-start justify-center px-4 pt-[10vh] cmdk-overlay c-xs:px-1 c-xs:pt-2"
         @click.self="close"
       >
         <div
-          class="cmdk-panel w-full max-w-[640px] max-h-[70vh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-surface-0 border border-border-subtle shadow-2xl shadow-ink-950/20"
+          class="cmdk-panel min-w-0 w-full max-w-[640px] max-h-[70vh] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-surface-0 border border-border-subtle shadow-2xl shadow-ink-950/20"
           role="dialog"
           :aria-label="isEn ? 'Quick Search' : '快速搜索'"
         >

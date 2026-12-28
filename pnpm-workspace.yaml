@@ -9,6 +9,7 @@ allowBuilds:
   esbuild: false
   puppeteer: true
   sharp: false
+  tesseract.js: false
   v-code-diff: false
   vue-demi: false
   vue3-danmaku: false

@@ -13,6 +13,7 @@ import type { ToolCate, ToolsInfo } from '@/components/Tools/tools.type'
 
 interface HotToolsResponse {
   categories?: ToolCate[]
+  popular?: string[]
   fallback?: boolean
 }
 
@@ -29,6 +30,9 @@ function ensureHotOrder(): Promise<Map<number, string[]>> {
     hotOrderPromise = functionsRequest
       .get<HotToolsResponse>('/api/tools/hot')
       .then((res) => {
+        try {
+          if (res.data.popular?.length) localStorage.setItem('publicToolOrder', JSON.stringify(res.data.popular))
+        } catch { /* storage may be unavailable */ }
         const map = new Map<number, string[]>()
         for (const cate of res.data?.categories || []) {
           map.set(cate.id, (cate.list || []).map((t) => t.url))
@@ -83,5 +87,5 @@ export function useHotSort() {
       .map((entry) => entry.item)
   }
 
-  return { hotLoading, isHot, toggleHot, applyHotSort }
+  return { ensureHotOrder, hotLoading, isHot, toggleHot, applyHotSort }
 }

@@ -23,6 +23,7 @@ import { verifyAssetTicket, parseCookieHeader, ASSET_TICKET_COOKIE } from './uti
 import { extractUidFromRequest } from './api/_lib/model-resolver.js'
 import { siteOrigin, appTitle, SEO_PATHS } from './_page-paths.js'
 import { getToolSwitchView } from './utils/tool-switch.js'
+import { siteIntro } from '../src/site-intro.js'
 
 // 需要走 CORS 处理的路径前缀
 const CORS_PROTECTED_PREFIXES = [
@@ -381,9 +382,34 @@ async function handlePageResponse(request, path, response, env) {
 
     const normPath = normalizePagePath(path)
     const headers = buildPageHeaders(response.headers, normPath, path)
+    // Keep device permissions confined to the document that uses them.
+    const device = normPath === '/qrcode-scan' ? 'camera' : normPath === '/screen-recorder' ? 'microphone' : ''
+    if (device) {
+      const policy = headers.get('Permissions-Policy') || 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=()'
+      headers.set('Permissions-Policy', policy.replace(device + '=()', device + '=(self)'))
+    }
 
     // 1. 首页与所有构建期已预渲染的工具页：零拷贝流式返回 response.body（0 字符串分配、0 正则）
-    if (normPath === '/' || SEO_PATHS.has(normPath)) {
+    if (normPath === '/') {
+      // Only rewrite the root response. Keep the fallback document for other routes clean.
+      headers.set('X-Page-Meta', 'home-navigation')
+      headers.delete('Content-Length')
+      const links = [
+        ['/json/', 'JSON 格式化与校验'], ['/image-compress/', '图片压缩'], ['/qrcode/', '二维码生成'],
+        ['/pdf-merge-split/', 'PDF 合并拆分'], ['/timetran/', '时间戳转换'], ['/base64/', 'Base64 编解码'],
+      ]
+      const disabled = await getToolSwitchView(env.DB)
+      const items = links.filter(([href]) => !disabled?.has(href)).map(([href, title]) =>
+        '<a class="rounded-xl p-3 bg-white shadow-sm" href="' + href + '">' + title + '</a>'
+      ).join('')
+      const nav = '<div class="p-5 max-w-2xl mx-auto"><h1 class="text-h3 font-bold mb-4">' + appTitle.replaceAll('&', '&amp;').replaceAll('<', '&lt;') +
+        '</h1><p class="font-semibold">' + siteIntro.zh.heading + '</p><p class="mt-1 mb-4">' + siteIntro.zh.description +
+        '</p><nav aria-label="快捷工具" class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">' + items + '</nav></div>'
+      return new HTMLRewriter().on('#app', {
+        element(el) { el.setInnerContent(nav, { html: true }) },
+      }).transform(new Response(response.body, { headers }))
+    }
+    if (SEO_PATHS.has(normPath)) {
       headers.set('X-Page-Meta', 'prerendered')
       return new Response(response.body, {
         status: response.status,
@@ -524,8 +550,24 @@ const BANNED_HTML = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-
 
 export async function onRequest(context) {
   const { request, env } = context
-  const path = new URL(request.url).pathname
+  const url = new URL(request.url)
+  const path = url.pathname
   const startedAt = Date.now()
+
+  // Match index visibility to the same cached D1 switch view as direct navigation.
+  if (request.method === 'GET' && (path === '/sitemap.xml' || path === '/llms.txt')) {
+    const res = await context.next()
+    if (res.status !== 200) return res
+    const disabled = await getToolSwitchView(env.DB)
+    const body = (await res.text()).split('\n').filter(line => {
+      const url = line.match(/(?:<loc>|\]\()(https?:\/\/[^<)\s]+)/)?.[1]
+      return !url || !disabled?.has(new URL(url).pathname)
+    }).join('\n')
+    const headers = new Headers(res.headers)
+    for (const key of ['etag', 'content-length', 'content-encoding', 'last-modified']) headers.delete(key)
+    headers.set('cache-control', 'public, max-age=60')
+    return new Response(body, { headers })
+  }
 
   // Static assets bypass IP-ban lookups and response wrapping. Missing code assets must never receive HTML.
   if (/\.(js|css|png|jpg|svg|ico|woff2?|ttf|webp|json|xml|txt)$/.test(path)) {

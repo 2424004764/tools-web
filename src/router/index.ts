@@ -98,6 +98,13 @@ router.beforeEach(async (to, _from, next) => {
   // 任何新导航都会使上一条工具页归零任务失效；Home 自身的生命周期任务
   // 也会在路由离开时取消，双层保护共享的 window 滚动状态。
   cancelScrollPin()
+  // Permissions-Policy follows the HTML document across SPA transitions.
+  const devicePage = (path: string) => /^\/(qrcode-scan|screen-recorder)\/?$/i.test(path)
+  if (_from.matched.length && to.path !== _from.path && (devicePage(to.path) || devicePage(_from.path))) {
+    window.location.assign(router.resolve(to).href)
+    return
+  }
+  if (to.path === '/') void useToolsStore().getToolCate()
   // 记录目标路径，供 onError 硬刷时使用（避免 currentRoute 还指向旧路由）
   sessionStorage.setItem(TARGET_PATH_KEY, to.path.startsWith('/notes/share/') ? '/notes/share/' : to.fullPath)
 

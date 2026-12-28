@@ -236,4 +236,11 @@ export default {
   '/zero-width-watermark': { title: '零宽字符盲水印 - 文本隐写加密与溯源 | 一方工具箱', keywords: '零宽字符加密,文本盲水印,隐写术,文字防泄密溯源,清除零宽字符', description: '利用不可见 Unicode 零宽字符将追踪标识或秘密文本隐写进普通文案中，支持一键解码溯源与清除零宽字符。', ogUrl: 'https://tool.fologde.com/zero-width-watermark/' },
   '/jsonpath': { title: 'JSONPath 在线查询 - JSON字段快速提取 | 一方工具箱', keywords: 'JSONPath在线测试,JSON字段提取,JSON查询工具,JSON过滤', description: '使用 JSONPath 表达式从复杂嵌套 JSON 中实时提取目标字段，支持通配符、切片、深度递归与条件过滤，支持去重导出。', ogUrl: 'https://tool.fologde.com/jsonpath/' },
   '/gjson': { title: 'GJSON 在线查询 - GJSON在线测试/GJSON语法 | 一方工具箱', keywords: 'GJSON在线测试,GJSON语法,JSON数组字段提取,JSON按行提取,tidwall gjson', description: '使用 GJSON 匹配规则从 JSON 数组中快速提取目标字段，默认一行一个输出，支持条件过滤、管道修饰符、结果去重与一键导出。', ogUrl: 'https://tool.fologde.com/gjson/' },
+  '/privacy-mask': { title: '截图隐私遮挡 | 一方工具箱', keywords: '截图隐私遮挡', description: '框选遮挡截图敏感信息并复制或下载', ogUrl: 'https://tool.fologde.com/privacy-mask/' },
+  '/excel-compare': { title: 'Excel 两表核对 | 一方工具箱', keywords: 'Excel 两表核对', description: '按匹配列核对两份表格并导出差异', ogUrl: 'https://tool.fologde.com/excel-compare/' },
+  '/subtitle-timing': { title: '字幕时间轴调整 | 一方工具箱', keywords: '字幕时间轴调整', description: '调整 SRT 和 VTT 字幕时间并导出', ogUrl: 'https://tool.fologde.com/subtitle-timing/' },
+  '/batch-rename': { title: '批量文件重命名 | 一方工具箱', keywords: '批量文件重命名', description: '批量预览文件名并打包下载', ogUrl: 'https://tool.fologde.com/batch-rename/' },
+  '/json-schema': { title: 'JSON Schema 校验 | 一方工具箱', keywords: 'JSON Schema 校验', description: '使用 JSON Schema 校验数据并定位错误', ogUrl: 'https://tool.fologde.com/json-schema/' },
+  '/calendar-ics': { title: '日历邀请生成器 | 一方工具箱', keywords: '日历邀请生成器', description: '生成包含时区和活动信息的 ICS 日历邀请', ogUrl: 'https://tool.fologde.com/calendar-ics/' },
+  '/image-ocr': { title: '图片文字识别 OCR | 一方工具箱', keywords: '图片文字识别 OCR', description: '在浏览器本地识别图片中的中英文文字', ogUrl: 'https://tool.fologde.com/image-ocr/' },
 }

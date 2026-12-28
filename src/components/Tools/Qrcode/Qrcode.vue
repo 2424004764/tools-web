@@ -765,7 +765,7 @@ const downloadQR = () => {
           <!-- 内容输入 -->
           <div class="space-y-2">
             <label class="text-body-sm font-medium text-gray-700 dark:text-ink-800"
-              >{{ isEn ? 'Content (URLs open directly when scanned)' : '内容（网站链接，扫码会直接打开，暂不支持中文）' }}</label
+              >{{ isEn ? 'Content (URLs open directly when scanned)' : '内容（文字或网址）' }}</label
             >
             <el-input
               v-model="info.content"
@@ -1250,8 +1250,32 @@ const downloadQR = () => {
       </div>
     </div>
 
-    <!-- 移动端布局：预览区在前，控制面板在后 -->
+    <!-- 移动端布局：内容输入、预览、控制面板 -->
     <div class="lg:hidden">
+      <div class="p-4 mb-4 space-y-3 rounded-2xl bg-white dark:bg-surface-0">
+          <!-- 内容输入 -->
+          <div class="space-y-2">
+            <label class="text-body-sm font-medium text-gray-700 dark:text-ink-800"
+              >{{ isEn ? 'Content (URLs open directly when scanned)' : '内容（文字或网址）' }}</label
+            >
+            <el-input
+              v-model="info.content"
+              type="textarea"
+              :rows="4"
+              :placeholder="isEn ? 'Enter text or URL to generate a QR code' : '输入文字或网址生成二维码，支持中文内容'"
+              class="w-full"
+              @input="handleContentChange"
+            />
+          </div>
+
+          <!-- 清除内容按钮 -->
+          <div class="flex gap-3">
+            <el-button @click="clearContent" class="flex-1">
+              {{ isEn ? 'Clear Content' : '清除内容' }}
+            </el-button>
+          </div>
+
+      </div>
       <!-- 移动端预览区 -->
       <div class="w-full p-6 rounded-2xl bg-white dark:bg-surface-0 border border-transparent dark:border-border-default shadow-sm mb-6">
         <div class="flex flex-col items-center space-y-4">
@@ -1311,28 +1335,6 @@ const downloadQR = () => {
       <!-- 移动端控制面板 -->
       <div class="w-full p-6 rounded-2xl bg-white dark:bg-surface-0 border border-transparent dark:border-border-default shadow-sm">
         <div class="space-y-4">
-          <!-- 内容输入 -->
-          <div class="space-y-2">
-            <label class="text-body-sm font-medium text-gray-700 dark:text-ink-800"
-              >{{ isEn ? 'Content (URLs open directly when scanned)' : '内容（网站链接，扫码会直接打开，暂不支持中文）' }}</label
-            >
-            <el-input
-              v-model="info.content"
-              type="textarea"
-              :rows="4"
-              :placeholder="isEn ? 'Enter text or URL to generate a QR code' : '输入文字或网址生成二维码，支持中文内容'"
-              class="w-full"
-              @input="handleContentChange"
-            />
-          </div>
-
-          <!-- 清除内容按钮 -->
-          <div class="flex gap-3">
-            <el-button @click="clearContent" class="flex-1">
-              {{ isEn ? 'Clear Content' : '清除内容' }}
-            </el-button>
-          </div>
-
           <!-- 尺寸设置 -->
           <div class="space-y-2">
             <label class="text-body-sm font-medium text-gray-700 dark:text-ink-800">{{ isEn ? 'Size' : '尺寸' }}</label>

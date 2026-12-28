@@ -1,6 +1,6 @@
 # 一方工具箱
 
-> 一个轻量的中文在线工具箱：170+ 个免费在线工具，覆盖开发运维、文本处理、编码加解密、图片处理、PDF/视频、数据图表、AI 工具、教育学习、小游戏与生活记录等场景。
+> 一个轻量的中文在线工具箱：200+ 个免费在线工具，覆盖开发运维、文本处理、编码加解密、图片处理、PDF/视频、数据图表、AI 工具、教育学习、小游戏与生活记录等场景。
 
 说明：
 
@@ -23,7 +23,9 @@
 
 ## 开发运维
 
-- [JSON 在线转换](https://tool.fologde.com/json/): JSON 格式化、压缩、转义、去转义与校验
+- [JSON Schema 校验](https://tool.fologde.com/json-schema/): 使用 JSON Schema 校验数据并定位错误
+
+- [JSON 格式化与校验](https://tool.fologde.com/json/): JSON 格式化、压缩、转义、去转义与校验
 - [CSV/TSV ↔ JSON 互转](https://tool.fologde.com/csv-json/): CSV、TSV 与 JSON 相互转换，支持列头推断与分隔符选择
 - [JSON/YAML 格式化对比](https://tool.fologde.com/json-yaml/): JSON 与 YAML 双向转换与对比
 - [XML 格式化](https://tool.fologde.com/xml-format/): XML 格式化与压缩，保留注释、CDATA 与 DOCTYPE
@@ -71,6 +73,8 @@
 
 ## 文本处理
 
+- [Excel 两表核对](https://tool.fologde.com/excel-compare/): 按匹配列核对两份表格并导出差异
+
 - [文本对比](https://tool.fologde.com/diff/): 中英文与代码差异比对
 - [在线字数统计](https://tool.fologde.com/wordcount/): 字数、字符数统计，论文文案必备
 - [字符串去空格](https://tool.fologde.com/stringclean/): 去除所有/首尾/多余空格与空行，实时预览与字符统计
@@ -94,7 +98,6 @@
 - [常用进制转换](https://tool.fologde.com/scaletran/): 支持 32 进制以上的高进制转换
 - [数字进制转换](https://tool.fologde.com/radix/): 2-36 进制互转，支持小数、负数与大数
 - [在线计算器](https://tool.fologde.com/calculator/): 科学计算（三角函数/对数/阶乘/幂）与 2/8/10/16 进制互转
-- [复利计算器](https://tool.fologde.com/compound-interest/): 复利终值、定投、单利对照、72 法则与年度明细
 - [房贷计算器](https://tool.fologde.com/mortgage/): 等额本息与等额本金月供、利息总额与逐年还款明细
 - [个税计算器](https://tool.fologde.com/income-tax/): 累计预扣预缴法计算每月个税与税后工资，含五险一金与专项附加扣除
 - [BMI 计算器](https://tool.fologde.com/bmi/): 按中国成人标准评估体重健康并给出健康体重范围
@@ -115,6 +118,12 @@
 - [世界时区转换器](https://tool.fologde.com/timezone-converter/): 全球主要城市实时时钟与滑动时间轴换算，自动处理夏令时并支持复制对照表
 
 ## 图片工具
+
+- [图片文字识别 OCR](https://tool.fologde.com/image-ocr/): 在浏览器本地识别图片中的中英文文字
+
+- [截图隐私遮挡](https://tool.fologde.com/privacy-mask/): 框选遮挡截图敏感信息并复制或下载
+
+- [ASCII 艺术字](https://tool.fologde.com/asciiwordpic/): 将图片转为字符画
 
 - [在线编辑图片](https://tool.fologde.com/signimage/): 裁剪、标注、滤镜、画笔、旋转、文字与尺寸调整
 - [图片压缩](https://tool.fologde.com/image-compress/): JPG/PNG/WebP 压缩，可调质量
@@ -149,6 +158,8 @@
 - [像素画编辑器](https://tool.fologde.com/pixel-art/): 复古像素画板，支持油漆桶填充、左右镜像对称绘制与高清 PNG 导出
 
 ## PDF 与视频
+
+- [字幕时间轴调整](https://tool.fologde.com/subtitle-timing/): 调整 SRT 和 VTT 字幕时间并导出
 
 - [文本转 PDF](https://tool.fologde.com/text-to-pdf/): 文本转 A4 PDF，支持中文、长文分页与按页拆分，本地处理
 - [PDF 转图片](https://tool.fologde.com/pdf-to-image/): 多页转换高清 PNG/JPG，可调分辨率
@@ -210,7 +221,6 @@
 - [井字棋](https://tool.fologde.com/tic-tac-toe/): 三档 AI 人机对战与双人同屏
 - [双人对战五子棋](https://tool.fologde.com/gomoku-online/): 房间匹配、实时对战、悔棋与聊天
 - [点灯小游戏](https://tool.fologde.com/lights-out/): 经典 Lights Out，多难度、提示与最佳纪录
-- [24 点](https://tool.fologde.com/make24/): 四张牌加减乘除算 24，三档难度与解法提示
 - [猜数字游戏](https://tool.fologde.com/guess-number/): 1-100 范围逻辑推理猜数
 - [数字序号记忆](https://tool.fologde.com/number-memory/): 瞬时记忆按序点击挑战
 
@@ -265,6 +275,10 @@
 - [习惯打卡](https://tool.fologde.com/habit-tracker/): 每日习惯打卡与年度热力图，支持连续天数统计、补卡与公开分享看板
 
 ## 生活健康与职场
+
+- [日历邀请生成器](https://tool.fologde.com/calendar-ics/): 生成包含时区和活动信息的 ICS 日历邀请
+
+- [批量文件重命名](https://tool.fologde.com/batch-rename/): 批量预览文件名并打包下载
 
 - [体重记录](https://tool.fologde.com/weight-tracker/): 家庭成员体重趋势、BMI 与统计分析
 - [身高记录](https://tool.fologde.com/height-tracker/): 身高曲线、年增长速率与里程碑

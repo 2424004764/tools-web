@@ -90,6 +90,7 @@ const goBack = async () => {
   await router.push('/')
 }
 
+const moreActions = ref(false)
 const showQrcode = ref(false)
 const toolLink = computed(() => window.location.href)
 
@@ -191,7 +192,7 @@ watch(() => route.path, () => {
 </script>
 
 <template>
-  <div class="flex flex-col sm:flex-row sm:items-center rounded-2xl bg-white dark:bg-surface-0 border border-border-subtle p-4 mt-5 mb-5 gap-3">
+  <div class="flex flex-wrap sm:flex-nowrap items-center rounded-2xl c-xs:p-2 c-xs:gap-1 c-xs:my-2 bg-white dark:bg-surface-0 border border-border-subtle p-4 mt-5 mb-5 gap-3">
     <!-- 返回按钮 -->
     <button
       @click="goBack"
@@ -200,7 +201,7 @@ watch(() => route.path, () => {
       <el-icon :size="20">
         <ArrowLeft />
       </el-icon>
-      <span class="text-body-sm font-medium">{{ t('common.back') }}</span>
+      <span class="sr-only sm:not-sr-only text-body-sm font-medium">{{ t('common.back') }}</span>
     </button>
 
     <!-- 标题 -->
@@ -208,7 +209,7 @@ watch(() => route.path, () => {
       {{ displayTitle }}
     </h1>
 
-    <div class="flex flex-wrap gap-2 justify-start items-center w-full sm:w-auto">
+    <div class="contents sm:flex sm:items-center sm:gap-2">
       <!-- 自定义右侧内容（slot：例如用户积分 badge） -->
       <slot name="right" />
 
@@ -227,9 +228,11 @@ watch(() => route.path, () => {
       >
         <IconStarFilled v-if="favorited" class="w-[18px] h-[18px]" />
         <IconStar v-else class="w-[18px] h-[18px]" />
-        <span class="text-body-sm font-medium">{{ favorited ? t('toolDetail.favorited') : t('toolDetail.favorite') }}</span>
+        <span class="hidden sm:inline text-body-sm font-medium">{{ favorited ? t('toolDetail.favorited') : t('toolDetail.favorite') }}</span>
       </button>
 
+      <button type="button" class="sm:hidden w-10 h-10" :aria-expanded="moreActions" aria-label="更多操作" @click="moreActions = !moreActions">•••</button>
+      <div class="w-full sm:w-auto sm:flex items-center flex-wrap" :class="moreActions ? 'flex' : 'hidden'">
       <!-- 专注模式开关 -->
       <div class="flex items-center gap-2 px-3 py-2">
         <span class="text-body-sm font-medium text-ink-700">{{ isEn ? 'Focus' : '专注模式' }}</span>
@@ -256,6 +259,8 @@ watch(() => route.path, () => {
         <span class="text-body-sm font-medium">{{ isEn ? 'Share / QR' : '扫码访问/分享' }}</span>
       </button>
     </div>
+  </div>
+
   </div>
 
   <div v-if="showQrcode" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click="toggleQrcode">

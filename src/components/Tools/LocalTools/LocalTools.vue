@@ -1,0 +1,261 @@
+<script setup lang="ts">
+import { computed, ref, shallowRef, onBeforeUnmount } from 'vue'
+import { useRoute } from 'vue-router'
+import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
+
+const route = useRoute()
+const title = computed(() => String(route.meta.title || ''))
+const mode = computed(() => String(route.name))
+const input = ref('')
+const second = ref('')
+const status = ref('')
+const files = shallowRef<File[]>([])
+const result = ref('')
+const busy = ref(false)
+const offset = ref(0)
+const prefix = ref('file')
+const searchName = ref('')
+const replaceName = ref('')
+const matchA = ref(1)
+const matchB = ref(1)
+const start = ref('')
+const end = ref('')
+const eventTitle = ref('')
+const zone = ref(Intl.DateTimeFormat().resolvedOptions().timeZone)
+const canvas = ref<HTMLCanvasElement>()
+const imageUrl = ref('')
+const rectangles = ref<number[][]>([])
+let image: HTMLImageElement | null = null
+let origin: number[] | null = null
+let preview: number[] | null = null
+let objectUrl = ''
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+function saveText(text: string, name: string) {
+  download(new Blob([text], { type: 'text/plain;charset=utf-8' }), name)
+}
+function choose(event: Event) {
+  files.value = Array.from((event.target as HTMLInputElement).files || [])
+  status.value = ''
+  result.value = ''
+  if (mode.value === 'privacy-mask' && files.value[0]) {
+    if (objectUrl) URL.revokeObjectURL(objectUrl)
+    objectUrl = URL.createObjectURL(files.value[0])
+    const next = new Image()
+    next.onload = () => {
+      image = next
+      imageUrl.value = objectUrl
+      rectangles.value = []
+      draw()
+    }
+    next.onerror = () => { status.value = '无法读取图片' }
+    next.src = objectUrl
+  }
+}
+function draw() {
+  const el = canvas.value
+  if (!el || !image) return
+  el.width = image.naturalWidth
+  el.height = image.naturalHeight
+  const ctx = el.getContext('2d')!
+  ctx.drawImage(image, 0, 0)
+  ctx.fillStyle = '#151515'
+  for (const r of rectangles.value) ctx.fillRect(r[0], r[1], r[2], r[3])
+  if (preview) ctx.fillRect(preview[0], preview[1], preview[2], preview[3])
+}
+function point(e: PointerEvent) {
+  const el = canvas.value!
+  const box = el.getBoundingClientRect()
+  return [(e.clientX - box.left) * el.width / box.width, (e.clientY - box.top) * el.height / box.height]
+}
+function down(e: PointerEvent) {
+  if (!image) return
+  origin = point(e)
+  canvas.value?.setPointerCapture(e.pointerId)
+}
+function move(e: PointerEvent) {
+  if (!origin) return
+  const p = point(e)
+  preview = [Math.min(origin[0],p[0]),Math.min(origin[1],p[1]),Math.abs(p[0]-origin[0]),Math.abs(p[1]-origin[1])]
+  draw()
+}
+function up() {
+  if (preview) rectangles.value.push(preview)
+  origin = null
+  preview = null
+  draw()
+}
+function exportImage(copy: boolean) {
+  canvas.value?.toBlob(async blob => {
+    if (!blob) return
+    if (copy) {
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); status.value = '已复制图片' }
+      catch { status.value = '复制失败，请使用下载' }
+    } else download(blob, 'masked.png')
+  }, 'image/png')
+}
+async function run() {
+  busy.value = true
+  status.value = ''
+  try {
+    if (mode.value === 'json-schema') {
+      const { default: Ajv } = await import('ajv')
+      const validate = new Ajv({ allErrors: true }).compile(JSON.parse(second.value))
+      result.value = validate(JSON.parse(input.value)) ? '校验通过' : JSON.stringify(validate.errors, null, 2)
+    } else if (mode.value === 'subtitle-timing') {
+      const shift = (stamp: string) => {
+        const [h,m,s,ms] = stamp.split(/[:,.]/).map(Number)
+        const t = Math.max(0, Math.round(((h*3600+m*60+s)*1000+ms)+offset.value*1000))
+        const pad = (n: number, len = 2) => String(n).padStart(len,'0')
+        return pad(Math.floor(t/3600000))+':'+pad(Math.floor(t/60000)%60)+':'+pad(Math.floor(t/1000)%60)+(stamp.includes(',') ? ',' : '.')+pad(t%1000,3)
+      }
+      result.value = input.value.replace(/\d{2,}:\d{2}:\d{2}[,.]\d{3}/g, shift)
+    } else if (mode.value === 'image-ocr') {
+      if (!files.value[0]) throw new Error('请选择图片')
+      const { createWorker } = await import('tesseract.js')
+      const base = location.origin + '/ocr'
+      const worker = await createWorker('chi_sim+eng', 1, {
+        workerBlobURL: false,
+        workerPath: base + '/worker.min.js',
+        corePath: base + '/core',
+        langPath: base + '/lang',
+        logger: m => { if (m.status === 'recognizing text') status.value = Math.round(m.progress*100)+'%' }
+      })
+      try { result.value = (await worker.recognize(files.value[0])).data.text }
+      finally { await worker.terminate() }
+    } else if (mode.value === 'excel-compare') {
+      if (files.value.length !== 2) throw new Error('请选择两份表格')
+      const XLSX = await import('xlsx')
+      const tables = await Promise.all(files.value.map(async f => {
+        const book = XLSX.read(await f.arrayBuffer())
+        return XLSX.utils.sheet_to_json<string[]>(book.Sheets[book.SheetNames[0]], { header: 1, raw: false, defval: '' })
+      }))
+      const index = (rows: string[][], col: number) => {
+        const map = new Map<string,string[]>()
+        for (const row of rows.slice(1)) {
+          const key = row[col-1]
+          if (!key) continue
+          if (map.has(key)) throw new Error('匹配列存在重复值：'+key)
+          map.set(key,row)
+        }
+        return map
+      }
+      const a = index(tables[0],matchA.value), b = index(tables[1],matchB.value)
+      const diff = [['状态','匹配值','旧行','新行']]
+      for (const key of new Set([...a.keys(),...b.keys()])) {
+        const old = a.get(key), next = b.get(key)
+        const normalized = (row: string[] | undefined, col: number) => row?.filter((_,i) => i !== col-1)
+        if (JSON.stringify(normalized(old,matchA.value)) === JSON.stringify(normalized(next,matchB.value))) continue
+        diff.push([!old?'新增':!next?'删除':'修改',key,JSON.stringify(old || []),JSON.stringify(next || [])])
+      }
+      result.value = XLSX.utils.sheet_to_csv(XLSX.utils.aoa_to_sheet(diff))
+    } else if (mode.value === 'calendar-ics') {
+      if (!eventTitle.value || !start.value || !end.value || end.value <= start.value) throw new Error('请填写活动和有效的起止时间')
+      const format = (s: string) => s.replace(/[-:]/g,'')+'00'
+      const escape = (s: string) => s.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,')
+      result.value = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fologde//Calendar//ZH','BEGIN:VEVENT',
+        'UID:'+crypto.randomUUID()+'@tool.fologde.com','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),
+        'DTSTART;TZID='+zone.value+':'+format(start.value),'DTEND;TZID='+zone.value+':'+format(end.value),
+        'SUMMARY:'+escape(eventTitle.value),'END:VEVENT','END:VCALENDAR',''].join('\r\n')
+    }
+  } catch (e) { status.value = e instanceof Error ? e.message : String(e) }
+  finally { busy.value = false }
+}
+const renamed = computed(() => files.value.map((f, i) => {
+  const dot = f.name.lastIndexOf('.')
+  let name = dot > 0 ? f.name.slice(0, dot) : f.name
+  if (searchName.value) name = name.split(searchName.value).join(replaceName.value)
+  return [prefix.value, String(i + 1).padStart(3, '0'), name].filter(Boolean).join('_') + (dot > 0 ? f.name.slice(dot) : '')
+}))
+function pasteImage(event: ClipboardEvent) {
+  if (mode.value !== 'privacy-mask') return
+  const file = Array.from(event.clipboardData?.files || []).find(f => f.type.startsWith('image/'))
+  if (!file) return
+  event.preventDefault()
+  const transfer = new DataTransfer()
+  transfer.items.add(file)
+  choose({ target: { files: transfer.files } } as unknown as Event)
+}
+import { onMounted } from 'vue'
+onMounted(() => window.addEventListener('paste', pasteImage))
+onBeforeUnmount(() => window.removeEventListener('paste', pasteImage))
+async function zip() {
+  const { default: JSZip } = await import('jszip')
+  const archive = new JSZip()
+  files.value.forEach((f,i) => archive.file(renamed.value[i].replace(/[\\/]/g,'_'),f))
+  download(await archive.generateAsync({type:'blob'}),'renamed.zip')
+}
+onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
+</script>
+
+<template>
+  <div class="local-tools">
+    <DetailHeader :title="title" />
+    <section class="panel">
+      <p>文件在浏览器中处理，无需上传。</p>
+      <template v-if="['privacy-mask','excel-compare','batch-rename','image-ocr'].includes(mode)">
+        <input type="file" :multiple="['excel-compare','batch-rename'].includes(mode)"
+          :accept="mode === 'excel-compare' ? '.xlsx,.xls,.csv' : mode === 'batch-rename' ? undefined : 'image/*'" @change="choose">
+      </template>
+      <template v-if="mode === 'privacy-mask' && imageUrl">
+        <p>在图片上拖动框选需要遮挡的区域。</p>
+        <canvas ref="canvas" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
+        <button @click="rectangles.pop(); draw()">撤销</button>
+        <button @click="exportImage(true)">复制图片</button>
+        <button @click="exportImage(false)">下载 PNG</button>
+      </template>
+      <template v-if="mode === 'batch-rename'">
+        <label>文件名前缀 <input v-model="prefix"></label>
+        <label>查找原文件名中的文字 <input v-model="searchName"></label>
+        <label>替换为 <input v-model="replaceName"></label>
+        <ul><li v-for="(f,i) in files" :key="i">{{ f.name }} → {{ renamed[i] }}</li></ul>
+        <button :disabled="!files.length" @click="zip">打包下载</button>
+      </template>
+      <template v-if="mode === 'excel-compare'">
+        <label>第一份表匹配列序号 <input v-model.number="matchA" type="number" min="1"></label>
+        <label>第二份表匹配列序号 <input v-model.number="matchB" type="number" min="1"></label>
+        <p>按文件选择顺序读取首个工作表，首行为表头。</p>
+      </template>
+      <template v-if="mode === 'subtitle-timing'">
+        <label>字幕文件 <input type="file" accept=".srt,.vtt" @change="async e => { input = await (e.target as HTMLInputElement).files?.[0]?.text() || '' }"></label>
+        <label>偏移秒数（负数提前） <input v-model.number="offset" type="number" step="0.1"></label>
+        <textarea v-model="input" placeholder="粘贴 SRT 或 VTT"></textarea>
+      </template>
+      <template v-if="mode === 'json-schema'">
+        <label>JSON 数据<textarea v-model="input" placeholder='{"name":"Alice"}'></textarea></label>
+        <label>JSON Schema<textarea v-model="second" placeholder='{"type":"object","required":["name"]}'></textarea></label>
+      </template>
+      <template v-if="mode === 'calendar-ics'">
+        <label>活动名称 <input v-model="eventTitle"></label>
+        <label>开始 <input v-model="start" type="datetime-local"></label>
+        <label>结束 <input v-model="end" type="datetime-local"></label>
+        <label>IANA 时区 <input v-model="zone"></label>
+      </template>
+      <button v-if="['excel-compare','subtitle-timing','json-schema','calendar-ics','image-ocr'].includes(mode)"
+        :disabled="busy" @click="run">{{ busy ? '处理中…' : '开始处理' }}</button>
+      <p role="status">{{ status }}</p>
+      <template v-if="result">
+        <textarea v-model="result"></textarea>
+        <button @click="saveText(result, mode === 'calendar-ics' ? 'event.ics' : mode === 'excel-compare' ? 'diff.csv' : mode === 'subtitle-timing' ? (result.startsWith('WEBVTT') ? 'shifted.vtt' : 'shifted.srt') : 'result.txt')">下载结果</button>
+        <button @click="navigator.clipboard.writeText(result)">复制结果</button>
+      </template>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.local-tools { margin: 12px 12px 24px; }
+.panel { background: rgb(var(--surface-0)); border: 1px solid rgb(var(--border-subtle)); border-radius: 16px; padding: 20px; display: grid; gap: 14px; }
+label { display: grid; gap: 6px; }
+input, textarea { border: 1px solid rgb(var(--border-default)); border-radius: 8px; padding: 10px; color: inherit; background: transparent; }
+textarea { width: 100%; min-height: 160px; }
+button { justify-self: start; border-radius: 8px; padding: 9px 16px; background: #315fe9; color: white; }
+button:disabled { opacity: .5; }
+canvas { max-width: 100%; touch-action: none; cursor: crosshair; }
+</style>

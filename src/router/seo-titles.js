@@ -245,4 +245,11 @@ export default {
   '/video-to-audio': '视频提取音频 - 视频转音频/MP4转MP3',
   '/video-cropper': '在线视频裁剪 - 视频剪辑/视频剪切',
   '/gjson': 'GJSON 在线查询 - GJSON在线测试/GJSON语法',
+  '/privacy-mask': '截图隐私遮挡',
+  '/excel-compare': 'Excel 两表核对',
+  '/subtitle-timing': '字幕时间轴调整',
+  '/batch-rename': '批量文件重命名',
+  '/json-schema': 'JSON Schema 校验',
+  '/calendar-ics': '日历邀请生成器',
+  '/image-ocr': '图片文字识别 OCR',
 }

@@ -14,23 +14,24 @@ import { useLocale } from '@/i18n'
 const { isEn } = useLocale()
 const router = useRouter()
 
-const info = reactive({
-  title: "Json在线转换",
-  code: JSON.stringify({
+const sample = JSON.stringify({
   "name": "Tools-Web",
   "version": "1.0.0",
   "description": "在线工具箱",
   "features": ["JSON格式化", "压缩", "转义", "去转义"],
   "author": {
     "name": "yifang",
-    "site": "https://tools-web.com"
+    "site": "https://tool.fologde.com"
   },
   "settings": {
     "theme": "light",
     "language": "zh-CN",
     "autoSave": true
   }
-}, null, 2),
+}, null, 2)
+const info = reactive({
+  title: "JSON 格式化与校验",
+  code: '',
   isParseErr: false,
   parseErr: ''
 })
@@ -136,13 +137,14 @@ const transferTo = (target: string) => {
       
       <div class="mt-4 flex flex-wrap gap-2">
         <el-button type="primary" @click="formatJson">{{ isEn ? 'Validate / Format' : '校验/格式化' }}</el-button>
+        <el-button type="primary" @click="copyRes">{{ isEn ? 'Copy' : '复制' }}</el-button>
+        <el-button type="primary" @click="clear">{{ isEn ? 'Clear' : '清空' }}</el-button>
+        <el-button :disabled="!!info.code" @click="info.code = sample">{{ isEn ? 'Example' : '载入示例' }}</el-button>
         <el-button type="primary" @click="compress">{{ isEn ? 'Minify' : '压缩' }}</el-button>
         <el-button type="success" plain @click="transferTo('/json-to-types')">{{ isEn ? '→ Generate Types' : '→ 生成代码类型' }}</el-button>
         <el-button type="success" plain @click="transferTo('/jsonpath')">{{ isEn ? '→ JSONPath Query' : '→ JSONPath 查询' }}</el-button>
         <el-button type="primary" @click="tran">{{ isEn ? 'Escape' : '转义' }}</el-button>
         <el-button type="primary" @click="unTransferred">{{ isEn ? 'Unescape' : '去转义' }}</el-button>
-        <el-button type="primary" @click="copyRes">{{ isEn ? 'Copy' : '复制' }}</el-button>
-        <el-button type="primary" @click="clear">{{ isEn ? 'Clear' : '清空' }}</el-button>
       </div>
 
       <div class="mt-3 min-h-md bg-red-100 p-3 mb-3" v-show="info.isParseErr">
@@ -167,4 +169,5 @@ const transferTo = (target: string) => {
 </template>
 
 <style scoped>
+.el-button + .el-button { margin-left: 0; }
 </style>

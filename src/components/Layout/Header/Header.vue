@@ -1,25 +1,21 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed, onUnmounted, nextTick } from 'vue'
+import { ref, watch, defineAsyncComponent, onMounted, computed, onUnmounted, nextTick } from 'vue'
 import Search from '~icons/ep/search'
 import IconMoon from '~icons/ep/moon'
 import IconSunny from '~icons/ep/sunny'
-import IconMagicStick from '~icons/ep/magic-stick'
 import IconGrid from '~icons/ep/grid'
 import { ElMessage } from 'element-plus'
-import { useToolsStore } from '@/store/modules/tools'
 import { useComponentStore } from '@/store/modules/component'
 import { useUserStore } from '@/store/modules/user'
 import { useTheme } from '@/composables/useTheme'
 import 'element-plus/theme-chalk/display.css'
-import { ToolsInfo } from '@/components/Tools/tools.type.ts';
 
-import UserBalanceBadge from '@/components/User/UserBalanceBadge.vue'
+const UserBalanceBadge = defineAsyncComponent(() => import('@/components/User/UserBalanceBadge.vue'))
 import { productJumpPath, productLogoFallbackChar, type ProductInfo } from './products'
 import { fetchProductsConfig } from '@/api/site-config'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useLocale } from '@/i18n'
-import { localizeToolTitle, localizeToolDesc } from '@/i18n/tools'
 
 const { t } = useI18n()
 const { isEn, toggleLocale } = useLocale()
@@ -53,15 +49,14 @@ router.afterEach(() => {
   }
 })
 
-const loading = ref(false)
-const options = ref<ToolsInfo[]>([])
 //store
-const toolsStore = useToolsStore()
 const componentStore = useComponentStore()
 const userStore = useUserStore()
 const { isDark, toggleTheme } = useTheme()
 
 // 用户相关状态
+const mobileMore = ref(false)
+watch(() => route.path, () => { mobileMore.value = false })
 const userMenuVisible = ref(false)
 const hideTimeout = ref<number | null>(null)
 
@@ -108,71 +103,6 @@ const goToCredits = async () => {
   userMenuVisible.value = false
   await nextTick()
   router.push('/me/credits')
-}
-
-//查询参数
-const searchParam = reactive({
-  cateId: 0,
-  title: '',
-  route: '',
-})
-
-//搜索工具
-const AI_OPTION_ID = -1 // 「AI 帮我找工具」伪条目 id，选中后打开命令面板的 AI 模式
-// el-select 选中后 v-model 会被覆盖为选项 id，这里单独记下用户输入的原文供 AI 搜索使用
-const lastSearchQuery = ref('')
-const searchTools = async (query: string) => {
-  loading.value = true
-  options.value = []
-  if (query) {
-    lastSearchQuery.value = query
-    searchParam.title = query
-    const matched = await toolsStore.getTools(searchParam)
-    // 有关键词时固定追加一个「AI 帮我找工具」入口：自然语言需求在关键词搜索里很难命中
-    options.value = [
-      ...matched,
-      {
-        id: AI_OPTION_ID,
-        title: t('commandPalette.aiFindTool'),
-        desc: isEn.value ? `Let AI find tools for "${query}"` : `让 AI 理解「${query}」并推荐合适工具`,
-        logo: '',
-        url: '',
-        cate: '',
-      } as ToolsInfo,
-    ]
-  } else {
-    lastSearchQuery.value = ''
-  }
-  loading.value = false
-}
-
-const optionClick = (item: any) => {
-  // 如果是好物网站,直接打开外部链接
-  if (item.isExternalSite && item.externalUrl) {
-    window.open(item.externalUrl, '_blank')
-  } else {
-    router.push(item.url)
-  }
-  // 跳转后清空搜索框与候选项，方便下一次搜索
-  searchParam.title = ''
-  options.value = []
-}
-
-// 兼容鼠标点击与键盘上下键+回车：el-select 在两种选中方式下都会触发 @change。
-// 之前仅在 el-option 上挂 @click，键盘选中不会触发 DOM click 事件，因此回车无反应。
-const handleSelectChange = (selectedId: string | number | undefined | null) => {
-  if (selectedId === undefined || selectedId === '' || selectedId === null) return
-  // 选中「AI 帮我找工具」：打开命令面板并直接以当前关键词发起 AI 搜索
-  if (String(selectedId) === String(AI_OPTION_ID)) {
-    const query = lastSearchQuery.value.trim()
-    searchParam.title = ''
-    options.value = []
-    componentStore.openCommandPalette({ mode: 'ai', query })
-    return
-  }
-  const item = options.value.find((opt) => String(opt.id) === String(selectedId))
-  if (!item) return
-  optionClick(item)
 }
 
 // 处理退出登录
@@ -289,6 +219,7 @@ const hideProductsMenuImmediately = () => {
 // 点击外部区域关闭菜单
 const handleClickOutside = (event: Event) => {
   const target = event.target as HTMLElement
+  if (!target.closest('header')) mobileMore.value = false
   if (!target.closest('.user-menu-container')) {
     hideUserMenuImmediately()
   }
@@ -322,7 +253,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header class="relative h-20 w-full flex items-center justify-between gap-4 c-xs:h-16 c-xs:fixed c-xs:top-0 c-xs:left-0 c-xs:right-0 c-xs:z-50 c-xs:bg-surface-1 dark:c-xs:bg-surface-1 c-xs:border-b c-xs:border-border-subtle">
+  <header class="relative h-20 w-full flex items-center justify-between gap-4 c-xs:gap-1 c-xs:h-16 c-xs:fixed c-xs:top-0 c-xs:left-0 c-xs:right-0 c-xs:z-50 c-xs:bg-surface-1 dark:c-xs:bg-surface-1 c-xs:border-b c-xs:border-border-subtle">
     <div class="flex items-center flex-1 min-w-0">
       <Transition name="fold" class="hidden c-sm:block c-md:hidden c-xs:block text-ink-700">
         <button v-if="!componentStore.leftComDrawer" type="button" class="icon-btn bg-transparent border-0 p-0 cursor-pointer text-ink-700" aria-label="打开导航菜单" :aria-expanded="componentStore.leftComDrawer" @click="componentStore.setleftComDrawerStatus(true)">
@@ -359,63 +290,18 @@ onUnmounted(() => {
         </router-link>
       </div>
 
-      <!-- 独立搜索表单：防止登录页的密码自动填充把顶部搜索框误识别为用户名输入框 -->
-      <form
-        role="search"
-        autocomplete="off"
-        class="flex-1 min-w-0 w-full max-w-2xl mr-2 c-xs:mr-0 flex items-center gap-2"
-        @submit.prevent
-      >
-        <el-select
-          v-model="searchParam.title"
-          name="tool-search"
-          autocomplete="off"
-          filterable
-          remote
-          reserve-keyword
-          remote-show-suffix
-          :suffix-transition="false"
-          :suffix-icon="Search"
-          :placeholder="t('home.searchPlaceholder')"
-          :remote-method="searchTools"
-          :loading="loading"
-          class="w-full flex-1 min-w-0 c-sm:ml-3"
-          size="large"
-          @change="handleSelectChange"
-        >
-          <el-option
-            v-for="item in options"
-            :key="item.id"
-            :label="(item.id === AI_OPTION_ID ? item.title : localizeToolTitle(item.url, item.title)) + ' - ' + (item.id === AI_OPTION_ID ? item.desc : localizeToolDesc(item.url, item.desc))"
-            :value="item.id"
-          >
-            <div
-              class="flex items-center gap-1.5"
-              :class="item.id === AI_OPTION_ID ? 'text-accent-600 font-medium' : ''"
-            >
-              <IconMagicStick
-                v-if="item.id === AI_OPTION_ID"
-                class="w-3.5 h-3.5 shrink-0"
-                aria-hidden="true"
-              />
-              <span class="truncate">{{ item.id === AI_OPTION_ID ? item.title : localizeToolTitle(item.url, item.title) }} - {{ item.id === AI_OPTION_ID ? item.desc : localizeToolDesc(item.url, item.desc) }}</span>
-            </div>
-          </el-option>
-        </el-select>
-        <!-- 命令面板入口：Ctrl+K 快速搜索 / AI 找工具 -->
-        <button
-          type="button"
-          class="shrink-0 w-10 h-10 rounded-full bg-white dark:bg-surface-0 shadow-sm shadow-ink-950/5 border border-border-subtle flex items-center justify-center text-ink-500 hover:text-accent-600 hover:border-accent-300 transition-colors"
-          :title="t('nav.searchShortcut')"
-          :aria-label="t('header.commandPaletteHint')"
-          @click="componentStore.openCommandPalette()"
-        >
-          <IconMagicStick class="w-5 h-5" aria-hidden="true" />
-        </button>
-      </form>
+      <button type="button" aria-haspopup="dialog" :aria-label="t('header.commandPaletteHint')"
+        class="ml-2 px-3 h-11 flex items-center gap-2 flex-1 min-w-0 max-w-2xl rounded-full bg-white dark:bg-surface-0 border border-border-default text-ink-600 shadow-sm"
+        @click="componentStore.openCommandPalette()">
+        <Search class="shrink-0 w-5 h-5 text-accent-600" />
+        <span class="truncate text-left text-sm flex-1">{{ isEn ? 'Search tools' : '搜索工具或拼音' }}</span>
+        <kbd class="hidden md:block text-xs">Ctrl K</kbd>
+      </button>
     </div>
 
     <div class="flex items-center gap-2 shrink-0 c-xs:pr-3">
+      <button type="button" class="hidden c-xs:block w-10 h-10 text-xl" :aria-expanded="mobileMore" :aria-label="isEn ? 'More options' : '更多设置'" @click="mobileMore = !mobileMore">•••</button>
+      <div class="flex items-center gap-2 c-xs:absolute c-xs:top-full c-xs:right-3 c-xs:bg-surface-0 c-xs:shadow-lg c-xs:rounded-xl c-xs:p-3" :class="{ 'c-xs:hidden': !mobileMore }">
       <!-- 更多产品：兄弟产品矩阵下拉（后台站点设置可配置；列表为空时整体隐藏） -->
       <!-- 容器不设 relative：下拉面板锚定到整行 header（见面板注释）；类名保留给点击外部关闭判定用 -->
       <div v-if="products.length" class="products-menu-container">
@@ -497,6 +383,7 @@ onUnmounted(() => {
         <IconMoon v-else class="w-5 h-5" aria-hidden="true" />
       </button>
 
+      </div>
       <!-- 用户信息区域 -->
       <div class="relative user-menu-container">
         <!-- 未登录状态：显示登录按钮 -->
@@ -507,7 +394,7 @@ onUnmounted(() => {
             :content="t('header.login')"
             placement="bottom"
           >
-            <el-button type="primary" size="large" class="bg-brand-gradient hover:opacity-90 min-w-20 px-4 border-none rounded-full">
+            <el-button type="primary" size="large" class="bg-brand-gradient hover:opacity-90 min-w-20 c-xs:min-w-0 c-xs:px-2 px-4 border-none rounded-full">
               {{ t('header.login') }}
             </el-button>
           </el-tooltip>
@@ -619,28 +506,6 @@ onUnmounted(() => {
   opacity: 0;
 }
 
-
-:deep(.el-select__wrapper) {
-    box-shadow: 0 0 0 0px var(--el-input-border-color, var(--el-border-color)) inset;
-    cursor: default;
-    border-radius: 9999px;
-    @apply w-full;
-}
-
-/* 搜索框：胶囊造型。EP 2.5+ 的 .el-select__wrapper 用 box-shadow 实现边框，
-   必须用 box-shadow inset 显式画边框 */
-.el-select :deep(.el-select__wrapper) {
-  background-color: rgb(var(--surface-0));
-  border-radius: 9999px;
-  box-shadow: 0 0 0 1px rgb(var(--border-default)) inset, 0 2px 8px rgb(var(--ink-950) / 0.04);
-  transition: box-shadow 0.2s ease;
-}
-.el-select :deep(.el-select__wrapper.is-hovering:not(.is-focused)) {
-  box-shadow: 0 0 0 1px rgb(var(--accent-300)) inset, 0 2px 12px rgb(var(--accent-500) / 0.1);
-}
-.el-select :deep(.el-select__wrapper.is-focused) {
-  box-shadow: 0 0 0 2px rgb(var(--accent-500)) inset, 0 2px 12px rgb(var(--accent-500) / 0.12);
-}
 
 /* 用户菜单容器（保持定位上下文） */
 .user-menu-container {

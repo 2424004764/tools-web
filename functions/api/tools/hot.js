@@ -107,6 +107,8 @@ export async function onRequest(context) {
         }
 
         const body = JSON.stringify({
+          // Only publish the ranking, never individual usage counts.
+          popular: [...rows].sort((a, b) => b.use_cnt - a.use_cnt).map(row => row.url),
           data: rows.map((r) => ({
             id: r.id,
             title: r.title,
