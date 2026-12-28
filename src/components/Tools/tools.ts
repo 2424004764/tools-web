@@ -68,7 +68,7 @@ export function getToolsCate() {
       title: '开发运维',
       icon: '',
       list: [
-        { id: 'json-schema-2026-12-27', title: 'JSON Schema 校验', logo: '', desc: '使用 JSON Schema 校验数据并定位错误', url: '/json-schema/', cateId: 2, cate: '开发运维' },
+        { id: 'json-schema-2026-12-27', title: 'JSON Schema 校验', logo: '/images/logo/json-schema.svg', desc: '使用 JSON Schema 校验数据并定位错误', url: '/json-schema/', cateId: 2, cate: '开发运维' },
         {
           id: 1,
           title: '随机密码生成',
@@ -515,7 +515,7 @@ export function getToolsCate() {
       title: '文本处理',
       icon: '',
       list: [
-        { id: 'excel-compare-2026-12-27', title: 'Excel 两表核对', logo: '', desc: '按匹配列核对两份表格并导出差异', url: '/excel-compare/', cateId: 3, cate: '文本处理' },
+        { id: 'excel-compare-2026-12-27', title: 'Excel 两表核对', logo: '/images/logo/excel-compare.svg', desc: '按匹配列核对两份表格并导出差异', url: '/excel-compare/', cateId: 3, cate: '文本处理' },
         {
           id: 163,
           title: '文本对比',
@@ -1035,8 +1035,8 @@ export function getToolsCate() {
       title: '图片处理',
       icon: '',
       list: [
-        { id: 'image-ocr-2026-12-27', title: '图片文字识别 OCR', logo: '', desc: '在浏览器本地识别图片中的中英文文字', url: '/image-ocr/', cateId: 5, cate: '图片处理' },
-        { id: 'privacy-mask-2026-12-27', title: '截图隐私遮挡', logo: '', desc: '框选遮挡截图敏感信息并复制或下载', url: '/privacy-mask/', cateId: 5, cate: '图片处理' },
+        { id: 'image-ocr-2026-12-27', title: '图片文字识别 OCR', logo: '/images/logo/image-ocr.svg', desc: '在浏览器本地识别图片中的中英文文字', url: '/image-ocr/', cateId: 5, cate: '图片处理' },
+        { id: 'privacy-mask-2026-12-27', title: '截图隐私遮挡', logo: '/images/logo/privacy-mask.svg', desc: '框选遮挡截图敏感信息并复制或下载', url: '/privacy-mask/', cateId: 5, cate: '图片处理' },
         {
           id: 64,
           title: 'PDF转图片',
@@ -1332,7 +1332,7 @@ export function getToolsCate() {
       title: '音视频工具',
       icon: '',
       list: [
-        { id: 'subtitle-timing-2026-12-27', title: '字幕时间轴调整', logo: '', desc: '调整 SRT 和 VTT 字幕时间并导出', url: '/subtitle-timing/', cateId: 15, cate: '音视频工具' },
+        { id: 'subtitle-timing-2026-12-27', title: '字幕时间轴调整', logo: '/images/logo/subtitle-timing.svg', desc: '调整 SRT 和 VTT 字幕时间并导出', url: '/subtitle-timing/', cateId: 15, cate: '音视频工具' },
         {
           id: 'video-cropper-2026-12-23',
           title: '在线视频裁剪',
@@ -1862,8 +1862,8 @@ export function getToolsCate() {
       title: '其他工具',
       icon: '',
       list: [
-        { id: 'calendar-ics-2026-12-27', title: '日历邀请生成器', logo: '', desc: '生成包含时区和活动信息的 ICS 日历邀请', url: '/calendar-ics/', cateId: 7, cate: '其他工具' },
-        { id: 'batch-rename-2026-12-27', title: '批量文件重命名', logo: '', desc: '批量预览文件名并打包下载', url: '/batch-rename/', cateId: 7, cate: '其他工具' },
+        { id: 'calendar-ics-2026-12-27', title: '日历邀请生成器', logo: '/images/logo/calendar-ics.svg', desc: '生成包含时区和活动信息的 ICS 日历邀请', url: '/calendar-ics/', cateId: 7, cate: '其他工具' },
+        { id: 'batch-rename-2026-12-27', title: '批量文件重命名', logo: '/images/logo/batch-rename.svg', desc: '批量预览文件名并打包下载', url: '/batch-rename/', cateId: 7, cate: '其他工具' },
         {
           id: 105,
           title: '公司对比',
