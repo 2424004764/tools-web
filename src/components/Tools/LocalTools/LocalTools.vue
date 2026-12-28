@@ -31,6 +31,24 @@ function chooseComparison(event: Event, index: 0 | 1) {
   status.value = ''
 }
 const result = ref('')
+const schemaErrors = ref({ input: '', schema: '' })
+watch([input, second], () => {
+  if (mode.value !== 'json-schema') return
+  result.value = ''
+  status.value = ''
+  schemaErrors.value = { input: '', schema: '' }
+})
+function parseSchemaField(text: string, label: string) {
+  if (!text.trim()) throw new Error('请输入' + label + '，灰色示例仅为提示')
+  try { return JSON.parse(text) }
+  catch {
+    throw new Error(label + '格式不正确，请检查双引号、逗号、括号及内容是否完整')
+  }
+}
+function schemaExample() {
+  input.value = JSON.stringify({ name: 'Alice' }, null, 2)
+  second.value = JSON.stringify({ type: 'object', required: ['name'], properties: { name: { type: 'string' } } }, null, 2)
+}
 const busy = ref(false)
 const offset = ref(0)
 const matchA = ref(1)
@@ -202,9 +220,39 @@ async function run() {
   status.value = ''
   try {
     if (mode.value === 'json-schema') {
+      result.value = ''
+      schemaErrors.value = { input: '', schema: '' }
+      const originalInput = input.value
+      const originalSchema = second.value
+      let data: unknown
+      let schema: any
+      try { data = parseSchemaField(originalInput, 'JSON 数据') }
+      catch (error) { schemaErrors.value.input = (error as Error).message }
+      try { schema = parseSchemaField(originalSchema, 'JSON Schema') }
+      catch (error) { schemaErrors.value.schema = (error as Error).message }
+      if (schemaErrors.value.input || schemaErrors.value.schema) {
+        status.value = '未执行校验，请先修正标记的输入项'
+        return
+      }
       const { default: Ajv } = await import('ajv')
-      const validate = new Ajv({ allErrors: true }).compile(JSON.parse(second.value))
-      result.value = validate(JSON.parse(input.value)) ? '校验通过' : JSON.stringify(validate.errors, null, 2)
+      if (input.value !== originalInput || second.value !== originalSchema) return
+      let validate
+      try { validate = new Ajv({ allErrors: true }).compile(schema) }
+      catch {
+        schemaErrors.value.schema = 'JSON Schema 规则无效，请检查 type 等关键字的取值，以及引用或格式是否受支持'
+        status.value = '未执行校验，请先修正 Schema 规则'
+        return
+      }
+      const passed = validate(data)
+      status.value = passed ? '校验完成，数据符合规则' : '校验未通过，请查看下面的字段问题'
+      result.value = passed ? '校验通过' : JSON.stringify(validate.errors?.map(error => ({
+        '数据路径': error.instancePath || '根节点',
+        '校验规则': error.keyword,
+        '问题': error.keyword === 'required' ? '缺少必填字段 ' + error.params.missingProperty
+          : error.keyword === 'type' ? '字段类型应为 ' + error.params.type
+          : '数据不符合此规则，请检查下方规则参数',
+        '规则参数': error.params,
+      })), null, 2)
     } else if (mode.value === 'subtitle-timing') {
       const shift = (stamp: string) => {
         const [h,m,s,ms] = stamp.split(/[:,.]/).map(Number)
@@ -314,9 +362,17 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         <textarea v-model="input" placeholder="粘贴 SRT 或 VTT"></textarea>
       </template>
       <template v-if="mode === 'json-schema'">
+        <div class="tool-actions"><button type="button" class="secondary" @click="schemaExample">载入示例</button></div>
+        <p>两个输入框都需要填写。灰色内容为示例提示，点击“载入示例”可填入可用数据。</p>
         <div class="field-grid">
-        <label>JSON 数据<textarea v-model="input" placeholder='{"name":"Alice"}'></textarea></label>
-        <label>JSON Schema<textarea v-model="second" placeholder='{"type":"object","required":["name"]}'></textarea></label>
+        <label>JSON 数据
+          <textarea v-model="input" placeholder='{"name":"Alice"}' :aria-invalid="!!schemaErrors.input" :aria-describedby="schemaErrors.input ? 'schema-input-error' : undefined"></textarea>
+          <span v-if="schemaErrors.input" id="schema-input-error" class="field-error" role="alert">{{ schemaErrors.input }}</span>
+        </label>
+        <label>JSON Schema
+          <textarea v-model="second" placeholder='{"type":"object","required":["name"]}' :aria-invalid="!!schemaErrors.schema" :aria-describedby="schemaErrors.schema ? 'schema-rule-error' : undefined"></textarea>
+          <span v-if="schemaErrors.schema" id="schema-rule-error" class="field-error" role="alert">{{ schemaErrors.schema }}</span>
+        </label>
         </div>
       </template>
       <template v-if="mode === 'calendar-ics'">
@@ -368,6 +424,7 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
 .row-count { font-size: 13px; color: rgb(var(--ink-500)); font-weight: 400; }
 .excel-summary { font-variant-numeric: tabular-nums; }
 .local-tools { margin: 12px 12px 24px; }
+.field-error { color: rgb(var(--danger-600)); font-size: 13px; font-weight: 400; }
 .tool-help { display: grid; gap: 12px; color: rgb(var(--ink-600)); font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
 .tool-help h3 { font-weight: 600; color: rgb(var(--ink-900)); }
 .tool-help ol { padding-left: 22px; list-style: decimal; }

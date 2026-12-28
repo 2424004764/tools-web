@@ -42,12 +42,14 @@ export const toolHelp: Record<string, { description: string; steps: string[]; no
     description: '使用 JSON Schema 检查数据结构、必填字段和字段类型。',
     steps: [
       '在左侧输入有效 JSON 数据，在右侧输入 JSON Schema。',
+      '灰色示例是占位提示。两个输入框都需要实际内容，可点击“载入示例”填入。',
       '例如数据为 {"name":"Alice"}，Schema 为 {"type":"object","required":["name"]}。',
       '点击开始处理，查看校验通过提示或错误列表，可复制、下载结果。',
     ],
     notes: [
       '使用 Ajv 默认的 JSON Schema draft-07 校验。JSON 和 Schema 都必须采用双引号语法。',
-      '错误列表包含 instancePath、keyword 和 message，可据此定位字段。无效 Schema 会在状态区报错。',
+      '空输入、JSON 语法错误和无效 Schema 会在对应字段下显示中文提示。校验未通过时，结果列出数据路径、校验规则、问题和规则参数。',
+      '修改输入或重新执行校验时会清除上一次结果，避免把旧结果当成本次结果。',
       '不联网加载外部引用。当前未安装扩展格式插件，不提供 date-time、email 等 format 校验。',
     ],
   },
