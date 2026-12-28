@@ -15,6 +15,15 @@ function format(time, original) {
     pad(Math.floor(time / 1000) % 60) + (original.includes(',') ? ',' : '.') + pad(time % 1000, 3)
 }
 
+export function nudgeSubtitle(cue, seconds) {
+  if (!Number.isFinite(seconds)) throw new Error('请填写有效的微调秒数')
+  const start = milliseconds(cue.from)
+  const end = milliseconds(cue.to)
+  // Keep duration intact when moving a cue against the beginning of the track.
+  const delta = Math.max(-start, Math.round(seconds * 1000))
+  return { start: format(start + delta, cue.from), end: format(end + delta, cue.to) }
+}
+
 export function shiftSubtitles(source, seconds, options = {}) {
   if (!Number.isFinite(seconds)) throw new Error('请填写有效的偏移秒数')
   const rangeStart = options.rangeStart ?? 1

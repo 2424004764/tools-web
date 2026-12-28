@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { shiftSubtitles } from '../src/components/Tools/LocalTools/subtitleTiming.mjs'
+import { shiftSubtitles, nudgeSubtitle } from '../src/components/Tools/LocalTools/subtitleTiming.mjs'
 
 test('only shifts timing lines and preserves body timestamps', () => {
   const source = '1\n00:00:00,500 --> 00:00:02,000\nMeeting at 00:00:03,000\n'
@@ -50,4 +50,13 @@ test('allows editing and previewing cues after the first hundred', () => {
   assert.equal(result.cues[0].number, 101)
   assert.equal(result.cues[0].from, '00:02:00,000')
   assert.equal(result.cues.length, 10)
+})
+
+test('individual moves accumulate at millisecond precision and preserve duration at zero', () => {
+  const first = nudgeSubtitle({ from: '00:00:00,500', to: '00:00:02,000' }, 0.1)
+  assert.deepEqual(first, { start: '00:00:00,600', end: '00:00:02,100' })
+  const second = nudgeSubtitle({ from: first.start, to: first.end }, 0.1)
+  assert.equal(second.start, '00:00:00,700')
+  assert.deepEqual(nudgeSubtitle({ from: second.start, to: second.end }, -1),
+    { start: '00:00:00,000', end: '00:00:01,500' })
 })

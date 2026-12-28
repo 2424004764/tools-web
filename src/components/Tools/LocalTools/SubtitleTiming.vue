@@ -4,7 +4,7 @@ import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolPanel from '@/components/Common/ToolPanel.vue'
 import ToolDetail from '@/components/Layout/ToolDetail/ToolDetail.vue'
-import { shiftSubtitles } from './subtitleTiming.mjs'
+import { shiftSubtitles, nudgeSubtitle } from './subtitleTiming.mjs'
 
 const source = ref('')
 const filename = ref('')
@@ -18,6 +18,16 @@ const edits = ref<Record<number, { start: string; end: string }>>({})
 const editing = ref<number | null>(null)
 const draftStart = ref('')
 const draftEnd = ref('')
+const nudgeStep = ref(0.5)
+function moveCue(cue: { number: number; from: string; to: string }, seconds: number) {
+  const next = nudgeSubtitle(cue, seconds)
+  if (next.start === cue.from && next.end === cue.to) {
+    ElMessage.info('该条已在零秒，无法继续提前')
+    return
+  }
+  edits.value = { ...edits.value, [cue.number]: next }
+  if (editing.value === cue.number) editing.value = null
+}
 const fileInput = ref<HTMLInputElement>()
 const offset = computed(() => direction.value * Math.abs(amount.value))
 const processed = computed(() => {
@@ -126,6 +136,16 @@ async function copy() {
           <button type="button" :disabled="!processed.data?.count" @click="download">下载 {{ processed.data?.extension.toUpperCase() || '字幕' }}</button>
         </div>
       </div>
+      <div v-if="processed.data?.count" class="nudge-toolbar">
+        <label>单条移动步长
+          <select v-model.number="nudgeStep">
+            <option :value="0.1">0.1 秒</option>
+            <option :value="0.5">0.5 秒</option>
+            <option :value="1">1 秒</option>
+          </select>
+        </label>
+        <span>使用每条字幕下方的按钮微调，保持显示时长。</span>
+      </div>
       <p v-if="processed.error" role="alert">{{ processed.error }}</p>
       <p v-if="processed.data?.clipped" class="clip-warning" role="status">{{ processed.data.clipped }} 条字幕早于零秒，已将负时间归零，请核对。</p>
       <div v-if="source && !processed.error" class="cue-list">
@@ -142,6 +162,8 @@ async function copy() {
               <div class="tool-actions"><button type="button" @click="saveCue">保存该条</button><button type="button" class="secondary" @click="editing = null">取消</button></div>
             </div>
             <div v-else class="tool-actions cue-edit">
+              <button type="button" class="secondary" :aria-label="'将第 ' + cue.number + ' 条提前 ' + nudgeStep + ' 秒'" @click="moveCue(cue, -nudgeStep)">← 提前 {{ nudgeStep }} 秒</button>
+              <button type="button" class="secondary" :aria-label="'将第 ' + cue.number + ' 条延后 ' + nudgeStep + ' 秒'" @click="moveCue(cue, nudgeStep)">延后 {{ nudgeStep }} 秒 →</button>
               <button type="button" class="secondary" @click="editCue(cue)">编辑此条时间</button>
               <button v-if="cue.edited" type="button" class="secondary" @click="undoCue(cue.number)">恢复批量调整时间</button>
             </div>
@@ -160,6 +182,7 @@ async function copy() {
       <p>核对后下载或复制字幕。负时间会归零并提示。仅调整时间轴行，保留字幕正文和 VTT 时间轴附加设置，支持 HH:MM:SS 和 VTT 的 MM:SS 格式。</p>
       <p>选择“指定序号范围”可只平移部分字幕。序号按字幕出现顺序从 1 开始，与列表左侧编号一致。</p>
       <p>点击“编辑此条时间”可分别输入开始、结束时间并保存，支持毫秒精度。单条保存的时间为最终输出时间，会优先于批量偏移。点击“恢复批量调整时间”可取消该条手动修改。</p>
+      <p>选择单条移动步长后，点击每条字幕下方的提前或延后按钮，可重复点击累加移动。微调按当前预览时间计算，只影响这一条。提前到零秒边界时会停止，保持该条显示时长。</p>
       <p>每页显示 10 条，可翻页编辑全部字幕。长字幕文本会截短展示，导出包含全部内容。更换或编辑原字幕后，单条修改会清空。当前不自动修正逐渐累积的不同步。</p>
       <p>文件在浏览器本地处理，刷新页面会清空当前编辑。复制需要剪贴板权限，失败时可下载。</p>
     </div></ToolDetail>
@@ -188,6 +211,9 @@ h3 { font-size: 16px; font-weight: 600; color: rgb(var(--ink-900)); }
 .new-time { color: rgb(var(--accent-600)); }
 .cue-content p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 10px; }
 .cue-edit { margin-top: 12px; display: grid; gap: 12px; }
+.cue-edit.tool-actions { display: flex; }
+.nudge-toolbar { display: flex; align-items: end; gap: 16px; flex-wrap: wrap; font-size: 13px; color: rgb(var(--ink-500)); }
+.nudge-toolbar label { min-width: 140px; }
 .preview-pagination { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 12px; color: rgb(var(--ink-500)); }
 .preview-pagination .tool-actions { align-items: center; }
 .empty-preview { text-align: center; padding: 36px 16px; background: rgb(var(--surface-1)); border-radius: 12px; }
