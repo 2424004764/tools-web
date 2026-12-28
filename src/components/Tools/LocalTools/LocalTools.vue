@@ -50,6 +50,61 @@ function schemaExample() {
   second.value = JSON.stringify({ type: 'object', required: ['name'], properties: { name: { type: 'string' } } }, null, 2)
 }
 const busy = ref(false)
+let ocrVersion = 0
+let ocrWorker: import('tesseract.js').Worker | undefined
+async function startOcr(file: File) {
+  if (!file.type.startsWith('image/')) {
+    ElMessage.warning('请拖入或选择图片文件')
+    return
+  }
+  const version = ++ocrVersion
+  const previous = ocrWorker
+  ocrWorker = undefined
+  void previous?.terminate()
+  files.value = [file]
+  result.value = ''
+  busy.value = true
+  status.value = '正在加载本地识别引擎和语言包…'
+  let worker: import('tesseract.js').Worker | undefined
+  try {
+    const { createWorker } = await import('tesseract.js')
+    if (version !== ocrVersion) return
+    const base = location.origin + '/ocr'
+    worker = await createWorker('chi_sim+eng', 1, {
+      workerBlobURL: false,
+      workerPath: base + '/worker.min.js',
+      corePath: base + '/core',
+      langPath: base + '/lang',
+      logger: message => {
+        if (version === ocrVersion && message.status === 'recognizing text') {
+          status.value = '正在识别文字 ' + Math.round(message.progress * 100) + '%'
+        }
+      },
+    })
+    if (version !== ocrVersion) return
+    ocrWorker = worker
+    const recognized = await worker.recognize(file)
+    if (version !== ocrVersion) return
+    result.value = recognized.data.text
+    status.value = result.value.trim() ? '识别完成，可以编辑、复制或下载文字' : '未识别到文字，请尝试更清晰的图片'
+  } catch {
+    if (version === ocrVersion) status.value = '识别失败，请检查图片或网络后重试。首次使用需要下载本地识别资源。'
+  } finally {
+    await worker?.terminate()
+    if (version === ocrVersion) {
+      ocrWorker = undefined
+      busy.value = false
+    }
+  }
+}
+function dropOcr(event: DragEvent) {
+  const file = event.dataTransfer?.files[0]
+  if (file) void startOcr(file)
+}
+onBeforeUnmount(() => {
+  ocrVersion++
+  void ocrWorker?.terminate()
+})
 const offset = ref(0)
 const matchA = ref(1)
 const matchB = ref(1)
@@ -93,7 +148,14 @@ function saveText(text: string, name: string) {
   download(new Blob([text], { type: 'text/plain;charset=utf-8' }), name)
 }
 function choose(event: Event) {
-  files.value = Array.from((event.target as HTMLInputElement).files || [])
+  const selected = Array.from((event.target as HTMLInputElement).files || [])
+  if (!selected.length) return
+  if (mode.value === 'image-ocr') {
+    void startOcr(selected[0])
+    ;(event.target as HTMLInputElement).value = ''
+    return
+  }
+  files.value = selected
   status.value = ''
   result.value = ''
   if (mode.value === 'privacy-mask' && files.value[0]) {
@@ -212,6 +274,10 @@ async function copyResult() {
   }
 }
 async function run() {
+  if (mode.value === 'image-ocr') {
+    if (files.value[0]) await startOcr(files.value[0])
+    return
+  }
   if (mode.value === 'excel-compare') {
     compareExcel([matchA.value, matchB.value])
     return
@@ -261,19 +327,6 @@ async function run() {
         return pad(Math.floor(t/3600000))+':'+pad(Math.floor(t/60000)%60)+':'+pad(Math.floor(t/1000)%60)+(stamp.includes(',') ? ',' : '.')+pad(t%1000,3)
       }
       result.value = input.value.replace(/\d{2,}:\d{2}:\d{2}[,.]\d{3}/g, shift)
-    } else if (mode.value === 'image-ocr') {
-      if (!files.value[0]) throw new Error('请选择图片')
-      const { createWorker } = await import('tesseract.js')
-      const base = location.origin + '/ocr'
-      const worker = await createWorker('chi_sim+eng', 1, {
-        workerBlobURL: false,
-        workerPath: base + '/worker.min.js',
-        corePath: base + '/core',
-        langPath: base + '/lang',
-        logger: m => { if (m.status === 'recognizing text') status.value = Math.round(m.progress*100)+'%' }
-      })
-      try { result.value = (await worker.recognize(files.value[0])).data.text }
-      finally { await worker.terminate() }
     } else if (mode.value === 'calendar-ics') {
       if (!eventTitle.value || !start.value || !end.value || end.value <= start.value) throw new Error('请填写活动和有效的起止时间')
       const format = (s: string) => s.replace(/[-:]/g,'')+'00'
@@ -309,10 +362,17 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
       <div v-else class="mask-heading">
         <div><h2>图片遮挡编辑</h2><p>图片仅在当前浏览器处理</p></div>
       </div>
-      <template v-if="['privacy-mask','image-ocr'].includes(mode)">
+      <template v-if="mode === 'privacy-mask'">
         <input type="file" :class="{ 'mask-file': mode === 'privacy-mask' }"
           accept="image/*" @change="choose">
       </template>
+      <div v-if="mode === 'image-ocr'" class="ocr-drop" @dragover.prevent @drop.prevent="dropOcr">
+        <label>拖入图片或选择图片，自动开始识别
+          <input type="file" accept="image/*" @change="choose">
+        </label>
+        <p v-if="files[0]">当前图片：{{ files[0].name }}</p>
+        <p>支持中英文。处理中可更换图片，结果以最新图片为准。</p>
+      </div>
       <template v-if="mode === 'privacy-mask' && imageUrl">
         <div class="mask-workspace">
         <div class="mask-preview">
@@ -383,7 +443,8 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         <label>IANA 时区 <input v-model="zone"></label>
         </div>
       </template>
-      <button v-if="['excel-compare','subtitle-timing','json-schema','calendar-ics','image-ocr'].includes(mode)"
+      <button v-if="mode === 'image-ocr' && files.length && !busy" class="secondary" @click="run">重新识别</button>
+      <button v-if="['excel-compare','subtitle-timing','json-schema','calendar-ics'].includes(mode)"
         :disabled="busy || (mode === 'excel-compare' && (comparisonFiles.some(file => !file) || excelLoading || excelComparing || excelRows.length !== 2))" @click="run">{{ busy || excelComparing ? '处理中…' : excelLoading ? '正在读取…' : '开始处理' }}</button>
       <p role="status">{{ mode === 'excel-compare' ? excelError : status }}</p>
       <div v-if="excelOutput && mode === 'excel-compare'" class="tool-result">
@@ -424,6 +485,7 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
 .row-count { font-size: 13px; color: rgb(var(--ink-500)); font-weight: 400; }
 .excel-summary { font-variant-numeric: tabular-nums; }
 .local-tools { margin: 12px 12px 24px; }
+.ocr-drop { padding: 20px; border: 2px dashed rgb(var(--border-strong)); border-radius: 12px; background: rgb(var(--surface-1)); display: grid; gap: 10px; overflow-wrap: anywhere; }
 .field-error { color: rgb(var(--danger-600)); font-size: 13px; font-weight: 400; }
 .tool-help { display: grid; gap: 12px; color: rgb(var(--ink-600)); font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }
 .tool-help h3 { font-weight: 600; color: rgb(var(--ink-900)); }
