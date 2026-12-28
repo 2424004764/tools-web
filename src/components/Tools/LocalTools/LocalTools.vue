@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, nextTick, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
+import ToolPanel from '@/components/Common/ToolPanel.vue'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import { ElMessage } from 'element-plus'
 
@@ -156,6 +157,14 @@ function exportImage(copy: boolean) {
     } else download(blob, 'masked.png')
   }, 'image/png')
 }
+async function copyResult() {
+  try {
+    await navigator.clipboard.writeText(result.value)
+    ElMessage.success('结果已复制')
+  } catch {
+    ElMessage.error('复制失败，请允许剪贴板权限或下载结果')
+  }
+}
 async function run() {
   busy.value = true
   status.value = ''
@@ -253,7 +262,7 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
 <template>
   <div class="local-tools">
     <DetailHeader :title="title" />
-    <section class="panel" :class="{ 'mask-panel': mode === 'privacy-mask' }">
+    <ToolPanel :class="{ 'mask-panel': mode === 'privacy-mask' }">
       <p v-if="mode !== 'privacy-mask'">文件在浏览器中处理，无需上传。</p>
       <div v-else class="mask-heading">
         <div><h2>图片遮挡编辑</h2><p>图片仅在当前浏览器处理</p></div>
@@ -280,11 +289,11 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         </label>
         <p class="mask-hint">在图片上拖动涂抹。敏感信息建议使用实色遮挡。</p>
         <div class="mask-history">
-        <button :disabled="!marks.length" @click="marks.pop(); draw()">撤销</button>
-        <button :disabled="!marks.length" @click="marks = []; draw()">清除全部遮挡</button>
+        <button class="secondary" :disabled="!marks.length" @click="marks.pop(); draw()">撤销</button>
+        <button class="secondary" :disabled="!marks.length" @click="marks = []; draw()">清除全部遮挡</button>
         </div>
         <button @click="exportImage(false)">下载 PNG</button>
-        <button @click="exportImage(true)">复制图片</button>
+        <button class="secondary" @click="exportImage(true)">复制图片</button>
         </div>
         </div>
       </template>
@@ -296,8 +305,10 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         <button :disabled="!files.length" @click="zip">打包下载</button>
       </template>
       <template v-if="mode === 'excel-compare'">
+        <div class="field-grid">
         <label>第一份表匹配列序号 <input v-model.number="matchA" type="number" min="1"></label>
         <label>第二份表匹配列序号 <input v-model.number="matchB" type="number" min="1"></label>
+        </div>
         <p>按文件选择顺序读取首个工作表，首行为表头。</p>
       </template>
       <template v-if="mode === 'subtitle-timing'">
@@ -306,41 +317,41 @@ onBeforeUnmount(() => { if (objectUrl) URL.revokeObjectURL(objectUrl) })
         <textarea v-model="input" placeholder="粘贴 SRT 或 VTT"></textarea>
       </template>
       <template v-if="mode === 'json-schema'">
+        <div class="field-grid">
         <label>JSON 数据<textarea v-model="input" placeholder='{"name":"Alice"}'></textarea></label>
         <label>JSON Schema<textarea v-model="second" placeholder='{"type":"object","required":["name"]}'></textarea></label>
+        </div>
       </template>
       <template v-if="mode === 'calendar-ics'">
+        <div class="field-grid">
         <label>活动名称 <input v-model="eventTitle"></label>
         <label>开始 <input v-model="start" type="datetime-local"></label>
         <label>结束 <input v-model="end" type="datetime-local"></label>
         <label>IANA 时区 <input v-model="zone"></label>
+        </div>
       </template>
       <button v-if="['excel-compare','subtitle-timing','json-schema','calendar-ics','image-ocr'].includes(mode)"
         :disabled="busy" @click="run">{{ busy ? '处理中…' : '开始处理' }}</button>
       <p role="status">{{ status }}</p>
-      <template v-if="result">
+      <div v-if="result" class="tool-result">
+        <label>处理结果
         <textarea v-model="result"></textarea>
+        </label>
+        <div class="tool-actions">
         <button @click="saveText(result, mode === 'calendar-ics' ? 'event.ics' : mode === 'excel-compare' ? 'diff.csv' : mode === 'subtitle-timing' ? (result.startsWith('WEBVTT') ? 'shifted.vtt' : 'shifted.srt') : 'result.txt')">下载结果</button>
-        <button @click="navigator.clipboard.writeText(result)">复制结果</button>
-      </template>
-    </section>
+        <button class="secondary" @click="copyResult">复制结果</button>
+        </div>
+      </div>
+    </ToolPanel>
   </div>
 </template>
 
 <style scoped>
 .local-tools { margin: 12px 12px 24px; }
-.panel { background: rgb(var(--surface-0)); border: 1px solid rgb(var(--border-subtle)); border-radius: 16px; padding: 20px; display: grid; gap: 14px; }
-label { display: grid; gap: 6px; }
-input, textarea, select { border: 1px solid rgb(var(--border-default)); border-radius: 8px; padding: 10px; color: inherit; background: transparent; }
-textarea { width: 100%; min-height: 160px; }
-button { justify-self: start; border-radius: 8px; padding: 9px 16px; background: #315fe9; color: white; }
-button:disabled { opacity: .5; }
 canvas { max-width: 100%; touch-action: none; cursor: crosshair; }
-.mask-panel { gap: 18px; padding: clamp(16px, 2.5vw, 32px); }
+
 .mask-heading h2 { font-size: 22px; font-weight: 700; color: rgb(var(--ink-900)); }
 .mask-heading p, .mask-hint { color: rgb(var(--ink-500)); font-size: 13px; line-height: 1.6; }
-.mask-file { width: 100%; background: rgb(var(--surface-1)); font-size: 14px; }
-.mask-file::file-selector-button { border: 0; border-radius: 7px; padding: 8px 12px; margin-right: 12px; color: white; background: #315fe9; cursor: pointer; }
 .mask-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
 .mask-preview { min-height: 220px; padding: 16px; display: grid; place-items: center; border: 1px solid rgb(var(--border-subtle)); border-radius: 14px;
   background-color: rgb(var(--surface-1)); background-image: conic-gradient(rgb(var(--border-subtle)) 25%, transparent 0 50%, rgb(var(--border-subtle)) 0 75%, transparent 0); background-size: 20px 20px; }
@@ -349,10 +360,10 @@ canvas { max-width: 100%; touch-action: none; cursor: crosshair; }
 .mask-settings h3 { font-weight: 650; color: rgb(var(--ink-900)); }
 .mask-settings label { font-size: 13px; color: rgb(var(--ink-700)); }
 .mask-settings select { background: rgb(var(--surface-0)); width: 100%; }
-.mask-settings input[type=range] { padding: 0; accent-color: #315fe9; }
+.mask-settings input[type=range] { padding: 0; accent-color: rgb(var(--accent-600)); }
 .mask-settings button { justify-self: stretch; }
 .mask-history { display: flex; gap: 8px; flex-wrap: wrap; }
-.mask-history button, .mask-settings > button:last-child { background: rgb(var(--surface-1)); color: rgb(var(--ink-700)); border: 1px solid rgb(var(--border-default)); }
+
 @media (max-width: 850px) {
   .mask-workspace { grid-template-columns: minmax(0, 1fr); }
   .mask-preview { min-height: 140px; padding: 8px; }
