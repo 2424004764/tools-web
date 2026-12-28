@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import DetailHeader from '@/components/Layout/DetailHeader/DetailHeader.vue'
 import ToolPanel from '@/components/Common/ToolPanel.vue'
@@ -11,14 +11,46 @@ const filename = ref('')
 const direction = ref(1)
 const amount = ref(0)
 const page = ref(1)
+const scope = ref('all')
+const rangeStart = ref(1)
+const rangeEnd = ref(1)
+const edits = ref<Record<number, { start: string; end: string }>>({})
+const editing = ref<number | null>(null)
+const draftStart = ref('')
+const draftEnd = ref('')
 const fileInput = ref<HTMLInputElement>()
 const offset = computed(() => direction.value * Math.abs(amount.value))
 const processed = computed(() => {
-  try { return { data: shiftSubtitles(source.value, offset.value), error: '' } }
+  try { return { data: shiftSubtitles(source.value, offset.value, {
+    rangeStart: scope.value === 'range' ? rangeStart.value : 1,
+    rangeEnd: scope.value === 'range' ? rangeEnd.value : Infinity,
+    edits: edits.value, previewStart: (page.value - 1) * 10, previewLimit: 10,
+  }), error: '' } }
   catch (error) { return { data: null, error: error instanceof Error ? error.message : String(error) } }
 })
-const rows = computed(() => processed.value.data?.cues.slice((page.value - 1) * 10, page.value * 10) || [])
-const pages = computed(() => Math.max(1, Math.ceil((processed.value.data?.cues.length || 0) / 10)))
+const rows = computed(() => processed.value.data?.cues || [])
+const pages = computed(() => Math.max(1, Math.ceil((processed.value.data?.count || 0) / 10)))
+watch(source, () => { edits.value = {}; editing.value = null; page.value = 1 })
+function editCue(cue: { number: number; from: string; to: string }) {
+  editing.value = cue.number
+  draftStart.value = cue.from
+  draftEnd.value = cue.to
+}
+function saveCue() {
+  if (editing.value === null) return
+  const next = { ...edits.value, [editing.value]: { start: draftStart.value.trim(), end: draftEnd.value.trim() } }
+  try {
+    shiftSubtitles(source.value, offset.value, { edits: next })
+    edits.value = next
+    editing.value = null
+    ElMessage.success('该条字幕时间已更新')
+  } catch (error) { ElMessage.error(error instanceof Error ? error.message : String(error)) }
+}
+function undoCue(number: number) {
+  const next = { ...edits.value }
+  delete next[number]
+  edits.value = next
+}
 function resetPage() { page.value = 1 }
 async function load(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
@@ -52,7 +84,7 @@ async function copy() {
     <DetailHeader title="字幕时间轴调整" />
     <ToolPanel>
       <div class="subtitle-intro">
-        <div><h2>让字幕跟上声音</h2><p>整体提前或延后，逐条核对调整后的时间。</p></div>
+        <div><h2>让字幕跟上声音</h2><p>支持整体、指定范围和单条字幕时间调整。</p></div>
         <span class="local-note">本机处理 · SRT / VTT</span>
       </div>
       <label class="subtitle-upload">导入字幕文件
@@ -66,6 +98,13 @@ async function copy() {
       </details>
       <div v-if="!source" class="tool-actions"><button type="button" class="secondary" @click="example">载入示例</button></div>
       <div class="timing-controls">
+        <label>调整范围
+          <select v-model="scope"><option value="all">全部字幕</option><option value="range">指定序号范围</option></select>
+        </label>
+        <template v-if="scope === 'range'">
+          <label class="offset-input">从第几条<input v-model.number="rangeStart" type="number" min="1"></label>
+          <label class="offset-input">到第几条<input v-model.number="rangeEnd" type="number" :min="rangeStart"></label>
+        </template>
         <div class="direction-control">
           <span class="control-label">调整方向</span>
           <div class="tool-actions">
@@ -81,7 +120,7 @@ async function copy() {
         </div>
       </div>
       <div class="preview-heading">
-        <div><h3>时间对照</h3><p v-if="processed.data?.count" role="status">共 {{ processed.data.count }} 条字幕 · {{ direction === -1 ? '提前' : '延后' }} {{ Math.abs(offset) || 0 }} 秒 · 修改后实时预览</p></div>
+        <div><h3>时间对照</h3><p v-if="processed.data?.count" role="status">共 {{ processed.data.count }} 条字幕 · {{ scope === 'range' ? '指定范围' : '全部字幕' }}{{ direction === -1 ? '提前' : '延后' }} {{ Math.abs(offset) || 0 }} 秒 · 单条编辑 {{ Object.keys(edits).length }} 条</p></div>
         <div class="tool-actions">
           <button type="button" class="secondary" :disabled="!processed.data?.count" @click="copy">复制字幕</button>
           <button type="button" :disabled="!processed.data?.count" @click="download">下载 {{ processed.data?.extension.toUpperCase() || '字幕' }}</button>
@@ -95,12 +134,23 @@ async function copy() {
           <div class="cue-content">
             <div class="cue-times"><span>原时间 <code>{{ cue.start }} → {{ cue.end }}</code></span><span class="new-time">调整后 <code>{{ cue.from }} → {{ cue.to }}</code></span></div>
             <p>{{ cue.text }}</p>
+            <div v-if="editing === cue.number" class="cue-edit">
+              <div class="field-grid">
+                <label>开始时间<input v-model="draftStart" placeholder="00:00:00,000"></label>
+                <label>结束时间<input v-model="draftEnd" placeholder="00:00:02,000"></label>
+              </div>
+              <div class="tool-actions"><button type="button" @click="saveCue">保存该条</button><button type="button" class="secondary" @click="editing = null">取消</button></div>
+            </div>
+            <div v-else class="tool-actions cue-edit">
+              <button type="button" class="secondary" @click="editCue(cue)">编辑此条时间</button>
+              <button v-if="cue.edited" type="button" class="secondary" @click="undoCue(cue.number)">恢复批量调整时间</button>
+            </div>
           </div>
         </article>
       </div>
       <p v-else-if="!source" class="empty-preview">导入字幕或载入示例后，在这里查看时间变化。</p>
       <div v-if="processed.data?.count" class="preview-pagination">
-        <span>预览前 {{ Math.min(processed.data.count, 100) }} 条，下载和复制包含全部字幕。</span>
+        <span>每页 10 条，可逐页编辑。下载和复制包含全部字幕。</span>
         <div class="tool-actions"><button class="secondary" :disabled="page <= 1" @click="page--">上一页</button><span>{{ page }} / {{ pages }}</span><button class="secondary" :disabled="page >= pages" @click="page++">下一页</button></div>
       </div>
     </ToolPanel>
@@ -108,7 +158,9 @@ async function copy() {
       <p>导入 SRT 或 VTT，或展开“粘贴或编辑原字幕”输入内容。点击载入示例可体验效果。</p>
       <p>选择提前或延后，再输入秒数或选择快捷值。时间对照会实时更新，无需再次提交。例如原时间 00:00:03,250，延后 2 秒变为 00:00:05,250。</p>
       <p>核对后下载或复制字幕。负时间会归零并提示。仅调整时间轴行，保留字幕正文和 VTT 时间轴附加设置，支持 HH:MM:SS 和 VTT 的 MM:SS 格式。</p>
-      <p>预览最多 100 条，每页 10 条，长字幕文本会截短展示。导出包含全部内容。工具用于整体时间平移，不修正逐渐累积的不同步。</p>
+      <p>选择“指定序号范围”可只平移部分字幕。序号按字幕出现顺序从 1 开始，与列表左侧编号一致。</p>
+      <p>点击“编辑此条时间”可分别输入开始、结束时间并保存，支持毫秒精度。单条保存的时间为最终输出时间，会优先于批量偏移。点击“恢复批量调整时间”可取消该条手动修改。</p>
+      <p>每页显示 10 条，可翻页编辑全部字幕。长字幕文本会截短展示，导出包含全部内容。更换或编辑原字幕后，单条修改会清空。当前不自动修正逐渐累积的不同步。</p>
       <p>文件在浏览器本地处理，刷新页面会清空当前编辑。复制需要剪贴板权限，失败时可下载。</p>
     </div></ToolDetail>
   </div>
@@ -135,6 +187,7 @@ h3 { font-size: 16px; font-weight: 600; color: rgb(var(--ink-900)); }
 .cue-times code { display: block; font-size: 13px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .new-time { color: rgb(var(--accent-600)); }
 .cue-content p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 10px; }
+.cue-edit { margin-top: 12px; display: grid; gap: 12px; }
 .preview-pagination { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 12px; color: rgb(var(--ink-500)); }
 .preview-pagination .tool-actions { align-items: center; }
 .empty-preview { text-align: center; padding: 36px 16px; background: rgb(var(--surface-1)); border-radius: 12px; }
